@@ -43,16 +43,24 @@ export class Refused extends Error {
 // The runner's own LODGE_ variables never reach a session.
 // Each would point the session's git or Claude Code at the runner's own state.
 const RUNNER_ONLY = new Set(["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CLAUDECODE"]);
+// The runner's environment less its own variables: what a cloud start or follow-up gets, since
+// nothing on this machine reads a cloud session's ID from it.
+export function agentEnv(
+  base: Readonly<Record<string, string | undefined>>,
+): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [name, value] of Object.entries(base))
+    if (value !== undefined && !name.startsWith("LODGE_") && !RUNNER_ONLY.has(name))
+      env[name] = value;
+  return env;
+}
 // A null token sets no LODGE_TOKEN.
 export function sessionEnv(
   base: Readonly<Record<string, string | undefined>>,
   session: string,
   token: string | null,
 ): Readonly<Record<string, string>> {
-  const env: Record<string, string> = {};
-  for (const [name, value] of Object.entries(base))
-    if (value !== undefined && !name.startsWith("LODGE_") && !RUNNER_ONLY.has(name))
-      env[name] = value;
+  const env = agentEnv(base);
   env["LODGE_SESSION"] = session;
   if (token !== null) env["LODGE_TOKEN"] = token;
   return env;

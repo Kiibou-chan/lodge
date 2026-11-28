@@ -1,10 +1,11 @@
 import {
   cloudFollowUpArgs,
-  cloudIdOf,
   cloudStartArgs,
   followUpAnswered,
   isTrustQuestion,
+  startIdOf,
 } from "./cloud-forms.ts";
+import { emptyFolder } from "./config-file.ts";
 import type { Child } from "./spawn.ts";
 import type { CloudAgent, CloudCall } from "./start.ts";
 
@@ -14,8 +15,8 @@ const WAIT = 60_000;
 const ANSWER_LIMIT = 64 * 1024;
 
 // How watching a child ended: its output and process ended, `look` asked to stop, the wait ran
-// out, or the runner is stopping. The child is stopped in every case but the first; only a
-// stopping runner waits for it.
+// out, or the runner is stopping. The child is stopped, and its stop awaited, in every case but
+// the first.
 async function watch(
   call: CloudCall,
   child: Child,
@@ -34,8 +35,7 @@ async function watch(
   const how = await Promise.race([read, cut]);
   cancel();
   call.signal.removeEventListener("abort", abort);
-  if (how === "aborted") await child.stop();
-  else if (how !== "ended") void child.stop();
+  if (how !== "ended") await child.stop();
   return how;
 }
 export const cloudAgent: CloudAgent = {
@@ -43,18 +43,22 @@ export const cloudAgent: CloudAgent = {
   async start(call, prompt) {
     const argv = [...call.executable, ...cloudStartArgs(prompt)];
     const child = call.spawner.terminal(argv, call.folder, call.env);
-    const seen: { cloud: string | null } = { cloud: null };
+    // Two different IDs fail closed.
+    const seen: { cloud: string | null; two: boolean } = { cloud: null, two: false };
     const how = await watch(call, child, (line) => {
-      seen.cloud ??= cloudIdOf(line);
+      const id = startIdOf(line, prompt);
+      if (id !== null && seen.cloud !== null && id !== seen.cloud) seen.two = true;
+      seen.cloud ??= id;
       return seen.cloud === null && isTrustQuestion(line) ? "stop" : null;
     });
     if (how === "stop") return { kind: "refused", reason: "untrusted-folder" };
-    return seen.cloud === null
+    return seen.cloud === null || seen.two
       ? { kind: "refused", reason: "no-cloud-id" }
       : { kind: "started", cloud: seen.cloud };
   },
   async followUp(call, cloud, text) {
     const argv = [...call.executable, ...cloudFollowUpArgs(cloud, text)];
+    emptyFolder(call.folder);
     const child = call.spawner.pipe(argv, call.folder, call.env);
     child.endInput();
     let output = "";

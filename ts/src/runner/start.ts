@@ -156,15 +156,17 @@ function cloud(start: Start, agent: Agent, folder: string): Launched {
   }
   return { kind: "cloud", folder, executable: agent.executable, prompt };
 }
-// What a cloud follow-up runs: the config's executable, in the runner's config folder, which holds
-// no project's agent settings; null when cloud is off here.
+// What a cloud follow-up runs: the config's executable, in an empty folder of the runner's own,
+// apart from its config and any project; null when cloud is off here.
 export function followUpRun(
   deps: DaemonDeps,
 ): { readonly folder: string; readonly executable: readonly string[] } | null {
   const agent = available(deps, "cloud");
   const homeFolder = home(deps.env);
   if (typeof agent === "string" || homeFolder === null) return null;
-  return { folder: folders(deps, homeFolder).configFolder, executable: agent.executable };
+  const state = deps.env["XDG_STATE_HOME"];
+  const base = state && isAbsolute(state) ? state : join(homeFolder, ".local", "state");
+  return { folder: join(base, "lodge", "follow-up"), executable: agent.executable };
 }
 // Checks a start against this runner's own config and state; null when `current` turned false.
 // A local start is spawned here; a cloud start is answered with what to run.

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { join } from "node:path";
 import { CLOUD_ARGUMENT_LIMIT } from "#core";
 import {
   bunSpawner,
@@ -8,52 +9,14 @@ import {
   cloudIdOf,
   cloudStartArgs,
   Refused,
-  type Spawner,
   splitLines,
 } from "#runner";
 import { agentWorld, alive, FAKE_CLAUDE } from "./agent-world.ts";
+import { memoryWorld as inWorld, PROMPT, settle, VIEW } from "./cloud-agent-world.ts";
 import { FakeTimers } from "./fake-timers.ts";
-import { MemoryChild, type Spawned } from "./memory-child.ts";
 
 const world = agentWorld();
-const VIEW =
-  "\u001b[1mView:\u001b[22m \u001b[4mhttps://claude.ai/code/session_01Chunked?x=1\u001b[24m\r\n";
-const PROMPT = "lodge: session r-aaaaaa on task k-bbbbbb; a synthetic prompt.";
-
-function memoryWorld(): {
-  call: CloudCall;
-  timers: FakeTimers;
-  spawned: (Spawned & { how: "pipe" | "terminal" })[];
-  child: MemoryChild;
-  abort(): void;
-} {
-  const timers = new FakeTimers();
-  const child = new MemoryChild();
-  const spawned: (Spawned & { how: "pipe" | "terminal" })[] = [];
-  const spawner: Spawner = {
-    pipe(argv, cwd, env) {
-      spawned.push({ argv, cwd, env, how: "pipe" });
-      return child;
-    },
-    terminal(argv, cwd, env) {
-      spawned.push({ argv, cwd, env, how: "terminal" });
-      return child;
-    },
-  };
-  const controller = new AbortController();
-  const call: CloudCall = {
-    spawner,
-    timers,
-    signal: controller.signal,
-    folder: "/srv/one",
-    executable: ["/opt/example/claude"],
-    env: { HOME: "/home/example" },
-  };
-  return { call, timers, spawned, child, abort: () => controller.abort() };
-}
-async function settle(): Promise<void> {
-  for (let i = 0; i < 20; i++) await new Promise<void>((resolve) => setImmediate(resolve));
-}
+const memoryWorld = (name?: string) => inWorld(world, name);
 
 test("a_prompt_starting_with_a_dash_stays_inside_the_cloud_argument", () => {
   expect(cloudStartArgs("--dangerously-skip-permissions now")).toEqual([
@@ -103,8 +66,17 @@ test("the_view_line_gives_the_cloud_id_and_nothing_else_does", () => {
     "View: https://claude.ai/code/session_01abc trailing",
     `View: https://claude.ai/code/session_${"a".repeat(65)}`,
     "View: https://claude.ai/code/session_01-abc",
+    "View: https://evil.example/x/session_01Forged",
+    "View: https://claude.ai/code/x/session_01abc",
+    "View: http://claude.ai/code/session_01abc",
   ])
     expect(cloudIdOf(line)).toBeNull();
+});
+test("the_id_is_the_path's_last_segment_and_never_comes_from_a_query_or_fragment", () => {
+  expect(
+    cloudIdOf("View: https://claude.ai/code/session_01x?q=View:%20https://e/session_02y"),
+  ).toBe("session_01x");
+  expect(cloudIdOf("View: https://claude.ai/code/session_01x#/session_02y")).toBe("session_01x");
 });
 test("the_id_is_read_from_coloured_output_split_across_chunks_and_nothing_is_typed", async () => {
   const w = memoryWorld();
@@ -118,7 +90,7 @@ test("the_id_is_read_from_coloured_output_split_across_chunks_and_nothing_is_typ
   expect(w.spawned).toEqual([
     {
       argv: ["/opt/example/claude", `--cloud=${PROMPT}`],
-      cwd: "/srv/one",
+      cwd: w.call.folder,
       env: { HOME: "/home/example" },
       how: "terminal",
     },
@@ -222,6 +194,7 @@ test("a_cloud_start_and_a_follow_up_run_against_the_fake_claude", async () => {
   expect(started.tty).toBe(true);
   expect(started.argv).toEqual([`--cloud=-${PROMPT}`]);
   expect(alive(started.pid)).toBe(false);
-  expect(await cloudAgent.followUp(call, "session_01Fake", "-a text with a dash")).toBe(true);
+  const followUp = { ...call, folder: join(world.folder(), "follow-up") };
+  expect(await cloudAgent.followUp(followUp, "session_01Fake", "-a text with a dash")).toBe(true);
   expect(world.record().argv).toEqual(cloudFollowUpArgs("session_01Fake", "-a text with a dash"));
 });

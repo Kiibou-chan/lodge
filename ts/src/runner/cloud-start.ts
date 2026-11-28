@@ -1,10 +1,11 @@
 import type { Refusal } from "#core";
-import { sessionEnv } from "./local-agent.ts";
+import { agentEnv } from "./local-agent.ts";
 import type { Sessions } from "./sessions.ts";
 import { type DaemonDeps, spawnRefusal } from "./start.ts";
 
-// How long a cloud start may take before it is answered `no-cloud-id`; the agent's own wait is 60 s.
-const WAIT = 70_000;
+// How long a cloud start may take before it is answered `no-cloud-id`; the agent's own wait is 60 s,
+// and its stop up to 10 s more.
+const WAIT = 75_000;
 // How long a started cloud session counts toward the machine's limit; the runner never sees it end.
 const HOLD = 3_600_000;
 
@@ -59,7 +60,7 @@ export function cloudStarts(
         signal: stopping.signal,
         folder,
         executable,
-        env: sessionEnv(deps.env, session, null),
+        env: agentEnv(deps.env),
       };
       running = (async (): Promise<CloudOutcome> => {
         if (agent === null) return { kind: "refused", reason: "agent-off" };

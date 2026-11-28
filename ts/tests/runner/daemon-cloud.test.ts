@@ -46,7 +46,7 @@ test("a_cloud_start_is_answered_with_its_cloud_id_and_holds_no_folder", async ()
   expect(prompt).toBe(`${lodgeLine("r-aaaaaa", "k-bbbbbb", "cloud")}\n${BRIEF}`);
   expect(call?.folder).toBe("/srv/one");
   expect(call?.executable).toEqual(["/opt/example/claude"]);
-  expect(call?.env).toEqual({ HOME: "/home/example", PATH: "/usr/bin", LODGE_SESSION: "r-aaaaaa" });
+  expect(call?.env).toEqual({ HOME: "/home/example", PATH: "/usr/bin" });
   const next = connect(runner);
   await next.handshake();
   expect(next.got[0]).toMatchObject({ live: [] });

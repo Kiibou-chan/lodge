@@ -35,6 +35,8 @@ export interface Daemon {
 const QUIET = 90_000;
 // Starts waiting to be decided beyond the machine's limit.
 const PENDING_MORE = 4;
+// Cloud follow-up processes running at once, across every cloud session.
+const FOLLOW_UPS = 2;
 
 interface Connection {
   readonly link: Link;
@@ -60,7 +62,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     conn !== null && ready(conn) && conn.link.send(frame(message));
   const send = (message: FromRunner): boolean => sendOn(current, message);
   const followers = following({ sessions, timers, log, send });
-  const followUps = cloudSays(deps, send);
+  const followUps = cloudSays(deps, send, FOLLOW_UPS);
   const end = (conn: Connection): void => {
     if (conn.state === "closed") return;
     conn.state = "closed";
@@ -250,7 +252,8 @@ export function daemon(deps: DaemonDeps): Daemon {
     },
     // A start still being decided spawns nothing once this begins, so the start chain is not
     // awaited; every session's group, and the process of each cloud start and follow-up, is gone
-    // or has had SIGKILL when this resolves.
+    // or has had SIGKILL when this resolves, a cloud process stopped on its wait or on the trust
+    // question included.
     async stopAll() {
       stopping = true;
       await Promise.all([followers.haltAll(), clouds.stop(), followUps.stop()]);

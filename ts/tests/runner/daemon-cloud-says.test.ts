@@ -1,39 +1,10 @@
 import { expect, test } from "bun:test";
-import { CLOUD_ARGUMENT_LIMIT, type ToRunner } from "#core";
-import { type CloudAgent, type CloudCall, followUpLine, type RunnerConfig } from "#runner";
+import { CLOUD_ARGUMENT_LIMIT } from "#core";
+import { followUpLine } from "#runner";
+import { answers, CLOUD, CLOUD_CONFIG, RETRY_AFTER, run, say } from "./cloud-says-world.ts";
 import { CONFIG, connect, settle, world } from "./daemon-world.ts";
 
-const CLOUD_CONFIG: RunnerConfig = {
-  ...CONFIG,
-  agents: { ...CONFIG.agents, cloud: { executable: ["/opt/example/claude"], mode: "" } },
-};
-const CLOUD = "session_01abc";
-type FollowUp = { call: CloudCall; cloud: string; text: string; answer(ok: boolean): void };
-
-function follower(): { agent: CloudAgent; calls: FollowUp[] } {
-  const calls: FollowUp[] = [];
-  return {
-    calls,
-    agent: {
-      start: async () => ({ kind: "started", cloud: CLOUD }),
-      followUp: (call, cloud, text) =>
-        new Promise<boolean>((resolve) => calls.push({ call, cloud, text, answer: resolve })),
-    },
-  };
-}
-function say(upTo: number, text = `Message ${upTo}.`, session = "r-aaaaaa"): ToRunner {
-  return { type: "say", session, upTo, text, cloud: CLOUD };
-}
-async function run(config: RunnerConfig = CLOUD_CONFIG) {
-  const cloud = follower();
-  const w = world({ config, cloud: cloud.agent });
-  const server = connect(w.runner);
-  await server.handshake();
-  return { ...w, server, calls: cloud.calls };
-}
-const answers = (got: readonly unknown[]) => got.slice(1);
-
-test("a_cloud_say_goes_as_a_follow_up_from_the_config_folder_and_is_answered_relayed", async () => {
+test("a_cloud_say_goes_as_a_follow_up_from_an_empty_folder_of_the_runner_and_is_answered_relayed", async () => {
   const { server, calls } = await run();
   server.send(say(3, "-Please keep it short."));
   await settle();
@@ -41,9 +12,9 @@ test("a_cloud_say_goes_as_a_follow_up_from_the_config_folder_and_is_answered_rel
   const [first] = calls;
   expect(first?.cloud).toBe(CLOUD);
   expect(first?.text).toBe(`${followUpLine("r-aaaaaa")}\n-Please keep it short.`);
-  expect(first?.call.folder).toBe("/home/example/.config/lodge");
+  expect(first?.call.folder).toBe("/home/example/.local/state/lodge/follow-up");
   expect(first?.call.executable).toEqual(["/opt/example/claude"]);
-  expect(first?.call.env["LODGE_SESSION"]).toBe("r-aaaaaa");
+  expect(first?.call.env["LODGE_SESSION"]).toBeUndefined();
   expect(first?.call.env["LODGE_TOKEN"]).toBeUndefined();
   expect(answers(server.got)).toEqual([]);
   first?.answer(true);
@@ -66,23 +37,31 @@ test("says_for_one_cloud_session_go_one_at_a_time_in_order", async () => {
     { type: "relayed", session: "r-aaaaaa", upTo: 5 },
   ]);
 });
-test("a_failed_follow_up_is_declined_and_nothing_past_it_is_sent_until_it_goes", async () => {
-  const { server, calls } = await run();
+test("a_follow_up_failed_twice_is_declined_and_nothing_past_it_is_sent_until_it_goes", async () => {
+  const { server, calls, timers } = await run();
   server.send(say(3));
   server.send(say(5));
   await settle();
   calls[0]?.answer(false);
   await settle();
-  expect(calls).toHaveLength(1);
+  timers.advance(RETRY_AFTER);
+  await settle();
+  calls[1]?.answer(false);
+  await settle();
+  expect(calls).toHaveLength(2);
   expect(answers(server.got)).toEqual([
     { type: "declined", session: "r-aaaaaa", upTo: 3 },
     { type: "declined", session: "r-aaaaaa", upTo: 5 },
   ]);
   server.send(say(3));
   await settle();
-  calls[1]?.answer(true);
+  calls[2]?.answer(true);
   await settle();
-  expect(calls.map((c) => c.text.split("\n")[1])).toEqual(["Message 3.", "Message 3."]);
+  expect(calls.map((c) => c.text.split("\n")[1])).toEqual([
+    "Message 3.",
+    "Message 3.",
+    "Message 3.",
+  ]);
   expect(answers(server.got).at(-1)).toEqual({ type: "relayed", session: "r-aaaaaa", upTo: 3 });
 });
 test("a_say_at_or_below_the_last_delivered_position_is_answered_relayed_and_not_sent", async () => {
@@ -138,8 +117,12 @@ test("a_follow_up_that_throws_is_declined_and_its_error_logged_by_name", async (
   await server.handshake();
   server.send(say(3));
   await settle();
+  w.timers.advance(RETRY_AFTER);
+  await settle();
   expect(answers(server.got)).toEqual([{ type: "declined", session: "r-aaaaaa", upTo: 3 }]);
-  expect(w.logged).toContain("follow-up to r-aaaaaa failed: TypeError");
+  expect(
+    w.logged.filter((line) => line === "follow-up to r-aaaaaa failed: TypeError"),
+  ).toHaveLength(2);
   expect(w.logged.join("\n")).not.toContain("a secret text");
 });
 test("stopping_the_runner_aborts_a_follow_up_waits_for_it_and_sends_no_answer", async () => {

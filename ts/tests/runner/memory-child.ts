@@ -61,8 +61,11 @@ export class MemoryChild implements Child {
   cutOff(): boolean {
     return this.cut;
   }
+  // When set, `stop()` resolves only once this does, as a process slow to die.
+  dying: Promise<void> | null = null;
   async stop(): Promise<void> {
     this.stopped = true;
+    await this.dying;
     this.exit(null);
   }
 }

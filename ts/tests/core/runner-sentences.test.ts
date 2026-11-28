@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { endReasonLine, isRefusal, REASON_LIMIT, REFUSALS, RUNNER_ENDS } from "#core";
+import {
+  endReasonLine,
+  isRefusal,
+  leftOutMessage,
+  REASON_LIMIT,
+  REFUSALS,
+  RUNNER_ENDS,
+} from "#core";
 
 test("end_reason_line_quotes_the_agents_words_cleaned_and_labels_them_as_the_agents", () => {
   expect(endReasonLine({ by: "agent", text: 'Out of\u0007 "credit"\nretry' })).toBe(
@@ -47,4 +54,12 @@ test("each_refusal_code_has_one_sentence_of_lodges_on_one_line", () => {
   expect(isRefusal("busy")).toBe(true);
   expect(isRefusal("toString")).toBe(false);
   expect(isRefusal(1)).toBe(false);
+});
+test("a_message_over_its_limit_is_named_by_its_size_and_the_limit_of_its_receiver", () => {
+  expect(leftOutMessage(307200, "a session", 256 * 1024)).toBe(
+    "lodge left out a message of 307200 bytes, since a message sent to a session holds at most 256 KiB.",
+  );
+  expect(leftOutMessage(200000, "a cloud session", 120 * 1024)).toBe(
+    "lodge left out a message of 200000 bytes, since a message sent to a cloud session holds at most 120 KiB.",
+  );
 });

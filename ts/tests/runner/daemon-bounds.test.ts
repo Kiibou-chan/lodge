@@ -43,7 +43,7 @@ test("starts_past_the_pending_bound_are_refused_limit_at_once_and_stop_all_does_
   expect(stopped).toBe(true);
   expect(w.memory.children.map((c) => c.stopped)).toEqual([true]);
 });
-test("a_cloud_start_that_never_answers_holds_no_other_start_and_is_refused_after_seventy_seconds", async () => {
+test("a_cloud_start_that_never_answers_holds_no_other_start_and_is_refused_after_seventy_five_seconds", async () => {
   const w = world({ config: CLOUD, cloud: cloudAgent(() => new Promise(() => {})) });
   const server = connect(w.runner);
   await server.handshake();
@@ -55,7 +55,7 @@ test("a_cloud_start_that_never_answers_holds_no_other_start_and_is_refused_after
     { type: "refused", session: "r-dddddd", reason: "busy" },
     { type: "started", session: "r-aaaaaa", mode: "default", cloud: null },
   ]);
-  w.timers.advance(69_999);
+  w.timers.advance(74_999);
   await settle();
   expect(server.got).toHaveLength(3);
   w.timers.advance(1);
