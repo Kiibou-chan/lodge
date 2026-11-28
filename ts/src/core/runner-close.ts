@@ -1,6 +1,6 @@
 // The close codes of a runner link, one meaning each, for whichever end closes.
 export const CLOSE = {
-  // The server is stopping.
+  // The closing end, server or runner, is stopping.
   stopping: 1001,
   // The server failed: a lookup, or handling hello.
   failed: 1011,

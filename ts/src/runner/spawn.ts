@@ -1,5 +1,4 @@
 import type { Timers } from "#core";
-import { isFolder } from "./config-file.ts";
 import { LINE_LIMIT, LineTooLong, splitLines } from "./lines.ts";
 import { Queue } from "./queue.ts";
 
@@ -270,8 +269,4 @@ export function bunSpawner(
       return child(proc, output, settings, null, Promise.resolve(""));
     },
   };
-}
-// The runner's spawner: a session's folder must be an existing folder.
-export function runnerSpawner(timers: Timers, log: (line: string) => void): Spawner {
-  return bunSpawner(timers, log, { isFolder });
 }

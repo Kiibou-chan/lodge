@@ -8,7 +8,6 @@ import {
   openSync,
   readFileSync,
   renameSync,
-  statSync,
   unlinkSync,
   writeSync,
 } from "node:fs";
@@ -98,12 +97,5 @@ export function writeConfig(path: string, config: RunnerConfig): void {
       unlinkSync(temporary);
     } catch {}
     throw error;
-  }
-}
-export function isFolder(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
   }
 }

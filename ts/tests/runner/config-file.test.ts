@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isFolder, type RunnerConfig, RunnerError, readConfig, writeConfig } from "#runner";
+import { type RunnerConfig, RunnerError, readConfig, writeConfig } from "#runner";
 
 const TOKEN = `lodgem_${"b".repeat(52)}`;
 const config: RunnerConfig = {
@@ -107,11 +107,4 @@ test("read_config_names_the_path_of_a_malformed_file", () => {
   expect(refusal(() => readConfig(path))).toBe(
     `${path}: server must be an https URL, or an http URL on this machine`,
   );
-});
-test("is_folder", () => {
-  const dir = scratch();
-  writeFileSync(join(dir, "file"), "");
-  expect(isFolder(dir)).toBe(true);
-  expect(isFolder(join(dir, "file"))).toBe(false);
-  expect(isFolder(join(dir, "missing"))).toBe(false);
 });

@@ -1,20 +1,11 @@
 import { isAbsolute, normalize } from "node:path";
 import { oneLine, PROJECT_NAME } from "#core";
-import { configPath, type FolderSettings, type RunnerConfig, RunnerError } from "./config.ts";
-import { isFolder, readConfig, writeConfig } from "./config-file.ts";
+import { configPath, type RunnerConfig, RunnerError } from "./config.ts";
+import { readConfig, writeConfig } from "./config-file.ts";
+import type { RunnerIo } from "./io.ts";
 import { register } from "./register.ts";
-
-export interface RunnerIo {
-  readonly env: Readonly<Record<string, string | undefined>>;
-  readonly home: string;
-  readonly fetch: typeof fetch;
-  readonly version: string;
-  readonly out: (line: string) => void;
-  readonly err: (line: string) => void;
-  readonly folderSettings: FolderSettings;
-  readonly readCode: () => Promise<string>;
-  readonly which: (name: string) => string | null;
-}
+import { serveRunner } from "./serve.ts";
+import { websocketLink } from "./websocket-link.ts";
 
 const HELP = [
   "usage: lodge runner <verb>",
@@ -25,11 +16,14 @@ const HELP = [
   "                                   on standard input",
   "  add-project <project> <folder>   let sessions of a project run in a folder",
   "  list                             show the server, machine, projects, and agents",
+  "  serve                            connect to the server and run its sessions until SIGINT",
+  "                                   or SIGTERM, which end every session first",
 ];
 const USAGES: Readonly<Record<string, string>> = {
   register: "register <server-url>",
   "add-project": "add-project <project> <folder>",
   list: "list",
+  serve: "serve",
 };
 
 function folderOf(text: string): string {
@@ -48,7 +42,7 @@ async function addProject(
       `${oneLine(project)} is not a project name; use lower-case letters, digits, and hyphens`,
     );
   const folder = folderOf(given);
-  if (!isFolder(folder))
+  if (!io.isFolder(folder))
     throw new RunnerError(
       `${oneLine(folder)} is not a folder; give the folder the project is checked out in`,
     );
@@ -128,6 +122,7 @@ export async function runnerCommand(argv: readonly string[], io: RunnerIo): Prom
     io.err(`usage: lodge runner ${usage}`);
     return 2;
   }
+  if (name === "serve") return serveRunner(io, websocketLink);
   try {
     await verb(name, args, io);
     return 0;
