@@ -119,3 +119,20 @@ test.each(["constructor", "__proto__"])("a_skipped_step_named_%s_is_listed", asy
   await context.workflows.set("storage", AUTHOR, "p", plan, { late: "plan" }, null);
   expect((await context.positions.moves("storage", "k-plan00"))[0]?.skipped).toEqual([name]);
 });
+test("a_relayed_moves_effect_and_writer_reach_its_held_row", async () => {
+  const context = await adopted();
+  await context.create(created("k-task00"));
+  const seq = await heldAct(context);
+  const relayed = { ...moveOf("k-task00", "build", "review"), relayed: seq, basis: "go" as const };
+  const effect = { before: "build", after: "review" };
+  const applied = { ...stamp(seq, "act-applied", "open"), effect };
+  await context.positions.move("storage", agent("builder"), relayed, null, applied);
+  const row = await context.database.db
+    .selectFrom("held")
+    .select("body")
+    .where("seq", "=", seq)
+    .executeTakeFirstOrThrow();
+  expect(JSON.parse(new TextDecoder().decode(row.body))).toMatchObject({ effect });
+  const [event] = (await events(context.database)).filter((e) => e.kind === "act-applied");
+  expect(JSON.parse(new TextDecoder().decode(event?.body))).toMatchObject({ by: "agent", effect });
+});
