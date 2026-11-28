@@ -81,6 +81,10 @@ const extras = new Set([
   "Tasks",
   "TaskShown",
   "taskError",
+  "HubEvents",
+  "OnlineMachine",
+  "RunnerHub",
+  "StartAnswer",
 ]);
 
 test("front_door_exports_every_python_name", () => {

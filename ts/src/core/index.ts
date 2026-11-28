@@ -58,6 +58,7 @@ export {
   restsOnTree,
   writtenOrder,
 } from "./order.ts";
+export * from "./project-name.ts";
 export {
   /** @public */
   type Placed,
@@ -65,6 +66,9 @@ export {
   type SpecArea,
   specView,
 } from "./render.ts";
+export * from "./runner-messages.ts";
+export * from "./runner-modes.ts";
+export * from "./runner-proof.ts";
 export {
   AmbiguousRef,
   type Filters,
@@ -80,6 +84,7 @@ export * from "./stamps.ts";
 export * from "./tasks.ts";
 export * from "./text.ts";
 export * from "./threads.ts";
+export * from "./timers.ts";
 export {
   failingIds,
   formatLevel1,

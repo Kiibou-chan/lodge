@@ -48,9 +48,19 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
   const definitions = declarations(symbol);
   if (
     definitions.some((d) =>
-      ["errors.ts", "text.ts", "stamps.ts", "tasks.ts", "work-items.ts", "work-threads.ts"].some(
-        (file) => d.getSourceFile().fileName === resolve(root, "ts/src/core", file),
-      ),
+      [
+        "errors.ts",
+        "text.ts",
+        "stamps.ts",
+        "tasks.ts",
+        "work-items.ts",
+        "work-threads.ts",
+        "project-name.ts",
+        "runner-messages.ts",
+        "runner-modes.ts",
+        "runner-proof.ts",
+        "timers.ts",
+      ].some((file) => d.getSourceFile().fileName === resolve(root, "ts/src/core", file)),
     )
   )
     return true;
