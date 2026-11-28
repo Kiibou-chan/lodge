@@ -35,6 +35,13 @@ interface HeldTable {
   body: Uint8Array;
   state: string;
 }
+interface WorkThreadsTable {
+  project: string;
+  id: string;
+  about: string;
+  body: Uint8Array;
+  seq: number;
+}
 interface AccountRow {
   id: string;
   body: Uint8Array;
@@ -53,6 +60,7 @@ export interface Tables {
   files: FilesTable;
   members: MembersTable;
   tasks: { project: string; id: string; created: number; body: Uint8Array };
+  work_threads: WorkThreadsTable;
 }
 export interface LodgeDatabase {
   readonly db: Kysely<Tables>;
@@ -87,6 +95,8 @@ insert into project_settings(id, body, seq)
   select project, cast('{}' as blob), max(seq) from events where kind = 'project' group by project;`,
   `create table tasks(project text not null, id text not null, created integer not null,
     body blob not null, primary key(project, id));`,
+  `create table work_threads(project text not null, id text not null, about text not null,
+  body blob not null, seq integer not null, primary key(project, id));`,
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

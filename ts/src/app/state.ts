@@ -10,9 +10,12 @@ import {
   derive,
   failingIds,
   load,
+  parseThread,
   resolve,
   type Snapshot,
   strip,
+  type Thread,
+  ThreadState,
   type Tree,
   unrecordedProblems,
 } from "#core";
@@ -21,6 +24,28 @@ import type { Actor, Clock, IdSource, Store } from "./ports.ts";
 import { type Read, read } from "./results.ts";
 import { stampOf } from "./time.ts";
 
+interface WorkThreads {
+  readonly texts: ReadonlyMap<string, string>;
+  readonly threads: ReadonlyMap<string, Thread>;
+  readonly titles: ReadonlyMap<string, string>;
+}
+// The threads about work items, with the titles of the work items open threads are about.
+async function readWorkThreads(store: Store, people: ReadonlySet<string>): Promise<WorkThreads> {
+  const texts = await store.workThreads(),
+    threads = new Map<string, Thread>(),
+    titles = new Map<string, string>();
+  for (const [id, text] of texts) {
+    const thread = parseThread(`work thread ${id}`, text, people, "work items");
+    if (thread.kind === "problem") throw new Error(`work thread ${id}: ${thread.message}`);
+    threads.set(id, thread);
+  }
+  for (const thread of threads.values()) {
+    if (thread.state !== ThreadState.OPEN || titles.has(thread.about)) continue;
+    const item = await store.workItem(thread.about);
+    if (item) titles.set(thread.about, item.title);
+  }
+  return { texts, threads, titles };
+}
 export interface Wiring {
   readonly actor: Actor;
   readonly store: Store;
@@ -36,6 +61,7 @@ export interface State {
   readonly result: CheckResult;
   readonly failing: ReadonlySet<string>;
   readonly read: Read;
+  readonly work: WorkThreads;
 }
 // The current state read once, with its one-state checks.
 export async function readState(store: Store): Promise<State> {
@@ -55,6 +81,7 @@ export async function readState(store: Store): Promise<State> {
       unrecorded: unrecordedProblems(snapshot, result),
       statuses: derived.status,
     }),
+    work: await readWorkThreads(store, snapshot.people),
   };
 }
 // Fold the checks against the published tree into the failing records.

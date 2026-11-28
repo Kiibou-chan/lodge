@@ -2,7 +2,8 @@ import type { Selectable, Transaction } from "kysely";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import { applyAccountEvent } from "./account-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
-import { applyTaskEvent } from "./task-events.ts";
+import { applyTaskEvent, TASK_EVENTS } from "./task-events.ts";
+import { applyWorkThreadEvent, WORK_THREAD } from "./work-thread-events.ts";
 
 interface NewEvent {
   readonly kind: string;
@@ -38,14 +39,19 @@ export async function appendEvents(
   }
   return seq;
 }
+type Apply = (tx: Transaction<Tables>, row: Selectable<Tables["events"]>) => Promise<void>;
 // Work-item kinds leave heads.rev alone, so a work-item write never rejects a record publish.
-// Each answers whether it applied the row; a new kind joins with one entry.
-const WORK_ITEM_EVENTS = [applyTaskEvent] as const;
+// Each exact kind names its apply function; a new kind joins with one entry.
+const WORK_ITEM_EVENTS: ReadonlyMap<string, Apply> = new Map([
+  ...Object.values(TASK_EVENTS).map((kind): [string, Apply] => [kind, applyTaskEvent]),
+  [WORK_THREAD, applyWorkThreadEvent],
+]);
 async function applyEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
 ): Promise<void> {
-  for (const apply of WORK_ITEM_EVENTS) if (await apply(tx, row)) return;
+  const workItem = WORK_ITEM_EVENTS.get(row.kind);
+  if (workItem) return workItem(tx, row);
   const { project, seq } = row;
   switch (row.kind) {
     case "project": {
@@ -124,6 +130,7 @@ export async function rebuild(database: LodgeDatabase): Promise<void> {
     await tx.deleteFrom("files").execute();
     await tx.deleteFrom("members").execute();
     await tx.deleteFrom("tasks").execute();
+    await tx.deleteFrom("work_threads").execute();
     const events = await tx.selectFrom("events").selectAll().orderBy("seq", "asc").execute();
     for (const event of events) await applyEvent(tx, event);
   });

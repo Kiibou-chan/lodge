@@ -63,11 +63,23 @@ export interface Store {
     message: string,
     approves?: number | null,
   ): Promise<PublishOutcome>;
+  // The work item of this project under id with its title, or null; tasks only for now.
+  workItem(id: string): Promise<{ id: string; title: string } | null>;
+  // The text of every thread about a work item, by thread id; these threads are not in the tree.
+  workThreads(): Promise<ReadonlyMap<string, string>>;
+  // Write one work-item thread, leaving the tree's head where it is; reject when its stored text
+  // is no longer base (null: no such thread yet) or nothing is held under approves.
+  publishWorkThread(
+    id: string,
+    about: string,
+    base: string | null,
+    text: string,
+    message: string,
+    approves?: number | null,
+  ): Promise<PublishOutcome>;
   hold(held: HeldDraft): Promise<number>;
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
-  // The work item of this project under id with its title, or null; tasks only for now.
-  workItem(id: string): Promise<{ id: string; title: string } | null>;
 }
 export type Actor =
   | { readonly kind: "person"; readonly name: string }

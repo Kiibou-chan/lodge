@@ -4,7 +4,7 @@ import { decodeUtf8, type Task, type TaskChange, taskRefusal } from "#core";
 import { appendEvents, json } from "./events.ts";
 import { touchHead } from "./read-tree.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
-import { TASK_EVENT, taskRow } from "./task-events.ts";
+import { TASK_EVENTS, taskRow } from "./task-events.ts";
 
 async function projectTasks(tx: Transaction<Tables>, project: string): Promise<Task[]> {
   const rows = await tx
@@ -44,7 +44,7 @@ export class SqliteTasks implements Tasks {
       const refusal = taskRefusal(tasks, new Set(members.map((m) => m.person)), change);
       if (refusal) throw taskError(refusal);
       await appendEvents(tx, project, by, stampOf(this.clock.now()), [
-        { kind: `${TASK_EVENT}${change.change}`, path: null, body: json(change), message: null },
+        { kind: TASK_EVENTS[change.change], path: null, body: json(change), message: null },
       ]);
       const task = await taskRow(tx, project, change.id);
       if (!task) throw new Error(`task ${change.id} was not recorded`);

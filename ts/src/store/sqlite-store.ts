@@ -17,6 +17,7 @@ import { appendEvents, json } from "./events.ts";
 import { openHold, readTree, touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
 import { taskRow } from "./task-events.ts";
+import { WORK_THREAD, type WorkThreadBody } from "./work-thread-events.ts";
 export class SqliteStore implements Store {
   constructor(
     private readonly database: LodgeDatabase,
@@ -37,6 +38,54 @@ export class SqliteStore implements Store {
     return this.database.db.transaction().execute(async (tx) => {
       const task = await taskRow(tx, this.project, id);
       return task ? { id: task.id, title: task.title } : null;
+    });
+  }
+  async workThreads(): Promise<ReadonlyMap<string, string>> {
+    const rows = await this.database.db
+      .selectFrom("work_threads")
+      .select(["id", "body"])
+      .where("project", "=", this.project)
+      .orderBy("id", "asc")
+      .execute();
+    return new Map(rows.map((row) => [row.id, decodeUtf8(row.body)]));
+  }
+  async publishWorkThread(
+    id: string,
+    about: string,
+    base: string | null,
+    text: string,
+    message: string,
+    approves: number | null = null,
+  ): Promise<PublishOutcome> {
+    const body: WorkThreadBody = { id, about, text };
+    let encoded: Uint8Array;
+    try {
+      encoded = json(body);
+    } catch (error) {
+      if (!(error instanceof ValueError)) throw error;
+      throw new LodgeError(`${id}: ${error.message}`);
+    }
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await touchHead(tx, this.project)))
+        throw new NotFound(`no project named ${this.project}`);
+      const stored = await tx
+        .selectFrom("work_threads")
+        .select("body")
+        .where("project", "=", this.project)
+        .where("id", "=", id)
+        .executeTakeFirst();
+      if ((stored ? decodeUtf8(stored.body) : null) !== base) return PublishOutcome.REJECTED;
+      if (approves !== null && !(await openHold(tx, this.project, approves)))
+        return PublishOutcome.REJECTED;
+      const at = stampOf(this.clock.now());
+      await appendEvents(tx, this.project, this.actor, at, [
+        { kind: WORK_THREAD, path: null, body: encoded, message },
+      ]);
+      if (approves !== null)
+        await appendEvents(tx, this.project, this.actor, at, [
+          { kind: "approved", path: null, body: json({ held: approves }), message: null },
+        ]);
+      return PublishOutcome.PUBLISHED;
     });
   }
   async held(): Promise<readonly Held[]> {

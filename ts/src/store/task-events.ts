@@ -2,7 +2,14 @@ import type { Selectable, Transaction } from "kysely";
 import { changedTask, decodeUtf8, encodeUtf8, type Task, type TaskChange } from "#core";
 import type { Tables } from "./schema.ts";
 
-export const TASK_EVENT = "task-";
+export const TASK_EVENTS: Readonly<Record<TaskChange["change"], string>> = {
+  created: "task-created",
+  assigned: "task-assigned",
+  step: "task-step",
+  "built-from": "task-built-from",
+  done: "task-done",
+  reopened: "task-reopened",
+};
 export async function taskRow(
   tx: Transaction<Tables>,
   project: string,
@@ -19,8 +26,7 @@ export async function taskRow(
 export async function applyTaskEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
-): Promise<boolean> {
-  if (!row.kind.startsWith(TASK_EVENT)) return false;
+): Promise<void> {
   const change = JSON.parse(decodeUtf8(row.body)) as TaskChange;
   const before = await taskRow(tx, row.project, change.id);
   const body = encodeUtf8(JSON.stringify(changedTask(before, change, row.at, row.actor)));
@@ -29,5 +35,4 @@ export async function applyTaskEvent(
     .values({ project: row.project, id: change.id, created: row.seq, body })
     .onConflict((c) => c.columns(["project", "id"]).doUpdateSet({ body }))
     .execute();
-  return true;
 }

@@ -54,13 +54,36 @@ export class MemoryStore implements Store {
     this.published = new Map(this.files);
     this.staged = options.staged ?? false;
   }
+  workItems = new Map<string, string>();
+  askedFor: string[] = [];
+  workThreadTexts = new Map<string, string>();
+  workPublishes: [string, string, string][] = [];
+  async workItem(id: string): Promise<{ id: string; title: string } | null> {
+    this.askedFor.push(id);
+    const title = this.workItems.get(id);
+    return title === undefined ? null : { id, title };
+  }
+  async workThreads(): Promise<ReadonlyMap<string, string>> {
+    return new Map(this.workThreadTexts);
+  }
+  async publishWorkThread(
+    id: string,
+    about: string,
+    base: string | null,
+    text: string,
+    message: string,
+    approves: number | null = null,
+  ): Promise<PublishOutcome> {
+    if ((this.workThreadTexts.get(id) ?? null) !== base) return PublishOutcome.REJECTED;
+    if (approves !== null && !this.holds.delete(approves)) return PublishOutcome.REJECTED;
+    this.workThreadTexts.set(id, text);
+    this.workPublishes.push([id, about, message]);
+    return PublishOutcome.PUBLISHED;
+  }
   async hold(draft: HeldDraft): Promise<number> {
     const seq = ++this.rev;
     this.holds.set(seq, structuredClone({ ...draft, seq, at: stampOf(START) }));
     return seq;
-  }
-  async workItem(_id: string): Promise<{ id: string; title: string } | null> {
-    return null;
   }
   async held(): Promise<readonly Held[]> {
     return structuredClone([...this.holds.values()]);
