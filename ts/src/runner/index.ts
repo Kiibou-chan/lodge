@@ -9,6 +9,7 @@ export {
   RunnerError,
 } from "./config.ts";
 export { isFolder, readConfig, writeConfig } from "./config-file.ts";
+export { pickFolder } from "./folders.ts";
 export { LINE_LIMIT, LineTooLong, plain, splitLines } from "./lines.ts";
 export {
   type AgentSession,
@@ -17,5 +18,7 @@ export {
   Refused,
   sessionEnv,
 } from "./local-agent.ts";
+export { endLine, refusalLine, startLine } from "./log.ts";
+export { Sessions } from "./sessions.ts";
 export { bunSpawner, type Child, type Spawner } from "./spawn.ts";
 export { streamEvent, userMessage } from "./stream-json.ts";
