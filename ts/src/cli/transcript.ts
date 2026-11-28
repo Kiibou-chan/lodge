@@ -1,8 +1,5 @@
-import { once } from "node:events";
-import { constants, createReadStream, fstat as fstatCallback } from "node:fs";
-import { lstat, readdir } from "node:fs/promises";
+import { lstat, open, readdir, stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
-import { promisify } from "node:util";
 
 // A transcript above `largest` bytes is not read, and the usage is unknown; so too when a session
 // has more subagent transcripts than `files`, or all its transcripts pass `total` bytes.
@@ -17,27 +14,31 @@ const BOUNDS: TranscriptBounds = {
   total: 256 * 1024 * 1024,
 };
 const CHUNK = 64 * 1024;
-const fstat = promisify(fstatCallback);
 
-// Reads at most largest + 1 bytes from the opened file, checked as a regular file once open, so
-// neither the size it had when looked at nor what it grew to since decides how much is read.
+// Reads at most largest + 1 bytes, and only from a regular file: the path is looked at first (a
+// link not followed unless follow), then opened for reading and checked again on the opened file,
+// which must be the file looked at; so neither a swap after the look nor the size it had when looked
+// at decides what or how much is read. A FIFO swapped in between the look and the open blocks the
+// open, until Claude Code ends the hook.
 async function readBounded(path: string, largest: number, follow: boolean) {
-  const flags = constants.O_RDONLY | constants.O_NONBLOCK | (follow ? 0 : constants.O_NOFOLLOW);
-  // Node and Bun take numeric flags here; the type declares only the string ones.
-  const options = { flags: flags as unknown as string, end: largest, highWaterMark: CHUNK };
-  const stream = createReadStream(path, options);
+  const seen = follow ? await stat(path) : await lstat(path);
+  if (!seen.isFile()) return null;
+  const file = await open(path, "r");
   try {
-    const [fd] = (await once(stream, "open")) as [number];
-    if (!(await fstat(fd)).isFile()) return null;
+    const opened = await file.stat();
+    if (!opened.isFile() || opened.dev !== seen.dev || opened.ino !== seen.ino) return null;
     const chunks: Uint8Array[] = [];
     let length = 0;
-    for await (const chunk of stream as AsyncIterable<Buffer>) {
-      chunks.push(chunk);
-      length += chunk.length;
+    while (length <= largest) {
+      const chunk = new Uint8Array(Math.min(CHUNK, largest + 1 - length));
+      const { bytesRead } = await file.read(chunk, 0, chunk.length, null);
+      if (bytesRead === 0) break;
+      chunks.push(chunk.subarray(0, bytesRead));
+      length += bytesRead;
     }
     return length > largest ? null : Buffer.concat(chunks);
   } finally {
-    stream.destroy();
+    await file.close();
   }
 }
 // Claude Code keeps a subagent's transcript at <session>/subagents/<agent>.jsonl beside the

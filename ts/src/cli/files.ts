@@ -1,4 +1,4 @@
-import { constants, readFileSync, statSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync, statSync } from "node:fs";
 import { artefactSizeProblem } from "#app";
 import { CliError } from "./errors.ts";
 
@@ -53,8 +53,9 @@ export function readExact(path: string, notUtf8: string): string {
   }
   return decoded(path, bytes, notUtf8);
 }
-// Reads a file only if it is a regular one, null when there is none; opened without blocking, so
-// a FIFO swapped in after the check reads as empty rather than waiting for a writer.
+// Reads a file only if it is a regular one, null when there is none; the opened file is checked
+// again, so a swap after the check is refused. A FIFO swapped in between the check and the open
+// blocks the open.
 export function readRegular(path: string, notUtf8: string): string | null {
   let bytes: Uint8Array;
   try {
@@ -62,7 +63,15 @@ export function readRegular(path: string, notUtf8: string): string | null {
     if (found === undefined) return null;
     if (found.isDirectory()) throw new CliError(`${path}: cannot be read: Is a directory`);
     if (!found.isFile()) throw new CliError(`${path}: cannot be read: Not a regular file`);
-    bytes = readFileSync(path, { flag: constants.O_RDONLY | constants.O_NONBLOCK });
+    const fd = openSync(path, "r");
+    try {
+      const opened = fstatSync(fd);
+      if (!opened.isFile() || opened.dev !== found.dev || opened.ino !== found.ino)
+        throw new CliError(`${path}: cannot be read: Not a regular file`);
+      bytes = readFileSync(fd);
+    } finally {
+      closeSync(fd);
+    }
   } catch (error) {
     if (error instanceof CliError) throw error;
     throw fileFailure(path, error);

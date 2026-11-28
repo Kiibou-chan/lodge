@@ -36,6 +36,15 @@ test("transcripts_are_null_without_the_main_one", async () => {
   rmSync(s.main);
   expect(await readTranscripts(s.main, HOME)).toBeNull();
 });
+test("transcripts_are_null_when_the_main_one_is_a_fifo_or_a_link_to_one", async () => {
+  const s = session();
+  rmSync(s.main);
+  expect(Bun.spawnSync(["mkfifo", s.main]).exitCode).toBe(0);
+  expect(await readTranscripts(s.main, HOME)).toBeNull();
+  const linked = join(s.root, "linked.jsonl");
+  symlinkSync(s.main, linked);
+  expect(await readTranscripts(linked, HOME)).toBeNull();
+}, 2000);
 test("transcripts_follow_no_link_in_the_subagents_folder", async () => {
   const s = session({ "agent-a.jsonl": line("a") });
   writeFileSync(join(s.root, "elsewhere.jsonl"), line("elsewhere"));
