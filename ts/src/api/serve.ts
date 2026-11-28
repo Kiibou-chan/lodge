@@ -1,4 +1,4 @@
-import { FRAME_LIMIT, type Link } from "#core";
+import { FRAME_LIMIT, type Link, type Timers } from "#core";
 import { REASONS } from "./runner-close.ts";
 
 export function withoutYamlLogging(env: Record<string, string | undefined>): void {
@@ -14,7 +14,12 @@ export interface SocketHandlers<D> {
   close(data: D, code: number, reason: string): void;
   // Closes every link as the server stopping and cancels what each scheduled.
   stopping(): void;
+  // The timers the stop waits on for the requests in flight.
+  readonly timers: Timers;
 }
+// After a signal, the requests in flight are checked for this often, and forced after DRAIN_MS.
+const DRAIN_CHECK_MS = 100;
+const DRAIN_MS = 5_000;
 
 // The only module that opens a server socket.
 export function listen<D extends object>(
@@ -56,7 +61,10 @@ export function listen<D extends object>(
     : Bun.serve({ fetch: fetch as (request: Request) => Promise<Response>, ...common });
   return new Promise((resolve, reject) => {
     let stopping = false;
+    // Set while requests in flight are waited for after the links were closed.
+    let force: (() => void) | null = null;
     const stop = () => {
+      if (force) return force();
       if (stopping) {
         void server.stop(true);
         return;
@@ -64,11 +72,22 @@ export function listen<D extends object>(
       stopping = true;
       if (sockets) {
         sockets.stopping();
-        // A forced stop has closed the listener and every connection when it returns.
-        // Bun 1.3's promise for it never settles once the server has closed a WebSocket itself.
-        server.stop(true).catch(() => {});
-        cleanup();
-        resolve();
+        // Bun 1.3's promise for a stop never settles once the server has closed a WebSocket
+        // itself, so neither is awaited; a forced stop has closed every connection when it returns.
+        server.stop().catch(() => {});
+        let waited = 0;
+        const cancel = sockets.timers.every(DRAIN_CHECK_MS, () => {
+          waited += DRAIN_CHECK_MS;
+          if (server.pendingRequests === 0 || waited >= DRAIN_MS) force?.();
+        });
+        force = () => {
+          force = null;
+          cancel();
+          server.stop(true).catch(() => {});
+          cleanup();
+          resolve();
+        };
+        if (server.pendingRequests === 0) force();
         return;
       }
       void server.stop().then(

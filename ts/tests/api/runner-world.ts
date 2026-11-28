@@ -85,6 +85,8 @@ export async function runnerWorld() {
     register,
     send,
     launch,
+    // The close of the runner's link, null while it is open.
+    closed: () => pair.closed,
     answerWith(next: (start: Start) => FromRunner | null) {
       answer = next;
     },

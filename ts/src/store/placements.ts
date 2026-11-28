@@ -76,6 +76,12 @@ export class SqlitePlacements implements Placements {
       if (!run) throw new NotFound(`no session named ${session}`);
       if (await stored(tx, project, session))
         throw new Conflict(`session ${session} is already placed`);
+      const twins = await select(tx)
+        .where("session", "=", session)
+        .where("project", "!=", project)
+        .execute();
+      if ((await live(tx, twins)).length > 0)
+        throw new Conflict(`session ${session} is live in another project; launch again`);
     });
   }
   async started(project: string, session: string, mode: string, cloud: string | null) {

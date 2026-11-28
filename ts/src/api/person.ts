@@ -42,7 +42,7 @@ export async function personOperation(
 ): Promise<PersonAnswer> {
   if (actor.kind !== "person")
     throw new ApiError("forbidden", `only the signed-in person may ${operation}`);
-  if (isMachineOperation(operation)) return machineOperation(options, operation, body);
+  if (isMachineOperation(operation)) return machineOperation(options, operation, body, actor);
   if (isStartItemOperation(operation)) return startItemOperation(options, operation, body, actor);
   if (isRunnerOperation(operation)) return runnerOperation(options, operation, body, actor);
   const args = new Args(operation, body);
