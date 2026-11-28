@@ -70,9 +70,19 @@ export type FromRunner =
   | { readonly type: "relayed"; readonly session: string; readonly upTo: number }
   | { readonly type: "exited"; readonly session: string; readonly code: number | null }
   | { readonly type: "pong" };
+// Why a frame was refused, as a code; `why` is for people and never decides anything.
+type FrameProblem = "frame" | "type" | "unknown-field" | "missing" | "invalid" | "too-long";
 export type Parsed<T> =
   | { readonly kind: "parsed"; readonly message: T }
-  | { readonly kind: "refused"; readonly why: string };
+  | {
+      readonly kind: "refused";
+      readonly why: string;
+      readonly problem: FrameProblem;
+      // A known type, a field of its shape, and a well-formed r- ID; never a supplied name.
+      readonly type: string | null;
+      readonly field: string | null;
+      readonly session: string | null;
+    };
 /** @public */
 export interface Link {
   // false: the link is closed or dropped the frame.
@@ -123,6 +133,7 @@ const live: Check = (v) =>
   v.every((s) => typeof s === "string" && isWorkItemId("r", s))
     ? null
     : `must be a list of at most ${LIVE_LIMIT} distinct r- IDs`;
+const OVER_BRIEF = "over 1 MiB";
 const START: { readonly [field: string]: Check } = {
   session,
   project: (v) =>
@@ -133,7 +144,7 @@ const START: { readonly [field: string]: Check } = {
     typeof v !== "string" || v === ""
       ? "must be a text that is not empty"
       : bytes(v) > BRIEF_LIMIT
-        ? "over 1 MiB"
+        ? OVER_BRIEF
         : null,
   token: (v, m) =>
     m["agent"] === "cloud"
@@ -209,28 +220,59 @@ function parse<T>(
   text: string,
   shapes: { readonly [type: string]: { readonly [field: string]: Check } },
 ): Parsed<T> {
-  const refused = (why: string): Parsed<T> => ({ kind: "refused", why });
-  if (text.length > FRAME_LIMIT || bytes(text) > FRAME_LIMIT) return refused("frame: over 2 MiB");
+  const framing = (why: string): Parsed<T> => ({
+    kind: "refused",
+    why,
+    problem: "frame",
+    type: null,
+    field: null,
+    session: null,
+  });
+  if (text.length > FRAME_LIMIT || bytes(text) > FRAME_LIMIT) return framing("frame: over 2 MiB");
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch (error) {
     // Bun answers deep nesting without throwing; another engine may throw RangeError.
     if (!(error instanceof Error)) throw error;
-    return refused("frame: not JSON");
+    return framing("frame: not JSON");
   }
   if (typeof value !== "object" || value === null || Array.isArray(value))
-    return refused("frame: not an object");
+    return framing("frame: not an object");
   const message = value as Fields;
   const type = message["type"];
-  if (typeof type !== "string" || !Object.hasOwn(shapes, type)) return refused("type: unknown");
+  const id = message["session"];
+  const session = typeof id === "string" && isWorkItemId("r", id) ? id : null;
+  if (typeof type !== "string" || !Object.hasOwn(shapes, type))
+    return {
+      kind: "refused",
+      why: "type: unknown",
+      problem: "type",
+      type: null,
+      field: null,
+      session,
+    };
+  const refused = (problem: FrameProblem, field: string | null, why: string): Parsed<T> => ({
+    kind: "refused",
+    why,
+    problem,
+    type,
+    field,
+    session,
+  });
   const shape = shapes[type] as { readonly [field: string]: Check };
   for (const field of Object.keys(message))
-    if (field !== "type" && !Object.hasOwn(shape, field)) return refused(`${field}: unknown field`);
+    if (field !== "type" && !Object.hasOwn(shape, field))
+      return refused("unknown-field", null, "unknown field");
   for (const [field, check] of Object.entries(shape)) {
-    if (!Object.hasOwn(message, field)) return refused(`${field}: missing`);
+    if (!Object.hasOwn(message, field)) return refused("missing", field, `${field}: missing`);
     const problem = check(message[field], message);
-    if (problem !== null) return refused(`${field}: ${problem}`);
+    if (problem !== null)
+      return refused(
+        problem === OVER_BRIEF ? "too-long" : "invalid",
+        field,
+        `${field}: ${problem}`,
+      );
   }
   return { kind: "parsed", message: message as T };
 }

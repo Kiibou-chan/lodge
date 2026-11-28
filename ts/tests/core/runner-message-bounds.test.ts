@@ -47,7 +47,7 @@ test.each([
 });
 test("session_token_refuses_a_flag", () => {
   const parsed = parseToRunner(text({ ...START, token: "--dangerously-skip-permissions" }));
-  expect(parsed).toEqual({
+  expect(parsed).toMatchObject({
     kind: "refused",
     why: "token: must be a session token for a local agent",
   });
@@ -57,8 +57,8 @@ test("live_is_bounded_and_distinct", () => {
   expect(parseToRunner(text({ ...welcome, live: IDS.slice(0, 256) })).kind).toBe("parsed");
   for (const live of [IDS, ["r-3m8qk2", "r-3m8qk2"]]) {
     const why = "live: must be a list of at most 256 distinct r- IDs";
-    expect(parseToRunner(text({ ...welcome, live }))).toEqual({ kind: "refused", why });
-    expect(parseFromRunner(text({ ...HELLO, live }))).toEqual({ kind: "refused", why });
+    expect(parseToRunner(text({ ...welcome, live }))).toMatchObject({ kind: "refused", why });
+    expect(parseFromRunner(text({ ...HELLO, live }))).toMatchObject({ kind: "refused", why });
   }
 });
 test.each([
@@ -75,8 +75,8 @@ test("an_engine_error_from_json_parse_is_a_refusal", () => {
     throw new RangeError("Maximum call stack size exceeded");
   });
   try {
-    expect(parseToRunner("{}")).toEqual({ kind: "refused", why: "frame: not JSON" });
-    expect(parseFromRunner("{}")).toEqual({ kind: "refused", why: "frame: not JSON" });
+    expect(parseToRunner("{}")).toMatchObject({ kind: "refused", why: "frame: not JSON" });
+    expect(parseFromRunner("{}")).toMatchObject({ kind: "refused", why: "frame: not JSON" });
   } finally {
     spy.mockRestore();
   }

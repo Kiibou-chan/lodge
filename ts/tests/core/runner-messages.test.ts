@@ -79,7 +79,7 @@ const big = (bytes: number): string => "x".repeat(bytes);
 test.each([
   ["unknown type", { type: "launch" }, "type"],
   ["no type", { session: "r-3m8qk2" }, "type"],
-  ["unknown field", { ...START, folder: "/tmp" }, "folder"],
+  ["unknown field", { ...START, folder: "/tmp" }, "unknown field"],
   ["missing field", { ...START, brief: undefined }, "brief"],
   ["wrong type", { ...START, depth: "0" }, "depth"],
   ["malformed session", { ...START, session: "r-3M8QK2" }, "session"],
@@ -117,10 +117,10 @@ test.each([
   ["welcome machine", { type: "welcome", machine: "d-3m8qk2", live: [] }, "machine"],
   ["welcome live", { type: "welcome", machine: "m-3m8qk2", live: ["k-3m8qk2"] }, "live"],
   ["welcome live not a list", { type: "welcome", machine: "m-3m8qk2", live: "r-3m8qk2" }, "live"],
-  ["ping with a field", { type: "ping", at: 1 }, "at"],
+  ["ping with a field", { type: "ping", at: 1 }, "unknown field"],
   ["prototype type", { type: "toString" }, "type"],
 ])("to_runner_refuses %p", (_, value, field) => {
-  expect(toRunner(value)).toStartWith(`${field}:`);
+  expect(toRunner(value)).toStartWith(field);
 });
 const HELLO = { type: "hello", version: "0.3.0", live: [], agents: {}, key: KEY };
 test.each([
@@ -155,10 +155,10 @@ test.each([
   ["relayed upTo", { type: "relayed", session: "r-3m8qk2", upTo: 1.5 }, "upTo"],
   ["exited code", { type: "exited", session: "r-3m8qk2", code: "0" }, "code"],
   ["exited session", { type: "exited", session: "x", code: 0 }, "session"],
-  ["unknown field", { ...HELLO, token: "lodgem_x" }, "token"],
+  ["unknown field", { ...HELLO, token: "lodgem_x" }, "unknown field"],
   ["missing field", { type: "relayed", session: "r-3m8qk2" }, "upTo"],
 ])("from_runner_refuses %p", (_, value, field) => {
-  expect(fromRunner(value)).toStartWith(`${field}:`);
+  expect(fromRunner(value)).toStartWith(field);
 });
 test.each([
   ["not JSON", "{"],
@@ -171,7 +171,7 @@ test.each([
 });
 test("text_over_the_frame_limit_is_refused", () => {
   const text = JSON.stringify({ type: "reply", session: "r-3m8qk2", text: big(FRAME_LIMIT) });
-  expect(parseFromRunner(text)).toEqual({ kind: "refused", why: "frame: over 2 MiB" });
+  expect(parseFromRunner(text)).toMatchObject({ kind: "refused", why: "frame: over 2 MiB" });
   const wide = JSON.stringify({
     type: "reply",
     session: "r-3m8qk2",
