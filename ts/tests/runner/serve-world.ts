@@ -16,7 +16,7 @@ interface Opened {
   readonly got: FromRunner[];
 }
 // A runner set up as `register` and `add-project` leave it, served over in-memory links.
-function served(agent: ReturnType<typeof agentWorld>, script: object = {}) {
+function served(agent: ReturnType<typeof agentWorld>, script: object, agents: object) {
   const folder = agent.folder();
   const h = harness(undefined, async () => ({ server: SERVER, project: "work" }));
   writeConfig(h.config, {
@@ -24,7 +24,7 @@ function served(agent: ReturnType<typeof agentWorld>, script: object = {}) {
     machine: MACHINE,
     token: TOKEN,
     projects: { work: [folder] },
-    agents: { "claude-code": { executable: FAKE_CLAUDE, mode: "default" } },
+    agents: { "claude-code": { executable: FAKE_CLAUDE, mode: "default" }, ...agents },
     limit: 2,
   });
   const io = { ...h.io, env: { ...h.io.env, HOME: h.home, ...agent.env(script) } };
@@ -94,7 +94,8 @@ function served(agent: ReturnType<typeof agentWorld>, script: object = {}) {
 export function serveWorld() {
   const agent = agentWorld();
   return {
-    served: (script: object = {}) => served(agent, script),
+    // `agents` adds to the config's claude-code.
+    served: (script: object = {}, agents: object = {}) => served(agent, script, agents),
     // The fake writes its record once a stubborn grandchild catches SIGTERM.
     record: () =>
       JSON.parse(readFileSync(`${agent.folder()}/record.json`, "utf8")) as {

@@ -4,8 +4,10 @@ import {
   constants,
   fstatSync,
   fsyncSync,
+  lstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   unlinkSync,
@@ -98,4 +100,12 @@ export function writeConfig(path: string, config: RunnerConfig): void {
     } catch {}
     throw error;
   }
+}
+// A cloud follow-up's working folder: made private, and refused unless it is a folder with nothing
+// in it.
+export function emptyFolder(folder: string): void {
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  if (!lstatSync(folder).isDirectory()) throw new Error("the follow-up folder is not a folder");
+  chmodSync(folder, 0o700);
+  if (readdirSync(folder).length > 0) throw new Error("the follow-up folder is not empty");
 }

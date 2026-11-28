@@ -25,11 +25,13 @@ export async function until(what: string, done: () => boolean | Promise<boolean>
 }
 
 // A task assigned to ada, her machine registered through the runner's own command with the fake
-// claude, and `lodge runner serve` linked to the world's real hub through in-memory link pairs.
+// claude, and `lodge runner serve` linked to the world's real hub through in-memory link pairs;
+// `agents` adds to the config's claude-code.
 export async function servedRunner(
   w: World,
   agent: ReturnType<typeof agentWorld>,
   replies: readonly string[],
+  agents: object = {},
 ) {
   const task = (
     await result<{ id: string }>(
@@ -51,7 +53,7 @@ export async function servedRunner(
   expect(await runnerCommand(["register", SERVER], io)).toBe(0);
   writeConfig(h.config, {
     ...readConfig(h.config),
-    agents: { "claude-code": { executable: FAKE_CLAUDE, mode: "default" } },
+    agents: { "claude-code": { executable: FAKE_CLAUDE, mode: "default" }, ...agents },
   });
   expect(await runnerCommand(["add-project", "work", folder], io)).toBe(0);
   const { machine, token } = readConfig(h.config);
@@ -128,6 +130,7 @@ export async function servedRunner(
   const logs = () => JSON.stringify([h.lines, serverLog, w.logs]);
   return {
     h,
+    task,
     machine,
     token,
     urls,

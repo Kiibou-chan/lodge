@@ -1,4 +1,5 @@
 import { CLOSE, type Link, type LinkEvents, oneLine, type Timers } from "#core";
+import { cloudAgent } from "./agent-cloud.ts";
 import { LOCAL_AGENTS } from "./agents.ts";
 import { backoff } from "./backoff.ts";
 import { configPath, type RunnerConfig, RunnerError } from "./config.ts";
@@ -77,7 +78,7 @@ export async function serveRunner(io: RunnerIo, dial: typeof websocketLink): Pro
     config: found.config,
     spawner: bunSpawner(timers, log, { isFolder: io.isFolder }),
     local: LOCAL_AGENTS,
-    cloud: null,
+    cloud: cloudAgent,
     folders: io.folderSettings,
     timers,
     random: (bytes) => crypto.getRandomValues(new Uint8Array(bytes)),

@@ -13,6 +13,7 @@ import {
   serverKey,
   type ToRunner,
 } from "#core";
+import { cloudSays } from "./cloud-says.ts";
 import { type CloudOutcome, cloudStarts } from "./cloud-start.ts";
 import { errorName, following } from "./following.ts";
 import { malformedReason, type Refused, utf8 } from "./frames.ts";
@@ -22,7 +23,7 @@ import { refusalLine, startLine } from "./log.ts";
 import { type LiveSession, Sessions } from "./sessions.ts";
 import { type DaemonDeps, enabledAgents, launch, ruleProblem } from "./start.ts";
 
-export type { CloudAgent, DaemonDeps } from "./start.ts";
+export type { CloudAgent, CloudCall, DaemonDeps } from "./start.ts";
 export interface Daemon {
   // For the Lodge-Nonce header of the next connect.
   nonce(): string;
@@ -34,6 +35,8 @@ export interface Daemon {
 const QUIET = 90_000;
 // Starts waiting to be decided beyond the machine's limit.
 const PENDING_MORE = 4;
+// Cloud follow-up processes running at once, across every cloud session.
+const FOLLOW_UPS = 2;
 
 interface Connection {
   readonly link: Link;
@@ -59,6 +62,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     conn !== null && ready(conn) && conn.link.send(frame(message));
   const send = (message: FromRunner): boolean => sendOn(current, message);
   const followers = following({ sessions, timers, log, send });
+  const followUps = cloudSays(deps, send, FOLLOW_UPS);
   const end = (conn: Connection): void => {
     if (conn.state === "closed") return;
     conn.state = "closed";
@@ -130,14 +134,15 @@ export function daemon(deps: DaemonDeps): Daemon {
       });
   };
   const say = (conn: Connection, message: Extract<ToRunner, { type: "say" }>): void => {
-    const { session, upTo } = message;
+    const { session, upTo, cloud } = message;
+    if (cloud !== null) {
+      junk.good();
+      followUps.say({ ...message, cloud });
+      return;
+    }
     const entry = sessions.get(session);
-    const taken =
-      message.cloud !== null || entry === undefined
-        ? "gone"
-        : sessions.take(session, upTo, utf8(message.text));
-    if (message.cloud !== null) drop(conn, `say for ${session} dropped: no cloud follow-ups here`);
-    else if (entry === undefined) drop(conn, `say for ${session} dropped: not live here`);
+    const taken = entry === undefined ? "gone" : sessions.take(session, upTo, utf8(message.text));
+    if (entry === undefined) drop(conn, `say for ${session} dropped: not live here`);
     else if (taken === "gone") drop(conn, `say for ${session} dropped: the session is ending`);
     else if (taken === "over") {
       drop(conn, `say for ${session} at ${upTo} refused: busy`);
@@ -246,10 +251,12 @@ export function daemon(deps: DaemonDeps): Daemon {
       return { message: (text) => receive(conn, text), closed: () => end(conn) };
     },
     // A start still being decided spawns nothing once this begins, so the start chain is not
-    // awaited; every session's group is empty or has had SIGKILL when this resolves.
+    // awaited; every session's group, and the process of each cloud start and follow-up, is gone
+    // or has had SIGKILL when this resolves, a cloud process stopped on its wait or on the trust
+    // question included.
     async stopAll() {
       stopping = true;
-      await followers.haltAll();
+      await Promise.all([followers.haltAll(), clouds.stop(), followUps.stop()]);
     },
   };
 }

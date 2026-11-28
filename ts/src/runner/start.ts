@@ -1,16 +1,10 @@
 import { dirname, isAbsolute, join } from "node:path";
 import type { Timers } from "#core";
-import {
-  type AgentKind,
-  CLOUD_ARGUMENT_LIMIT,
-  MAX_DEPTH,
-  MODES,
-  type Refusal,
-  type Start,
-} from "#core";
+import { type AgentKind, MAX_DEPTH, MODES, type Refusal, type Start } from "#core";
 import { deniedTools } from "./agent-claude.ts";
 import { codexRuns } from "./agent-codex.ts";
 import type { LOCAL_AGENTS } from "./agents.ts";
+import { cloudStartArgs } from "./cloud-forms.ts";
 import type { FolderSettings, RunnerConfig } from "./config.ts";
 import { configPath } from "./config.ts";
 import { pickFolder } from "./folders.ts";
@@ -18,23 +12,27 @@ import { lodgeLine, Refused } from "./local-agent.ts";
 import type { LiveSession, Sessions } from "./sessions.ts";
 import type { Spawner } from "./spawn.ts";
 
+export interface CloudCall {
+  readonly spawner: Spawner;
+  readonly timers: Timers;
+  // Aborted when the runner stops: the call stops its process and answers once it is gone.
+  readonly signal: AbortSignal;
+  readonly folder: string;
+  // From the runner's config.
+  readonly executable: readonly string[];
+  readonly env: Readonly<Record<string, string>>;
+}
 export interface CloudAgent {
+  // Rejects with `Refused` before spawning when the prompt is over the argument limit.
   start(
-    spawner: Spawner,
-    folder: string,
-    executable: readonly string[],
+    call: CloudCall,
     prompt: string,
   ): Promise<
     | { readonly kind: "started"; readonly cloud: string }
     | { readonly kind: "refused"; readonly reason: "untrusted-folder" | "no-cloud-id" }
   >;
-  followUp(
-    spawner: Spawner,
-    folder: string,
-    executable: readonly string[],
-    cloud: string,
-    text: string,
-  ): Promise<boolean>;
+  // Whether the cloud queued the text; rejects before spawning on a malformed cloud ID.
+  followUp(call: CloudCall, cloud: string, text: string): Promise<boolean>;
 }
 export interface DaemonDeps {
   readonly config: RunnerConfig;
@@ -149,10 +147,26 @@ function local(
   }
 }
 function cloud(start: Start, agent: Agent, folder: string): Launched {
-  const prompt = `${lodgeLine(start.session, start.task, "start")}\n${start.brief}`;
-  if (new TextEncoder().encode(`--cloud=${prompt}`).length > CLOUD_ARGUMENT_LIMIT)
-    return refused("brief-too-long");
+  const prompt = `${lodgeLine(start.session, start.task, "cloud")}\n${start.brief}`;
+  try {
+    cloudStartArgs(prompt);
+  } catch (error) {
+    if (error instanceof Refused) return refused(error.reason);
+    throw error;
+  }
   return { kind: "cloud", folder, executable: agent.executable, prompt };
+}
+// What a cloud follow-up runs: the config's executable, in an empty folder of the runner's own,
+// apart from its config and any project; null when cloud is off here.
+export function followUpRun(
+  deps: DaemonDeps,
+): { readonly folder: string; readonly executable: readonly string[] } | null {
+  const agent = available(deps, "cloud");
+  const homeFolder = home(deps.env);
+  if (typeof agent === "string" || homeFolder === null) return null;
+  const state = deps.env["XDG_STATE_HOME"];
+  const base = state && isAbsolute(state) ? state : join(homeFolder, ".local", "state");
+  return { folder: join(base, "lodge", "follow-up"), executable: agent.executable };
 }
 // Checks a start against this runner's own config and state; null when `current` turned false.
 // A local start is spawned here; a cloud start is answered with what to run.
