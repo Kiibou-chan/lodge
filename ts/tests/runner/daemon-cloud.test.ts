@@ -111,3 +111,47 @@ test("stopping_the_runner_stops_a_cloud_start_in_flight_and_waits_for_it", async
   await settle();
   expect(stopped).toBe(true);
 });
+test("stopping_the_runner_ends_a_local_session_a_cloud_start_and_a_follow_up_and_waits_for_all_three", async () => {
+  const held: { call: CloudCall; release: () => void }[] = [];
+  const agent: CloudAgent = {
+    start: (call) =>
+      new Promise((resolve) =>
+        held.push({ call, release: () => resolve({ kind: "refused", reason: "no-cloud-id" }) }),
+      ),
+    followUp: (call) =>
+      new Promise((resolve) => held.push({ call, release: () => resolve(false) })),
+  };
+  const w = world({ config: CLOUD_CONFIG, cloud: agent });
+  const server = connect(w.runner);
+  await server.handshake();
+  server.send(start());
+  server.send({ ...CLOUD_START, session: "r-cccccc" });
+  server.send({
+    type: "say",
+    session: "r-dddddd",
+    upTo: 1,
+    text: "Go on.",
+    cloud: "session_01abc",
+  });
+  await settle();
+  const child = w.memory.children[0];
+  if (!child) throw new Error("nothing was spawned");
+  let die = (): void => {};
+  child.dying = new Promise((resolve) => {
+    die = resolve;
+  });
+  expect(held).toHaveLength(2);
+  let stopped = false;
+  void w.runner.stopAll().then(() => {
+    stopped = true;
+  });
+  await settle();
+  expect([child.stopped, ...held.map((h) => h.call.signal.aborted)]).toEqual([true, true, true]);
+  for (const release of [die, ...held.map((h) => h.release)]) {
+    expect(stopped).toBe(false);
+    release();
+    await settle();
+  }
+  expect(stopped).toBe(true);
+  expect(server.got.filter((m) => m.type === "relayed" || m.type === "declined")).toEqual([]);
+});

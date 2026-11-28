@@ -1,6 +1,6 @@
 import { expect, type Mock } from "bun:test";
 import { runnerSocket, type SocketData } from "#api";
-import { type Link, parseToRunner, type ToRunner } from "#core";
+import { type FromRunner, type Link, parseFromRunner, parseToRunner, type ToRunner } from "#core";
 import { readConfig, runnerCommand, serveRunner, type websocketLink, writeConfig } from "#runner";
 import type { world } from "../api/world.ts";
 import { type LinkPair, linkPair } from "../core/link-pair.ts";
@@ -16,8 +16,9 @@ export async function result<T>(response: Response | Promise<Response>): Promise
   return body.result;
 }
 const turn = () => new Promise<void>((resolve) => setImmediate(resolve));
+// Turns of the event loop, not time: a fake agent process's start and exit take a few thousand.
 export async function until(what: string, done: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 2_000; i++) {
+  for (let i = 0; i < 20_000; i++) {
     if (await done()) return;
     await turn();
   }
@@ -26,12 +27,13 @@ export async function until(what: string, done: () => boolean | Promise<boolean>
 
 // A task assigned to ada, her machine registered through the runner's own command with the fake
 // claude, and `lodge runner serve` linked to the world's real hub through in-memory link pairs;
-// `agents` adds to the config's claude-code.
+// `agents` adds to the config's claude-code, and `script` to the fake's script.
 export async function servedRunner(
   w: World,
   agent: ReturnType<typeof agentWorld>,
   replies: readonly string[],
   agents: object = {},
+  script: object = {},
 ) {
   const task = (
     await result<{ id: string }>(
@@ -48,7 +50,7 @@ export async function servedRunner(
   const io = {
     ...h.io,
     version: w.options.version,
-    env: { ...h.io.env, HOME: h.home, ...agent.env({ replies }) },
+    env: { ...h.io.env, HOME: h.home, ...agent.env({ replies, ...script }) },
   };
   expect(await runnerCommand(["register", SERVER], io)).toBe(0);
   writeConfig(h.config, {
@@ -71,6 +73,8 @@ export async function servedRunner(
   const links: LinkPair[] = [];
   // Every frame the server sent to the runner, over every link.
   const toRunner: ToRunner[] = [];
+  // Every frame the runner sent to the server, over every link.
+  const fromRunner: FromRunner[] = [];
   const open: typeof websocketLink = (url, id, nonce, events) => {
     urls.push(url);
     const pair = linkPair();
@@ -85,7 +89,11 @@ export async function servedRunner(
       close: (closeCode, reason) => pair.b.close(closeCode, reason),
     };
     pair.b.join({
-      message: (text) => socket.message(data, text),
+      message: (text) => {
+        const parsed = parseFromRunner(text);
+        if (parsed.kind === "parsed") fromRunner.push(parsed.message);
+        socket.message(data, text);
+      },
       closed: (closeCode, reason) => socket.close(data, closeCode, reason),
     });
     pair.a.join(events);
@@ -136,6 +144,7 @@ export async function servedRunner(
     urls,
     links,
     toRunner,
+    fromRunner,
     serving,
     online,
     thread,

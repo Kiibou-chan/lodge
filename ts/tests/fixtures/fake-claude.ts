@@ -1,7 +1,7 @@
 // Stands in for the claude executable in tests, run as [process.execPath, this file].
 // Never mix `process.stdout` and `Bun.stdout` in one fake: mixed, a write stalls at 64 KiB;
 // `process.stdout.write` with a callback alone is safe.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 interface Script {
   readonly replies?: readonly string[];
@@ -10,6 +10,8 @@ interface Script {
   readonly ignoreTerm?: boolean;
   readonly grandchild?: boolean;
   readonly grandchildIgnoresTerm?: boolean;
+  // A follow-up fails while a file is at this path.
+  readonly followUpFailsWhile?: string;
 }
 const env = process.env;
 const args = process.argv.slice(2);
@@ -56,6 +58,10 @@ if (args[1] === "--cloud") {
   const form = ["-p", "--cloud", args[2], "--output-format", "json", "--"];
   if (args.length !== 7 || form.some((arg, i) => args[i] !== arg)) {
     process.stderr.write("error: unknown option or a misplaced argument\n");
+    process.exit(1);
+  }
+  if (script.followUpFailsWhile !== undefined && existsSync(script.followUpFailsWhile)) {
+    process.stderr.write("error: the cloud session could not be reached\n");
     process.exit(1);
   }
   const answer = { ok: true, session_id: args[2], url: `https://claude.ai/code/${args[2]}` };
