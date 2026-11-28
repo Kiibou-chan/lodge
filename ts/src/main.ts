@@ -16,6 +16,7 @@ import {
   SqliteAccounts,
   SqliteExportTargets,
   SqliteProjects,
+  SqliteRuns,
   SqliteTasks,
 } from "#store";
 import pkg from "../package.json" with { type: "json" };
@@ -93,6 +94,7 @@ process.exitCode =
               accounts,
               projects,
               tasks: new SqliteTasks(database, clock),
+              runs: new SqliteRuns(database, clock),
               lodgeFor: lodgesOver(projects, clock, ids),
               clock,
               random,

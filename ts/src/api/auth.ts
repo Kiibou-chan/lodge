@@ -20,5 +20,5 @@ export async function authenticate(
     throw new ApiError("unauthorised", "the agent token is not known or was revoked");
   if (project !== null && token.project !== project)
     throw new ApiError("forbidden", `this agent token is for project ${token.project}`);
-  return agent(token.role);
+  return agent(token.role, token.session);
 }

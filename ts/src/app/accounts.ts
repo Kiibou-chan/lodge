@@ -1,3 +1,4 @@
+import type { SessionRef } from "./ports.ts";
 export interface ServerSetup {
   readonly origin: string;
   readonly person: string;
@@ -17,6 +18,8 @@ export interface AgentToken {
   readonly label: string;
   readonly issued: string;
   readonly revoked: string | null;
+  // The session a session token belongs to; null for a project token.
+  readonly session: SessionRef | null;
 }
 export interface Accounts {
   setup(): Promise<ServerSetup | null>;

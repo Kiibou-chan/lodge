@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { type ApiOptions, handler, issueSetupCode, lodgesOver } from "#api";
 import { type Approved, agent, type Clock, type Now } from "#app";
 import { fromWire } from "#cli";
-import { openDatabase, SqliteAccounts, SqliteProjects, SqliteTasks } from "#store";
+import { openDatabase, SqliteAccounts, SqliteProjects, SqliteRuns, SqliteTasks } from "#store";
 import { SoftAuthenticator } from "../api/authenticator.ts";
 import { CountingIds, START } from "../app/fakes.ts";
 export interface TestClock extends Clock {
@@ -56,6 +56,7 @@ export async function testServer(): Promise<TestServer> {
     accounts,
     projects,
     tasks,
+    runs: new SqliteRuns(database, clock),
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
     random: (n) => new Uint8Array(n).fill(++random),

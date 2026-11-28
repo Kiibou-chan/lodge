@@ -22,7 +22,8 @@ test("failed_check_answers_422_with_the_result", async () => {
   expect(body.result.outcome).toBe("check failed");
   expect(body.result.check).toBeDefined();
   expect(
-    (await w.projects.storeFor("work", { kind: "agent", role: null }).trees())[0].files.size,
+    (await w.projects.storeFor("work", { kind: "agent", role: null, session: null }).trees())[0]
+      .files.size,
   ).toBe(0);
   await w.database.close();
 });

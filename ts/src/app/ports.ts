@@ -103,14 +103,19 @@ export interface Store {
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
 }
+// The agent session a session token belongs to, and the task it works on.
+export interface SessionRef {
+  readonly id: string;
+  readonly task: string;
+}
 export type Actor =
   | { readonly kind: "person"; readonly name: string }
-  | { readonly kind: "agent"; readonly role: string | null };
+  | { readonly kind: "agent"; readonly role: string | null; readonly session: SessionRef | null };
 export function person(name: string): Actor {
   return { kind: "person", name };
 }
-export function agent(role: string | null = null): Actor {
-  return { kind: "agent", role };
+export function agent(role: string | null = null, session: SessionRef | null = null): Actor {
+  return { kind: "agent", role, session };
 }
 export function actorText(actor: Actor): string {
   const text =

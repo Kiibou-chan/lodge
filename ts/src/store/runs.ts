@@ -1,0 +1,102 @@
+import type { Transaction } from "kysely";
+import {
+  type Actor,
+  type AgentToken,
+  actorText,
+  type Clock,
+  Conflict,
+  heartbeatDue,
+  NotFound,
+  type Run,
+  type RunChange,
+  type RunStart,
+  type Runs,
+  runRefusal,
+  stampOf,
+  taskError,
+} from "#app";
+import { decodeUtf8 } from "#core";
+import { issueTokenIn, revokeTokenIn } from "./accounts.ts";
+import { appendEvents, json } from "./events.ts";
+import { runEventKind, runRow } from "./run-events.ts";
+import type { LodgeDatabase, Tables } from "./schema.ts";
+import { taskRow } from "./task-events.ts";
+import { eventBody } from "./tasks.ts";
+
+async function hasProject(tx: Transaction<Tables>, project: string): Promise<boolean> {
+  const head = await tx
+    .selectFrom("heads")
+    .select("project")
+    .where("project", "=", project)
+    .executeTakeFirst();
+  return head !== undefined;
+}
+export class SqliteRuns implements Runs {
+  constructor(
+    private readonly database: LodgeDatabase,
+    private readonly clock: Clock,
+  ) {}
+  async runs(project: string): Promise<readonly Run[]> {
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await hasProject(tx, project))) throw new NotFound(`no project named ${project}`);
+      const rows = await tx
+        .selectFrom("runs")
+        .select("body")
+        .where("project", "=", project)
+        .orderBy("created", "asc")
+        .execute();
+      return rows.map((row) => JSON.parse(decodeUtf8(row.body)) as Run);
+    });
+  }
+  private async record(
+    tx: Transaction<Tables>,
+    project: string,
+    actor: Actor,
+    at: string,
+    change: RunStart | RunChange,
+  ): Promise<Run> {
+    await appendEvents(tx, project, actorText(actor), at, [
+      {
+        kind: runEventKind(change),
+        path: null,
+        body: json(eventBody(actor, change)),
+        message: null,
+      },
+    ]);
+    const run = await runRow(tx, project, change.id);
+    if (!run) throw new Error(`session ${change.id} was not recorded`);
+    return run;
+  }
+  async start(
+    project: string,
+    actor: Actor,
+    start: RunStart,
+    credential: { readonly token: AgentToken; readonly hash: string },
+  ): Promise<Run> {
+    const at = stampOf(this.clock.now());
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await hasProject(tx, project))) throw new NotFound(`no project named ${project}`);
+      const task = await taskRow(tx, project, start.task);
+      if (!task) throw new NotFound(`no task named ${start.task}`);
+      if (task.state === "done") throw new Conflict(`${task.id} is done; reopen it first`);
+      const refusal = runRefusal(await runRow(tx, project, start.id), start);
+      if (refusal) throw taskError(refusal);
+      await issueTokenIn(tx, at, credential.token, credential.hash);
+      return this.record(tx, project, actor, at, start);
+    });
+  }
+  async change(project: string, actor: Actor, change: RunChange): Promise<Run> {
+    const at = stampOf(this.clock.now());
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await hasProject(tx, project))) throw new NotFound(`no project named ${project}`);
+      const before = await runRow(tx, project, change.id);
+      const refusal = runRefusal(before, change);
+      if (refusal) throw taskError(refusal);
+      if (before && change.change === "heartbeat" && !heartbeatDue(before, change.epochMs))
+        return before;
+      const run = await this.record(tx, project, actor, at, change);
+      if (change.change === "ended") await revokeTokenIn(tx, at, run.token);
+      return run;
+    });
+  }
+}

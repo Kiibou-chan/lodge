@@ -181,3 +181,24 @@ test("the_port_refuses_an_agents_reopen", async () => {
   ).rejects.toThrow(Forbidden);
   expect((await events(database)).length).toBe(count);
 });
+test("a_sessions_task_change_names_the_session_in_its_event_and_not_in_the_task", async () => {
+  const { database, tasks } = await seeded();
+  const session = agent(null, { id: "r-run000", task: "k-plan00" });
+  const task = await tasks.change("storage", session, {
+    change: "step",
+    id: "k-plan00",
+    step: "b",
+  });
+  const last = (await events(database)).at(-1);
+  expect(JSON.parse(new TextDecoder().decode(last?.body))).toEqual({
+    change: "step",
+    id: "k-plan00",
+    step: "b",
+    session: "r-run000",
+  });
+  const child = await tasks.change("storage", session, created("k-child1", { parent: "k-plan00" }));
+  expect(Object.keys(child)).not.toContain("session");
+  await rebuild(database);
+  expect((await tasks.tasks("storage")).find((t) => t.id === "k-child1")).toEqual(child);
+  expect(task.step).toBe("b");
+});

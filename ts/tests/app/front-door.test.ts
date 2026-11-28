@@ -81,6 +81,21 @@ const extras = new Set([
   "Tasks",
   "TaskShown",
   "taskError",
+  "SessionRef",
+  "TokenCounts",
+  "Usage",
+  "Run",
+  "RunStep",
+  "RunStart",
+  "RunChange",
+  "runRefusal",
+  "heartbeatDue",
+  "changedRun",
+  "Runs",
+  "ProjectRuns",
+  "SessionCredential",
+  "mayStart",
+  "ownTask",
 ]);
 
 test("front_door_exports_every_python_name", () => {

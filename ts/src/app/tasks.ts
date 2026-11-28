@@ -2,6 +2,7 @@ import { Raises, type Task, type TaskChange, TaskKind, type TaskRefusal } from "
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Lodge } from "./lodge.ts";
 import type { Actor, IdSource } from "./ports.ts";
+import { ownTask } from "./session-rules.ts";
 import { mintUnused } from "./writes.ts";
 
 export interface Tasks {
@@ -39,7 +40,18 @@ export class ProjectTasks {
     private readonly project: string,
     private readonly actor: Actor,
   ) {}
-  private record(change: TaskChange): Promise<Task> {
+  private async record(change: TaskChange): Promise<Task> {
+    const session = this.actor.kind === "agent" ? this.actor.session : null;
+    if (session !== null) {
+      const task =
+        change.change === "created"
+          ? change
+          : (await this.port.tasks(this.project)).find((t) => t.id === change.id);
+      if (task && !ownTask(this.actor, task))
+        throw new Forbidden(
+          `a session token writes only to its task ${session.task} and the tasks under it`,
+        );
+    }
     return this.port.change(this.project, this.actor, change);
   }
   async create(fields: NewTask): Promise<Task> {

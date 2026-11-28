@@ -38,6 +38,7 @@ const token = {
   label: "test",
   issued: setup.at,
   revoked: null,
+  session: null,
 };
 
 test("server_is_set_up_once", async () => {
@@ -237,3 +238,27 @@ test.each(["setup", "setup_codes", "passkeys", "sessions", "tokens", "project_se
     expect(await database.db.selectFrom(table).selectAll().execute()).toEqual(before);
   },
 );
+test("a_token_issued_before_sessions_reads_as_a_project_token", async () => {
+  const { accounts, database } = await fixture();
+  const { session: _session, ...old } = token;
+  await database.db
+    .insertInto("events")
+    .values({
+      project: "",
+      at: setup.at,
+      actor: "server",
+      kind: "token-issued",
+      path: null,
+      body: new TextEncoder().encode(JSON.stringify({ ...old, hash: "old" })),
+      message: null,
+    })
+    .execute();
+  await rebuild(database);
+  expect(await accounts.tokenFor("old")).toEqual(token);
+});
+test("a_session_token_keeps_its_session_and_task", async () => {
+  const { accounts } = await fixture();
+  const session = { id: "r-aaaaaa", task: "k-aaaaaa" };
+  await accounts.issueToken({ ...token, session }, "hash");
+  expect(await accounts.tokenFor("hash")).toEqual({ ...token, session });
+});

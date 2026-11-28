@@ -1,4 +1,5 @@
-import { totalUsage, type Usage } from "./usage.ts";
+import type { Usage } from "#app";
+import { totalUsage } from "./usage.ts";
 
 export type Report =
   | { readonly kind: "heartbeat"; readonly session: string }

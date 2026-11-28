@@ -10,6 +10,9 @@ export function tokenId(entropy: Uint8Array): string {
   if (entropy.length < 6) throw new RangeError("an identifier needs at least six entropy bytes");
   return `t-${Array.from(entropy.slice(0, 6), (b) => ALPHABET[b % 32]).join("")}`;
 }
+export function newSecret(options: ApiOptions): string {
+  return `lodge_${Buffer.from(options.random(32)).toString("base64url")}`;
+}
 export async function issueToken(
   options: ApiOptions,
   project: string,
@@ -25,7 +28,7 @@ export async function issueToken(
       "usage",
       "label must be 1 to 80 characters without control characters or line breaks",
     );
-  const secret = `lodge_${Buffer.from(options.random(32)).toString("base64url")}`;
+  const secret = newSecret(options);
   const token: AgentToken = {
     id: tokenId(options.random(6)),
     project,
@@ -33,6 +36,7 @@ export async function issueToken(
     role,
     issued: stampOf(options.clock.now()),
     revoked: null,
+    session: null,
   };
   await options.accounts.issueToken(token, hashSecret(secret));
   return { token, secret };

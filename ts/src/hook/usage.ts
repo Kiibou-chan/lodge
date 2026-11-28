@@ -1,10 +1,4 @@
-export interface TokenCounts {
-  readonly input: number;
-  readonly output: number;
-  readonly cacheRead: number;
-  readonly cacheWrite: number;
-}
-export type Usage = Readonly<Record<string, TokenCounts>>;
+import type { TokenCounts, Usage } from "#app";
 
 function mapping(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

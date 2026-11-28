@@ -22,6 +22,9 @@ export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
 export { PROJECT_NAME } from "./project-name.ts";
 export * from "./results.ts";
+export * from "./run-model.ts";
+export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
+export { mayStart, ownTask } from "./session-rules.ts";
 export {
   ProjectTasks,
   reopenTask,
