@@ -107,7 +107,7 @@ test("serve_passes_the_runner_socket_only_with_runners", async () => {
   const w = await command(true);
   expect(await w.run(["serve", "--data", "synthetic.db"])).toBe(0);
   const sockets = (w.listens[0] as unknown[])[3] as Record<string, unknown>;
-  expect(Object.keys(sockets).sort()).toEqual(["close", "message", "opened"]);
+  expect(Object.keys(sockets).sort()).toEqual(["close", "message", "opened", "stopping"]);
   const without = await command(true, false);
   expect(await without.run(["serve", "--data", "synthetic.db"])).toBe(0);
   expect(without.listens[0]).toEqual([expect.any(Function), "127.0.0.1", 8787, undefined]);

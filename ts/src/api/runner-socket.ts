@@ -75,7 +75,7 @@ export function runnerSocket(deps: RunnerSocketDeps): SocketHandlers<SocketData>
     return secret;
   };
   const check = deps.check ?? keyCheck;
-  const connections = new WeakMap<SocketData, Connection>();
+  const connections = new Map<SocketData, Connection>();
   let waiting = 0;
   const leave = (c: Connection, phase: "attached" | "closed") => {
     if (c.phase === "looking" || c.phase === "challenged") waiting--;
@@ -173,11 +173,19 @@ export function runnerSocket(deps: RunnerSocketDeps): SocketHandlers<SocketData>
       if (c.phase === "challenged") return hello(data, c, text);
       c.events?.message(text);
     },
+    stopping() {
+      for (const c of connections.values()) {
+        const attached = c.phase === "attached";
+        shut(c, REASONS.stopping);
+        if (attached) c.events?.closed(REASONS.stopping.code, REASONS.stopping.reason);
+      }
+    },
     close(data, code, reason) {
       const c = connections.get(data);
       if (!c) return;
       connections.delete(data);
-      if (c.phase !== "closed") leave(c, "closed");
+      if (c.phase === "closed") return;
+      leave(c, "closed");
       c.events?.closed(code, reason);
     },
   };
