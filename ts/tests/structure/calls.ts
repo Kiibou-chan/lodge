@@ -199,6 +199,12 @@ export function callViolations(root: string): string[] {
             (name === "fetch" || (ts.isNewExpression(node) && name === "WebSocket")))
         )
           report(node, "sockets outside api");
+        if (
+          pkg === "api" &&
+          path !== "src/api/serve.ts" &&
+          ["Bun.serve", "Bun.listen", "Bun.connect"].includes(name)
+        )
+          report(node, "server socket outside api/serve.ts");
       }
       runnerRules(node, path, pkg, source, report);
       ts.forEachChild(node, visit);
