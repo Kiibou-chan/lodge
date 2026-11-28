@@ -112,7 +112,21 @@ async function relayWorld(on = LAPTOP, kind: Placement["kind"] = "claude-code") 
   const cursors = async () =>
     (await store.workThreads()).find((row) => row.id === thread)?.cursors ?? [];
   const reply = (text: string) => ada.reply(thread, "ada", text, { where: "lodge page" });
-  return { project, hub, placements, relay, as, plain, own, ada, thread, store, cursors, reply, logs };
+  return {
+    project,
+    hub,
+    placements,
+    relay,
+    as,
+    plain,
+    own,
+    ada,
+    thread,
+    store,
+    cursors,
+    reply,
+    logs,
+  };
 }
 
 test("a_person_s_published_message_in_a_session_s_thread_is_sent_once_with_its_cursor", async () => {
@@ -120,7 +134,13 @@ test("a_person_s_published_message_in_a_session_s_thread_is_sent_once_with_its_c
   await w.reply("Use the second parser.");
   const cursor = (await w.cursors())[1];
   expect(w.hub.says).toEqual([
-    { machine: LAPTOP, session: SESSION, upTo: cursor ?? -1, text: "Use the second parser.", cloud: null },
+    {
+      machine: LAPTOP,
+      session: SESSION,
+      upTo: cursor ?? -1,
+      text: "Use the second parser.",
+      cloud: null,
+    },
   ]);
   await w.relay.afterPublish(w.project, w.thread);
   expect(w.hub.says).toHaveLength(1);

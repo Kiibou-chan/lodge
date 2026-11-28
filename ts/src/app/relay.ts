@@ -52,7 +52,8 @@ async function ownersMessages(
   if (parsed.kind !== "thread") return [];
   return parsed.messages.flatMap((message, i) => {
     const cursor = row.cursors[i];
-    if (cursor === undefined || message.by !== owner || (row.writers[i] ?? null) !== null) return [];
+    if (cursor === undefined || message.by !== owner || (row.writers[i] ?? null) !== null)
+      return [];
     const text = suppliedLines(message.text).join("\n");
     if (text.trim() === "") return [];
     const size = encodeUtf8(text).length;
@@ -101,7 +102,8 @@ export function relaying(deps: RelayDeps): Relay {
     for (const { cursor, text } of messages) {
       if (cursor <= after) continue;
       const machine = route(placement, owner);
-      if (machine === null || !deps.hub.say(machine, session, cursor, text, placement.cloud)) return;
+      if (machine === null || !deps.hub.say(machine, session, cursor, text, placement.cloud))
+        return;
       chain.sent = cursor;
     }
   }
@@ -160,9 +162,10 @@ export function relaying(deps: RelayDeps): Relay {
           (await deps.placements.onMachine(machine, session)) ??
           (await deps.placements.liveCloud()).find((l) => l.placement.session === session);
         const chain = found ? chains.get(`${found.project}\n${session}`) : undefined;
-        if (chain) chain.queue = chain.queue.then(() => {
-          chain.sent = null;
-        });
+        if (chain)
+          chain.queue = chain.queue.then(() => {
+            chain.sent = null;
+          });
       }, session);
     },
   };
