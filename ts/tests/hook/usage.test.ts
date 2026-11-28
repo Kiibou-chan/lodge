@@ -1,8 +1,12 @@
 import { expect, test } from "bun:test";
-import { totalUsage } from "#hook";
+import { type TokenCounts, totalUsage, type Usage } from "#hook";
 
 function assistant(id: string | null, model: string, usage: Record<string, unknown> | null) {
-  const message: Record<string, unknown> = { role: "assistant", model, content: [] };
+  const message: Record<string, unknown> = {
+    role: "assistant",
+    model,
+    content: [],
+  };
   if (id !== null) message["id"] = id;
   if (usage !== null) message["usage"] = usage;
   return JSON.stringify({ type: "assistant", message });
@@ -15,7 +19,10 @@ function counts(input: number, output: number, read: number, write: number) {
     cache_creation_input_tokens: write,
   };
 }
-const user = JSON.stringify({ type: "user", message: { role: "user", content: "made-up request" } });
+const user = JSON.stringify({
+  type: "user",
+  message: { role: "user", content: "made-up request" },
+});
 
 test("usage_totals_per_model_over_a_well_formed_transcript", () => {
   const text = [
@@ -45,22 +52,30 @@ test("usage_counts_a_message_once_when_its_id_repeats_across_lines", () => {
 test("usage_skips_a_truncated_last_line", () => {
   const whole = assistant("msg_c1", "model-large", counts(1, 1, 1, 1));
   const cut = assistant("msg_c2", "model-large", counts(9, 9, 9, 9)).slice(0, 40);
-  expect(totalUsage(`${whole}\n${cut}`)).toEqual({
-    "model-large": { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 },
-  });
+  const one: TokenCounts = { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 };
+  expect(totalUsage(`${whole}\n${cut}`)).toEqual({ "model-large": one });
 });
 
 test("usage_skips_lines_without_usage_or_model_and_reads_missing_counts_as_zero", () => {
   const text = [
     user,
     assistant("msg_d1", "model-large", null),
-    JSON.stringify({ type: "assistant", message: { id: "msg_d2", usage: counts(5, 5, 5, 5) } }),
+    JSON.stringify({
+      type: "assistant",
+      message: { id: "msg_d2", usage: counts(5, 5, 5, 5) },
+    }),
     JSON.stringify({ type: "summary", summary: "made-up summary" }),
     "not json at all",
     "[1, 2]",
     "null",
-    assistant("msg_d3", "model-small", { input_tokens: 7, output_tokens: "many" }),
-    assistant("msg_d4", "model-small", { input_tokens: -3, output_tokens: 1.5 }),
+    assistant("msg_d3", "model-small", {
+      input_tokens: 7,
+      output_tokens: "many",
+    }),
+    assistant("msg_d4", "model-small", {
+      input_tokens: -3,
+      output_tokens: 1.5,
+    }),
   ].join("\n");
   expect(totalUsage(text)).toEqual({
     "model-small": { input: 7, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -75,7 +90,8 @@ test("usage_counts_each_line_without_an_id", () => {
 });
 
 test("usage_of_an_empty_transcript_is_no_models", () => {
-  expect(totalUsage("")).toEqual({});
+  const none: Usage = {};
+  expect(totalUsage("")).toEqual(none);
   expect(totalUsage(`${user}\n`)).toEqual({});
 });
 

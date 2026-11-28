@@ -13,5 +13,6 @@ export {
   tomlTable,
 } from "./settings.ts";
 export { runThread } from "./threads.ts";
+export { readTranscript } from "./transcript.ts";
 export { fromWire } from "./wire.ts";
 export { zeroTwoCoreTable } from "./zero-two.ts";
