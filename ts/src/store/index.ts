@@ -1,4 +1,5 @@
 export { SqliteAccounts } from "./accounts.ts";
+export { stampAct } from "./act-stamps.ts";
 export { SqliteArtefacts, tasksCheckingArtefacts } from "./artefacts.ts";
 export { rebuild } from "./events.ts";
 export { SqliteExportTargets } from "./export-targets.ts";
@@ -11,4 +12,4 @@ export { type LodgeDatabase, openDatabase } from "./schema.ts";
 export { SqliteStore } from "./sqlite-store.ts";
 export { SqliteStartItems } from "./start-items.ts";
 export { SqliteStartsSettings } from "./starts-settings.ts";
-export { SqliteTasks } from "./tasks.ts";
+export { SqliteTasks, writeTaskChange } from "./tasks.ts";

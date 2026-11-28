@@ -1,4 +1,5 @@
 import type { Raises, Tree } from "#core";
+import type { ActStamp, HeldState } from "./act-model.ts";
 import { LodgeError } from "./errors.ts";
 
 export interface Now {
@@ -105,6 +106,8 @@ export interface Store {
   hold(held: HeldDraft): Promise<number>;
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
+  // Write one moment of an act that has no other effect; "already" when the row is not at from.
+  mark(stamp: ActStamp, reason: string | null): Promise<"done" | "already">;
 }
 // A task, a session, or an artefact. A task's parent is its parent task, its creator the
 // session that created it, and its step its own; an artefact's parent is its task; a session has
@@ -130,9 +133,18 @@ export function person(name: string): Actor {
 export function agent(role: string | null = null, session: SessionRef | null = null): Actor {
   return { kind: "agent", role, session };
 }
-export function actorText(actor: Actor): string {
+// Lodge itself, writing as no person and no token: settling, assigning branches.
+export const LODGE = { kind: "lodge" } as const;
+export type Writer = Actor | typeof LODGE;
+export function actorText(actor: Writer): string {
   const text =
-    actor.kind === "person" ? actor.name : actor.role === null ? "agent" : `agent ${actor.role}`;
+    actor.kind === "lodge"
+      ? "server"
+      : actor.kind === "person"
+        ? actor.name
+        : actor.role === null
+          ? "agent"
+          : `agent ${actor.role}`;
   if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(text))
     throw new LodgeError("actor text must not contain control characters or line breaks");
   return text;
@@ -174,4 +186,8 @@ export interface HeldMessage {
   readonly where: string;
   readonly when: string;
 }
-export type Held = HeldDraft & { readonly seq: number; readonly at: string };
+export type Held = HeldDraft & {
+  readonly seq: number;
+  readonly at: string;
+  readonly state: HeldState;
+};

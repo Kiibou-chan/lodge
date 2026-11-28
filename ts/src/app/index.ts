@@ -7,6 +7,7 @@ export type {
   Passkey,
   ServerSetup,
 } from "./accounts.ts";
+export type { ActStamp, HeldAct, HeldState } from "./act-model.ts";
 export {
   type Artefact,
   type ArtefactAdded,
@@ -92,3 +93,4 @@ export {
 export * from "./time.ts";
 export { WaitingKind, waitingAcross } from "./waiting-across.ts";
 export { withStarts } from "./waiting-starts.ts";
+export * from "./workflow-ports.ts";

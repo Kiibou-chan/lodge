@@ -1,4 +1,5 @@
 import {
+  type ActStamp,
   AddOutcome,
   type HeldDraft,
   type Lodge,
@@ -30,6 +31,9 @@ class Forwarding implements Store {
   }
   decline(seq: number, reason: string) {
     return this.inner.decline(seq, reason);
+  }
+  mark(stamp: ActStamp, reason: string | null) {
+    return this.inner.mark(stamp, reason);
   }
   trees() {
     return this.inner.trees();

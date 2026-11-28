@@ -1,13 +1,5 @@
-import { type EndReason, isRunnerEnd, REASON_LIMIT, type TaskRefusal } from "#core";
+import { type EndReason, isRunnerEnd, REASON_LIMIT, type TaskRefusal, type Usage } from "#core";
 
-export interface TokenCounts {
-  readonly input: number;
-  readonly output: number;
-  readonly cacheRead: number;
-  readonly cacheWrite: number;
-}
-// Token counts by model name.
-export type Usage = Readonly<Record<string, TokenCounts>>;
 // A cloud session's reply: its hook has no lodge session, so lodge finds the session by the cloud
 // ID it read at start, taken to be Claude Code's own session ID there.
 export interface SessionReply {

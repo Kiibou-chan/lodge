@@ -1,10 +1,12 @@
 import {
+  type ActStamp,
   type Clock,
   CommitOutcome,
   committed,
   gate,
   type Held,
   type HeldDraft,
+  type HeldState,
   LodgeError,
   lodgePathProblem,
   NotFound,
@@ -16,6 +18,7 @@ import {
   type WorkThreadWrite,
 } from "#app";
 import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, threadPath, ValueError } from "#core";
+import { stampAct } from "./act-stamps.ts";
 import { artefactHead } from "./artefact-events.ts";
 import { appendEvents, json } from "./events.ts";
 import { openHold, readTree, touchHead } from "./read-tree.ts";
@@ -160,7 +163,15 @@ export class SqliteStore implements Store {
       ...(JSON.parse(decodeUtf8(row.body)) as HeldDraft),
       seq: row.seq,
       at: row.at,
+      state: row.state as HeldState,
     }));
+  }
+  async mark(stamp: ActStamp, reason: string | null): Promise<"done" | "already"> {
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await touchHead(tx, this.project)))
+        throw new NotFound(`no project named ${this.project}`);
+      return stampAct(tx, this.project, this.actor, stampOf(this.clock.now()), stamp, reason);
+    });
   }
   async decline(seq: number, reason: string): Promise<void> {
     await this.database.db.transaction().execute(async (tx) => {

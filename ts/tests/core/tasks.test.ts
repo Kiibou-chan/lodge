@@ -20,7 +20,7 @@ function created(id: string, extra: Partial<Extract<TaskChange, { change: "creat
 function tasks(...changes: readonly TaskChange[]): Map<string, Task> {
   const map = new Map<string, Task>();
   for (const change of changes) {
-    expect(taskRefusal(map, PEOPLE, change, true)).toBeNull();
+    expect(taskRefusal(map, PEOPLE, change, "person")).toBeNull();
     map.set(change.id, changedTask(map.get(change.id), change, AT, "agent"));
   }
   return map;
@@ -53,6 +53,7 @@ test("a_created_task_is_open_with_its_fields", () => {
     stepSet: null,
     markedDone: null,
     reopened: null,
+    branch: null,
   });
 });
 test("changes_move_assignee_step_and_state", () => {
@@ -83,27 +84,29 @@ test.each([
   [created("k-000001", { parent: "k-nosuch" }), "not-found", "no task named k-nosuch"],
   [created("k-000001", { parent: "k-plan00", kind: "plan" }), "usage", "a plan has no parent"],
 ] as const)("refused_creations %#", (change, kind, words) => {
-  const refusal = taskRefusal(tasks(PLAN), PEOPLE, change, true);
+  const refusal = taskRefusal(tasks(PLAN), PEOPLE, change, "person");
   expect(refusal?.kind).toBe(kind);
   expect(refusal?.message).toContain(words);
 });
 test("an_id_is_taken_once", () => {
-  expect(taskRefusal(tasks(PLAN), PEOPLE, PLAN, true)).toEqual({
+  expect(taskRefusal(tasks(PLAN), PEOPLE, PLAN, "person")).toEqual({
     kind: "conflict",
     message: "a task already exists under ID k-plan00",
   });
 });
 test("only_a_plan_has_children_and_children_are_one_level_deep", () => {
   const state = tasks(PLAN, CHILD);
-  expect(taskRefusal(state, PEOPLE, created("k-000002", { parent: "k-child0" }), true)).toEqual({
-    kind: "usage",
-    message: "k-child0 is a task, not a plan; only a plan has children, one level deep",
-  });
+  expect(taskRefusal(state, PEOPLE, created("k-000002", { parent: "k-child0" }), "person")).toEqual(
+    {
+      kind: "usage",
+      message: "k-child0 is a task, not a plan; only a plan has children, one level deep",
+    },
+  );
   expect(state.get("k-child0")?.parent).toBe("k-plan00");
 });
 test("a_plan_waits_until_every_child_is_done", () => {
   const state = tasks(PLAN, CHILD, created("k-child1", { parent: "k-plan00" }));
-  expect(taskRefusal(state, PEOPLE, { change: "done", id: "k-plan00" }, true)).toEqual({
+  expect(taskRefusal(state, PEOPLE, { change: "done", id: "k-plan00" }, "person")).toEqual({
     kind: "conflict",
     message: "k-plan00 has open children: k-child0, k-child1",
   });
@@ -123,7 +126,7 @@ test("a_done_plan_takes_no_open_child", () => {
     { change: "done", id: "k-plan00" },
   );
   expect(
-    taskRefusal(state, PEOPLE, created("k-000002", { parent: "k-plan00" }), true)?.message,
+    taskRefusal(state, PEOPLE, created("k-000002", { parent: "k-plan00" }), "person")?.message,
   ).toBe("k-plan00 is done; reopen it first");
   expect(
     taskRefusal(
@@ -136,7 +139,7 @@ test("a_done_plan_takes_no_open_child", () => {
         where: "chat",
         when: null,
       },
-      true,
+      "person",
     )?.message,
   ).toBe("its plan k-plan00 is done; reopen the plan first");
 });
@@ -145,7 +148,7 @@ test.each([
   [{ change: "step", id: "k-000001", step: "more" }, "k-000001 is done; reopen it first"],
 ] as const)("a_done_task_refuses %#", (change, message) => {
   const state = tasks(created("k-000001"), { change: "done", id: "k-000001" });
-  expect(taskRefusal(state, PEOPLE, change, true)).toEqual({ kind: "conflict", message });
+  expect(taskRefusal(state, PEOPLE, change, "person")).toEqual({ kind: "conflict", message });
 });
 test("reopening_needs_a_done_task_and_a_reason", () => {
   const state = tasks(created("k-000001"));
@@ -160,7 +163,7 @@ test("reopening_needs_a_done_task_and_a_reason", () => {
         where: "chat",
         when: null,
       },
-      true,
+      "person",
     ),
   ).toEqual({ kind: "conflict", message: "k-000001 is open" });
   const done = tasks(created("k-000001"), { change: "done", id: "k-000001" });
@@ -175,7 +178,7 @@ test("reopening_needs_a_done_task_and_a_reason", () => {
         where: "chat",
         when: null,
       },
-      true,
+      "person",
     )?.kind,
   ).toBe("usage");
 });
@@ -186,7 +189,7 @@ test("changes_to_a_missing_task_are_not_found", () => {
     { change: "done", id: "k-000009" },
     { change: "reopened", id: "k-000009", reason: "x", where: "chat", when: null },
   ] as const)
-    expect(taskRefusal(new Map(), PEOPLE, change, true)).toEqual({
+    expect(taskRefusal(new Map(), PEOPLE, change, "person")).toEqual({
       kind: "not-found",
       message: "no task named k-000009",
     });
@@ -194,10 +197,11 @@ test("changes_to_a_missing_task_are_not_found", () => {
 test("assigning_checks_the_person_and_nobody_is_allowed", () => {
   const state = tasks(created("k-000001"));
   expect(
-    taskRefusal(state, PEOPLE, { change: "assigned", id: "k-000001", assignee: "bo" }, true)?.kind,
+    taskRefusal(state, PEOPLE, { change: "assigned", id: "k-000001", assignee: "bo" }, "person")
+      ?.kind,
   ).toBe("usage");
   expect(
-    taskRefusal(state, PEOPLE, { change: "assigned", id: "k-000001", assignee: null }, true),
+    taskRefusal(state, PEOPLE, { change: "assigned", id: "k-000001", assignee: null }, "person"),
   ).toBeNull();
 });
 test("only_a_person_sends_a_task_back_whatever_the_port", () => {
@@ -209,11 +213,11 @@ test("only_a_person_sends_a_task_back_whatever_the_port", () => {
     where: "chat",
     when: null,
   } as const;
-  expect(taskRefusal(done, PEOPLE, change, false)).toEqual({
+  expect(taskRefusal(done, PEOPLE, change, "agent")).toEqual({
     kind: "forbidden",
     message: "only a person sends a task back; an agent token cannot reopen a task",
   });
-  expect(taskRefusal(done, PEOPLE, change, true)).toBeNull();
+  expect(taskRefusal(done, PEOPLE, change, "person")).toBeNull();
 });
 test.each([
   [{ where: "chat\nroom", when: null }, "sending a task back needs where on one line"],
@@ -225,7 +229,7 @@ test.each([
       done,
       PEOPLE,
       { change: "reopened", id: "k-000001", reason: "Why.", ...said },
-      true,
+      "person",
     ),
   ).toEqual({ kind: "usage", message });
 });

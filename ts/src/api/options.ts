@@ -6,6 +6,7 @@ import {
   type Dispatch,
   type Exporters,
   type ExportTargets,
+  type GitFacts,
   type IdSource,
   Lodge,
   type Placements,
@@ -14,6 +15,7 @@ import {
   type StartItems,
   type StartsSettings,
   type Tasks,
+  type WorkflowStores,
   type ZeroTwoCopy,
 } from "#app";
 import type { CoreSettings, Timers } from "#core";
@@ -49,6 +51,9 @@ export interface ApiOptions {
   readonly version: string;
   readonly log: (text: string) => void;
   readonly runners?: Runners;
+  // Workflow stores and the git facts behind claims; absent, the project runs without workflows.
+  readonly workflow?: WorkflowStores;
+  readonly facts?: GitFacts;
 }
 export function lodgesOver(
   projects: Projects,

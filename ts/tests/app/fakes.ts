@@ -1,4 +1,5 @@
 import {
+  type ActStamp,
   type Clock,
   CommitOutcome,
   type Committed,
@@ -101,11 +102,24 @@ export class MemoryStore implements Store {
   }
   async hold(draft: HeldDraft): Promise<number> {
     const seq = ++this.rev;
-    this.holds.set(seq, structuredClone({ ...draft, seq, at: stampOf(START) }));
+    this.holds.set(seq, structuredClone({ ...draft, seq, at: stampOf(START), state: "open" }));
     return seq;
   }
   async held(): Promise<readonly Held[]> {
-    return structuredClone([...this.holds.values()]);
+    return structuredClone([...this.holds.values()].filter((h) => h.state === "open"));
+  }
+  async mark(stamp: ActStamp, _reason: string | null): Promise<"done" | "already"> {
+    const found = this.holds.get(stamp.seq);
+    if (found?.state !== stamp.from) return "already";
+    const after = {
+      "act-applied": "flagged",
+      "act-approved": "approved",
+      "act-declined": "declined",
+      "act-reversed": "reversed",
+    } as const;
+    this.holds.set(stamp.seq, { ...found, state: after[stamp.event] });
+    this.rev += 1;
+    return "done";
   }
   async decline(seq: number, reason: string): Promise<void> {
     if (!this.holds.delete(seq)) throw new NotFound(`nothing is held under number ${seq}`);

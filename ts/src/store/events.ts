@@ -1,6 +1,7 @@
 import type { Selectable, Transaction } from "kysely";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import { applyAccountEvent } from "./account-events.ts";
+import { ACT_EVENTS } from "./act-events.ts";
 import { ARTEFACT_UPLOADED, applyArtefactEvent } from "./artefact-events.ts";
 import {
   applyPlacementEvent,
@@ -68,6 +69,7 @@ const WORK_ITEM_EVENTS: ReadonlyMap<string, Apply> = new Map([
   ...PLACEMENT_EVENTS.map((kind): [string, Apply] => [kind, applyPlacementEvent]),
   [STARTS_SETTING, applyStartsSettingEvent],
   ...START_ITEM_EVENTS.map((kind): [string, Apply] => [kind, applyStartItemEvent]),
+  ...ACT_EVENTS,
 ]);
 async function insertHeld(
   tx: Transaction<Tables>,

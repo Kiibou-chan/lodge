@@ -1,0 +1,142 @@
+import type {
+  ClaimCheck,
+  Outcome,
+  ProcessSettings,
+  StepMove,
+  StepPosition,
+  StoredActRules,
+  StoredWorkflow,
+  Task,
+  TaskChange,
+  TaskKind,
+  Workflow,
+} from "#core";
+import type { ActStamp } from "./act-model.ts";
+import type { Actor, Writer } from "./ports.ts";
+
+/** @public */
+// Every write taking a stamp is the one write of an act's moment: "already" when the act is not at
+// the stamp's from state, and then it writes nothing.
+export interface Workflows {
+  current(project: string, kind: TaskKind): Promise<StoredWorkflow | null>;
+  history(project: string, kind: TaskKind): Promise<readonly StoredWorkflow[]>;
+  set(
+    project: string,
+    writer: Writer,
+    text: string,
+    workflow: Workflow,
+    map: Readonly<Record<string, string>>,
+    stamp: ActStamp | null,
+  ): Promise<StoredWorkflow | "already">;
+}
+/** @public */
+export interface Positions {
+  of(project: string, task: string): Promise<StepPosition | null>;
+  all(project: string): Promise<readonly StepPosition[]>;
+  moves(project: string, task: string): Promise<readonly StepMove[]>;
+  move(
+    project: string,
+    writer: Writer,
+    move: StepMove,
+    task: TaskChange | null,
+    stamp: ActStamp | null,
+  ): Promise<StepPosition | "already">;
+  restore(
+    project: string,
+    writer: Writer,
+    move: number,
+    reason: string,
+    stamp: ActStamp | null,
+  ): Promise<StepPosition | "already">;
+}
+/** @public */
+export interface Claims {
+  record(project: string, writer: Writer, check: ClaimCheck): Promise<void>;
+  of(project: string, task: string): Promise<readonly ClaimCheck[]>;
+}
+/** @public */
+export interface Settings {
+  of(project: string): Promise<ProcessSettings & { readonly seq: number }>;
+  // withdrawFrom: a settings version whose claim checks, and those of later versions with the
+  // same repository, are withdrawn by this write.
+  set(
+    project: string,
+    writer: Writer,
+    settings: ProcessSettings,
+    withdrawFrom: number | null,
+    stamp: ActStamp | null,
+  ): Promise<ProcessSettings | "already">;
+  acts(project: string): Promise<StoredActRules>;
+  setActs(
+    project: string,
+    writer: Writer,
+    rules: StoredActRules,
+    stamp: ActStamp | null,
+  ): Promise<StoredActRules | "already">;
+}
+/** @public */
+export type FactAnswer = { readonly outcome: Outcome; readonly reason: string };
+export interface GitFacts {
+  commitOn(
+    repository: string,
+    sha: string,
+    branch: string,
+    base: string,
+    startTip: string | null,
+  ): Promise<FactAnswer>;
+  tip(repository: string, branch: string): Promise<string | null>;
+  pushed(repository: string, remote: string, branch: string, sha: string): Promise<FactAnswer>;
+  merged(repository: string, branch: string, into: string): Promise<FactAnswer>;
+}
+// A launch for a step that step 4's fixed rule allowed: the asker, the new run's depth, and the
+// runs not ended in its chain.
+export interface StepStart {
+  readonly project: string;
+  readonly actor: Actor;
+  readonly task: Task;
+  readonly step: string;
+  readonly depth: number;
+  readonly live: number;
+}
+export interface StartGate {
+  // The reasons the start is refused; empty when it may start.
+  beforeStart(start: StepStart): Promise<readonly string[]>;
+  started(start: StepStart, run: string): Promise<void>;
+}
+/** @public */
+export interface ActEffect {
+  readonly before: unknown;
+  readonly after: unknown;
+}
+/** @public */
+export interface ActHandler {
+  readonly scope: "task" | "project";
+  check(project: string, actor: Actor, payload: unknown): Promise<readonly string[]>;
+  apply(
+    project: string,
+    actor: Actor,
+    payload: unknown,
+    stamp: ActStamp,
+  ): Promise<ActEffect | "already">;
+  // A reason the effect can no longer be reversed; null when it can.
+  reversible(project: string, effect: ActEffect): Promise<string | null>;
+  reverse(
+    project: string,
+    actor: Actor,
+    effect: ActEffect,
+    reason: string,
+    stamp: ActStamp,
+  ): Promise<"done" | "already">;
+}
+export interface WorkflowStores {
+  readonly workflows: Workflows;
+  readonly positions: Positions;
+  readonly claims: Claims;
+  readonly settings: Settings;
+}
+export const ALLOW_ALL: StartGate = {
+  async beforeStart() {
+    return [];
+  },
+  async started() {},
+};

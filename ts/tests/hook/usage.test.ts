@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { TokenCounts, Usage } from "#app";
+import type { TokenCounts, Usage } from "#core";
 import { totalUsage } from "#hook";
 
 function assistant(id: string | null, model: string, usage: Record<string, unknown> | null) {

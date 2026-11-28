@@ -64,6 +64,8 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
         "runner-proof.ts",
         "server-url.ts",
         "timers.ts",
+        "usage.ts",
+        "workflow.ts",
       ].some((file) => d.getSourceFile().fileName === resolve(root, "ts/src/core", file)),
     )
   )

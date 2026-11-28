@@ -89,6 +89,7 @@ export * from "./tasks.ts";
 export * from "./text.ts";
 export * from "./threads.ts";
 export * from "./timers.ts";
+export * from "./usage.ts";
 export {
   failingIds,
   formatLevel1,
@@ -105,4 +106,5 @@ export {
 } from "./views.ts";
 export * from "./work-items.ts";
 export * from "./work-threads.ts";
+export * from "./workflow.ts";
 export { loadYaml, YamlError } from "./yamlio.ts";
