@@ -74,7 +74,6 @@ export interface Settings {
     stamp: ActStamp | null,
   ): Promise<StoredActRules | "already">;
 }
-/** @public */
 export type FactAnswer = { readonly outcome: Outcome; readonly reason: string };
 export interface GitFacts {
   commitOn(

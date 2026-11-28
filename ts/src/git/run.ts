@@ -27,7 +27,7 @@ export function attempt(
     throw error;
   }
 }
-function firstLine(...streams: Uint8Array[]): string {
+export function firstLine(...streams: Uint8Array[]): string {
   for (const stream of streams) {
     for (const line of splitLines(new TextDecoder().decode(stream))) {
       if (strip(line)) return strip(line);
@@ -54,10 +54,15 @@ export function run(
 ): string {
   return decodeUtf8(runBytes(args, cwd, env, input)).replace(/\n+$/, "");
 }
-export function resolveRev(cwd: string, ref: string): string | null {
+export function resolveRev(
+  cwd: string,
+  ref: string,
+  env?: Readonly<Record<string, string>>,
+): string | null {
   const done = attempt(
     ["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`],
     cwd,
+    env,
   );
   if (done.code === 0) return strip(decodeUtf8(done.stdout));
   if (done.code === 1) return null;
