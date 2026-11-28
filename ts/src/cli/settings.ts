@@ -108,6 +108,19 @@ function loadSettings(root: string): ProjectSettings {
     throw new CliError(`.lodge.toml: ${error.message}`);
   }
 }
+// A folder's server and project for the runner; null when its .lodge.toml is missing,
+// names no server, or cannot be read or parsed.
+export async function folderSettings(
+  folder: string,
+): Promise<{ readonly server: string; readonly project: string } | null> {
+  try {
+    const { server } = readSettings(folder);
+    return server === null ? null : { server: server.url, project: server.project };
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    return null;
+  }
+}
 export function serverOf(settings: ProjectSettings): ServerPlace {
   if (settings.server === null) throw new CliError(NO_SERVER);
   return settings.server;

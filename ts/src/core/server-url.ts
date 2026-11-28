@@ -1,7 +1,7 @@
 // A lodge server's URL: https, or http on this machine, with no user, path, query, or fragment.
 // Answers the URL without its trailing slash, or null.
 export function serverUrl(url: string): string | null {
-  if (!/^https?:\/\/[^/\s@?#]+\/?$/u.test(url)) return null;
+  if (!/^https?:\/\/[^/@?#\p{White_Space}\uFEFF]+\/?$/u.test(url)) return null;
   let parsed: URL;
   try {
     parsed = new URL(url);

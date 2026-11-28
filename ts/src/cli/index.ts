@@ -6,6 +6,7 @@ export { type Command, parse } from "./grammar.ts";
 export { hookContextFor } from "./hook-context.ts";
 export { hookSender } from "./hook-send.ts";
 export {
+  folderSettings,
   NO_SERVER,
   namedServer,
   readSettings,

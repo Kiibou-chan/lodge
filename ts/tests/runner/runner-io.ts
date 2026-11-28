@@ -1,0 +1,64 @@
+import { afterEach } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { FolderSettings, RunnerIo } from "#runner";
+
+const VERSION = "9.9.9";
+export const TOKEN = `lodgem_${"c".repeat(52)}`;
+const made: string[] = [];
+afterEach(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+export function scratch(): string {
+  const dir = mkdtempSync(join(tmpdir(), "lodge-runner-command-"));
+  made.push(dir);
+  return dir;
+}
+export function answer(body: unknown, status = 200, version: string | null = VERSION): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      ...(version === null ? {} : { "Lodge-Version": version }),
+    },
+  });
+}
+export const registered = () =>
+  answer({
+    result: {
+      machine: { id: "m-abc234", person: "ada", label: "laptop", registered: "x", revoked: null },
+      token: TOKEN,
+    },
+  });
+export interface Harness {
+  readonly io: RunnerIo;
+  readonly lines: string[];
+  readonly requests: Request[];
+  readonly config: string;
+  readonly home: string;
+}
+// A RunnerIo whose config folder is under a fresh temporary folder.
+export function harness(
+  respond: (request: Request) => Response | Promise<Response> = registered,
+  folderSettings: FolderSettings = async () => null,
+): Harness {
+  const home = scratch();
+  const config = join(home, "xdg");
+  const lines: string[] = [];
+  const requests: Request[] = [];
+  const io: RunnerIo = {
+    env: { XDG_CONFIG_HOME: config },
+    home,
+    version: VERSION,
+    fetch: (async (input: Request | string | URL) => {
+      const request = input instanceof Request ? input : new Request(String(input));
+      requests.push(request);
+      return respond(request);
+    }) as typeof fetch,
+    out: (line) => lines.push(`out: ${line}`),
+    err: (line) => lines.push(`err: ${line}`),
+    folderSettings,
+  };
+  return { io, lines, requests, config: join(config, "lodge", "runner.json"), home };
+}

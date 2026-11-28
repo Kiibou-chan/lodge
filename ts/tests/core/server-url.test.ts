@@ -20,6 +20,9 @@ test.each([
   "http://127.1",
   "http://localhost.example.org",
   "",
+  "https://ho st",
+  "https://ho\u2003st",
+  "https://ho\ufeffst",
 ])("server_url_refuses %p", (url) => {
   expect(serverUrl(url)).toBeNull();
 });
