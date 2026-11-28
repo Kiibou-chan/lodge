@@ -1,4 +1,4 @@
-import { isAbsolute, normalize } from "node:path";
+import { dirname, isAbsolute, normalize } from "node:path";
 import { cloudSetup, isLoopbackHost, oneLine, PROJECT_NAME } from "#core";
 import { configPath, type RunnerConfig, RunnerError } from "./config.ts";
 import { readConfig, writeConfig } from "./config-file.ts";
@@ -18,8 +18,8 @@ const HELP = [
   "  list                             show the server, machine, projects, and agents",
   "  cloud-setup                      show what to set in a Claude Code cloud environment so its",
   "                                   sessions reach this server",
-  "  serve                            connect to the server and run its sessions until SIGINT",
-  "                                   or SIGTERM, which end every session first",
+  "  serve                            connect to the server and run its sessions until SIGINT,",
+  "                                   SIGTERM, or SIGHUP, which end every session first",
 ];
 const USAGES: Readonly<Record<string, string>> = {
   register: "register <server-url>",
@@ -29,10 +29,48 @@ const USAGES: Readonly<Record<string, string>> = {
   serve: "serve",
 };
 
+// Claude Code asks its trust question in a `--cloud` start, never in print mode.
+const AFTER_ADDING = [
+  "a running lodge runner serve reads its config once, so restart it to use this folder",
+  "a cloud start here is refused as untrusted-folder until Claude Code trusts the folder: run claude here once and answer yes to its trust question",
+  "a parent folder's trust does not carry to a repository inside it, and local sessions never ask",
+];
 function folderOf(text: string): string {
   if (!isAbsolute(text)) throw new RunnerError("give the folder as an absolute path");
   const folder = normalize(text);
   return folder.length > 1 ? folder.replace(/\/+$/u, "") : folder;
+}
+const within = (inner: string, outer: string): boolean =>
+  inner === outer || inner.startsWith(outer === "/" ? "/" : `${outer}/`);
+// Refuses a folder that is, is inside, or holds a mapped one, or is inside the config folder, by real path.
+function apart(
+  folder: string,
+  config: RunnerConfig,
+  configFolder: string,
+  realPath: (path: string) => string,
+): void {
+  const real = realPath(folder);
+  const own = realPath(configFolder);
+  if (within(real, own))
+    throw new RunnerError(
+      `${oneLine(folder)} is inside the runner's config folder ${oneLine(configFolder)}; map the folder the project is checked out in`,
+    );
+  for (const [project, folders] of Object.entries(config.projects))
+    for (const other of folders) {
+      const theirs = realPath(other);
+      const relation =
+        real === theirs
+          ? "is"
+          : within(real, theirs)
+            ? "is inside"
+            : within(theirs, real)
+              ? "holds"
+              : null;
+      if (relation !== null)
+        throw new RunnerError(
+          `${oneLine(folder)} ${relation} ${oneLine(other)}, mapped to ${project}; a session in one could write the other's .claude, .git, or .codex, so map folders apart`,
+        );
+    }
 }
 async function addProject(
   path: string,
@@ -55,6 +93,7 @@ async function addProject(
     io.out(`${oneLine(folder)} is already mapped to ${project}`);
     return;
   }
+  apart(folder, config, dirname(path), io.realPath);
   const settings = await io.folderSettings(folder);
   if (settings === null)
     throw new RunnerError(
@@ -70,6 +109,7 @@ async function addProject(
   });
   io.out(`added ${oneLine(folder)} for ${project}`);
   io.out("sessions started there run the folder's Claude Code settings and hooks unattended");
+  for (const line of AFTER_ADDING) io.out(line);
 }
 function list(config: RunnerConfig, io: RunnerIo): void {
   io.out(`server ${config.server}`);

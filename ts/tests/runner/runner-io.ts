@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isFolder } from "#git";
+import { isFolder, resolvePath } from "#git";
 import type { FolderSettings, RunnerIo } from "#runner";
 import { FakeTimers } from "./fake-timers.ts";
 
@@ -74,6 +74,7 @@ export function harness(
     },
     which: (name) => (name === "claude" ? claude : null),
     isFolder,
+    realPath: resolvePath,
     timers,
   };
   return { io, lines, requests, config: join(config, "lodge", "runner.json"), home, reads, timers };

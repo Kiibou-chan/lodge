@@ -87,13 +87,17 @@ export function followUpLine(session: string): string {
 }
 // Any of lodge's token kinds: a session token, a machine token, or one still to come.
 const TOKEN_SHAPED = /lodge[a-z]*_[A-Za-z0-9_-]{8,}/gu;
+// The text with each of the given tokens and anything token-shaped as `[token]`.
+export function withoutTokens(text: string, tokens: readonly (string | null)[]): string {
+  let scrubbed = text;
+  for (const token of tokens) if (token) scrubbed = scrubbed.split(token).join("[token]");
+  return scrubbed.replace(TOKEN_SHAPED, "[token]");
+}
 // An agent's standard error, or its own failure message, as one bounded line with no token in it;
 // null when nothing is left. An agent that no longer holds its session's token passes null;
 // lodge's tokens are all token-shaped.
 export function failureText(raw: string, token: string | null): string | null {
-  const line = oneLine(plain(raw));
-  const text = (token === null ? line : line.split(token).join("[token]"))
-    .replace(TOKEN_SHAPED, "[token]")
+  const text = withoutTokens(oneLine(plain(raw)), [token])
     .trim()
     .slice(0, REASON_LIMIT)
     .replace(/[\uD800-\uDBFF]$/u, "");

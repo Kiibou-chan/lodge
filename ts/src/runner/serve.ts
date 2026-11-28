@@ -11,7 +11,7 @@ import { runnerUrl, type websocketLink } from "./websocket-link.ts";
 
 // A link welcomed and up this long makes the next reconnect wait 1 second again.
 const STEADY = 60_000;
-const SIGNALS = ["SIGINT", "SIGTERM"] as const;
+const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
 // The close codes after which a reconnect would be refused the same way: serving stops.
 const FINAL: Readonly<Record<number, (config: RunnerConfig) => string>> = {
@@ -62,8 +62,8 @@ function config(io: RunnerIo): { readonly config: RunnerConfig; readonly url: st
     return error.message;
   }
 }
-// Connects, reconnects with backoff, and on SIGINT or SIGTERM ends every session before it
-// answers; 0 after a signal, 1 when the server refuses this runner for good, 2 without a config.
+// Connects, reconnects with backoff, and on SIGINT, SIGTERM, or SIGHUP ends every session before
+// it answers; 0 after a signal, 1 when the server refuses this runner for good, 2 without a config.
 export async function serveRunner(io: RunnerIo, dial: typeof websocketLink): Promise<number> {
   const found = config(io);
   if (typeof found === "string") {

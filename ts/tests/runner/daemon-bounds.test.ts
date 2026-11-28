@@ -178,3 +178,18 @@ test("a_hundred_junk_frames_in_a_row_close_the_link", async () => {
   server.sendText("not json");
   expect(server.closed).toEqual({ code: CLOSE.protocol, reason: "too many junk frames" });
 });
+// The server's pass resends a placement's whole backlog on every reconnect.
+test("a_hundred_says_over_the_bound_are_declined_and_keep_the_link_open", async () => {
+  const w = world();
+  const server = connect(w.runner);
+  await server.handshake();
+  server.send(start());
+  await settle();
+  for (let upTo = 1; upTo <= 108; upTo++)
+    server.send({ type: "say", session: "r-aaaaaa", upTo, text: `message ${upTo}`, cloud: null });
+  await settle();
+  expect(server.got.filter((m) => m.type === "declined")).toHaveLength(100);
+  expect(server.closed).toBeNull();
+  w.timers.advance(60_000);
+  expect(w.logged.filter((line) => line.includes("refused: busy")).length).toBeLessThanOrEqual(5);
+});

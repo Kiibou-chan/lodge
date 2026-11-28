@@ -6,6 +6,7 @@ import {
   CONFIG,
   connect,
   type FakeServer,
+  MACHINE_TOKEN,
   result,
   SESSION_TOKEN,
   settle,
@@ -228,4 +229,33 @@ test("a_say_while_stop_all_runs_is_neither_written_nor_relayed_and_stop_all_reso
   await stopped;
   expect(child.written).toHaveLength(1);
   expect(after(server).map((m) => m.type)).toEqual(["reply", "exited"]);
+});
+// A lingering member of the old group would write beside the next session started in the folder.
+test("a_session_that_exits_is_reported_and_its_slot_freed_only_once_its_group_is_halted", async () => {
+  const { server, child, timers } = await running();
+  const { promise, resolve } = Promise.withResolvers<void>();
+  child.dying = promise;
+  child.exit(1);
+  await settle();
+  timers.advance(1_000);
+  await settle();
+  expect(child.stopped).toBe(true);
+  expect(server.got.filter((m) => m.type === "exited")).toEqual([]);
+  resolve();
+  await settle();
+  expect(server.got.at(-1)).toEqual({
+    type: "exited",
+    session: "r-aaaaaa",
+    code: 1,
+    reason: { by: "runner", code: "silent" },
+  });
+});
+// A session can read the runner's config or echo its own LODGE_TOKEN into a thread others read.
+test("a_reply_holding_the_machine_token_or_a_session_token_reaches_the_server_scrubbed", async () => {
+  const { server, child } = await running();
+  child.emit(result(`config says ${MACHINE_TOKEN}; env says ${SESSION_TOKEN}.\nDone.`));
+  await settle();
+  expect(after(server)).toEqual([
+    { type: "reply", session: "r-aaaaaa", text: "config says [token]; env says [token].\nDone." },
+  ]);
 });

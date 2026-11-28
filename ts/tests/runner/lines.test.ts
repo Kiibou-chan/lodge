@@ -24,6 +24,10 @@ test("plain_strips_the_colour_codes_of_a_terminal_line", () => {
     "\u001b[1m\u001b[38;5;246mView:\u001b[39m\u001b[22m \u001b[4mhttps://claude.ai/code/session_01Abc?x=1\u001b[24m";
   expect(plain(recorded)).toBe("View: https://claude.ai/code/session_01Abc?x=1");
 });
+// Claude Code 2.1.332 lays out its words with cursor moves, not spaces.
+test("plain_turns_a_column_move_or_a_cursor_forward_into_one_space", () => {
+  expect(plain("\u001b[3GOn\u001b[6Gthe\u001b[2Cmove\u001b[1m!\u001b[22m")).toBe(" On the move!");
+});
 test("plain_strips_osc_sequences", () => {
   const link =
     "\u001b]8;;https://example.test/a\u0007link\u001b]8;;\u0007 and \u001b]0;title\u001b\\done";

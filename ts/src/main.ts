@@ -85,6 +85,7 @@ process.exitCode =
         },
         which: (name) => Bun.which(name),
         isFolder,
+        realPath: resolvePath,
         timers,
       })
     : argv[0] === "server"

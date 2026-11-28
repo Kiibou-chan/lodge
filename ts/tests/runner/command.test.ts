@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { cloudSetup } from "#core";
 import { readConfig, runnerCommand, writeConfig } from "#runner";
 import { cleanup, harness, scratch, TOKEN } from "./runner-io.ts";
@@ -63,7 +63,7 @@ test("serve_takes_no_argument_and_without_a_config_says_to_register", async () =
     `err: lodge runner serve: no runner config at ${h.config}; register this machine with lodge runner register <server-url>`,
   ]);
 });
-test("add_project_maps_a_folder_and_says_it_runs_unattended", async () => {
+test("add_project_maps_a_folder_and_says_it_runs_unattended_needs_a_restart_and_a_trust_for_the_cloud", async () => {
   const h = registeredHarness();
   const folder = scratch();
   expect(await runnerCommand(["add-project", "work", folder], h.io)).toBe(0);
@@ -72,6 +72,9 @@ test("add_project_maps_a_folder_and_says_it_runs_unattended", async () => {
   expect(h.lines).toEqual([
     `out: added ${folder} for work`,
     "out: sessions started there run the folder's Claude Code settings and hooks unattended",
+    "out: a running lodge runner serve reads its config once, so restart it to use this folder",
+    "out: a cloud start here is refused as untrusted-folder until Claude Code trusts the folder: run claude here once and answer yes to its trust question",
+    "out: a parent folder's trust does not carry to a repository inside it, and local sessions never ask",
   ]);
   expect(await runnerCommand(["add-project", "work", `${folder}/`], h.io)).toBe(0);
   expect(readConfig(h.config).projects).toEqual({ work: [folder] });
@@ -110,6 +113,40 @@ test("add_project_refuses_a_relative_folder_and_a_bad_project", async () => {
   expect(h.lines.at(-1)).toBe(
     "err: lodge runner add-project: Work is not a project name; use lower-case letters, digits, and hyphens",
   );
+});
+// A session in one of two nested folders could write the other's .claude, .git, or .codex.
+test("add_project_refuses_a_folder_that_is_inside_holds_or_is_a_mapped_one_by_real_path", async () => {
+  const root = scratch();
+  const sub = join(root, "sub");
+  mkdirSync(sub);
+  const link = join(scratch(), "link");
+  symlinkSync(root, link);
+  const rest =
+    "; a session in one could write the other's .claude, .git, or .codex, so map folders apart";
+  for (const [first, second, relation] of [
+    [root, sub, `is inside ${root}`],
+    [sub, root, `holds ${sub}`],
+    [root, link, `is ${root}`],
+  ] as const) {
+    const h = registeredHarness();
+    writeConfig(h.config, { ...readConfig(h.config), projects: { play: [first] } });
+    expect(await runnerCommand(["add-project", "work", second], h.io)).toBe(2);
+    expect(h.lines.at(-1)).toBe(
+      `err: lodge runner add-project: ${second} ${relation}, mapped to play${rest}`,
+    );
+    expect(readConfig(h.config).projects).toEqual({ play: [first] });
+    expect(h.asked).toEqual([]);
+  }
+});
+test("add_project_refuses_a_folder_inside_the_runner_config_folder", async () => {
+  const h = registeredHarness();
+  const folder = join(dirname(h.config), "inside");
+  mkdirSync(folder);
+  expect(await runnerCommand(["add-project", "work", folder], h.io)).toBe(2);
+  expect(h.lines.at(-1)).toBe(
+    `err: lodge runner add-project: ${folder} is inside the runner's config folder ${dirname(h.config)}; map the folder the project is checked out in`,
+  );
+  expect(readConfig(h.config).projects).toEqual({});
 });
 test("add_project_refuses_a_folder_whose_settings_name_another_place", async () => {
   for (const [settings, said] of [

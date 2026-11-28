@@ -13,5 +13,7 @@ export interface RunnerIo {
   readonly readCode: () => Promise<string>;
   readonly which: (name: string) => string | null;
   readonly isFolder: (path: string) => boolean;
+  // The path with every symbolic link in it resolved.
+  readonly realPath: (path: string) => string;
   readonly timers: Timers;
 }
