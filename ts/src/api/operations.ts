@@ -90,8 +90,8 @@ export async function operate(
   if (args.operation === "project-create") return createProject(options, project, args);
   const settings = await options.projects.settings(project);
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
-  if (isTaskOperation(args.operation)) return taskOperation(options, args, project, actor);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
+  if (isTaskOperation(args.operation)) return taskOperation(options, args, project, actor, lodge);
   const message = () => ({ where: args.nullable("where"), when: args.nullable("when") });
   switch (args.operation) {
     case "search":

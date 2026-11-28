@@ -1,5 +1,6 @@
-import { type Task, type TaskChange, TaskKind, type TaskRefusal } from "#core";
+import { Raises, type Task, type TaskChange, TaskKind, type TaskRefusal } from "#core";
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
+import type { Lodge } from "./lodge.ts";
 import type { Actor, IdSource } from "./ports.ts";
 import { mintUnused } from "./writes.ts";
 
@@ -86,4 +87,20 @@ export class ProjectTasks {
       throw new Forbidden("only a person sends a task back; an agent token cannot reopen a task");
     return this.record({ change: "reopened", id, reason, where, when });
   }
+}
+// The task sent back by a person, the reason their message, written as any of their messages
+// is, in the open thread about the task, or else in a new doubt about it.
+export async function reopenTask(
+  tasks: ProjectTasks,
+  lodge: Lodge,
+  actor: Actor,
+  { id, reason, where, when }: { id: string; reason: string; where: string; when: string | null },
+): Promise<Task> {
+  const task = await tasks.reopen(id, reason, where, when);
+  if (actor.kind !== "person") return task;
+  const by = actor.name;
+  const open = (await lodge.threads()).items.find((thread) => thread.about === id);
+  if (open) await lodge.reply(open.id, by, reason, { where, when });
+  else await lodge.ask(id, Raises.DOUBT, by, reason, { where, when });
+  return task;
 }

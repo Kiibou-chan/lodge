@@ -74,6 +74,7 @@ const extras = new Set([
   "presentHeld",
   "waitingAcross",
   "ProjectTasks",
+  "reopenTask",
   "TaskListed",
   "Tasks",
   "TaskShown",

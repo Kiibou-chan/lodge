@@ -24,6 +24,7 @@ export { PROJECT_NAME } from "./project-name.ts";
 export * from "./results.ts";
 export {
   ProjectTasks,
+  reopenTask,
   type TaskListed,
   type TaskShown,
   type Tasks,

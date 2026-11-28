@@ -146,3 +146,35 @@ test("tasks_need_the_project_and_its_token", async () => {
   ]).toEqual([404, "no-project"]);
   await w.database.close();
 });
+test("a_reopen_reason_is_the_persons_message_in_a_thread_about_the_task", async () => {
+  const w = await world();
+  const task = await created(w, { title: "Draw" });
+  const sendBack = async (reason: string, when: string | null) => {
+    expect((await call(w, "task-done", { id: task.id })).status).toBe(200);
+    const r = await w.asPerson("task-reopen", {
+      project: "work",
+      id: task.id,
+      reason,
+      where: "review of the page",
+      when,
+    });
+    expect(r.status, await r.clone().text()).toBe(200);
+  };
+  await sendBack("The form has no name field.", "2026-10-29 10:00");
+  await sendBack("Still no name field.", null);
+  const listed = await call(w, "threads", {});
+  const items = (listed.answer["result"] as { items: { id: string; about: string }[] }).items;
+  expect(items.map((t) => t.about)).toEqual([task.id]);
+  const shown = await call(w, "thread", { ref: items[0]?.id });
+  const messages = (
+    shown.answer["result"] as {
+      thread: { messages: { by: string; where: string | null; when: string; text: string }[] };
+    }
+  ).thread.messages;
+  expect(messages.map((m) => [m.by, m.where, m.text])).toEqual([
+    ["ada", "review of the page", "The form has no name field."],
+    ["ada", "review of the page", "Still no name field."],
+  ]);
+  expect(messages[0]?.when).toBe("2026-10-29 10:00");
+  await w.database.close();
+});

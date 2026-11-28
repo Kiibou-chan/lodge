@@ -1,4 +1,4 @@
-import { type Actor, ProjectTasks } from "#app";
+import { type Actor, type Lodge, ProjectTasks, reopenTask } from "#app";
 import { TaskKind } from "#core";
 import type { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
@@ -22,6 +22,7 @@ export async function taskOperation(
   args: Args,
   project: string,
   actor: Actor,
+  lodge: Lodge,
 ): Promise<unknown> {
   const tasks = new ProjectTasks(
     options.tasks,
@@ -53,12 +54,12 @@ export async function taskOperation(
     case "task-done":
       return tasks.done(args.string("id"));
     case "task-reopen":
-      return tasks.reopen(
-        args.string("id"),
-        args.string("reason"),
-        args.string("where", ""),
-        args.nullable("when"),
-      );
+      return reopenTask(tasks, lodge, actor, {
+        id: args.string("id"),
+        reason: args.string("reason"),
+        where: args.string("where", ""),
+        when: args.nullable("when"),
+      });
     default:
       throw new ApiError("not-found", `no operation named ${args.operation}`);
   }
