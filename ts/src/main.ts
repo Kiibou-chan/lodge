@@ -38,6 +38,7 @@ import {
   SqliteProjects,
   SqliteRuns,
   SqliteStartItems,
+  taskPlace,
   tasksCheckingArtefacts,
 } from "#store";
 import pkg from "../package.json" with { type: "json" };
@@ -110,7 +111,7 @@ process.exitCode =
             const accounts = new SqliteAccounts(database, clock);
             const inner = new SqliteProjects(database, clock);
             const targets = new SqliteExportTargets(database, clock);
-            const artefacts = new SqliteArtefacts(database, clock);
+            const artefacts = new SqliteArtefacts(database, clock, taskPlace);
             const exporters = new Exporters({
               clock,
               targets,

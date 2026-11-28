@@ -128,6 +128,8 @@ test("only_qualifying_reviews_count", () => {
     { ...clean, uploader: null },
     { ...clean, findings: null },
     { ...clean, entry: 2 },
+    { ...clean, step: null, entry: null },
+    { ...clean, step: null, entry: null, uploader: { person: "ada" } },
     { ...clean, uploader: { run: "r-1", role: null, step: "review", entry: 1 } },
     { ...clean, uploader: { run: "r-1", role: "reviewer", step: "build", entry: 1 } },
     { ...clean, uploader: { run: "r-1", role: "reviewer", step: "review", entry: 2 } },

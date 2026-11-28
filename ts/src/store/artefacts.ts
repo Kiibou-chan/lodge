@@ -25,7 +25,6 @@ import { touchHead } from "./read-tree.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 import { type AfterTaskChange, SqliteTasks } from "./tasks.ts";
 
-/** @public */
 // Where a task stands, read in the transaction that writes a review to it.
 export type PlaceReader = (
   tx: Transaction<Tables>,

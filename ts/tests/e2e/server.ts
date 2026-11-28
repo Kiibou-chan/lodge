@@ -10,6 +10,7 @@ import {
   SqliteProjects,
   SqliteRuns,
   SqliteStartItems,
+  taskPlace,
   tasksCheckingArtefacts,
 } from "#store";
 import { SoftAuthenticator } from "../api/authenticator.ts";
@@ -68,7 +69,7 @@ export async function testServer(): Promise<TestServer> {
   const origin = "https://lodge.test";
   await accounts.setUp({ origin, person: "author", at: "2026-10-29T09:30:00+01:00" });
   let random = 0;
-  const artefacts = new SqliteArtefacts(database, clock);
+  const artefacts = new SqliteArtefacts(database, clock, taskPlace);
   const tasks = tasksCheckingArtefacts(database, clock, artefacts);
   const base: ApiOptions = {
     accounts,

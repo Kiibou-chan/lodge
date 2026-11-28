@@ -12,6 +12,7 @@ import {
   type Writer,
 } from "#app";
 import { decodeUtf8, END_STEP, type StepMove, type StepPosition, type TaskChange } from "#core";
+import type { PlaceReader } from "./artefacts.ts";
 import { touchHead } from "./read-tree.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 import {
@@ -39,6 +40,12 @@ async function stepEvents(tx: Tx | LodgeDatabase["db"], project: string, task: s
     .execute();
   return rows.map((row) => ({ seq: row.seq, ...(JSON.parse(decodeUtf8(row.body)) as StepBody) }));
 }
+// A task's step and entry, and the seq of the step event that put it there; null with no step.
+export const taskPlace: PlaceReader = async (tx, project, task) => {
+  const position = await positionRow(tx, project, task);
+  const last = (await stepEvents(tx, project, task)).at(-1);
+  return position && last ? { step: position.step, entry: position.entry, seq: last.seq } : null;
+};
 // The one task change a move carries: done into the end step, a reopen out of it, else none.
 function taskChangeProblem(move: StepMove, task: TaskChange | null): string | null {
   const expected = move.to === END_STEP ? "done" : move.from === END_STEP ? "reopened" : null;

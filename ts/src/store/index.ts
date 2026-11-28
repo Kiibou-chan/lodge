@@ -6,7 +6,7 @@ export { rebuild } from "./events.ts";
 export { SqliteExportTargets } from "./export-targets.ts";
 export { lastEventOf } from "./last-event.ts";
 export { SqlitePlacements } from "./placements.ts";
-export { placeOnCreate, SqlitePositions } from "./positions.ts";
+export { placeOnCreate, SqlitePositions, taskPlace } from "./positions.ts";
 export { SqliteSettings } from "./process-settings.ts";
 export { SqliteProjects } from "./projects.ts";
 export { runnerStores } from "./runner-stores.ts";

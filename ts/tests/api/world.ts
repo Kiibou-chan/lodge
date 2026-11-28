@@ -19,6 +19,7 @@ import {
   SqliteProjects,
   SqliteRuns,
   SqliteStartItems,
+  taskPlace,
   tasksCheckingArtefacts,
 } from "#store";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
@@ -68,7 +69,7 @@ export async function world(setUp = true, withRunners = true) {
     },
   };
   let counter = 0;
-  const artefacts = new SqliteArtefacts(database, clock);
+  const artefacts = new SqliteArtefacts(database, clock, taskPlace);
   const base: ApiOptions = {
     moving,
     accounts,
