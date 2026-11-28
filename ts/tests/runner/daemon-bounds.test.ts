@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { CLOSE } from "#core";
 import type { FolderSettings } from "#runner";
 import { type CloudAgent, lodgeLine, userMessage } from "#runner";
 import { CONFIG, connect, result, settle, start, world } from "./daemon-world.ts";
@@ -148,5 +149,5 @@ test("a_hundred_junk_frames_in_a_row_close_the_link", async () => {
   for (let i = 0; i < 99; i++) server.sendText("not json");
   expect(server.closed).toBeNull();
   server.sendText("not json");
-  expect(server.closed).toEqual({ code: 4003, reason: "too many junk frames" });
+  expect(server.closed).toEqual({ code: CLOSE.protocol, reason: "too many junk frames" });
 });

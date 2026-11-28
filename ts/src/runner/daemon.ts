@@ -1,4 +1,5 @@
 import {
+  CLOSE,
   type FromRunner,
   frame,
   type Link,
@@ -28,10 +29,6 @@ export interface Daemon {
   connect(link: Link, ready?: () => void): LinkEvents;
   stopAll(): Promise<void>;
 }
-// The server's proof is wrong; it never receives the runner key.
-const CLOSE_PROOF = 4002;
-const CLOSE_PROTOCOL = 4003;
-const CLOSE_QUIET = 4004;
 // The server pings every 30 seconds.
 const QUIET = 90_000;
 // How long a session's last replies may still arrive after its process exits.
@@ -78,11 +75,11 @@ export function daemon(deps: DaemonDeps): Daemon {
   };
   const listen = (conn: Connection): void => {
     conn.quiet();
-    conn.quiet = timers.after(QUIET, () => close(conn, CLOSE_QUIET, "no frame from the server"));
+    conn.quiet = timers.after(QUIET, () => close(conn, CLOSE.silent, "no frame from the server"));
   };
   // A frame nothing acts on; null logs no line of its own.
   const drop = (conn: Connection, line: string | null): void => {
-    if (junk.drop(line)) close(conn, CLOSE_PROTOCOL, "too many junk frames");
+    if (junk.drop(line)) close(conn, CLOSE.protocol, "too many junk frames");
   };
   const halt = (entry: LiveSession): void => {
     void entry.agent.stop().catch((error: unknown) => {
@@ -197,10 +194,10 @@ export function daemon(deps: DaemonDeps): Daemon {
   };
   const welcome = (conn: Connection, message: Extract<ToRunner, { type: "welcome" }>): void => {
     if (message.machine !== config.machine) {
-      close(conn, CLOSE_PROTOCOL, "welcome for another machine");
+      close(conn, CLOSE.protocol, "welcome for another machine");
       return;
     }
-    if (current !== null && current !== conn) close(current, CLOSE_PROTOCOL, "a newer link");
+    if (current !== null && current !== conn) close(current, CLOSE.replaced, "a newer link");
     current = conn;
     conn.state = "ready";
     junk.good();
@@ -228,16 +225,16 @@ export function daemon(deps: DaemonDeps): Daemon {
     } else drop(conn, `dropped a ${message.type} frame after the handshake`);
   };
   const malformed = (conn: Connection, parsed: Refused): void => {
-    if (conn.state !== "ready") close(conn, CLOSE_PROTOCOL, "malformed frame");
+    if (conn.state !== "ready") close(conn, CLOSE.protocol, "malformed frame");
     else if (parsed.type === "start" && parsed.session !== null) {
       refuse(conn, parsed.session, malformedReason(parsed), null);
       drop(conn, null);
     } else drop(conn, "dropped a malformed frame");
   };
   const challenge = (conn: Connection, message: ToRunner): void => {
-    if (message.type !== "challenge") close(conn, CLOSE_PROTOCOL, "no challenge first");
+    if (message.type !== "challenge") close(conn, CLOSE.protocol, "no challenge first");
     else if (!sameText(message.proof, proof(serverKey(config.token), conn.nonce)))
-      close(conn, CLOSE_PROOF, "the server's proof is wrong");
+      close(conn, CLOSE.serverProof, "the server's proof is wrong");
     else {
       conn.state = "welcome";
       const problem = ruleProblem(deps);
@@ -262,7 +259,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     else if (conn.state === "challenge") challenge(conn, parsed.message);
     else if (conn.state === "ready") act(conn, parsed.message);
     else if (parsed.message.type !== "welcome")
-      close(conn, CLOSE_PROTOCOL, "no welcome after hello");
+      close(conn, CLOSE.protocol, "no welcome after hello");
     else welcome(conn, parsed.message);
   };
   return {
@@ -280,7 +277,7 @@ export function daemon(deps: DaemonDeps): Daemon {
       };
       const fresh = nonce !== null;
       nonce = null;
-      if (!fresh) close(conn, CLOSE_PROTOCOL, "no fresh nonce");
+      if (!fresh) close(conn, CLOSE.protocol, "no fresh nonce");
       else listen(conn);
       return { message: (text) => receive(conn, text), closed: () => end(conn) };
     },

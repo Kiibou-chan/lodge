@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
-import type { FromRunner } from "#core";
+import { CLOSE, type FromRunner } from "#core";
 import { type AgentSession, LOCAL_AGENTS, type Spawner } from "#runner";
 import {
   BRIEF,
@@ -124,7 +124,7 @@ test("a_newer_link_that_fails_its_proof_leaves_the_proven_one_and_ready_follows_
   const second = connect(w.runner, () => ready++);
   second.send({ type: "challenge", proof: "0".repeat(64) });
   await settle();
-  expect(second.closed?.code).toBe(4002);
+  expect(second.closed?.code).toBe(CLOSE.serverProof);
   expect(first.closed).toBeNull();
   first.send({ type: "ping" });
   expect(first.got.at(-1)).toEqual({ type: "pong" });
@@ -134,7 +134,7 @@ test("a_newer_link_that_fails_its_proof_leaves_the_proven_one_and_ready_follows_
   await settle();
   expect(first.closed).toBeNull();
   third.send({ type: "welcome", machine: CONFIG.machine, live: [] });
-  expect(first.closed?.code).toBe(4003);
+  expect(first.closed?.code).toBe(CLOSE.replaced);
   expect(ready).toBe(2);
 });
 test("hello_leaves_out_claude_code_when_home_holds_a_character_no_rule_carries", async () => {

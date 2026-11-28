@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { proof, runnerKey, serverKey } from "#core";
+import { CLOSE, proof, runnerKey, serverKey } from "#core";
 import { deniedTools, lodgeLine, runnerSpawner, userMessage } from "#runner";
 import {
   BRIEF,
@@ -20,7 +20,7 @@ test("a_wrong_server_proof_closes_before_any_start_is_read_and_sends_no_hello", 
   server.send(start());
   await settle();
   expect(server.got).toEqual([]);
-  expect(server.closed?.code).toBe(4002);
+  expect(server.closed?.code).toBe(CLOSE.serverProof);
   expect(memory.spawned).toEqual([]);
 });
 test("a_frame_before_the_challenge_closes_and_sends_no_hello", async () => {
@@ -29,7 +29,7 @@ test("a_frame_before_the_challenge_closes_and_sends_no_hello", async () => {
   server.send(start());
   await settle();
   expect(server.got).toEqual([]);
-  expect(server.closed?.code).toBe(4003);
+  expect(server.closed?.code).toBe(CLOSE.protocol);
   expect(memory.spawned).toEqual([]);
 });
 test("a_right_proof_is_answered_by_hello_with_the_runner_key_and_enabled_agents", async () => {
@@ -74,14 +74,14 @@ test("each_connect_needs_a_fresh_nonce", () => {
       closedWith = code;
     },
   });
-  expect(closedWith).toBe(4003);
+  expect(closedWith).toBe(CLOSE.protocol);
 });
 test("a_proof_over_another_nonce_closes", async () => {
   const server = connect(world().runner);
   server.send({ type: "challenge", proof: proof(serverKey(CONFIG.token), "another nonce") });
   await settle();
   expect(server.got).toEqual([]);
-  expect(server.closed?.code).toBe(4002);
+  expect(server.closed?.code).toBe(CLOSE.serverProof);
 });
 test("a_start_before_welcome_closes", async () => {
   const { runner, memory } = world();
@@ -90,7 +90,7 @@ test("a_start_before_welcome_closes", async () => {
   server.send(start());
   await settle();
   expect(server.got.map((m) => m.type)).toEqual(["hello"]);
-  expect(server.closed?.code).toBe(4003);
+  expect(server.closed?.code).toBe(CLOSE.protocol);
   expect(memory.spawned).toEqual([]);
 });
 test("a_welcome_for_another_machine_closes", async () => {
@@ -98,7 +98,7 @@ test("a_welcome_for_another_machine_closes", async () => {
   server.challenge();
   server.send({ type: "welcome", machine: "m-xyz567", live: [] });
   await settle();
-  expect(server.closed?.code).toBe(4003);
+  expect(server.closed?.code).toBe(CLOSE.protocol);
 });
 test("a_newer_link_closes_the_older_one", async () => {
   const { runner } = world();
@@ -106,7 +106,7 @@ test("a_newer_link_closes_the_older_one", async () => {
   await first.handshake();
   const second = connect(runner);
   await second.handshake();
-  expect(first.closed).not.toBeNull();
+  expect(first.closed?.code).toBe(CLOSE.replaced);
   expect(second.closed).toBeNull();
 });
 test("a_start_runs_the_agent_with_the_fixed_arguments_and_the_token_only_in_its_environment", async () => {
@@ -156,7 +156,7 @@ test("a_link_silent_for_ninety_seconds_is_closed", async () => {
   timers.advance(60_000);
   expect(server.closed).toBeNull();
   timers.advance(30_000);
-  expect(server.closed?.code).toBe(4004);
+  expect(server.closed?.code).toBe(CLOSE.silent);
 });
 test("sessions_outlive_a_dropped_link_and_the_next_hello_lists_them", async () => {
   const { runner, memory } = world();
