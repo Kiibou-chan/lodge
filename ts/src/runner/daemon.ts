@@ -61,7 +61,7 @@ export function daemon(deps: DaemonDeps): Daemon {
   const sendOn = (conn: Connection | null, message: FromRunner): boolean =>
     conn !== null && ready(conn) && conn.link.send(frame(message));
   const send = (message: FromRunner): boolean => sendOn(current, message);
-  const followers = following({ sessions, timers, log, send });
+  const followers = following({ sessions, timers, log, send, machineToken: config.token });
   const followUps = cloudSays(deps, send, FOLLOW_UPS);
   const end = (conn: Connection): void => {
     if (conn.state === "closed") return;
@@ -145,7 +145,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     if (entry === undefined) drop(conn, `say for ${session} dropped: not live here`);
     else if (taken === "gone") drop(conn, `say for ${session} dropped: the session is ending`);
     else if (taken === "over") {
-      drop(conn, `say for ${session} at ${upTo} refused: busy`);
+      junk.declined(`say for ${session} at ${upTo} refused: busy`);
       send({ type: "declined", session, upTo });
     } else if (taken === "again") {
       junk.good();

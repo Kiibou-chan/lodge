@@ -20,7 +20,7 @@ import { linkPair } from "../core/link-pair.ts";
 import { FakeTimers } from "./fake-timers.ts";
 import { MemoryChild, type Spawned } from "./memory-child.ts";
 
-const MACHINE_TOKEN = `lodgem_${"q7".repeat(26)}`;
+export const MACHINE_TOKEN = `lodgem_${"q7".repeat(26)}`;
 export const SESSION_TOKEN = "lodge_k7q2v9x4m3n8p5r6t1w0y2z4a6b8c0";
 export const BRIEF = "A synthetic brief about the widget catalogue, written for the daemon.";
 const SERVER = "https://lodge.example.org";

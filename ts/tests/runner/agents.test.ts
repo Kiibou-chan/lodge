@@ -37,13 +37,20 @@ test("denied_writes_are_the_paths_that_widen_the_next_session", () => {
 });
 // Claude Code 2.1.332 matches no file check against a Write(path) rule; an Edit(path) rule stops
 // Write, Edit, and a cp or mv into the path, and a Read(path) rule stops Read.
-test("denied_tools_cover_the_workspace_the_config_and_the_claude_folder", () => {
+// A path rule with a slash inside is anchored to the session's folder, so each also has its form at
+// any depth: a nested repository's `.claude/` is denied too.
+test("denied_tools_cover_the_workspace_at_any_depth_the_config_and_the_claude_folder", () => {
   expect(deniedTools("/srv/example/config/lodge", "/srv/example/home/.claude/")).toEqual([
     "Edit(.claude/**)",
+    "Edit(**/.claude/**)",
     "Edit(.git/**)",
+    "Edit(**/.git/**)",
     "Edit(.lodge.toml)",
+    "Edit(**/.lodge.toml)",
     "Edit(.codex/**)",
+    "Edit(**/.codex/**)",
     "Edit(.mcp.json)",
+    "Edit(**/.mcp.json)",
     "Edit(//srv/example/config/lodge/**)",
     "Read(//srv/example/config/lodge/**)",
     "Edit(//srv/example/home/.claude/**)",

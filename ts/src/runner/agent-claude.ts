@@ -45,12 +45,13 @@ export function absoluteRule(path: string): string {
   return `/${path.replace(/\/+$/u, "")}`;
 }
 // Claude Code checks files against Edit and Read rules only; an Edit rule also stops Write and a
-// shell copy or move into the path.
+// shell copy or move into the path. A path rule is read in gitignore terms, where one with a slash
+// inside is anchored to the session's folder, so each denied write also has its `**/` form.
 export function deniedTools(configFolder: string, claudeFolder: string): readonly string[] {
   const config = `${absoluteRule(configFolder)}/**`;
   const claude = `${absoluteRule(claudeFolder)}/**`;
   return [
-    ...DENIED_WRITES.map((path) => `Edit(${path})`),
+    ...DENIED_WRITES.flatMap((path) => [`Edit(${path})`, `Edit(**/${path})`]),
     `Edit(${config})`,
     `Read(${config})`,
     `Edit(${claude})`,

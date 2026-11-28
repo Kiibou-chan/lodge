@@ -3,7 +3,7 @@ export { cloudAgent } from "./agent-cloud.ts";
 export { CODEX_THREAD, codexAgent, codexArgs, codexRuns } from "./agent-codex.ts";
 export { LOCAL_AGENTS } from "./agents.ts";
 export { backoff } from "./backoff.ts";
-export { cloudFollowUpArgs, cloudIdOf, cloudStartArgs } from "./cloud-forms.ts";
+export { cloudFollowUpArgs, cloudIdOf, cloudStartArgs, isTrustQuestion } from "./cloud-forms.ts";
 export { runnerCommand } from "./command.ts";
 export {
   configPath,

@@ -8,7 +8,8 @@ import { serveWorld } from "./serve-world.ts";
 
 afterEach(cleanup);
 const { served, record } = serveWorld();
-const listeners = () => [process.listenerCount("SIGINT"), process.listenerCount("SIGTERM")];
+const listeners = () =>
+  (["SIGINT", "SIGTERM", "SIGHUP"] as const).map((signal) => process.listenerCount(signal));
 type Served = ReturnType<typeof served>;
 
 // A session started and replied to; with a stubborn grandchild, that one now catches SIGTERM.
@@ -48,7 +49,8 @@ const spyKill = () => {
   return kill;
 };
 
-test.each(["SIGINT", "SIGTERM"] as const)(
+// SIGHUP is the closed terminal, whose default would end the runner and leave its sessions running.
+test.each(["SIGINT", "SIGTERM", "SIGHUP"] as const)(
   "%s_closes_the_link_leaves_no_timer_or_listener_and_exits_0",
   async (signal) => {
     const before = listeners();
@@ -111,7 +113,7 @@ test("a_second_signal_during_shutdown_is_swallowed_and_the_member_still_gets_sig
   expect(listeners()).toEqual(before);
 });
 // Only a process shows a member outliving its main process past the drain.
-test("a_group_whose_main_process_ended_on_its_own_still_gets_sigkill_on_stop", async () => {
+test("a_group_whose_main_process_ended_on_its_own_gets_sigkill_before_its_exit_is_reported", async () => {
   const kill = spyKill();
   const s = served({ grandchildIgnoresTerm: true, halfLineExit: true });
   await s.handshake();
@@ -130,11 +132,11 @@ test("a_group_whose_main_process_ended_on_its_own_still_gets_sigkill_on_stop", a
     s.timers.advance(100);
     await settle();
   }
-  expect([done, alive(grandchild)]).toEqual([true, true]);
+  expect([done, alive(grandchild)]).toEqual([false, true]);
+  expect((await untilKilled(s, kill, pid)).killed).toBe(true);
+  await exited;
   process.emit("SIGTERM");
-  const ended = await untilKilled(s, kill, pid);
   expect(await s.serving).toBe(0);
-  expect(ended).toEqual({ killed: true, early: false });
 });
 test("a_signal_during_backoff_ends_the_live_session_and_never_reconnects", async () => {
   const s = served();

@@ -45,13 +45,18 @@ function afterOsc(line: string, at: number): number {
   }
   return line.length;
 }
+// A column move (CSI n G) or a cursor forward (CSI n C) between words lays them out as a space.
+const MOVES = new Set(["G", "C"]);
+// The line without escape sequences, each cursor move along the line one space.
 export function plain(line: string): string {
   let text = "";
   let i = 0;
   while (i < line.length) {
     const next = line[i + 1];
-    if (line[i] === ESC && next === "[") i = afterCsi(line, i + 2);
-    else if (line[i] === ESC && next === "]") i = afterOsc(line, i + 2);
+    if (line[i] === ESC && next === "[") {
+      i = afterCsi(line, i + 2);
+      if (MOVES.has(line[i - 1] ?? "")) text += " ";
+    } else if (line[i] === ESC && next === "]") i = afterOsc(line, i + 2);
     else {
       text += line[i];
       i += 1;

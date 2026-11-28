@@ -1,5 +1,6 @@
 import { type FromRunner, replyBody, type Timers } from "#core";
 import { boundReason } from "./frames.ts";
+import { withoutTokens } from "./local-agent.ts";
 import { endLine } from "./log.ts";
 import type { LiveSession, Sessions } from "./sessions.ts";
 
@@ -26,8 +27,11 @@ export function following(deps: {
   readonly log: (line: string) => void;
   // Sends on the welcomed link; false without one.
   readonly send: (message: FromRunner) => boolean;
+  // The machine token, kept out of replies like every token-shaped text; the session token is not
+  // held once the session started, and is token-shaped.
+  readonly machineToken: string;
 }): Following {
-  const { sessions, timers, log, send } = deps;
+  const { sessions, timers, log, send, machineToken } = deps;
   const followed = new Set<Promise<void>>();
   const halt = (entry: LiveSession): Promise<void> => {
     sessions.ending(entry.session);
@@ -40,7 +44,8 @@ export function following(deps: {
     const pumped = (async () => {
       for await (const text of agent.replies()) {
         sessions.replied(session);
-        if (!send({ type: "reply", session, text: replyBody(text) }))
+        const body = replyBody(withoutTokens(text, [machineToken]));
+        if (!send({ type: "reply", session, text: body }))
           log(`reply of ${session} not sent: no link`);
       }
     })().catch((error: unknown) => {
@@ -61,11 +66,11 @@ export function following(deps: {
     });
     // The reason if it came within the drain: a settled promise wins a race against a value.
     const reason = await Promise.race([told, null]);
+    // Members may outlive the main process; the folder and the slot stay taken until they are gone.
+    await halt(entry);
     sessions.remove(session);
     log(endLine(session, task, code, reason));
     send({ type: "exited", session, code, reason: boundReason(reason) });
-    // Members may outlive the main process.
-    await halt(entry);
   };
   return {
     follow(entry) {
