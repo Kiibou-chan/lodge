@@ -36,20 +36,20 @@ test("setacts_refuses_at_once_for_fixed_hold", async () => {
   const context = await adopted();
   for (const kind of ["workflow-change", "start-rules-change", "rules-change"] as const)
     await expect(
-      context.settings.setActs("storage", AUTHOR, { [kind]: "at-once" }, null),
+      context.settings.setActs("storage", AUTHOR, {}, { [kind]: "at-once" }, null),
     ).rejects.toThrow(Forbidden);
   await expect(
-    context.settings.setActs("storage", AUTHOR, { "no-kind": "hold" } as never, null),
+    context.settings.setActs("storage", AUTHOR, {}, { "no-kind": "hold" } as never, null),
   ).rejects.toThrow("no act kind named no-kind");
   expect(await context.settings.acts("storage")).toEqual({});
   const rules = { go: "hold", "workflow-change": "hold" } as const;
-  expect(await context.settings.setActs("storage", AUTHOR, rules, null)).toEqual(rules);
+  expect(await context.settings.setActs("storage", AUTHOR, {}, rules, null)).toEqual(rules);
   expect(await context.settings.acts("storage")).toEqual(rules);
 });
 test("settings_read_their_defaults_until_set_and_keep_the_act_rules", async () => {
   const context = await adopted();
   expect(await context.settings.of("storage")).toEqual({ ...settingsOf(null), seq: 0 });
-  await context.settings.setActs("storage", AUTHOR, { go: "hold" }, null);
+  await context.settings.setActs("storage", AUTHOR, {}, { go: "hold" }, null);
   await context.settings.set("storage", AUTHOR, settingsOf("/srv/a", 60), null, null);
   const seq = (await events(context.database)).at(-1)?.seq ?? 0;
   expect(await context.settings.of("storage")).toEqual({ ...settingsOf("/srv/a", 60), seq });
@@ -196,7 +196,7 @@ test("rebuild_gives_the_same_rows", async () => {
   const version = (await context.settings.of("storage")).seq;
   await context.claims.record("storage", AUTHOR, check(version, "committed"));
   await context.settings.set("storage", AUTHOR, settingsOf("/srv/b"), version, null);
-  await context.settings.setActs("storage", AUTHOR, { go: "hold" }, null);
+  await context.settings.setActs("storage", AUTHOR, {}, { go: "hold" }, null);
   const last = (await context.positions.moves("storage", "k-task00")).at(-1);
   await context.positions.restore("storage", AUTHOR, last?.seq ?? 0, "wrong", null);
   await context.workflows.set(

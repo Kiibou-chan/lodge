@@ -74,3 +74,22 @@ test("settings_accept_no_repository_and_the_bounds", async () => {
     );
   expect((await context.settings.of("storage")).silentAfter).toBe(1440);
 });
+test("set_acts_writes_only_from_the_rules_it_read", async () => {
+  const context = await adopted();
+  await context.settings.setActs("storage", AUTHOR, {}, { go: "hold" }, null);
+  await expect(
+    context.settings.setActs("storage", AUTHOR, {}, { reopen: "hold" }, null),
+  ).rejects.toThrow("the act rules changed meanwhile; nothing was written");
+  expect(await context.settings.acts("storage")).toEqual({ go: "hold" });
+  const read = { "send-back": "hold", go: "hold" } as const;
+  await context.settings.setActs("storage", AUTHOR, { go: "hold" }, read, null);
+  expect(
+    await context.settings.setActs(
+      "storage",
+      AUTHOR,
+      { go: "hold", "send-back": "hold" },
+      {},
+      null,
+    ),
+  ).toEqual({});
+});

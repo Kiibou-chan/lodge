@@ -140,7 +140,7 @@ test("new_kinds_leave_the_head_alone", async () => {
     null,
     null,
   );
-  await context.settings.setActs("storage", person("author"), { go: "hold" }, null);
+  await context.settings.setActs("storage", person("author"), {}, { go: "hold" }, null);
   expect(new Set(await kinds(context))).toEqual(
     new Set([
       "project",

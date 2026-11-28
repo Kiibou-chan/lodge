@@ -36,7 +36,7 @@ test("the_thread_still_waits_for_the_person", async () => {
   expect((await lodge.waitingAll())[1].forAuthor.map((t) => t.id)).toEqual([id]);
   expect((await lodge.thread(id)).thread.messages.at(-1)?.text).toBe("Why?");
   expect(await lodge.held()).toHaveLength(1);
-  await ada.approve(result.held);
+  await ada.approve(result.held, {});
   expect((await lodge.threadsWaiting()).forAgent.map((t) => t.id)).toEqual([id]);
   expect((await lodge.thread(id)).thread.messages.at(-1)?.text).toBe("Yes.");
 });
@@ -47,7 +47,7 @@ test("a_persons_thread_still_waits_for_an_agent", async () => {
   expect((await lodge.waitingAll())[1].forAgent.map((t) => t.id)).toEqual([id]);
   expect((await lodge.thread(id)).thread.messages.at(-1)?.text).toBe("Why?");
   expect(await lodge.held()).toHaveLength(1);
-  await ada.approve(result.held);
+  await ada.approve(result.held, {});
   expect((await lodge.threadsWaiting()).forAgent.map((t) => t.id)).toEqual([id]);
   expect((await lodge.thread(id)).thread.messages.at(-1)?.text).toBe("Yes.");
 });

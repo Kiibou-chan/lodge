@@ -107,8 +107,13 @@ export async function heldAct(context: Awaited<ReturnType<typeof adopted>>): Pro
   await rebuild(context.database);
   return row.seq;
 }
-export function stamp(seq: number, event: ActStamp["event"], from: ActStamp["from"]): ActStamp {
-  return { seq, event, from };
+export function stamp(
+  seq: number,
+  event: ActStamp["event"],
+  from: ActStamp["from"],
+  by: ActStamp["by"] = event === "act-applied" ? "agent" : "person",
+): ActStamp {
+  return { seq, event, from, by };
 }
 export async function heldState(context: Awaited<ReturnType<typeof adopted>>, seq: number) {
   const row = await context.database.db

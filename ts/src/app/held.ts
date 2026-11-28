@@ -1,9 +1,11 @@
 import { cleanText } from "#core";
-import { Forbidden, LodgeError, NotFound } from "./errors.ts";
+import { approveAct, declineAct } from "./act-apply.ts";
+import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Held, HeldAdd } from "./ports.ts";
 import type { Approved } from "./results.ts";
 import type { Wiring } from "./state.ts";
 import { writeMessage } from "./threads.ts";
+import type { ActHandlers } from "./workflow-ports.ts";
 import { add } from "./writes.ts";
 
 export async function held(w: Wiring): Promise<readonly Held[]> {
@@ -23,8 +25,13 @@ async function authorised<K extends Held["kind"] = Held["kind"]>(
     throw new Forbidden(`only ${found.person} approves this; nothing was written`);
   return found;
 }
-export async function approve(w: Wiring, seq: number): Promise<Approved> {
+const SETTLED = "the act was settled meanwhile; nothing was written";
+export async function approve(w: Wiring, seq: number, handlers: ActHandlers): Promise<Approved> {
   const initial = await authorised(w, seq);
+  if (initial.kind === "act") {
+    if ((await approveAct(w, handlers, initial)) === "already") throw new Conflict(SETTLED);
+    return { kind: "act", seq, state: "approved" };
+  }
   if (initial.kind === "message") {
     return {
       kind: "message",
@@ -54,9 +61,15 @@ export async function approve(w: Wiring, seq: number): Promise<Approved> {
     ),
   };
 }
-export async function decline(w: Wiring, seq: number, reason: string): Promise<void> {
-  await authorised(w, seq);
+export async function decline(
+  w: Wiring,
+  seq: number,
+  reason: string,
+  handlers: ActHandlers,
+): Promise<void> {
+  const found = await authorised(w, seq);
   reason = cleanText(reason);
   if (!reason) throw new LodgeError("a reason is required; nothing was written");
-  await w.store.decline(seq, reason);
+  if (found.kind !== "act") return w.store.decline(seq, reason);
+  if ((await declineAct(w, handlers, found, reason)) === "already") throw new Conflict(SETTLED);
 }

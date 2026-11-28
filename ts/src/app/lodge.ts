@@ -1,4 +1,12 @@
 import type { CheckResult, CoreSettings, Filters, Raises, SpecArea } from "#core";
+import {
+  type ActPorts,
+  type ActRequest,
+  type HeldCount,
+  heldCounts,
+  type Relayed,
+  relayAct,
+} from "./acts.ts";
 import * as confirmations from "./confirm.ts";
 import * as holds from "./held.ts";
 import type { Actor, Clock, Held, IdSource, Store } from "./ports.ts";
@@ -18,11 +26,13 @@ import type {
 import { askAsSession, type SessionMessages, sessionMessages } from "./session-questions.ts";
 import type { Wiring } from "./state.ts";
 import * as threads from "./threads.ts";
-import { type WaitingItem, waitingOf } from "./waiting-across.ts";
+import { waitingOf } from "./waiting-across.ts";
+import type { WaitingItem } from "./waiting-model.ts";
+import type { ActHandlers } from "./workflow-ports.ts";
 import { type AddOptions, add, mint } from "./writes.ts";
 
 export class Lodge {
-  private readonly wiring: Wiring;
+  private wiring: Wiring;
   constructor(
     store: Store,
     clock: Clock,
@@ -35,17 +45,29 @@ export class Lodge {
   }
   // This lodge, calling published with a work-item thread's ID after each message it publishes there.
   notifying(published: (thread: string) => Promise<void>): Lodge {
-    const { store, clock, ids, settings, actor } = this.wiring;
-    return new Lodge(store, clock, ids, settings, actor, published);
+    const { store, clock, ids, settings, actor, acts } = this.wiring;
+    const lodge = new Lodge(store, clock, ids, settings, actor, published);
+    return acts === undefined ? lodge : lodge.acting(acts);
+  }
+  // This lodge, its waiting list from now on asking acts whether a flagged act can be reversed.
+  acting(acts: ActHandlers): this {
+    this.wiring = { ...this.wiring, acts };
+    return this;
   }
   async held(): Promise<readonly Held[]> {
     return holds.held(this.wiring);
   }
-  async approve(seq: number): Promise<Approved> {
-    return holds.approve(this.wiring, seq);
+  async approve(seq: number, handlers: ActHandlers): Promise<Approved> {
+    return holds.approve(this.wiring, seq, handlers);
   }
-  async decline(seq: number, reason: string): Promise<void> {
-    return holds.decline(this.wiring, seq, reason);
+  async decline(seq: number, reason: string, handlers: ActHandlers): Promise<void> {
+    return holds.decline(this.wiring, seq, reason, handlers);
+  }
+  async relay(ports: ActPorts, request: ActRequest): Promise<Relayed> {
+    return relayAct(this.wiring, ports, request);
+  }
+  async heldCounts(): Promise<readonly HeldCount[]> {
+    return heldCounts(this.wiring);
   }
   async mint(prefix: "d" | "s"): Promise<string> {
     return mint(this.wiring, prefix);

@@ -1,4 +1,5 @@
 import type {
+  ActKind,
   ClaimCheck,
   Outcome,
   ProcessSettings,
@@ -11,7 +12,7 @@ import type {
   TaskKind,
   Workflow,
 } from "#core";
-import type { ActStamp } from "./act-model.ts";
+import type { ActEffect, ActStamp } from "./act-model.ts";
 import type { Actor, Writer } from "./ports.ts";
 
 // Every write taking a stamp is the one write of an act's moment: "already" when the act is not at
@@ -65,9 +66,11 @@ export interface Settings {
     stamp: ActStamp | null,
   ): Promise<ProcessSettings | "already">;
   acts(project: string): Promise<StoredActRules>;
+  // read: the rules the write was made from; a Conflict, writing nothing, when they have moved.
   setActs(
     project: string,
     writer: Writer,
+    read: StoredActRules,
     rules: StoredActRules,
     stamp: ActStamp | null,
   ): Promise<StoredActRules | "already">;
@@ -102,11 +105,6 @@ export interface StartGate {
   started(start: StepStart, run: string): Promise<void>;
 }
 /** @public */
-export interface ActEffect {
-  readonly before: unknown;
-  readonly after: unknown;
-}
-/** @public */
 export interface ActHandler {
   readonly scope: "task" | "project";
   check(project: string, actor: Actor, payload: unknown): Promise<readonly string[]>;
@@ -126,6 +124,7 @@ export interface ActHandler {
     stamp: ActStamp,
   ): Promise<"done" | "already">;
 }
+export type ActHandlers = Partial<Readonly<Record<ActKind, ActHandler>>>;
 export interface WorkflowStores {
   readonly workflows: Workflows;
   readonly positions: Positions;

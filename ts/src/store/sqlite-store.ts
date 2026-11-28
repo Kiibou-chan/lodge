@@ -1,4 +1,5 @@
 import {
+  type ActHistory,
   type ActStamp,
   type Clock,
   CommitOutcome,
@@ -18,6 +19,8 @@ import {
   type WorkThreadWrite,
 } from "#app";
 import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, threadPath, ValueError } from "#core";
+import { ACT_HELD } from "./act-events.ts";
+import { actHistoryOf } from "./act-history.ts";
 import { stampAct } from "./act-stamps.ts";
 import { artefactHead } from "./artefact-events.ts";
 import { appendEvents, json } from "./events.ts";
@@ -44,7 +47,12 @@ export class SqliteStore implements Store {
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, this.project)))
         throw new NotFound(`no project named ${this.project}`);
-      const kind = (await holdsWorkThread(tx, this.project, held)) ? WORK_HELD : "held";
+      const kind =
+        held.kind === "act"
+          ? ACT_HELD
+          : (await holdsWorkThread(tx, this.project, held))
+            ? WORK_HELD
+            : "held";
       return appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
         { kind, path: null, body: json(held), message: null },
       ]);
@@ -156,7 +164,7 @@ export class SqliteStore implements Store {
       .selectFrom("held")
       .selectAll()
       .where("project", "=", this.project)
-      .where("state", "=", "open")
+      .where("state", "in", ["open", "flagged"])
       .orderBy("seq", "asc")
       .execute();
     return rows.map((row) => ({
@@ -173,12 +181,17 @@ export class SqliteStore implements Store {
       return stampAct(tx, this.project, this.actor, stampOf(this.clock.now()), stamp, reason);
     });
   }
+  async actHistory(): Promise<readonly ActHistory[]> {
+    return actHistoryOf(this.database, this.project);
+  }
   async decline(seq: number, reason: string): Promise<void> {
     await this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, this.project)))
         throw new NotFound(`no project named ${this.project}`);
       const held = await openHold(tx, this.project, seq);
       if (!held) throw new NotFound(`nothing is held under number ${seq}`);
+      if ((JSON.parse(decodeUtf8(held.body)) as HeldDraft).kind === "act")
+        throw new LodgeError(`${seq} is an act, settled by its own events; nothing was written`);
       const work = await holdsWorkThread(tx, this.project, JSON.parse(decodeUtf8(held.body)));
       await appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
         {

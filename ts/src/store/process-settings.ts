@@ -3,6 +3,7 @@ import {
   type ActStamp,
   actorText,
   type Clock,
+  Conflict,
   exportTargetProblem,
   Forbidden,
   LodgeError,
@@ -37,6 +38,15 @@ function refProblem(field: string, value: string): string | null {
   if (value === "" || /\p{Cc}/u.test(value) || value.startsWith("-"))
     return `the ${field} is one line, not empty, and does not start with -`;
   return null;
+}
+function sameRules(stored: StoredActRules, read: StoredActRules): boolean {
+  const kinds = Object.keys(stored);
+  return (
+    kinds.length === Object.keys(read).length &&
+    kinds.every(
+      (kind) => Object.hasOwn(read, kind) && read[kind as ActKind] === stored[kind as ActKind],
+    )
+  );
 }
 function settingsProblem(settings: ProcessSettings): string | null {
   const { repository, remote, base, silentAfter } = settings;
@@ -115,6 +125,7 @@ export class SqliteSettings implements Settings {
   async setActs(
     project: string,
     writer: Writer,
+    read: StoredActRules,
     rules: StoredActRules,
     stamp: ActStamp | null,
   ): Promise<StoredActRules | "already"> {
@@ -125,11 +136,11 @@ export class SqliteSettings implements Settings {
       if (rule === "at-once" && FIXED_HOLD.has(kind as ActKind))
         throw new Forbidden(`${kind} is always held`);
     }
-    return this.write(project, writer, stamp, async () => ({
-      kind: ACT_RULES_SET,
-      body: { acts: rules },
-      answer: rules,
-    }));
+    return this.write(project, writer, stamp, async (tx) => {
+      if (!sameRules((await settingsRow(tx, project)).acts, read))
+        throw new Conflict("the act rules changed meanwhile; nothing was written");
+      return { kind: ACT_RULES_SET, body: { acts: rules }, answer: rules };
+    });
   }
   private async write<T>(
     project: string,

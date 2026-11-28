@@ -113,7 +113,7 @@ test("a_held_message_is_sent_once_approved_with_the_approval_s_cursor", async ()
     where: "chat",
   });
   expect(w.hub.says).toEqual([]);
-  await w.ada.approve(held.held as number);
+  await w.ada.approve(held.held as number, {});
   const cursor = (await w.cursors())[1] ?? -1;
   expect(w.hub.says.map((s) => [s.upTo, s.text])).toEqual([[cursor, "Approve me."]]);
 });
@@ -158,7 +158,7 @@ test("a_held_message_approved_while_the_runner_was_offline_is_resent_once", asyn
   const held = await w.as(agent("coordinator")).reply(w.thread, "ada", "While away.", {
     where: "chat",
   });
-  await w.ada.approve(held.held as number);
+  await w.ada.approve(held.held as number, {});
   expect(w.hub.says).toEqual([]);
   w.hub.machines = [machine(LAPTOP, "ada")];
   await w.relay.resend(LAPTOP);

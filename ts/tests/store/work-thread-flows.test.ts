@@ -48,7 +48,7 @@ test("held_approved_replied_closed_rebuilds_to_the_same_state", async () => {
   const bot = as(agent("coordinator")),
     ada = as(person("ada"));
   const h = await bot.ask("k-aaaaaa", Raises.QUESTION, "ada", "Ready?", { where: "chat" });
-  const ap = await ada.approve(h.held as number);
+  const ap = await ada.approve(h.held as number, {});
   if (ap.kind !== "message") throw new Error("not a message");
   const id = ap.written.ids[0] as string;
   await bot.reply(id, "coordinator", "Yes.");
@@ -86,8 +86,8 @@ test("decline_leaves_no_trace_and_only_ada_approves", async () => {
   const h = await bot.ask("k-aaaaaa", Raises.QUESTION, "ada", "Ready?", { where: "chat" });
   await projects.addMember("storage", "bea", Role.OWNER, person("ada"));
   const bea = as(person("bea"));
-  await expect(bea.approve(h.held as number)).rejects.toThrow(Forbidden);
-  await ada.decline(h.held as number, "not mine");
+  await expect(bea.approve(h.held as number, {})).rejects.toThrow(Forbidden);
+  await ada.decline(h.held as number, "not mine", {});
   expect(await database.db.selectFrom("work_threads").selectAll().execute()).toEqual([]);
   expect((await bot.threads()).items).toEqual([]);
 });
@@ -98,7 +98,7 @@ test("approval_of_a_work_message_leaves_heads_rev", async () => {
     ada = as(person("ada"));
   const h = await bot.ask("k-aaaaaa", Raises.QUESTION, "ada", "Ready?", { where: "chat" });
   const before = await rev(database);
-  await ada.approve(h.held as number);
+  await ada.approve(h.held as number, {});
   expect(await rev(database)).toBe(before);
 });
 

@@ -16,6 +16,7 @@ import { CliError } from "./errors.ts";
 import { readDraft, readExact } from "./files.ts";
 import { parse } from "./grammar.ts";
 import guide from "./guide.md" with { type: "text" };
+import { runHeld } from "./held-verbs.ts";
 import { HOOK_EVENTS, HOOK_SETTINGS } from "./hook-send.ts";
 import {
   addedLines,
@@ -176,6 +177,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
           io.env,
           place,
         );
+      case "held":
+        return await runHeld(command, call, io.out);
       case "artefact":
         return await runArtefact(
           command,

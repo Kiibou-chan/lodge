@@ -20,6 +20,7 @@ import { LodgeError, NotFound } from "./errors.ts";
 import type { Actor, Clock, IdSource, Store } from "./ports.ts";
 import { type Read, read } from "./results.ts";
 import { stampOf } from "./time.ts";
+import type { ActHandlers } from "./workflow-ports.ts";
 
 export interface Wiring {
   readonly actor: Actor;
@@ -29,6 +30,8 @@ export interface Wiring {
   readonly settings: CoreSettings;
   // Called with a work-item thread's ID after a write publishes a message in it.
   readonly published?: (thread: string) => Promise<void>;
+  // The act handlers her waiting list asks whether a flagged act can be reversed; absent, none can.
+  readonly acts?: ActHandlers;
 }
 export interface State {
   readonly current: Tree;

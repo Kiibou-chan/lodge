@@ -1,4 +1,5 @@
 import {
+  type ActHistory,
   type ActStamp,
   type Clock,
   CommitOutcome,
@@ -10,6 +11,7 @@ import {
   type Held,
   type HeldDraft,
   type IdSource,
+  LodgeError,
   type Machine,
   type MachineAccounts,
   type MachineKeys,
@@ -106,22 +108,50 @@ export class MemoryStore implements Store {
     return seq;
   }
   async held(): Promise<readonly Held[]> {
-    return structuredClone([...this.holds.values()].filter((h) => h.state === "open"));
+    return structuredClone(
+      [...this.holds.values()].filter((h) => h.state === "open" || h.state === "flagged"),
+    );
   }
-  async mark(stamp: ActStamp, _reason: string | null): Promise<"done" | "already"> {
+  reasons: [number, string | null][] = [];
+  async mark(stamp: ActStamp, reason: string | null): Promise<"done" | "already"> {
     const found = this.holds.get(stamp.seq);
     if (found?.state !== stamp.from) return "already";
+    this.reasons.push([stamp.seq, reason]);
     const after = {
       "act-applied": "flagged",
       "act-approved": "approved",
       "act-declined": "declined",
       "act-reversed": "reversed",
     } as const;
-    this.holds.set(stamp.seq, { ...found, state: after[stamp.event] });
-    this.rev += 1;
+    const effect = stamp.effect === undefined ? {} : { effect: stamp.effect };
+    this.holds.set(stamp.seq, { ...found, ...effect, state: after[stamp.event] });
+    const at = stampOf(START);
+    if (stamp.event === "act-applied") this.applied.set(stamp.seq, at);
+    else this.settled.set(stamp.seq, { at, by: stamp.by });
     return "done";
   }
+  private applied = new Map<number, string>();
+  private settled = new Map<number, { readonly at: string; readonly by: ActStamp["by"] }>();
+  async actHistory(): Promise<readonly ActHistory[]> {
+    return [...this.holds.values()].flatMap((h) =>
+      h.kind === "act"
+        ? [
+            {
+              seq: h.seq,
+              act: h.act,
+              person: h.person,
+              state: h.state,
+              held: h.at,
+              applied: this.applied.get(h.seq) ?? null,
+              settled: this.settled.get(h.seq) ?? null,
+            },
+          ]
+        : [],
+    );
+  }
   async decline(seq: number, reason: string): Promise<void> {
+    if (this.holds.get(seq)?.kind === "act")
+      throw new LodgeError(`${seq} is an act, settled by its own events; nothing was written`);
     if (!this.holds.delete(seq)) throw new NotFound(`nothing is held under number ${seq}`);
     this.declined.push([seq, reason]);
     this.rev += 1;

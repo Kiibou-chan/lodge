@@ -96,7 +96,7 @@ test("an_agent_writing_a_persons_words_on_a_work_thread_is_held", async () => {
   expect(result.outcome).toBe(AddOutcome.HELD);
   expect(await lodge.held()).toMatchObject([{ kind: "message", operation: "ask", ref: TASK }]);
   expect(store.workPublishes).toEqual([]);
-  const approved = await ada.approve(required(result.held));
+  const approved = await ada.approve(required(result.held), {});
   if (approved.kind !== "message") throw new Error("message expected");
   const id = required(approved.written.ids[0]);
   expect(store.workPublishes.map(([thread]) => thread)).toEqual([id]);

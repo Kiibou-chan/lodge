@@ -1,4 +1,5 @@
 import type { Branch, CheckResult, Feedback, Level1, Level3, Problem, Thread } from "#core";
+import type { HeldState } from "./act-model.ts";
 import type { Committed } from "./ports.ts";
 
 export const AddOutcome = {
@@ -39,7 +40,8 @@ export function listed(value: Omit<Listed, "more"> & Partial<Listed>): Listed {
 }
 export type Approved =
   | { readonly kind: "add"; readonly added: Added }
-  | { readonly kind: "message"; readonly written: Written };
+  | { readonly kind: "message"; readonly written: Written }
+  | { readonly kind: "act"; readonly seq: number; readonly state: HeldState };
 export interface Added {
   readonly awaits: string | null;
   readonly held: number | null;

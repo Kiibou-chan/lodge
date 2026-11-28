@@ -1,4 +1,13 @@
-import { type Actor, AddOutcome, coreSettings, presentHeld, waitingAcross, withStarts } from "#app";
+import {
+  type Actor,
+  AddOutcome,
+  coreSettings,
+  presentHeld,
+  reversibility,
+  waitingAcross,
+  withStarts,
+} from "#app";
+import { actHandlers, actPersonOperation, isActPersonOperation } from "./acts.ts";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { isMachineOperation, machineOperation } from "./machines.ts";
@@ -29,7 +38,8 @@ export function isPersonOperation(operation: string): boolean {
     isMachineOperation(operation) ||
     isStartItemOperation(operation) ||
     isRunnerOperation(operation) ||
-    isTaskBranchOperation(operation)
+    isTaskBranchOperation(operation) ||
+    isActPersonOperation(operation)
   );
 }
 export interface PersonAnswer {
@@ -48,6 +58,7 @@ export async function personOperation(
   if (isStartItemOperation(operation)) return startItemOperation(options, operation, body, actor);
   if (isRunnerOperation(operation)) return runnerOperation(options, operation, body, actor);
   if (isTaskBranchOperation(operation)) return taskBranchOperation(options, body, actor);
+  if (isActPersonOperation(operation)) return actPersonOperation(options, operation, body, actor);
   const args = new Args(operation, body);
   args.known(fields[operation] ?? []);
   if (operation === "import") return importOperation(options, actor.name, body);
@@ -78,11 +89,13 @@ export async function personOperation(
           options.projects,
           async (project) =>
             withStarts(
-              options.lodgeFor(
-                project,
-                coreSettings((await options.projects.settings(project)) ?? {}),
-                actor,
-              ),
+              options
+                .lodgeFor(
+                  project,
+                  coreSettings((await options.projects.settings(project)) ?? {}),
+                  actor,
+                )
+                .acting(actHandlers(options)),
               options.startItems,
               options.tasks,
             ),
@@ -102,22 +115,27 @@ export async function personOperation(
     const result = await lodge.confirm(ids, args.string("words"), { area: args.nullable("area") });
     return { result, checkFailed: result.outcome === AddOutcome.CHECK_FAILED };
   }
-  if (operation === "held")
+  const handlers = actHandlers(options);
+  if (operation === "held") {
+    const own = (await lodge.held())
+      .filter((h) => h.person === actor.name)
+      .sort((a, b) => a.seq - b.seq);
     return {
-      result: (await lodge.held())
-        .filter((h) => h.person === actor.name)
-        .sort((a, b) => a.seq - b.seq)
-        .map(presentHeld),
+      result: await Promise.all(
+        own.map(async (h) => presentHeld(h, await reversibility(handlers, h))),
+      ),
       checkFailed: false,
     };
+  }
   const seq = args.body["seq"];
   if (typeof seq !== "number" || !Number.isSafeInteger(seq) || seq < 1)
     return args.fail("seq", "a positive whole number");
   if (operation === "approve") {
-    const result = await lodge.approve(seq);
+    const result = await lodge.approve(seq, handlers);
+    if (result.kind === "act") return { result, checkFailed: false };
     const outcome = result.kind === "add" ? result.added : result.written;
     return { result, checkFailed: outcome.outcome === AddOutcome.CHECK_FAILED };
   }
-  await lodge.decline(seq, args.string("reason"));
+  await lodge.decline(seq, args.string("reason"), handlers);
   return { result: null, checkFailed: false };
 }

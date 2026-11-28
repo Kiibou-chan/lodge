@@ -19,7 +19,7 @@ test.each([false, true])("a_held_add_keeps_its_payload (importing %s)", async (i
   expect(message).toBeTruthy();
   expect(await lodge.held()).toMatchObject([{ attachments, importing, message }]);
   const ada = wired(store, clock, new CountingIds(), person("ada"));
-  const approved = await ada.approve(held.held as number);
+  const approved = await ada.approve(held.held as number, {});
   expect(approved.kind).toBe("add");
   if (approved.kind !== "add") throw new Error("expected add");
   expect(approved.added.outcome).toBe(AddOutcome.PUBLISHED);

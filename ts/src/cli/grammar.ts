@@ -4,6 +4,7 @@ import type { ArtefactCommand } from "./grammar-artefacts.ts";
 import { DECLARATIONS, GROUPS, TOP_HELP } from "./grammar-data.ts";
 import type { SessionCommand } from "./grammar-sessions.ts";
 import type { TaskCommand } from "./grammar-tasks.ts";
+import type { HeldCommand } from "./held-verbs.ts";
 import { parseVerbs } from "./verbs.ts";
 
 export type Command =
@@ -65,7 +66,8 @@ export type Command =
   | { readonly kind: "brief"; readonly task: string }
   | TaskCommand
   | SessionCommand
-  | ArtefactCommand;
+  | ArtefactCommand
+  | HeldCommand;
 export type ThreadCommand = Extract<
   Command,
   { readonly kind: "threads" | "thread" | "ask" | "reply" | "close" }
@@ -99,7 +101,7 @@ export function parse(argv: readonly string[], version: string): Command | Exit 
   }
   const candidate = argv[index];
   const name = candidate as
-    | Exclude<Command["kind"], "waiting-all" | "task" | "session" | "artefact">
+    | Exclude<Command["kind"], "waiting-all" | "task" | "session" | "artefact" | "held">
     | undefined;
   if (name === undefined) return usageError("the following arguments are required: COMMAND");
   const group = Object.hasOwn(GROUPS, name) ? GROUPS[name] : undefined;

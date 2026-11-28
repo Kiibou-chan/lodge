@@ -1,5 +1,5 @@
 import type { Raises, Tree } from "#core";
-import type { ActStamp, HeldState } from "./act-model.ts";
+import type { ActEffect, ActHistory, ActStamp, HeldAct, HeldState } from "./act-model.ts";
 import { LodgeError } from "./errors.ts";
 
 export interface Now {
@@ -108,6 +108,8 @@ export interface Store {
   decline(seq: number, reason: string): Promise<void>;
   // Write one moment of an act that has no other effect; "already" when the row is not at from.
   mark(stamp: ActStamp, reason: string | null): Promise<"done" | "already">;
+  // Every act of this project in any state, with the moments it was applied and settled.
+  actHistory(): Promise<readonly ActHistory[]>;
 }
 // A task, a session, or an artefact. A task's parent is its parent task, its creator the
 // session that created it, and its step its own; an artefact's parent is its task; a session has
@@ -164,7 +166,7 @@ export interface Projects {
   storeFor(project: string, actor: Actor): Store;
 }
 
-export type HeldDraft = HeldAdd | HeldMessage;
+export type HeldDraft = HeldAdd | HeldMessage | HeldAct;
 export interface HeldAdd {
   readonly kind: "add";
   readonly person: string;
@@ -190,4 +192,6 @@ export type Held = HeldDraft & {
   readonly seq: number;
   readonly at: string;
   readonly state: HeldState;
+  // An applied act's effect.
+  readonly effect?: ActEffect;
 };
