@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { MAX_DEPTH, type StartRules, startRuleProblems } from "#core";
+import { MAX_DEPTH, MAX_LIVE_PER_ROOT, type StartRules, startRuleProblems } from "#core";
 
 const rules: StartRules = {
   mayStartRoles: {
@@ -49,6 +49,11 @@ test("start_rules_never_widen_step_4s_depth", () => {
   const wide = { ...rules, maxDepth: MAX_DEPTH + 3 };
   expect(startRuleProblems(wide, coordinator, "builder", MAX_DEPTH + 1, 0)).toHaveLength(1);
   expect(startRuleProblems(wide, coordinator, "builder", MAX_DEPTH, 0)).toEqual([]);
+});
+test("start_rules_never_widen_step_4s_live_bound", () => {
+  const wide = { ...rules, maxLive: MAX_LIVE_PER_ROOT + 3 };
+  expect(startRuleProblems(wide, person, "builder", 0, MAX_LIVE_PER_ROOT)).toHaveLength(1);
+  expect(startRuleProblems(wide, person, "builder", 0, MAX_LIVE_PER_ROOT - 1)).toEqual([]);
 });
 test("a_bound_or_count_that_is_not_a_whole_number_refuses_the_start", () => {
   for (const maxDepth of [Number.NaN, 1.5, -1, Number.POSITIVE_INFINITY])

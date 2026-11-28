@@ -1,4 +1,4 @@
-import { MAX_DEPTH } from "./runner-modes.ts";
+import { MAX_DEPTH, MAX_LIVE_PER_ROOT } from "./runner-modes.ts";
 import type { StartRules } from "./workflow.ts";
 
 function whole(n: number, least: number): boolean {
@@ -39,9 +39,12 @@ export function startRuleProblems(
     problems.push(
       `the chain's live runs (${live}) or the start rules' live bound (${rules.maxLive}) is not a whole number`,
     );
-  else if (live >= rules.maxLive)
-    problems.push(
-      `the chain already has ${live} live runs, and the start rules allow ${rules.maxLive}`,
-    );
+  else {
+    const maxLive = Math.min(rules.maxLive, MAX_LIVE_PER_ROOT);
+    if (live >= maxLive)
+      problems.push(
+        `the chain already has ${live} live runs, and the start rules allow ${maxLive}`,
+      );
+  }
   return problems;
 }
