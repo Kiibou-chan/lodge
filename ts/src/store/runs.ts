@@ -5,6 +5,7 @@ import {
   actorText,
   type Clock,
   Conflict,
+  Forbidden,
   heartbeatDue,
   NotFound,
   type Run,
@@ -16,7 +17,7 @@ import {
   taskError,
 } from "#app";
 import { decodeUtf8 } from "#core";
-import { issueTokenIn, revokeTokenIn } from "./accounts.ts";
+import { issueTokenIn, revokeTokenIn, tokenLiveIn } from "./accounts.ts";
 import { appendEvents, json } from "./events.ts";
 import { runEventKind, runRow } from "./run-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
@@ -81,6 +82,9 @@ export class SqliteRuns implements Runs {
       if (task.state === "done") throw new Conflict(`${task.id} is done; reopen it first`);
       const refusal = runRefusal(await runRow(tx, project, start.id), start);
       if (refusal) throw taskError(refusal);
+      const minter = credential.token.mintedBy;
+      if (minter !== null && !(await tokenLiveIn(tx, minter)))
+        throw new Forbidden("the token that starts this session was revoked");
       await issueTokenIn(tx, at, credential.token, credential.hash);
       return this.record(tx, project, actor, at, start);
     });

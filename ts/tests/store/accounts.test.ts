@@ -39,6 +39,7 @@ const token = {
   issued: setup.at,
   revoked: null,
   session: null,
+  mintedBy: null,
 };
 
 test("server_is_set_up_once", async () => {
@@ -240,7 +241,7 @@ test.each(["setup", "setup_codes", "passkeys", "sessions", "tokens", "project_se
 );
 test("a_token_issued_before_sessions_reads_as_a_project_token", async () => {
   const { accounts, database } = await fixture();
-  const { session: _session, ...old } = token;
+  const { session: _session, mintedBy: _mintedBy, ...old } = token;
   await database.db
     .insertInto("events")
     .values({
@@ -261,4 +262,28 @@ test("a_session_token_keeps_its_session_and_task", async () => {
   const session = { id: "r-aaaaaa", task: "k-aaaaaa" };
   await accounts.issueToken({ ...token, session }, "hash");
   expect(await accounts.tokenFor("hash")).toEqual({ ...token, session });
+});
+test("revoking_a_token_revokes_the_live_session_tokens_it_minted", async () => {
+  const { accounts, database } = await fixture();
+  const session = (id: string, task = "k-aaaaaa") => ({ id, task });
+  await accounts.issueToken(token, "project");
+  await accounts.issueToken(
+    { ...token, id: "t-bbbbbb", session: session("r-aaaaaa"), mintedBy: "t-aaaaaa" },
+    "minted",
+  );
+  await accounts.issueToken({ ...token, id: "t-cccccc", session: session("r-bbbbbb") }, "person");
+  await accounts.issueToken(
+    { ...token, id: "t-dddddd", session: session("r-cccccc"), mintedBy: "t-aaaaaa" },
+    "ended",
+  );
+  await accounts.revokeToken("t-dddddd");
+  const before = (await database.db.selectFrom("events").select("seq").execute()).length;
+  expect(await accounts.revokeToken("t-aaaaaa")).toBe(true);
+  expect(await accounts.tokenFor("minted")).toBeNull();
+  expect((await accounts.tokenFor("person"))?.id).toBe("t-cccccc");
+  const added = (await database.db.selectFrom("events").selectAll().execute()).slice(before);
+  expect(added.map((e) => [e.kind, JSON.parse(new TextDecoder().decode(e.body)).id])).toEqual([
+    ["token-revoked", "t-aaaaaa"],
+    ["token-revoked", "t-bbbbbb"],
+  ]);
 });

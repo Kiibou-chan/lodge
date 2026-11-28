@@ -17,12 +17,12 @@ const SESSION =
   "--session SESSION     the session, r- and six characters; the default is LODGE_SESSION";
 const REPORTED = "what the session reports is shown as reported; lodge checks none of it";
 export const SESSIONS: VerbGroup<SessionCommand> = {
-  summary: "agent sessions on a task: a person starts one, the session reports on itself",
+  summary: "agent sessions on a task: each is started, then reports on itself",
   verbs: {
     start: verb(
       "session",
       "start [-h] TASK AGENT",
-      "record a session of AGENT on TASK and print its token once; a person's act",
+      "record a session of AGENT on TASK and print its token once",
       [positional("task", "TASK"), positional("agent", "AGENT")],
       [
         "TASK                  the task's ID, k- and six characters",

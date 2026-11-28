@@ -4,6 +4,7 @@ import { changedTask, type Task, type TaskChange, taskRefusal } from "#core";
 export class MemoryTasks implements Tasks {
   readonly changes: { project: string; actor: string; change: TaskChange }[] = [];
   private readonly held = new Map<string, Map<string, Task>>();
+  private readonly creators = new Map<string, string>();
   constructor(
     private readonly people: ReadonlyMap<string, ReadonlySet<string>> = new Map([
       ["work", new Set(["ada"])],
@@ -18,6 +19,9 @@ export class MemoryTasks implements Tasks {
   }
   async tasks(project: string): Promise<readonly Task[]> {
     return [...this.of(project).values()];
+  }
+  async creator(project: string, id: string): Promise<string | null> {
+    return this.creators.get(`${project} ${id}`) ?? null;
   }
   async change(project: string, actor: Actor, change: TaskChange): Promise<Task> {
     const tasks = this.of(project);
@@ -35,6 +39,8 @@ export class MemoryTasks implements Tasks {
       actorText(actor),
     );
     tasks.set(task.id, task);
+    if (change.change === "created" && actor.kind === "agent" && actor.session)
+      this.creators.set(`${project} ${task.id}`, actor.session.id);
     this.changes.push({ project, actor: actorText(actor), change });
     return task;
   }

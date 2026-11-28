@@ -86,8 +86,8 @@ export interface Store {
     message: string,
     approves?: number | null,
   ): Promise<PublishOutcome>;
-  // The work item of this project under id with its title, or null; tasks only for now.
-  workItem(id: string): Promise<{ id: string; title: string } | null>;
+  // The work item of this project under id, or null; tasks and sessions for now.
+  workItem(id: string): Promise<WorkItem | null>;
   // The threads about work items of this project, by ID, or only those about one work item;
   // these threads are not in the tree.
   workThreads(about?: string): Promise<readonly WorkThreadRow[]>;
@@ -104,6 +104,13 @@ export interface Store {
   decline(seq: number, reason: string): Promise<void>;
 }
 // The agent session a session token belongs to, and the task it works on.
+// A task or a session; parent and creator (the session that created it) are a task's, else null.
+export interface WorkItem {
+  readonly id: string;
+  readonly title: string;
+  readonly parent: string | null;
+  readonly creator: string | null;
+}
 export interface SessionRef {
   readonly id: string;
   readonly task: string;

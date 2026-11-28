@@ -38,6 +38,7 @@ function credential(
       issued: "2026-10-29T09:30:00+01:00",
       revoked: null,
       session: { id: session, task },
+      mintedBy: null,
     },
     hash: "hash",
     secret: "lodge_secret",
@@ -61,20 +62,22 @@ test("an_agent_carries_its_session_and_its_text_stays_the_same", () => {
   expect(agent()).toEqual({ kind: "agent", role: null, session: null });
   expect(actorText(agent("planner", SESSION))).toBe("agent planner");
 });
-test("own_task_is_the_sessions_task_and_its_children_for_a_session_and_any_task_otherwise", () => {
+test("own_task_is_the_sessions_task_and_the_children_it_created_for_a_session_and_any_task_otherwise", () => {
   const task = (id: string, parent: string | null) => ({ id, parent }) as Task;
   const session = agent(null, SESSION);
-  expect(ownTask(session, task("k-111111", null))).toBe(true);
-  expect(ownTask(session, task("k-222222", "k-111111"))).toBe(true);
-  expect(ownTask(session, task("k-222222", null))).toBe(false);
-  expect(ownTask(session, task("k-333333", "k-222222"))).toBe(false);
-  expect(ownTask(agent(), task("k-222222", null))).toBe(true);
-  expect(ownTask(person("ada"), task("k-222222", null))).toBe(true);
+  expect(ownTask(session, task("k-111111", null), null)).toBe(true);
+  expect(ownTask(session, task("k-222222", "k-111111"), SESSION.id)).toBe(true);
+  expect(ownTask(session, task("k-222222", "k-111111"), null)).toBe(false);
+  expect(ownTask(session, task("k-222222", "k-111111"), "r-bbbbbb")).toBe(false);
+  expect(ownTask(session, task("k-222222", null), SESSION.id)).toBe(false);
+  expect(ownTask(session, task("k-333333", "k-222222"), SESSION.id)).toBe(false);
+  expect(ownTask(agent(), task("k-222222", null), null)).toBe(true);
+  expect(ownTask(person("ada"), task("k-222222", null), null)).toBe(true);
 });
-test("may_start_answers_a_person_only_in_this_step", () => {
+test("may_start_answers_a_person_and_a_project_token_and_not_a_session", () => {
   const task = { id: "k-111111", parent: null } as Task;
   expect(mayStart(person("ada"), task, "claude-code")).toBe(true);
-  expect(mayStart(agent(), task, "claude-code")).toBe(false);
+  expect(mayStart(agent(), task, "claude-code")).toBe(true);
   expect(mayStart(agent("planner", SESSION), task, "codex")).toBe(false);
 });
 test("a_heartbeat_is_due_a_minute_after_the_last", () => {
@@ -101,11 +104,13 @@ test("a_person_starts_a_session_and_gets_its_token_once", async () => {
   });
   expect(port.tokens.map((t) => t.token.session)).toEqual([{ id: "r-999999", task: plan.id }]);
 });
-test("an_agent_or_a_session_may_not_start_a_session_in_this_step", async () => {
+test("a_project_token_starts_a_session_and_a_session_may_not", async () => {
   const { plan, runs, port } = await setup();
-  for (const actor of [agent(), agent("planner", SESSION)])
-    await expect(runs(actor).start(plan.id, "codex", credential)).rejects.toBeInstanceOf(Forbidden);
+  await expect(runs(agent("planner", SESSION)).start(plan.id, "codex", credential)).rejects.toThrow(
+    new Forbidden("a session token may not start a session"),
+  );
   expect(port.changes).toEqual([]);
+  expect((await runs(agent()).start(plan.id, "codex", credential)).session.by).toBe("agent");
 });
 test("a_session_on_a_missing_task_is_not_found_and_on_a_done_task_a_conflict", async () => {
   const { service, taskPort } = await setup();
@@ -170,7 +175,7 @@ test("report_fields_are_refused_when_they_break_the_rules", async () => {
     await expect(attempt()).rejects.toBeInstanceOf(LodgeError);
   await expect(service.status("r-nosuch", "x")).rejects.toBeInstanceOf(NotFound);
 });
-test("a_session_writes_to_its_own_task_and_children_it_creates_there", async () => {
+test("a_session_writes_to_its_own_task_and_children_it_creates_there_only", async () => {
   const { taskPort, plan } = await setup();
   const asSession = new ProjectTasks(
     taskPort,
@@ -190,6 +195,11 @@ test("a_session_writes_to_its_own_task_and_children_it_creates_there", async () 
   );
   await expect(asSession.create({ title: "Top" })).rejects.toBeInstanceOf(Forbidden);
   await expect(asSession.step(other.id, "x")).rejects.toBeInstanceOf(Forbidden);
+  const theirs = await new ProjectTasks(taskPort, new CountingIds(7), "work", agent()).create({
+    title: "Theirs",
+    parent: plan.id,
+  });
+  await expect(asSession.step(theirs.id, "x")).rejects.toBeInstanceOf(Forbidden);
 });
 test("show_and_list_answer_sessions_of_the_project_or_of_one_task", async () => {
   const { plan, service } = await setup();

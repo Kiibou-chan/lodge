@@ -20,6 +20,8 @@ export interface AgentToken {
   readonly revoked: string | null;
   // The session a session token belongs to; null for a project token.
   readonly session: SessionRef | null;
+  // The project token that minted this session token, revoked with it; null otherwise.
+  readonly mintedBy: string | null;
 }
 export interface Accounts {
   setup(): Promise<ServerSetup | null>;

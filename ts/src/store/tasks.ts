@@ -39,6 +39,15 @@ export class SqliteTasks implements Tasks {
       return projectTasks(tx, project);
     });
   }
+  async creator(project: string, id: string): Promise<string | null> {
+    const row = await this.database.db
+      .selectFrom("tasks")
+      .select("session")
+      .where("project", "=", project)
+      .where("id", "=", id)
+      .executeTakeFirst();
+    return row?.session ?? null;
+  }
   async change(project: string, actor: Actor, change: TaskChange): Promise<Task> {
     const by = actorText(actor);
     const artefact =

@@ -48,18 +48,41 @@ test("the_person_starts_a_session_and_its_token_is_shown_once", async () => {
   expect(tokens.result.map((t) => t.session)).toEqual([null, { id: s.id, task: k }]);
   await w.database.close();
 });
-test("an_agent_token_and_a_session_token_may_not_start_a_session", async () => {
+test("a_project_token_starts_a_session_and_a_session_token_may_not", async () => {
   const w = await world();
   const k = await task(w, { title: "Draw" });
-  const s = await started(w, k);
-  const message = "only a person starts a session in this version of lodge";
-  for (const secret of [w.issued.secret, s.token])
-    expect(await as(w, "session-start", { task: k, agent: "codex" }, secret)).toEqual(
-      refusal(403, "forbidden", message),
-    );
+  const r = await ok(w, "session-start", { task: k, agent: "codex" });
+  const s = { id: (r["session"] as { id: string }).id, token: r["token"] as string };
+  expect(r["session"]).toMatchObject({ by: "agent", task: k });
+  expect(await as(w, "session-start", { task: k, agent: "codex" }, s.token)).toEqual(
+    refusal(403, "forbidden", "a session token may not start a session"),
+  );
+  expect(
+    (await ok(w, "session-status", { session: s.id, status: "running" }, s.token))["status"],
+  ).toBe("running");
   expect(await as(w, "token-issue", { label: "x", role: null }, s.token)).toMatchObject({
     status: 403,
   });
+  await w.database.close();
+});
+test("revoking_a_project_token_revokes_the_session_tokens_it_minted", async () => {
+  const w = await world();
+  const k = await task(w, { title: "Draw" });
+  const r = await ok(w, "session-start", { task: k, agent: "codex" });
+  const byPerson = await started(w, k);
+  const s = { id: (r["session"] as { id: string }).id, token: r["token"] as string };
+  const tokens = async () =>
+    (await (await w.asPerson("tokens")).json()) as {
+      result: { id: string; mintedBy: string | null; revoked: string | null }[];
+    };
+  const [project, minted, personal] = (await tokens()).result;
+  expect([minted?.mintedBy, personal?.mintedBy]).toEqual([project?.id, null]);
+  expect((await w.asPerson("token-revoke", { id: project?.id })).status).toBe(200);
+  expect(await as(w, "session-status", { session: s.id, status: "x" }, s.token)).toEqual(
+    refusal(401, "unauthorised", "the agent token is not known or was revoked"),
+  );
+  expect((await tokens()).result.map((t) => t.revoked === null)).toEqual([false, false, true]);
+  await ok(w, "session-status", { session: byPerson.id, status: "x" }, byPerson.token);
   await w.database.close();
 });
 test("a_session_reports_on_itself_and_its_reports_are_shown", async () => {

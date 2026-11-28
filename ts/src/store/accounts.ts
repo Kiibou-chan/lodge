@@ -19,26 +19,44 @@ export async function issueTokenIn(
   token: AgentToken,
   hash: string,
 ): Promise<void> {
-  const { id, project, role, label, issued, revoked, session } = token;
+  const { id, project, role, label, issued, revoked, session, mintedBy } = token;
   if (await tx.selectFrom("tokens").select("id").where("id", "=", id).executeTakeFirst())
     throw new Conflict(`a token already exists under ID ${id}`);
-  const body = { id, project, role, label, issued, revoked, session, hash };
+  const body = { id, project, role, label, issued, revoked, session, mintedBy, hash };
   await appendEvents(tx, "", "server", at, [
     { kind: "token-issued", body: json(body), path: null, message: null },
   ]);
 }
-// Revoke the token if it is live; answer whether it was.
+// Revoke the token if it is live, and the live session tokens it minted; answer whether it was.
 export async function revokeTokenIn(
   tx: Transaction<Tables>,
   at: string,
   id: string,
 ): Promise<boolean> {
-  const row = await tx.selectFrom("tokens").select("body").where("id", "=", id).executeTakeFirst();
-  if (!row || (JSON.parse(decodeUtf8(row.body)) as AgentToken).revoked !== null) return false;
-  await appendEvents(tx, "", "server", at, [
-    { kind: "token-revoked", body: json({ id }), path: null, message: null },
-  ]);
+  const rows = await tx.selectFrom("tokens").select("body").execute();
+  const live = rows
+    .map((row) => JSON.parse(decodeUtf8(row.body)) as AgentToken)
+    .filter((token) => token.revoked === null);
+  if (!live.some((token) => token.id === id)) return false;
+  const minted = live.filter((token) => token.mintedBy === id).map((token) => token.id);
+  await appendEvents(
+    tx,
+    "",
+    "server",
+    at,
+    [id, ...minted].map((revoked) => ({
+      kind: "token-revoked",
+      body: json({ id: revoked }),
+      path: null,
+      message: null,
+    })),
+  );
   return true;
+}
+// Whether the token under id is live.
+export async function tokenLiveIn(tx: Transaction<Tables>, id: string): Promise<boolean> {
+  const row = await tx.selectFrom("tokens").select("body").where("id", "=", id).executeTakeFirst();
+  return !!row && (JSON.parse(decodeUtf8(row.body)) as AgentToken).revoked === null;
 }
 type AccountTable = "setup" | "setup_codes" | "passkeys" | "sessions" | "tokens";
 export class SqliteAccounts implements Accounts {
@@ -139,7 +157,7 @@ export class SqliteAccounts implements Accounts {
   }
   private token(value: AgentToken & { hash: string }): AgentToken {
     const { hash: _hash, ...token } = value;
-    return { ...token, session: token.session ?? null };
+    return { ...token, session: token.session ?? null, mintedBy: token.mintedBy ?? null };
   }
   async tokenFor(hash: string): Promise<AgentToken | null> {
     const tokens = await this.list<AgentToken & { hash: string }>("tokens");

@@ -27,14 +27,20 @@ export async function applyTaskEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
 ): Promise<void> {
-  const { session: _session, ...change } = JSON.parse(decodeUtf8(row.body)) as TaskChange & {
+  const { session, ...change } = JSON.parse(decodeUtf8(row.body)) as TaskChange & {
     session?: string;
   };
   const before = await taskRow(tx, row.project, change.id);
   const body = encodeUtf8(JSON.stringify(changedTask(before, change, row.at, row.actor)));
   await tx
     .insertInto("tasks")
-    .values({ project: row.project, id: change.id, created: row.seq, body })
+    .values({
+      project: row.project,
+      id: change.id,
+      created: row.seq,
+      body,
+      session: session ?? null,
+    })
     .onConflict((c) => c.columns(["project", "id"]).doUpdateSet({ body }))
     .execute();
 }

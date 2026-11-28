@@ -3,6 +3,7 @@ import {
   type AgentToken,
   agent,
   Conflict,
+  Forbidden,
   LodgeError,
   NotFound,
   person,
@@ -21,6 +22,7 @@ function token(id: string, session: string, task = "k-task00"): AgentToken {
     issued: STAMP,
     revoked: null,
     session: { id: session, task },
+    mintedBy: null,
   };
 }
 function start(id: string, task = "k-task00", tokenId = "t-aaaaaa"): RunStart {
@@ -209,6 +211,8 @@ test("a_session_is_a_work_item_of_its_project", async () => {
   expect(await store.workItem("r-run000")).toEqual({
     id: "r-run000",
     title: "claude-code session on k-task00",
+    parent: null,
+    creator: null,
   });
   expect(await new SqliteStore(database, "other", "author", clock).workItem("r-run000")).toBeNull();
 });
@@ -224,4 +228,17 @@ test("an_end_after_the_page_revoked_the_token_keeps_the_first_revocation", async
   await runs.change("storage", agent(), { change: "ended", id: "r-run000" });
   expect((await events(database)).at(-1)?.kind).toBe("run-ended");
   expect((await accounts.tokens())[0]?.revoked).toBe(revoked);
+});
+test("a_start_minted_by_a_revoked_token_records_nothing", async () => {
+  const { runs, accounts, database } = await seeded();
+  await accounts.issueToken({ ...token("t-minter", "r-none00"), session: null }, "minter");
+  await accounts.revokeToken("t-minter");
+  const count = (await events(database)).length;
+  await expect(
+    runs.start("storage", agent(), start("r-run000"), {
+      token: { ...token("t-aaaaaa", "r-run000"), mintedBy: "t-minter" },
+      hash: "hash",
+    }),
+  ).rejects.toThrow(new Forbidden("the token that starts this session was revoked"));
+  expect((await events(database)).length).toBe(count);
 });

@@ -44,7 +44,7 @@ export class ProjectRuns {
     if (!found) throw new NotFound(`no task named ${task}`);
     if (found.state === "done") throw new Conflict(`${task} is done; reopen it first`);
     if (!mayStart(this.actor, found, agent))
-      throw new Forbidden("only a person starts a session in this version of lodge");
+      throw new Forbidden("a session token may not start a session");
     const taken = new Set((await this.port.runs(this.project)).map((run) => run.id));
     const id = mintUnused(this.ids, "r", taken);
     const { token, hash, secret } = mint(id, task);

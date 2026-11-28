@@ -9,13 +9,22 @@ async function ready(): Promise<{ p: Project; task: string }> {
   return { p, task: r.out.split(" ")[1] ?? "" };
 }
 
-test("a_project_token_may_not_start_a_session", async () => {
+test("a_project_token_starts_a_session_and_its_session_token_may_not", async () => {
   const { p, task } = await ready();
   const r = await p.run("session", "start", task, "claude-code");
-  expect([r.code, r.out, r.err]).toEqual([
+  expect([r.code, r.err]).toEqual([0, ""]);
+  const [first, token, note] = r.out.split("\n");
+  const id = first?.split(" ")[1] ?? "";
+  expect(first).toBe(`started ${id} · live · claude-code on ${task}`);
+  expect(token).toMatch(/^lodge_/u);
+  expect(note).toContain(`LODGE_SESSION to ${id}`);
+  const env = { LODGE_TOKEN: token ?? "", LODGE_SESSION: id };
+  expect((await p.runWith(env, "session", "heartbeat")).code).toBe(0);
+  const nested = await p.runWith(env, "session", "start", task, "codex");
+  expect([nested.code, nested.out, nested.err]).toEqual([
     2,
     "",
-    "lodge: only a person starts a session in this version of lodge\n",
+    "lodge: a session token may not start a session\n",
   ]);
 });
 test("a_session_reports_through_lodge_session_and_ends", async () => {

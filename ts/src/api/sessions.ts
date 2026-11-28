@@ -9,6 +9,7 @@ import {
   type Usage,
 } from "#app";
 import { type Args, isObject } from "./args.ts";
+import { projectTokenOf } from "./auth.ts";
 import { ApiError } from "./errors.ts";
 import type { ApiOptions } from "./options.ts";
 import { hashSecret, newSecret, tokenId } from "./tokens.ts";
@@ -54,7 +55,7 @@ function usage(args: Args): Usage | "unknown" {
   );
 }
 // A session token: scoped to its project, task, and session, and listed on the page by its label.
-function minter(options: ApiOptions, project: string) {
+function minter(options: ApiOptions, project: string, mintedBy: string | null) {
   return (session: string, task: string): SessionCredential => {
     const secret = newSecret(options);
     const token: AgentToken = {
@@ -65,6 +66,7 @@ function minter(options: ApiOptions, project: string) {
       issued: stampOf(options.clock.now()),
       revoked: null,
       session: { id: session, task },
+      mintedBy,
     };
     return { token, hash: hashSecret(secret), secret };
   };
@@ -84,7 +86,11 @@ export async function sessionOperation(
     actor,
   );
   if (args.operation === "session-start")
-    return runs.start(args.string("task"), args.string("agent"), minter(options, project));
+    return runs.start(
+      args.string("task"),
+      args.string("agent"),
+      minter(options, project, projectTokenOf(actor)),
+    );
   if (args.operation === "session-list") return runs.list(args.nullable("task"));
   const session = args.string("session");
   switch (args.operation) {

@@ -37,6 +37,7 @@ export async function issueToken(
     issued: stampOf(options.clock.now()),
     revoked: null,
     session: null,
+    mintedBy: null,
   };
   await options.accounts.issueToken(token, hashSecret(secret));
   return { token, secret };

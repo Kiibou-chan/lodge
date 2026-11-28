@@ -11,6 +11,7 @@ import {
   PublishOutcome,
   type Store,
   stampOf,
+  type WorkItem,
   type WorkThreadRow,
   type WorkThreadWrite,
 } from "#app";
@@ -37,12 +38,21 @@ export class SqliteStore implements Store {
       ]);
     });
   }
-  async workItem(id: string): Promise<{ id: string; title: string } | null> {
+  async workItem(id: string): Promise<WorkItem | null> {
     return this.database.db.transaction().execute(async (tx) => {
       const task = await taskRow(tx, this.project, id);
-      if (task) return { id: task.id, title: task.title };
+      if (task) {
+        const row = await tx
+          .selectFrom("tasks")
+          .select("session")
+          .where("project", "=", this.project)
+          .where("id", "=", id)
+          .executeTakeFirst();
+        return { id, title: task.title, parent: task.parent, creator: row?.session ?? null };
+      }
       const run = await runRow(tx, this.project, id);
-      return run ? { id: run.id, title: `${run.agent} session on ${run.task}` } : null;
+      if (!run) return null;
+      return { id, title: `${run.agent} session on ${run.task}`, parent: null, creator: null };
     });
   }
   async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {

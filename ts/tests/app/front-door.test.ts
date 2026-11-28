@@ -82,6 +82,7 @@ const extras = new Set([
   "TaskShown",
   "taskError",
   "SessionRef",
+  "WorkItem",
   "TokenCounts",
   "Usage",
   "Run",

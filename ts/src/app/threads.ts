@@ -30,7 +30,7 @@ import {
 } from "./results.ts";
 import { notFound, readChecked, readState, type Wiring } from "./state.ts";
 import { minuteOf, stampOf } from "./time.ts";
-import { subjectOf, type WithWork, withWork } from "./work-threads.ts";
+import { sessionMayWriteAbout, subjectOf, type WithWork, withWork } from "./work-threads.ts";
 import { mintUnused } from "./writes.ts";
 
 function find(state: WithWork, ref: string): Thread {
@@ -156,6 +156,7 @@ export async function writeMessage(
       thread = appended(thread, msg, close);
       description = close ? `closed by ${by}` : `${by} reply`;
     }
+    await sessionMayWriteAbout(w.store, w.actor, thread.about);
     if (s.people.has(by) && w.actor.kind === "person" && w.actor.name !== by)
       throw new Forbidden(`only ${by} writes as ${by}; nothing was written`);
     const path = threadPath(thread.id),
