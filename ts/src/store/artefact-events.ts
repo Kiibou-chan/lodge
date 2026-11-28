@@ -1,5 +1,5 @@
-import type { Kysely, Selectable, Transaction } from "kysely";
-import type { Artefact, ArtefactKind } from "#app";
+import { type Kysely, type Selectable, sql, type Transaction } from "kysely";
+import type { Artefact, ArtefactKind, ReviewReading, StoredReview } from "#app";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import type { Tables } from "./schema.ts";
 
@@ -11,6 +11,13 @@ interface UploadHeader {
   readonly kind: ArtefactKind;
   readonly mediaType: string;
   readonly sha256: string;
+  readonly review?: StoredFacts;
+}
+// What lodge read from a review and where its task stood, as the upload event holds them.
+interface StoredFacts extends ReviewReading {
+  readonly step: string | null;
+  readonly entry: number | null;
+  readonly placeSeq: number | null;
 }
 // An upload event's body: the header's length in four bytes, big-endian, the header as JSON in
 // UTF-8, then the version's bytes as they came, held nowhere else.
@@ -109,6 +116,45 @@ export async function versionBytes(
     .where("artefacts.version", "=", version)
     .executeTakeFirst();
   return row ? unpacked(new Uint8Array(row.body)).bytes : null;
+}
+// The review versions on a task in upload order, each with what lodge read when it was uploaded.
+export async function taskReviews(
+  db: Kysely<Tables>,
+  project: string,
+  task: string,
+): Promise<StoredReview[]> {
+  const rows = await db
+    .selectFrom("artefacts")
+    .innerJoin("events", "events.seq", "artefacts.seq")
+    .select(["artefacts.id", "artefacts.version", "artefacts.seq"])
+    .select(sql<Uint8Array>`substr(events.body, 1, 4)`.as("length"))
+    .where("artefacts.project", "=", project)
+    .where("artefacts.task", "=", task)
+    .where("artefacts.kind", "=", "review")
+    .orderBy("artefacts.seq", "asc")
+    .execute();
+  const reviews: StoredReview[] = [];
+  for (const row of rows) {
+    const bytes = new Uint8Array(row.length);
+    const length = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
+    const { header } = await db
+      .selectFrom("events")
+      .select(sql<Uint8Array>`substr(body, 5, ${length})`.as("header"))
+      .where("seq", "=", row.seq)
+      .executeTakeFirstOrThrow();
+    const read = (JSON.parse(decodeUtf8(new Uint8Array(header))) as UploadHeader).review;
+    reviews.push({
+      artefact: row.id,
+      version: row.version,
+      seq: row.seq,
+      findings: read?.findings ?? null,
+      uploader: read?.uploader ?? null,
+      step: read?.step ?? null,
+      entry: read?.entry ?? null,
+      placeSeq: read?.placeSeq ?? null,
+    });
+  }
+  return reviews;
 }
 export async function artefactHead(
   db: Kysely<Tables>,

@@ -145,3 +145,34 @@ test("add_refuses_what_is_not_a_regular_file", async () => {
   }
   expect((await p.run("artefact", "list")).out).toBe("no artefacts\n");
 });
+test("adding_a_review_prints_the_findings_lodge_read_and_a_bad_one_is_refused", async () => {
+  const { p, task } = await ready();
+  const text = "## Blocking\n- The page is blank.\n## Minor\n- A nit.\n- Another.\n";
+  const r = await p.run(
+    "artefact",
+    "add",
+    task,
+    file(p, "review.md", new TextEncoder().encode(text)),
+    "--kind",
+    "review",
+  );
+  expect([r.code, r.err]).toEqual([0, ""]);
+  expect(r.out).toEndWith(
+    [
+      "",
+      "  lodge read 3 findings: 1 blocking, 0 important, 2 minor",
+      "    blocking: The page is blank.",
+      "    minor: A nit.",
+      "    minor: Another.",
+      "",
+    ].join("\n"),
+  );
+  const bad = await p.run(
+    "artefact",
+    "add",
+    task,
+    file(p, "review.md", new TextEncoder().encode("Fine.\n")),
+  );
+  expect([bad.code, bad.out]).toEqual([2, ""]);
+  expect(bad.err).toContain("the review lists no findings and does not say No findings.");
+});

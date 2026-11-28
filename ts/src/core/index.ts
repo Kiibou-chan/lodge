@@ -26,6 +26,7 @@ export {
   writeArea,
   writeRecord,
 } from "./fileformat.ts";
+export * from "./findings.ts";
 export { flagsOf } from "./flags.ts";
 export * from "./ids.ts";
 export {

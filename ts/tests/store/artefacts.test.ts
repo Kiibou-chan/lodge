@@ -13,6 +13,7 @@ function upload(extra: Partial<ArtefactUpload> = {}): ArtefactUpload {
     kind: "mock",
     mediaType: "text/html",
     bytes: EVERY_BYTE,
+    review: null,
     ...extra,
   };
 }
