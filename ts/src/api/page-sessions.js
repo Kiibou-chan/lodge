@@ -56,20 +56,38 @@ function endedLine(item, why) {
   if (typeof why === "string" && why !== "")
     element("p", `${why.charAt(0).toUpperCase()}${why.slice(1)}`, item);
 }
+// The person's reply in the session's thread, which lodge relays to the session.
+function replyForm(item, project, session) {
+  const form = element("form", "", item);
+  const field = element("input", "", element("label", "Reply", form));
+  field.required = true;
+  field.autocomplete = "off";
+  element("button", "Send", form).type = "submit";
+  form.addEventListener(
+    "submit",
+    action(async () => {
+      await result(api.reply({ project, thread: session.thread, text: field.value }));
+      field.value = "";
+      byId("status").textContent =
+        `Your reply is in the thread of session ${session.session}; it reaches the session when its runner is connected.`;
+    }),
+  );
+}
 function sessionLine(list, project, session) {
   const item = element(
     "li",
     `${project}: ${session.session}, ${session.agent} on ${session.task}, machine ${session.machine}, started by ${session.starter}, depth ${session.depth}`,
     list,
   );
-  if (session.live)
+  if (session.live) {
     button(item, "Stop", async () => {
       const stopped = await result(api.stop({ project, session: session.session }));
       await sessions();
       if (!stopped.length)
         byId("status").textContent = `Session ${session.session} had already ended.`;
     });
-  else element("p", "Ended", item);
+    if (session.mine) replyForm(item, project, session);
+  } else element("p", "Ended", item);
   endedLine(item, session.whyEnded);
 }
 async function projectSessions(list, project) {

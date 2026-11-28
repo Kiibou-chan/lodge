@@ -66,6 +66,7 @@ test("sessions_lists_the_launched_session_and_session_stop_stops_it", async () =
   const w = await runnerWorld();
   await w.connect();
   const { session } = await result<Started>(w.launch());
+  const thread = (await w.runners.placements.ofSession("work", session))?.thread;
   expect(await result(w.call("sessions", { project: "work" }))).toEqual({
     starts: "at-once",
     sessions: [
@@ -74,6 +75,9 @@ test("sessions_lists_the_launched_session_and_session_stop_stops_it", async () =
         task: w.task,
         agent: "claude-code",
         machine: LAPTOP,
+        thread,
+        // The fake runner's machine is not registered, so it is no one's.
+        mine: false,
         starter: "person",
         depth: 0,
         live: true,

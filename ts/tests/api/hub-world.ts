@@ -76,6 +76,12 @@ class Events implements HubEvents {
   ): Promise<void> {
     this.calls.push(`exited ${m} ${session} ${code} ${JSON.stringify(reason)}`);
   }
+  // Run once the machine is welcomed, as the relay's resend runs.
+  onWelcomed: (m: string) => void | Promise<void> = () => {};
+  async welcomed(m: string): Promise<void> {
+    this.calls.push(`welcomed ${m}`);
+    await this.onWelcomed(m);
+  }
   async lost(m: string): Promise<void> {
     this.calls.push(`lost ${m}`);
   }

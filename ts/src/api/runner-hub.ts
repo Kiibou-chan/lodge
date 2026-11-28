@@ -121,11 +121,6 @@ export function runnerHub(
     const at = links.get(machine);
     return at?.welcomed && !at.closed ? at : null;
   }
-  function remember(session: string, said: Said): void {
-    says.delete(session);
-    says.set(session, said);
-    if (says.size > SAYS) says.delete(says.keys().next().value as string);
-  }
   function settle(at: Attached, message: FromRunner & { type: "started" | "refused" }): void {
     const pending = at.pending.get(message.session);
     const fits =
@@ -164,6 +159,9 @@ export function runnerHub(
         if (at.closed || !send(at, { type: "welcome", machine: id, live })) return;
         for (const session of live) at.live.add(session);
         at.welcomed = true;
+        Promise.resolve()
+          .then(() => events().welcomed?.(id))
+          .catch(() => log(`runner ${id}: resending after the welcome failed`));
         return;
       }
       case "started":
@@ -288,7 +286,9 @@ export function runnerHub(
     say(machine, session, upTo, text, cloud) {
       const at = welcomed(machine);
       if (!at || !send(at, { type: "say", session, upTo, text, cloud })) return false;
-      remember(session, { machine, upTo, cloud });
+      says.delete(session);
+      says.set(session, { machine, upTo, cloud });
+      if (says.size > SAYS) says.delete(says.keys().next().value as string);
       return true;
     },
     stop(machine, session) {

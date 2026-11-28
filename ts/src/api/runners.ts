@@ -1,11 +1,14 @@
 import {
   briefText,
   coreSettings,
+  type Dispatch,
   dispatcher,
+  type LaunchAnswer,
   launchRuns,
   type Placements,
   ProjectTasks,
   person,
+  relaying,
   type StartsSettings,
   startRules,
   taskBrief,
@@ -23,15 +26,29 @@ export interface RunnerPorts {
 }
 const LODGE = person("server");
 
-// The hub, and the dispatch over it, that launch and relay sessions on the people's runners.
-export function runnersFor(options: Omit<ApiOptions, "runners">, ports: RunnerPorts): Runners {
+// The person a registered machine belongs to; null for an unknown one.
+export async function machinePerson(options: Pick<ApiOptions, "accounts">, machine: string) {
+  return (await options.accounts.machines()).find((m) => m.id === machine)?.person ?? null;
+}
+// options with the hub, and the dispatch over it, that launch sessions on the people's runners,
+// and with lodges whose messages in a session's thread are relayed to the session.
+export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerPorts): ApiOptions {
   const { placements, starts, timers } = ports;
   const ids = { entropy: () => options.random(8) };
   const hub = runnerHub(
-    () => dispatch,
+    () => events,
     timers,
     (line) => options.log(`${line}\n`),
   );
+  const relay = relaying({
+    hub,
+    placements,
+    store: (project) => options.projects.storeFor(project, LODGE),
+    personOf: (machine) => machinePerson(options, machine),
+    log: (line) => options.log(`${line}\n`),
+  });
+  const lodgeFor: ApiOptions["lodgeFor"] = (project, settings, actor) =>
+    options.lodgeFor(project, settings, actor).notifying((t) => relay.afterPublish(project, t));
   const settings = async (project: string) =>
     coreSettings((await options.projects.settings(project)) ?? {});
   // A session token names its project, so the runs that mint one are made per project.
@@ -74,17 +91,35 @@ export function runnersFor(options: Omit<ApiOptions, "runners">, ports: RunnerPo
     tasks: (project) => new ProjectTasks(options.tasks, ids, project, LODGE),
     lastEvent: ports.lastEvent,
     write: async (project, actor, ref, raises, by, text) => {
-      const lodge = options.lodgeFor(project, await settings(project), actor);
+      const lodge = lodgeFor(project, await settings(project), actor);
       return raises === null ? lodge.reply(ref, by, text) : lodge.ask(ref, raises, by, text);
     },
     close: async (project, thread, text) => {
-      await options
-        .lodgeFor(project, await settings(project), LODGE)
-        .close(thread, "server", { text });
+      await lodgeFor(project, await settings(project), LODGE).close(thread, "server", {
+        text,
+      });
     },
   });
-  return {
-    dispatch,
+  // A say sent before the runner answered the start is dropped by it, so a start resends.
+  const restarted = async (project: string, answer: LaunchAnswer) => {
+    if (answer.kind === "started") await relay.restart(project, answer.session);
+    return answer;
+  };
+  const events: Dispatch = {
+    ...dispatch,
+    launch: async (actor, request) =>
+      restarted(request.project, await dispatch.launch(actor, request)),
+    acceptStart: async (actor, project, item, seen) =>
+      restarted(project, await dispatch.acceptStart(actor, project, item, seen)),
+    declined: (machine, session) => relay.declined(machine, session),
+    reply: async (machine, session, text) => {
+      await dispatch.reply(machine, session, text);
+      await relay.answered(machine, session);
+    },
+    welcomed: (machine) => relay.resend(machine),
+  };
+  const runners: Runners = {
+    dispatch: events,
     hub,
     placements,
     starts,
@@ -94,4 +129,5 @@ export function runnersFor(options: Omit<ApiOptions, "runners">, ports: RunnerPo
       return { seen, brief: await brief(project, task) };
     },
   };
+  return { ...options, lodgeFor, runners };
 }

@@ -5,7 +5,7 @@ import {
   issueToken,
   lodgesOver,
   type Moving,
-  runnersFor,
+  withRunners as servingRunners,
 } from "#api";
 import { agent, Exporters, exportFailedLine, exportingProjects, LodgeError } from "#app";
 import { CliError, zeroTwoCoreTable } from "#cli";
@@ -84,8 +84,9 @@ export async function world(setUp = true, withRunners = true) {
     log: (text) => logs.push(text),
   };
   const timers = new FakeTimers();
-  const runners = runnersFor(base, { ...runnerStores(database, clock), timers });
-  const options: ApiOptions = withRunners ? { ...base, runners } : base;
+  const served = servingRunners(base, { ...runnerStores(database, clock), timers });
+  const runners = served.runners as NonNullable<ApiOptions["runners"]>;
+  const options: ApiOptions = withRunners ? served : base;
   const issued = await issueToken(options, "work", "test", null);
   function request(operation: string, body: unknown = {}, secret: string | null = issued.secret) {
     return new Request(`https://lodge.test/api/v1/${operation}`, {

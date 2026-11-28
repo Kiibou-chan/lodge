@@ -1,9 +1,10 @@
-import type { Actor, Placement, Run } from "#app";
+import { type Actor, coreSettings, type Placement, type Run } from "#app";
 import { endReasonLine } from "#core";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { settingsFor } from "./membership.ts";
 import type { ApiOptions, Runners } from "./options.ts";
+import { pageReply } from "./page-reply.ts";
 
 const fields: Readonly<Record<string, readonly string[]>> = {
   "launch-read": ["project", "task"],
@@ -12,6 +13,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   "starts-set": ["project", "value"],
   sessions: ["project"],
   "machines-online": [],
+  "page-reply": ["project", "thread", "text"],
 };
 const ENDED_LISTED = 20;
 export function isRunnerOperation(operation: string): boolean {
@@ -25,12 +27,14 @@ export function runnersOf(options: ApiOptions): Runners {
     );
   return options.runners;
 }
-function listed(run: Run, placement: Placement & { readonly live: boolean }) {
+function listed(run: Run, placement: Placement & { readonly live: boolean }, mine: boolean) {
   return {
     session: run.id,
     task: placement.task,
     agent: placement.kind,
     machine: placement.machine,
+    thread: placement.thread,
+    mine,
     starter: placement.starter,
     depth: placement.depth,
     live: placement.live,
@@ -39,11 +43,15 @@ function listed(run: Run, placement: Placement & { readonly live: boolean }) {
 }
 // The project's starts setting, and the sessions lodge launched in it: the live ones first, then
 // the latest ended ones.
-async function sessions(options: ApiOptions, runners: Runners, project: string) {
+// `mine` marks a session on a machine of the person asking.
+async function sessions(options: ApiOptions, runners: Runners, project: string, who: string) {
+  const hers = new Set(
+    (await options.accounts.machines()).filter((m) => m.person === who).map((m) => m.id),
+  );
   const placed = [];
   for (const run of await options.runs.runs(project)) {
     const placement = await runners.placements.ofSession(project, run.id);
-    if (placement !== null) placed.push(listed(run, placement));
+    if (placement !== null) placed.push(listed(run, placement, hers.has(placement.machine)));
   }
   placed.reverse();
   return {
@@ -72,8 +80,8 @@ export async function runnerOperation(
   const answer = (result: unknown) => ({ result, checkFailed: false as const });
   if (operation === "machines-online") return answer(runners.hub.online(actor.name));
   const project = args.string("project");
-  if ((await settingsFor(options, project, actor)) === null)
-    throw new ApiError("no-project", `no project named ${project}`);
+  const settings = await settingsFor(options, project, actor);
+  if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
   switch (operation) {
     case "launch-read":
       return answer(await runners.read(project, args.string("task")));
@@ -83,10 +91,14 @@ export async function runnerOperation(
       return answer(
         await runners.dispatch.acceptStart(actor, project, args.string("item"), seen(args)),
       );
+    case "page-reply":
+      return answer(
+        await pageReply(options, runners, args, project, coreSettings(settings), actor),
+      );
     case "starts-set":
       await runners.starts.set(project, args.choice("value", ["at-once", "held"]), actor);
       return answer(null);
     default:
-      return answer(await sessions(options, runners, project));
+      return answer(await sessions(options, runners, project, actor.name));
   }
 }

@@ -207,6 +207,7 @@ export async function writeMessage(
         throw new NotFound(`nothing is held under number ${approves}`);
       continue;
     }
+    if (work) await w.published?.(thread.id);
     const committed =
       commit && outcome === PublishOutcome.STAGED
         ? await w.store.commit([path], commitMessage)

@@ -24,6 +24,9 @@ export interface RunnerHub {
 export interface HubEvents {
   // Ends local placements missing from `live`; answers the live list for `welcome`.
   welcome(machine: string, live: readonly string[]): Promise<readonly string[]>;
+  // Called once machine is welcomed, when a say to it can first be sent; it runs beside the link's
+  // frame queue, so the runner's answers meanwhile are handled, and a failure is only logged.
+  welcomed?(machine: string): Promise<void>;
   placedOn(machine: string, session: string): Promise<boolean>;
   // Written for a session placed on machine until its `exited`, though its run has ended.
   reply(machine: string, session: string, text: string): Promise<void>;

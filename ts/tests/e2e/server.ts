@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { type ApiOptions, handler, issueSetupCode, lodgesOver, runnersFor } from "#api";
+import { type ApiOptions, handler, issueSetupCode, lodgesOver, withRunners } from "#api";
 import { type Approved, agent, type Clock, type Now } from "#app";
 import { fromWire } from "#cli";
 import {
@@ -83,10 +83,10 @@ export async function testServer(): Promise<TestServer> {
     version: "0.3.0",
     log: () => {},
   };
-  const options: ApiOptions = {
-    ...base,
-    runners: runnersFor(base, { ...runnerStores(database, clock), timers: new FakeTimers() }),
-  };
+  const options: ApiOptions = withRunners(base, {
+    ...runnerStores(database, clock),
+    timers: new FakeTimers(),
+  });
   const fetch = handler(options);
   let cookie = "";
   async function person(op: string, body: unknown) {

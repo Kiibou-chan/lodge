@@ -3,9 +3,9 @@ import {
   type ApiOptions,
   listen,
   lodgesOver,
-  runnersFor,
   serverCommand,
   withoutYamlLogging,
+  withRunners,
 } from "#api";
 import {
   agent,
@@ -152,8 +152,9 @@ process.exitCode =
               version: pkg.version,
               log: err,
             };
-            const runners = runnersFor(options, { ...runnerStores(database, clock), timers });
-            return { options: { ...options, runners } };
+            return {
+              options: withRunners(options, { ...runnerStores(database, clock), timers }),
+            };
           },
         })
       : await run(argv, {
