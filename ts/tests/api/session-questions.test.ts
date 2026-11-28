@@ -196,3 +196,62 @@ test("messages_refuse_a_cursor_that_is_not_a_whole_number", async () => {
     });
   await w.database.close();
 });
+
+test("an_option_loses_every_control_format_and_variation_character", async () => {
+  const { w, session } = await ready();
+  const options = [
+    "Ye\u200bs",
+    "No\u00ad",
+    "\ufeffMaybe",
+    "Later\u{e0041}",
+    "Never\ufe0f",
+    "Soon\u{e0100}",
+  ];
+  await ok(w, "session-ask", ask({ options }), session.token);
+  const row = await w.database.db
+    .selectFrom("work_threads")
+    .select("options")
+    .executeTakeFirstOrThrow();
+  expect(row.options).toBe(JSON.stringify(["Yes", "No", "Maybe", "Later", "Never", "Soon"]));
+  expect(
+    (await as(w, "session-ask", ask({ options: ["Yes", "Ye\u200bs"] }), session.token)).answer,
+  ).toEqual({
+    error: { kind: "usage", message: "the options must differ: Yes is given twice" },
+  });
+  await w.database.close();
+});
+
+test("a_cursor_taken_before_an_approval_delivers_the_approved_reply_once", async () => {
+  const { w, session } = await ready();
+  const thread = ((await ok(w, "session-ask", ask(), session.token))["ids"] as string[])[0];
+  const held = (await ok(w, "reply", { thread, by: "ada", where: "chat", text: "Two." }))["held"];
+  const before = (await messages(w, session.token)).cursor;
+  const other = (await ok(w, "task-new", { title: "Other" }))["id"];
+  await ok(w, "ask", { ref: other, raises: "question", by: "planner", text: "Elsewhere?" });
+  await person(w, "approve", { seq: held });
+  const after = await messages(w, session.token, before);
+  expect(after.messages.map((m) => m["text"])).toEqual(["Two."]);
+  expect((await messages(w, session.token, after.cursor)).messages).toEqual([]);
+  await w.database.close();
+});
+
+test("two_held_replies_approved_out_of_order_are_each_delivered_once", async () => {
+  const { w, session } = await ready();
+  const thread = ((await ok(w, "session-ask", ask(), session.token))["ids"] as string[])[0];
+  const reply = async (text: string) =>
+    (await ok(w, "reply", { thread, by: "ada", where: "chat", text }))["held"];
+  const first = await reply("first held");
+  const second = await reply("second held");
+  const before = (await messages(w, session.token)).cursor;
+  await person(w, "approve", { seq: second });
+  const one = await messages(w, session.token, before);
+  expect(one.messages.map((m) => m["text"])).toEqual(["second held"]);
+  await person(w, "approve", { seq: first });
+  const two = await messages(w, session.token, one.cursor);
+  expect(two.messages.map((m) => m["text"])).toEqual(["first held"]);
+  expect((await messages(w, session.token, before)).messages.map((m) => m["text"])).toEqual([
+    "second held",
+    "first held",
+  ]);
+  await w.database.close();
+});

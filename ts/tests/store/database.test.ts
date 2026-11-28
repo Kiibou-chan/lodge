@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "kysely";
 import { LodgeError } from "#app";
-import { type LodgeDatabase, openDatabase, rebuild, SqliteProjects } from "#store";
+import { type LodgeDatabase, openDatabase, rebuild, SqliteProjects, SqliteStore } from "#store";
 import { FixedClock } from "../app/fakes.ts";
 
 const roots: string[] = [];
@@ -217,3 +217,31 @@ create table members(project text not null, person text not null, role text not 
 
 test("schema_1_is_migrated_to_2", () => checkMigration(1));
 test("schema_2_is_migrated_to_3", () => checkMigration(2));
+
+test("migration_8_names_no_session_for_the_messages_written_before_it", async () => {
+  const file = path();
+  const thread = (base: string | null, text: string, messages: number, session?: string) => ({
+    id: "q-111111",
+    about: "k-aaaaaa",
+    base,
+    text,
+    messages,
+    ...(session ? { session } : {}),
+  });
+  const first = await openDatabase(file);
+  await new SqliteProjects(first, new FixedClock()).create("storage", "author");
+  const before = new SqliteStore(first, "storage", "author", new FixedClock());
+  await before.publishWorkThread(thread(null, "one", 1), "ask");
+  await before.publishWorkThread(thread("one", "two", 2), "reply");
+  await first.close();
+  const raw = new Database(file);
+  raw.exec("alter table work_threads drop column writers; pragma user_version=7");
+  raw.close();
+  const database = await open(file);
+  const store = new SqliteStore(database, "storage", "author", new FixedClock());
+  await store.publishWorkThread(thread("two", "three", 3, "r-444444"), "reply");
+  const [row] = await store.workThreads();
+  expect(row?.writers).toEqual([null, null, "r-444444"]);
+  await rebuild(database);
+  expect(await store.workThreads()).toEqual([row as NonNullable<typeof row>]);
+});
