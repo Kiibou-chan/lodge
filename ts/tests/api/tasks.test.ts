@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { issueToken } from "#api";
+import { handler, issueToken } from "#api";
+import type { WorkflowStores } from "#app";
+import type { Workflow } from "#core";
 import { world } from "./world.ts";
 
 async function call(
@@ -8,7 +10,10 @@ async function call(
   body: Record<string, unknown>,
 ) {
   const response = await w.fetch(w.request(operation, { project: "work", ...body }));
-  return { status: response.status, answer: (await response.json()) as Record<string, unknown> };
+  return {
+    status: response.status,
+    answer: (await response.text().then(JSON.parse)) as Record<string, unknown>,
+  };
 }
 async function created(w: Awaited<ReturnType<typeof world>>, body: Record<string, unknown>) {
   const r = await call(w, "task-new", body);
@@ -75,7 +80,9 @@ test("the_signed_in_person_moves_tasks_too", async () => {
   const task = await created(w, { title: "Draw" });
   const r = await w.asPerson("task-done", { project: "work", id: task.id });
   expect(r.status).toBe(200);
-  expect(((await r.json()) as { result: { state: string } }).result.state).toBe("done");
+  expect(((await r.text().then(JSON.parse)) as { result: { state: string } }).result.state).toBe(
+    "done",
+  );
   const reopened = await w.asPerson("task-reopen", {
     project: "work",
     id: task.id,
@@ -83,7 +90,9 @@ test("the_signed_in_person_moves_tasks_too", async () => {
     where: "review of the page",
     when: null,
   });
-  expect(((await reopened.json()) as { result: Record<string, unknown> }).result).toMatchObject({
+  expect(
+    ((await reopened.text().then(JSON.parse)) as { result: Record<string, unknown> }).result,
+  ).toMatchObject({
     by: "agent",
     state: "open",
     markedDone: { by: "ada" },
@@ -148,7 +157,7 @@ test("tasks_need_the_project_and_its_token", async () => {
   const missing = await w.fetch(w.request("task-list", { project: "other" }, other.secret));
   expect([
     missing.status,
-    ((await missing.json()) as { error: { kind: string } }).error.kind,
+    ((await missing.text().then(JSON.parse)) as { error: { kind: string } }).error.kind,
   ]).toEqual([404, "no-project"]);
   await w.database.close();
 });
@@ -182,5 +191,25 @@ test("a_reopen_reason_is_the_persons_message_in_a_thread_about_the_task", async 
     ["ada", "review of the page", "Still no name field."],
   ]);
   expect(messages[0]?.when).toBe("2026-10-29 10:00");
+  await w.database.close();
+});
+test("task_step_on_a_project_following_a_workflow_answers_conflict", async () => {
+  const w = await world();
+  const made = await w.fetch(w.request("task-new", { project: "work", title: "Draw" }));
+  const id = (await made.text().then(JSON.parse)).result.id as string;
+  const stored = { project: "work", version: 1, text: "", by: "ada", at: "" };
+  const workflows = {
+    current: async () => ({ ...stored, workflow: {} as Workflow }),
+    history: async () => [],
+    set: async () => "already" as const,
+  };
+  const workflow = { workflows } as unknown as WorkflowStores;
+  const r = await handler({ ...w.options, workflow })(
+    w.request("task-step", { project: "work", id, step: "review" }),
+  );
+  expect(r.status).toBe(409);
+  expect((await r.text().then(JSON.parse)).error.message).toBe(
+    "this project follows a workflow: use lodge task back or a go",
+  );
   await w.database.close();
 });

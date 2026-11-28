@@ -169,3 +169,13 @@ test.each(["import", "export-target"])(
     await w.database.close();
   },
 );
+test("token_issue_refuses_the_role_lodge", async () => {
+  const w = await signed();
+  const r = await w.call("token-issue", { project: "work", label: "helper", role: "lodge" });
+  expect(r.status).toBe(400);
+  expect(await r.json()).toEqual({
+    error: { kind: "usage", message: "lodge is a reserved role" },
+  });
+  expect(await (await w.call("tokens")).text()).not.toContain('"lodge"');
+  await w.database.close();
+});

@@ -52,6 +52,7 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
         "cloud-setup.ts",
         "errors.ts",
         "text.ts",
+        "branch-name.ts",
         "stamps.ts",
         "tasks.ts",
         "work-items.ts",

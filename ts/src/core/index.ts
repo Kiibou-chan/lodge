@@ -1,4 +1,5 @@
 export { type Applied, applyDrafts, type StaleBase } from "./apply.ts";
+export { branchNameProblem } from "./branch-name.ts";
 export { checkChange } from "./check-change.ts";
 export { type CheckResult, checkResult, checkState } from "./check-state.ts";
 export { cloudSetup } from "./cloud-setup.ts";

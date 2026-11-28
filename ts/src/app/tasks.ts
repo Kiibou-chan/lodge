@@ -3,6 +3,7 @@ import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Lodge } from "./lodge.ts";
 import type { Actor, IdSource } from "./ports.ts";
 import { ownTask } from "./session-rules.ts";
+import type { Workflows } from "./workflow-ports.ts";
 import { mintUnused } from "./writes.ts";
 
 export interface Tasks {
@@ -41,8 +42,24 @@ export class ProjectTasks {
     private readonly ids: IdSource,
     private readonly project: string,
     private readonly actor: Actor,
+    private readonly workflows: Workflows | null = null,
   ) {}
+  private async adopted(): Promise<boolean> {
+    const workflows = this.workflows;
+    if (workflows === null) return false;
+    const current = await Promise.all(
+      Object.values(TaskKind).map((kind) => workflows.current(this.project, kind)),
+    );
+    return current.some((workflow) => workflow !== null);
+  }
   private async record(change: TaskChange): Promise<Task> {
+    const stepped =
+      change.change === "step" ||
+      change.change === "done" ||
+      change.change === "reopened" ||
+      (change.change === "created" && change.step !== "");
+    if (stepped && (await this.adopted()))
+      throw new Conflict("this project follows a workflow: use lodge task back or a go");
     const session = this.actor.kind === "agent" ? this.actor.session : null;
     if (session !== null) {
       const created = change.change === "created";
@@ -93,6 +110,9 @@ export class ProjectTasks {
   }
   done(id: string): Promise<Task> {
     return this.record({ change: "done", id });
+  }
+  branch(id: string, branch: string): Promise<Task> {
+    return this.record({ change: "branch", id, branch });
   }
   builtFrom(id: string, builtFrom: string | null): Promise<Task> {
     return this.record({ change: "built-from", id, builtFrom });

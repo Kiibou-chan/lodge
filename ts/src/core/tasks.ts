@@ -1,3 +1,4 @@
+import { branchNameProblem } from "./branch-name.ts";
 import { isWorkItemId } from "./work-items.ts";
 
 export const TaskKind = { PLAN: "plan", TASK: "task" } as const;
@@ -130,10 +131,10 @@ export function taskRefusal(
       return fieldRefusal(people, change);
     case "built-from":
       return builtFromRefusal(change.builtFrom);
-    case "branch":
-      return change.branch.trim() === "" || ONE_LINE.test(change.branch)
-        ? refusal("usage", "a task's branch must be one line of text")
-        : null;
+    case "branch": {
+      const problem = branchNameProblem(change.branch);
+      return problem === null ? null : refusal("usage", `a task's ${problem}`);
+    }
     case "step":
       return done
         ? refusal("conflict", `${task.id} is done; reopen it first`)

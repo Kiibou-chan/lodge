@@ -14,7 +14,6 @@ import type {
 import type { ActStamp } from "./act-model.ts";
 import type { Actor, Writer } from "./ports.ts";
 
-/** @public */
 // Every write taking a stamp is the one write of an act's moment: "already" when the act is not at
 // the stamp's from state, and then it writes nothing.
 export interface Workflows {

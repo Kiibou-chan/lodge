@@ -30,6 +30,7 @@ export async function issueToken(
     throw new ApiError("usage", "project must be a project name");
   if (role !== null && !PROJECT_NAME.pattern.test(role))
     throw new ApiError("usage", "role must be a project name");
+  if (role === "lodge") throw new ApiError("usage", "lodge is a reserved role");
   checkLabel(label);
   const secret = newSecret(options);
   const token: AgentToken = {

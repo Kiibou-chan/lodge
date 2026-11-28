@@ -34,7 +34,6 @@ function changerOf(writer: Writer, relayed: boolean): TaskChanger {
   if (writer.kind === "agent") return relayed ? "relayed" : "agent";
   return writer.kind;
 }
-/** @public */
 // A task change run inside tx after the change was written, in the same transaction.
 export type AfterTaskChange = (
   tx: Transaction<Tables>,
@@ -79,6 +78,7 @@ export class SqliteTasks implements Tasks {
     private readonly database: LodgeDatabase,
     private readonly clock: Clock,
     private readonly artefactExists: (project: string, id: string) => Promise<boolean>,
+    private readonly after: AfterTaskChange | null = null,
   ) {}
   async tasks(project: string): Promise<readonly Task[]> {
     return this.database.db.transaction().execute(async (tx) => {
@@ -111,7 +111,9 @@ export class SqliteTasks implements Tasks {
       throw new NotFound(`no artefact named ${artefact}`);
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, project))) throw new NotFound(`no project named ${project}`);
-      return writeTaskChange(tx, project, actor, change, this.clock, false);
+      const task = await writeTaskChange(tx, project, actor, change, this.clock, false);
+      if (this.after) await this.after(tx, project, actor, change, task);
+      return task;
     });
   }
 }

@@ -30,6 +30,7 @@ export async function taskOperation(
     { entropy: () => options.random(8) },
     project,
     actor,
+    options.workflow?.workflows ?? null,
   );
   switch (args.operation) {
     case "brief":
