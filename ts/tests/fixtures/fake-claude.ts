@@ -1,7 +1,7 @@
 // Stands in for the claude executable in tests, run as [process.execPath, this file].
 // Never mix `process.stdout` and `Bun.stdout` in one fake: mixed, a write stalls at 64 KiB;
 // `process.stdout.write` with a callback alone is safe.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 interface Script {
   readonly replies?: readonly string[];
@@ -81,6 +81,14 @@ if (script.grandchild || script.grandchildIgnoresTerm) {
   );
   child.unref();
   record.grandchild = child.pid;
+  // A stubborn grandchild is waited for until it catches SIGTERM (bit 15 of SigCgt).
+  for (let i = 0; script.grandchildIgnoresTerm && i < 400; i++) {
+    const caught = /^SigCgt:\s*([0-9a-f]+)$/mu.exec(
+      readFileSync(`/proc/${child.pid}/status`, "utf8"),
+    );
+    if (caught?.[1] && (BigInt(`0x${caught[1]}`) & (1n << 14n)) !== 0n) break;
+    await Bun.sleep(5);
+  }
 }
 save();
 

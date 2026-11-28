@@ -115,6 +115,8 @@ export function daemon(deps: DaemonDeps): Daemon {
     sessions.remove(session);
     log(endLine(session, task, code, reason));
     send({ type: "exited", session, code, reason: boundReason(reason) });
+    // Members may outlive the main process; following ends once the group is empty or killed.
+    await halt(entry);
   };
   // Defined apart from `start`, so the start frame and its token are not kept while a session runs.
   const began = (conn: Connection, live: LiveSession, mode: string): void => {

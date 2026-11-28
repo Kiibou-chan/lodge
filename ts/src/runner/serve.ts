@@ -94,11 +94,12 @@ export async function serveRunner(io: RunnerIo, dial: typeof websocketLink): Pro
   const finish = async (code: number, sentence: string | null): Promise<void> => {
     ending = true;
     waiting();
-    for (const signal of SIGNALS) process.off(signal, signalled);
     await runner.stopAll();
     link?.close(CLOSE.stopping, "the runner is stopping");
     timers.cancelAll();
     if (sentence !== null) io.err(`lodge runner serve: ${sentence}`);
+    // Until here a second signal reaches `signalled`, which ignores it; with no listener Bun ends the runner.
+    for (const signal of SIGNALS) process.off(signal, signalled);
     resolve(code);
   };
   function signalled(): void {
