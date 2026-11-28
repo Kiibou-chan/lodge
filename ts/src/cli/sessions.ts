@@ -1,5 +1,5 @@
 import type { Run, RunStep, SessionMessages, Usage, Written } from "#app";
-import { oneLine, suppliedLines } from "#core";
+import { endReasonLine, oneLine, suppliedLines } from "#core";
 import type { Call } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { readExact } from "./files.ts";
@@ -37,6 +37,8 @@ function shownText(run: Run): string {
       ),
     );
   if (run.ended) lines.push(`ended by ${oneLine(run.ended.by)} at ${run.ended.at}`);
+  const why = endReasonLine(run.endReason);
+  if (why) lines.push(why);
   return lines.join("\n");
 }
 function stepsOf(path: string): RunStep[] {

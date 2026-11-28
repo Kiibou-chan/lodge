@@ -145,3 +145,25 @@ test("hook_sender_hands_on_an_answer_within_the_bound_whole", async () => {
   await hookSender({ fetch: r.fetch, version: "test", env: NAMED })(heartbeat, null);
   expect(r.seen).toHaveLength(1);
 });
+
+test("hook_sender_sends_a_cloud_reply_and_session_less_usage", async () => {
+  const r = recording();
+  const send = hookSender({ fetch: r.fetch, version: "test", env: NAMED });
+  await send({ kind: "reply", claudeSession: "session_01abc", text: "Done." }, null);
+  await send(
+    { kind: "usage", session: null, claudeSession: "session_01abc", usage: "unknown" },
+    null,
+  );
+  expect(r.seen).toEqual([
+    {
+      url: "https://lodge.test/api/v1/session-reply",
+      auth: null,
+      body: { project: "work", claudeSession: "session_01abc", text: "Done." },
+    },
+    {
+      url: "https://lodge.test/api/v1/session-usage",
+      auth: null,
+      body: { project: "work", session: null, claudeSession: "session_01abc", usage: "unknown" },
+    },
+  ]);
+});

@@ -1,11 +1,13 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { zeroTwoCoreTable } from "#cli";
 import { encodeUtf8 } from "#core";
 import { readStore } from "#git";
 import { isolateGit } from "../git/isolated.ts";
-import { bareRemote, git } from "../git/repos.ts";
+import { bareRemote, git, removeTemporaryFolders } from "../git/repos.ts";
 import { zeroTwoRepository } from "../git/zero-two.ts";
 import { world } from "./world.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 async function roundTrip(layout: "checkout" | "branch") {

@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { splitLines } from "#core";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
 import { initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 const OLD = `---
 kind: decision

@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { run } from "#git";
 import { isolateGit } from "./isolated.ts";
-import { git, repository } from "./repos.ts";
+import { git, removeTemporaryFolders, repository } from "./repos.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 test("git_helper_uses_python_strip", () => {

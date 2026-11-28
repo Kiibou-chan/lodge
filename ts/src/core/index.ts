@@ -1,6 +1,7 @@
 export { type Applied, applyDrafts, type StaleBase } from "./apply.ts";
 export { checkChange } from "./check-change.ts";
 export { type CheckResult, checkResult, checkState } from "./check-state.ts";
+export { cloudSetup } from "./cloud-setup.ts";
 export {
   behindArea,
   confirmableIds,
@@ -58,6 +59,7 @@ export {
   restsOnTree,
   writtenOrder,
 } from "./order.ts";
+export * from "./project-name.ts";
 export {
   /** @public */
   type Placed,
@@ -65,6 +67,11 @@ export {
   type SpecArea,
   specView,
 } from "./render.ts";
+export * from "./runner-close.ts";
+export * from "./runner-frames.ts";
+export * from "./runner-messages.ts";
+export * from "./runner-modes.ts";
+export * from "./runner-proof.ts";
 export {
   AmbiguousRef,
   type Filters,
@@ -74,12 +81,14 @@ export {
   search,
   searchCounted,
 } from "./search.ts";
+export * from "./server-url.ts";
 export * from "./settings.ts";
 export * from "./snapshot.ts";
 export * from "./stamps.ts";
 export * from "./tasks.ts";
 export * from "./text.ts";
 export * from "./threads.ts";
+export * from "./timers.ts";
 export {
   failingIds,
   formatLevel1,

@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { callViolations } from "./calls.ts";
-import { plant } from "./plant.ts";
+import { plant, removePlanted } from "./plant.ts";
+
+afterAll(removePlanted);
 
 test.each(["isAuthor", "parseThread", "writeThread"])("people_required_outside_core %s", (name) => {
   for (const pkg of ["app", "store", "api"]) {

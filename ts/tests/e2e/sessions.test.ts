@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { type Project, project } from "./project.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects, type Project, project } from "./project.ts";
 import { initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 async function ready(): Promise<{ p: Project; task: string }> {
   const p = await project();

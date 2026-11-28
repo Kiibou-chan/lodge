@@ -1,8 +1,11 @@
 import bundle from "./page.html" with { type: "text" };
 // @ts-expect-error TypeScript resolves ./page.js to page.ts, which has the same stem.
 import script from "./page.js" with { type: "text" };
+import passkeys from "./page-passkeys.js" with { type: "text" };
+import sessions from "./page-sessions.js" with { type: "text" };
 
 const PAGE = bundle as unknown as string;
-const SCRIPT: string = script;
+// One script in three parts; the last, page.js, runs the page once every function is declared.
+const SCRIPT: string = [passkeys, sessions, script].join("\n");
 
 export { PAGE, SCRIPT };

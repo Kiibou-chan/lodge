@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { project } from "./project.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects, project } from "./project.ts";
 import { initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("id", async () => {
   const p = await project();

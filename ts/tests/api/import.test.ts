@@ -1,9 +1,11 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { handler } from "#api";
 import { isolateGit } from "../git/isolated.ts";
-import { commit } from "../git/repos.ts";
+import { commit, removeTemporaryFolders } from "../git/repos.ts";
 import { zeroTwoRepository } from "../git/zero-two.ts";
 import { SESSION_COOKIE, world } from "./world.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 const settings = { import: { sources: ["docs/choices.md"] } };

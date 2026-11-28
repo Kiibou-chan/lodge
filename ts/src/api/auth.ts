@@ -21,6 +21,11 @@ export async function authenticate(
     return sessionActor(options, request);
   }
   const match = /^Bearer (\S+)$/u.exec(header);
+  if (match?.[1]?.startsWith("lodgem_"))
+    throw new ApiError(
+      "unauthorised",
+      "a machine token serves only the runner's link, not operations",
+    );
   const token = match ? await options.accounts.tokenFor(hashSecret(match[1] ?? "")) : null;
   if (!token || token.revoked !== null)
     throw new ApiError("unauthorised", "the agent token is not known or was revoked");

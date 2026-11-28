@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { project } from "./project.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects, project } from "./project.ts";
 import { initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("add_bad_yaml_exits_2_naming_file_and_line", async () => {
   const p = await project();

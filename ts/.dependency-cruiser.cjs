@@ -75,7 +75,7 @@ module.exports = {
     {
       name: "process-confinement",
       severity: "error",
-      from: { path: "^src/", pathNot: "^src/(?:git)/" },
+      from: { path: "^src/", pathNot: "^src/(?:git/|runner/spawn\\.ts$)" },
       to: { path: "^(?:node:)?child_process$" },
     },
     {
@@ -87,7 +87,7 @@ module.exports = {
     {
       name: "file-confinement",
       severity: "error",
-      from: { path: "^src/", pathNot: "^src/(?:git|cli)/" },
+      from: { path: "^src/", pathNot: "^src/(?:git/|cli/|runner/config-file\\.ts$)" },
       to: { path: "^(?:node:)?fs(?:/promises)?$" },
     },
     {

@@ -16,15 +16,14 @@ import {
   stampOf,
   taskError,
 } from "#app";
-import { decodeUtf8 } from "#core";
 import { issueTokenIn, revokeTokenIn, tokenLiveIn } from "./accounts.ts";
 import { appendEvents, json } from "./events.ts";
-import { runEventKind, runRow } from "./run-events.ts";
+import { runEventKind, runRow, storedRun } from "./run-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 import { taskRow } from "./task-events.ts";
 import { eventBody } from "./tasks.ts";
 
-async function hasProject(tx: Transaction<Tables>, project: string): Promise<boolean> {
+export async function hasProject(tx: Transaction<Tables>, project: string): Promise<boolean> {
   const head = await tx
     .selectFrom("heads")
     .select("project")
@@ -46,7 +45,7 @@ export class SqliteRuns implements Runs {
         .where("project", "=", project)
         .orderBy("created", "asc")
         .execute();
-      return rows.map((row) => JSON.parse(decodeUtf8(row.body)) as Run);
+      return rows.map((row) => storedRun(row.body));
     });
   }
   private async record(

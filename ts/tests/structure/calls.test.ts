@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { callViolations } from "./calls.ts";
-import { plant } from "./plant.ts";
+import { plant, removePlanted } from "./plant.ts";
+
+afterAll(removePlanted);
 
 test.each([
   ["core", "Date.now()"],
@@ -130,8 +132,8 @@ test.each([
   ]);
 });
 test.each([
-  ["cli", "Bun.spawn(x)"],
-  ["cli", "Bun.spawnSync(x)"],
+  ["cli", "Bun.spawn([x])"],
+  ["cli", "Bun.spawnSync([x])"],
   ["cli", "Bun.$`x`"],
 ])("spawn_outside_git %p %p", (pkg, code) => {
   expect(callViolations(plant({ [`src/${pkg}/a.ts`]: code }))).toEqual([
@@ -181,6 +183,14 @@ test.each([
     `src/${pkg}/a.ts:1: sockets outside api`,
   ]);
 });
+test.each(["Bun.serve(x)", "Bun.listen(x)", "Bun.connect(x)"])(
+  "server_socket_outside_api_serve %p",
+  (code) => {
+    expect(callViolations(plant({ "src/api/a.ts": code }))).toEqual([
+      "src/api/a.ts:1: server socket outside api/serve.ts",
+    ]);
+  },
+);
 test("clock_port_call_is_not_a_clock_read", () => {
   expect(callViolations(plant({ "src/app/a.ts": "clock.now()" }))).toEqual([]);
 });
@@ -195,14 +205,15 @@ test("confined_calls_are_allowed_where_ruled", () => {
   expect(
     callViolations(
       plant({
-        "src/git/a.ts": `Bun.spawn(x); Bun.write(x); writeFileSync(x);
+        "src/git/a.ts": `Bun.spawn([x]); Bun.write(x); writeFileSync(x);
           createWriteStream(x); write(x); writeSync(x); writev(x); writevSync(x);
           link(x); linkSync(x); mkdtemp(x); mkdtempSync(x); open(x); openSync(x, flags);
           fs.promises.open(x, "w"); Bun.file(x).write(x); Bun.file(x).writer();
           Bun.file(x).delete();`,
-        "src/cli/a.ts": 'Bun.file(x); openSync("p", "r"); fetch(x); new WebSocket(x);',
-        "src/hook/a.ts": "fetch(x); new WebSocket(x);",
-        "src/api/a.ts": "Bun.serve(x); fetch(x); new WebSocket(x);",
+        "src/cli/a.ts": 'Bun.file(x); openSync("p", "r"); fetch(x);',
+        "src/hook/a.ts": "fetch(x);",
+        "src/api/a.ts": "fetch(x);",
+        "src/api/serve.ts": "Bun.serve(x);",
       }),
     ),
   ).toEqual([]);

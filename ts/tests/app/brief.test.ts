@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { agent, briefText, Forbidden, NotFound, taskBrief } from "#app";
+import { agent, BRIEF_PARTS, briefText, Forbidden, NotFound, taskBrief } from "#app";
 import { ADA, CHILD, OTHER, PLAN, world } from "./brief-world.ts";
 
 const GOLDEN = `# Brief for task k-aaaaaa
@@ -157,4 +157,9 @@ test("the_brief_says_whether_a_person_wrote_each_message_and_decision_without_na
   expect(Object.keys(brief)).not.toContain("people");
   expect(brief.decisions.map((d) => d.byPerson)).toEqual([false]);
   expect(brief.threads.map((t) => t.byPerson)).toEqual([[false, true], [false], [false]]);
+});
+test("the_brief_shows_exactly_the_parts_the_last_event_check_covers_and_what_lodge_could_not_read", async () => {
+  const { ports } = await world();
+  const brief = await taskBrief(ports, "work", ADA, PLAN);
+  expect(Object.keys(brief).sort()).toEqual([...BRIEF_PARTS, "unread"].sort());
 });

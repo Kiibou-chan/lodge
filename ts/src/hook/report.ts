@@ -1,4 +1,5 @@
 import type { SessionReport, Usage } from "#app";
+import { CLOUD_ID, replyBody } from "#core";
 import { totalUsage } from "./usage.ts";
 
 export type Report = SessionReport;
@@ -12,6 +13,13 @@ export interface Reporting {
   readonly send: Send;
 }
 
+// The variable a cloud session's environment sets, and its value there: the planner's recollection,
+// unverified until a real cloud session shows it (K5).
+export const CLOUD_MARKER = "CLAUDE_CODE_REMOTE";
+// Whether the hook runs in a cloud session; anything but the marker's exact value is not one.
+export function isCloudSession(env: Readonly<Record<string, string | undefined>>): boolean {
+  return env[CLOUD_MARKER] === "true";
+}
 // SessionEnd reasons after which Claude Code goes on in the same process, so the session goes on.
 const CONTINUING = ["clear", "resume"];
 
@@ -32,11 +40,29 @@ async function usageOf(path: string | null, reporting: Reporting): Promise<Usage
     return "unknown";
   }
 }
+// A hook with no lodge session reports only at a stop of a session whose ID is a cloud ID: its
+// usage, and its last message only where the marker says it is a cloud session, so a session on
+// her own machine never ships what it said.
+async function reportCloud(
+  payload: Record<string, unknown>,
+  reporting: Reporting,
+  send: (value: Report) => Promise<void>,
+): Promise<void> {
+  // That a cloud session's Stop payload names the View line's ID and carries
+  // `last_assistant_message` is unverified until a real cloud session shows it (K6).
+  const claudeSession = text(payload["session_id"]);
+  if (payload["hook_event_name"] !== "Stop" || claudeSession === null) return;
+  if (!CLOUD_ID.test(claudeSession)) return;
+  const last = text(payload["last_assistant_message"]);
+  if (last !== null && isCloudSession(reporting.env))
+    await send({ kind: "reply", claudeSession, text: replyBody(last) });
+  const usage = await usageOf(text(payload["transcript_path"]), reporting);
+  await send({ kind: "usage", session: null, claudeSession, usage });
+}
 export async function report(payload: unknown, reporting: Reporting): Promise<void> {
   const session = text(reporting.env["LODGE_SESSION"]);
   const token = text(reporting.env["LODGE_TOKEN"]);
-  if (session === null || !mapping(payload)) return;
-  const claudeSession = text(payload["session_id"]);
+  if (!mapping(payload)) return;
   const send = async (value: Report) => {
     try {
       await reporting.send(value, token);
@@ -44,6 +70,8 @@ export async function report(payload: unknown, reporting: Reporting): Promise<vo
       return;
     }
   };
+  if (session === null) return reportCloud(payload, reporting, send);
+  const claudeSession = text(payload["session_id"]);
   const usage = async () => {
     const usage = await usageOf(text(payload["transcript_path"]), reporting);
     await send({ kind: "usage", session, claudeSession, usage });

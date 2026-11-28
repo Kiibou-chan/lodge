@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { cruise, plant } from "./plant.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cruise, plant, removePlanted } from "./plant.ts";
 import { CORE_NPM } from "./table.ts";
+
+afterAll(removePlanted);
 
 test("core_importing_app", async () => {
   const found = await cruise(plant({ "src/core/a.ts": 'import "#app";', "src/app/index.ts": "" }));
@@ -111,8 +113,9 @@ const confinedTree = cruise(
     ).join("\n"),
     "src/app/index.ts": "",
     "src/hook/index.ts": "",
+    "src/runner/index.ts": "",
     "src/main.ts":
-      'import "#core";import "#app";import "#git";import "#cli";import "#store";import "#api";import "#hook"',
+      'import "#core";import "#app";import "#git";import "#cli";import "#store";import "#api";import "#hook";import "#runner"',
   }),
 );
 test("confined_io_is_allowed_where_ruled", async () => {
@@ -168,4 +171,36 @@ test("store_imports_its_own", async () => {
       }),
     ),
   ).toEqual([]);
+});
+test.each([
+  ["src/runner/daemon.ts", "node:child_process", "process-confinement"],
+  ["src/runner/config.ts", "node:fs", "file-confinement"],
+  ["src/runner/daemon.ts", "fs/promises", "file-confinement"],
+])("runner_io_outside_its_module %p %p", async (path, name, rule) => {
+  const found = await cruise(plant({ [path]: `import "${name}";` }));
+  expect(found).toEqual([`${rule}: ${path} -> ${name.replace(/^node:/u, "")}`]);
+});
+test("runner_io_in_its_module", async () => {
+  expect(
+    await cruise(
+      plant({
+        "src/runner/spawn.ts": 'import "node:child_process";',
+        "src/runner/config-file.ts": 'import "node:fs"; import "node:fs/promises";',
+      }),
+    ),
+  ).toEqual([]);
+});
+test("runner_importing_api_or_cli", async () => {
+  const found = await cruise(
+    plant({
+      "src/runner/a.ts": 'import "#api"; import "#cli"; import "#app";',
+      "src/api/index.ts": "",
+      "src/cli/index.ts": "",
+      "src/app/index.ts": "",
+    }),
+  );
+  expect(found.sort()).toEqual([
+    "allowed-imports: src/runner/a.ts -> src/api/index.ts",
+    "allowed-imports: src/runner/a.ts -> src/cli/index.ts",
+  ]);
 });

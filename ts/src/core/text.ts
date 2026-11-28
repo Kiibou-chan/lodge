@@ -52,9 +52,28 @@ export function hasHidden(text: string): boolean {
 export function oneLine(text: string): string {
   return splitLines(text).join(" ").replace(/\t/gu, " ").replace(HIDDEN, "");
 }
-// Supplied text that may hold several lines, a cleaned string per line.
+// Supplied text that may hold several lines, a cleaned string per line; tabs are kept.
 export function suppliedLines(text: string): string[] {
-  return splitLines(rstrip(text)).map(oneLine);
+  return splitLines(rstrip(text)).map((line) =>
+    line.replace(HIDDEN, (ch) => (ch === "\t" ? ch : "")),
+  );
+}
+// Bytes of one text between a person and a session: a session's reply, or a message sent to it.
+export const REPLY_LIMIT = 256 * 1024;
+// lodge's sentence in place of a reply or message of `bytes` over `limit`, naming its receiver if any.
+export function leftOut(
+  noun: "reply" | "message",
+  bytes: number,
+  limit: number,
+  receiver: string | null = null,
+): string {
+  const holder = receiver === null ? `a ${noun}` : `a ${noun} sent to ${receiver}`;
+  return `lodge left out a ${noun} of ${bytes} bytes, since ${holder} holds at most ${limit / 1024} KiB.`;
+}
+// A session's reply as its thread holds it: lodge's sentence in place of one over the limit.
+export function replyBody(text: string): string {
+  const size = new TextEncoder().encode(text).length;
+  return size > REPLY_LIMIT ? leftOut("reply", size, REPLY_LIMIT) : text;
 }
 const DIGIT_RANGES = [
   [0xb2, 0xb3],
@@ -156,6 +175,24 @@ export function decodeUtf8(bytes: Uint8Array): string {
     valid = valid && cp >= UTF8_MINIMA[size] && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff);
     text += String.fromCodePoint(valid ? cp : 0xdc00 + first);
     i += valid ? size : 1;
+  }
+  return text;
+}
+const BASE32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+// Crockford base32, upper case, from the high bits of each byte first.
+export function base32(entropy: Uint8Array, length: number): string {
+  if (entropy.length * 8 < length * 5)
+    throw new ValueError(`${length} base32 characters need ${Math.ceil((length * 5) / 8)} bytes`);
+  let bits = 0,
+    value = 0,
+    text = "";
+  for (const byte of entropy) {
+    value = ((value << 8) | byte) & 0xffff;
+    bits += 8;
+    while (bits >= 5 && text.length < length) {
+      bits -= 5;
+      text += BASE32[(value >>> bits) & 31];
+    }
   }
   return text;
 }

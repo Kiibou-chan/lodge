@@ -1,10 +1,12 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import parity from "./parity.json";
 import { pythonTestNames, rowMissing, todoTitles, typescriptTestTitles } from "./parity-names.ts";
 
-import { plant } from "./structure/plant.ts";
+import { plant, removePlanted } from "./structure/plant.ts";
+
+afterAll(removePlanted);
 
 const root = resolve(import.meta.dir, "../..");
 const rows = Object.entries(parity) as [

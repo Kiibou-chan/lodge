@@ -15,11 +15,24 @@ const api = {
   tokens: () => fetch("/api/v1/tokens", json()),
   issue: (body) => fetch("/api/v1/token-issue", json(body)),
   revoke: (body) => fetch("/api/v1/token-revoke", json(body)),
+  machines: () => fetch("/api/v1/machines", json()),
+  machineCode: (body) => fetch("/api/v1/machine-code", json(body)),
+  machineRevoke: (body) => fetch("/api/v1/machine-revoke", json(body)),
   projects: () => fetch("/api/v1/projects", json()),
   held: (body) => fetch("/api/v1/held", json(body)),
   approve: (body) => fetch("/api/v1/approve", json(body)),
   decline: (body) => fetch("/api/v1/decline", json(body)),
   waiting: () => fetch("/api/v1/waiting-across", json()),
+  launchRead: (body) => fetch("/api/v1/launch-read", json(body)),
+  launch: (body) => fetch("/api/v1/session-launch", json(body)),
+  accept: (body) => fetch("/api/v1/start-accept", json(body)),
+  dismiss: (body) => fetch("/api/v1/start-dismiss", json(body)),
+  confirm: (body) => fetch("/api/v1/start-confirm", json(body)),
+  stop: (body) => fetch("/api/v1/session-stop", json(body)),
+  startsSet: (body) => fetch("/api/v1/starts-set", json(body)),
+  sessions: (body) => fetch("/api/v1/sessions", json(body)),
+  online: () => fetch("/api/v1/machines-online", json()),
+  reply: (body) => fetch("/api/v1/page-reply", json(body)),
 };
 async function result(pending) {
   const response = await pending;
@@ -53,64 +66,6 @@ function button(parent, label, task) {
   const node = element("button", label, parent);
   node.type = "button";
   node.addEventListener("click", action(task));
-}
-function decode(text) {
-  const base64 = text.replace(/-/gu, "+").replace(/_/gu, "/");
-  return Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
-}
-function encode(buffer) {
-  return btoa(String.fromCharCode(...new Uint8Array(buffer)))
-    .replace(/\+/gu, "-")
-    .replace(/\//gu, "_")
-    .replace(/=+$/u, "");
-}
-function credentialJSON(credential) {
-  const response = credential.response;
-  const fields = {};
-  for (const name of [
-    "clientDataJSON",
-    "attestationObject",
-    "authenticatorData",
-    "signature",
-    "userHandle",
-  ]) {
-    if (name in response) fields[name] = response[name] === null ? null : encode(response[name]);
-  }
-  if (response.getTransports) fields.transports = response.getTransports();
-  return {
-    id: credential.id,
-    rawId: encode(credential.rawId),
-    type: credential.type,
-    response: fields,
-    clientExtensionResults: credential.getClientExtensionResults(),
-    authenticatorAttachment: credential.authenticatorAttachment,
-  };
-}
-async function register(setupCode) {
-  const options = await result(api.registerOptions({ setupCode }));
-  options.challenge = decode(options.challenge);
-  options.user.id = decode(options.user.id);
-  options.excludeCredentials = (options.excludeCredentials ?? []).map((entry) => ({
-    ...entry,
-    id: decode(entry.id),
-  }));
-  const credential = await navigator.credentials.create({ publicKey: options });
-  if (!credential) throw new Error("No passkey was created.");
-  await result(api.register({ setupCode, response: credentialJSON(credential) }));
-  byId("setup-code").value = "";
-  await refresh();
-}
-async function signIn() {
-  const options = await result(api.signInOptions());
-  options.challenge = decode(options.challenge);
-  options.allowCredentials = (options.allowCredentials ?? []).map((entry) => ({
-    ...entry,
-    id: decode(entry.id),
-  }));
-  const credential = await navigator.credentials.get({ publicKey: options });
-  if (!credential) throw new Error("No passkey was supplied.");
-  await result(api.signIn({ response: credentialJSON(credential) }));
-  await refresh();
 }
 function detail(parent, label, value) {
   if (value !== null && value !== undefined) element("p", `${label}: ${value}`, parent);
@@ -183,6 +138,8 @@ async function waiting() {
     if (item.about) detail(entry, "About", `${item.about.id} ${item.about.title ?? ""}`.trim());
     detail(entry, "Asked by", `${item.by} at ${item.at}`);
     if (item.options.length) detail(entry, "Options", item.options.join(", "));
+    if (item.kind === "start") startControls(entry, item);
+    if (item.kind === "started") startedControls(entry, item);
   }
 }
 async function tokens() {
@@ -202,15 +159,19 @@ async function tokens() {
 }
 function signedOut() {
   byId("secret").textContent = "";
+  byId("code").textContent = "";
+  byId("machines").replaceChildren();
   byId("person").textContent = "";
   byId("tokens").replaceChildren();
   byId("waiting").replaceChildren();
+  sessionsSignedOut();
   byId("held").replaceChildren();
   byId("signed-in").hidden = true;
   byId("signing-in").hidden = false;
 }
 async function refresh() {
   byId("secret").textContent = "";
+  byId("code").textContent = "";
   const me = await result(api.me());
   byId("signing-in").hidden = me.signedIn;
   byId("signed-in").hidden = !me.signedIn;
@@ -219,7 +180,9 @@ async function refresh() {
   if (!me.signedIn) return signedOut();
   byId("person").textContent = `Signed in as ${me.person}`;
   await waiting();
+  await sessions();
   await tokens();
+  await machines();
   for (const project of await result(api.projects())) {
     const section = element("section", "", byId("held"));
     element("h3", project, section);
@@ -228,15 +191,8 @@ async function refresh() {
     for (const item of held) hold(section, project, item);
   }
 }
-byId("register").addEventListener(
-  "submit",
-  action(() => register(byId("setup-code").value)),
-);
-byId("sign-in").addEventListener("click", action(signIn));
-byId("add-passkey").addEventListener(
-  "click",
-  action(() => register(null)),
-);
+passkeyListeners();
+sessionListeners();
 byId("sign-out").addEventListener(
   "click",
   action(async () => {
@@ -257,6 +213,15 @@ byId("issue-token").addEventListener(
     );
     byId("secret").textContent = issued.secret;
     await tokens();
+  }),
+);
+byId("machine-code").addEventListener(
+  "submit",
+  action(async () => {
+    byId("code").textContent = "";
+    const issued = await result(api.machineCode({ label: byId("machine-label").value }));
+    byId("code").textContent = `${issued.code} (until ${issued.expires})`;
+    await machines();
   }),
 );
 refresh().catch((error) => {

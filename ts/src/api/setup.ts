@@ -1,6 +1,9 @@
 import { stampOf } from "#app";
-import { handler } from "./http.ts";
+import { base32 } from "#core";
+import { type Handler, handler } from "./http.ts";
 import type { ApiOptions } from "./options.ts";
+import { runnerSocket, type SocketData } from "./runner-socket.ts";
+import type { SocketHandlers } from "./serve.ts";
 import { hashSecret } from "./tokens.ts";
 export interface ServerParts {
   readonly options: ApiOptions;
@@ -9,26 +12,16 @@ export interface ServerIo {
   readonly out: (text: string) => void;
   readonly err: (text: string) => void;
   readonly open: (data: string) => Promise<ServerParts>;
+  // sockets: the runner link's handlers, when the server has runners.
   readonly listen: (
-    fetch: (request: Request) => Promise<Response>,
+    fetch: Handler,
     host: string,
     port: number,
+    sockets: SocketHandlers<SocketData> | undefined,
   ) => Promise<void>;
 }
 export async function issueSetupCode(options: ApiOptions): Promise<string> {
-  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  const entropy = options.random(13);
-  let bits = 0,
-    value = 0,
-    code = "";
-  for (const byte of entropy) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5 && code.length < 20) {
-      bits -= 5;
-      code += alphabet[(value >>> bits) & 31];
-    }
-  }
+  const code = base32(options.random(13), 20);
   await options.accounts.issueSetupCode(
     hashSecret(code.toLowerCase()),
     stampOf({ ...options.clock.now(), epochMs: options.clock.now().epochMs + 900000 }),
@@ -126,6 +119,17 @@ export async function serverCommand(argv: readonly string[], io: ServerIo): Prom
     return 2;
   }
   io.out(`serving ${setup.origin} on http://${host}:${port}\n`);
-  await io.listen(handler(options), host, port);
+  const { runners } = options;
+  const sockets =
+    runners &&
+    runnerSocket({
+      hub: runners.hub,
+      accounts: options.accounts,
+      random: options.random,
+      timers: runners.timers,
+      version: options.version,
+      log: (line) => options.log(`${line}\n`),
+    });
+  await io.listen(handler(options), host, port, sockets);
   return 0;
 }

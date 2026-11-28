@@ -1,4 +1,12 @@
-export type { Accounts, AgentToken, Passkey, ServerSetup } from "./accounts.ts";
+export { PROJECT_NAME } from "#core";
+export type {
+  Accounts,
+  AgentToken,
+  Machine,
+  MachineKeys,
+  Passkey,
+  ServerSetup,
+} from "./accounts.ts";
 export {
   type Artefact,
   type ArtefactAdded,
@@ -13,8 +21,10 @@ export {
   ProjectArtefacts,
   uploadTarget,
 } from "./artefacts.ts";
-export { type Brief, taskBrief } from "./brief.ts";
+export { BRIEF_PARTS, type Brief, type BriefPart, taskBrief } from "./brief.ts";
 export { briefText } from "./brief-text.ts";
+export { type Dispatch, dispatcher, type LaunchAnswer } from "./dispatch.ts";
+export { launchRuns } from "./dispatch-runs.ts";
 export * from "./errors.ts";
 export {
   type ExportOutcome,
@@ -34,14 +44,43 @@ export {
 export { parseHookSettings } from "./hook-settings.ts";
 export { importStore, prepareImport, type ZeroTwoCopy } from "./importing.ts";
 export { Lodge } from "./lodge.ts";
+export {
+  /** @public */
+  type Hash,
+  type MachineAccounts,
+  machineCode,
+  machineKeysFor,
+  registerMachine,
+} from "./machines.ts";
+export { chainOf, type Placement, type Placements } from "./placements.ts";
 export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
-export { PROJECT_NAME } from "./project-name.ts";
+export { relaying } from "./relay.ts";
 export * from "./results.ts";
 export * from "./run-model.ts";
+export type {
+  /** @public */
+  HubEvents,
+  OnlineMachine,
+  /** @public */
+  RunnerHub,
+  /** @public */
+  StartAnswer,
+} from "./runner-hub.ts";
 export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
 export type { SessionMessages } from "./session-questions.ts";
-export { mayStart, ownTask } from "./session-rules.ts";
+export { mayRecordSession, mayReportOn, ownTask } from "./session-rules.ts";
+export {
+  answerStart,
+  type StartClose,
+  type StartFields,
+  type StartItem,
+  type StartItems,
+  type StartRequest,
+  type StartWaitReason,
+  startFields,
+} from "./start-items.ts";
+export * from "./start-rules.ts";
 export {
   ProjectTasks,
   reopenTask,
@@ -52,3 +91,4 @@ export {
 } from "./tasks.ts";
 export * from "./time.ts";
 export { WaitingKind, waitingAcross } from "./waiting-across.ts";
+export { withStarts } from "./waiting-starts.ts";

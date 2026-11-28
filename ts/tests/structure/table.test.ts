@@ -10,7 +10,8 @@ test("package_edges_match_ruling", () => {
     ["api", ["app", "core"]],
     ["cli", ["app", "core"]],
     ["hook", ["app", "core"]],
-    ["main", ["core", "app", "store", "git", "api", "cli", "hook"]],
+    ["runner", ["app", "core"]],
+    ["main", ["core", "app", "store", "git", "api", "cli", "hook", "runner"]],
   ]);
   expect(CORE_NPM).toEqual(["yaml", "@noble/hashes"]);
 });

@@ -1,5 +1,8 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects } from "../e2e/project.ts";
 import { answer, clientHarness } from "./client-support.ts";
+
+afterAll(cleanupProjects);
 
 const { cli, invoke } = await clientHarness();
 const TASK = {

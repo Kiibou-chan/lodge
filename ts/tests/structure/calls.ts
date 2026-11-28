@@ -1,14 +1,15 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { fsImports, guardedCatch, unsafePattern } from "./guards.ts";
+import { CONFIG_MODULE, nameOnly, runnerRules, SPAWN_MODULE, SPAWNING } from "./runner-rules.ts";
 import { MAX_LINES, PACKAGES } from "./table.ts";
 
-function files(root: string, folder: string): string[] {
+function files(root: string, folder: string, endings: readonly string[] = [".ts"]): string[] {
   if (!existsSync(`${root}/${folder}`)) return [];
   return readdirSync(`${root}/${folder}`, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
-      ? files(root, `${folder}/${e.name}`)
-      : e.name.endsWith(".ts")
+      ? files(root, `${folder}/${e.name}`, endings)
+      : endings.some((ending) => e.name.endsWith(ending))
         ? [`${folder}/${e.name}`]
         : [],
   );
@@ -107,15 +108,7 @@ export function callViolations(root: string): string[] {
         report(node, "build check results through checkResult");
       if (ts.isIdentifier(node)) {
         const parent = node.parent;
-        const property =
-          ((ts.isPropertyAccessExpression(parent) ||
-            ts.isPropertyAssignment(parent) ||
-            ts.isPropertySignature(parent) ||
-            ts.isPropertyDeclaration(parent) ||
-            ts.isMethodDeclaration(parent) ||
-            ts.isMethodSignature(parent)) &&
-            parent.name === node) ||
-          (ts.isBindingElement(parent) && parent.propertyName === node);
+        const property = nameOnly(node);
         const reportedDate =
           ts.isPropertyAccessExpression(parent) &&
           parent.expression === node &&
@@ -157,9 +150,9 @@ export function callViolations(root: string): string[] {
           ["now", "today", "utcnow"].includes(attr)
         )
           report(node, `core may not use ${name}`);
-        if (pkg !== "git" && ["Bun.spawn", "Bun.spawnSync", "Bun.$"].includes(name))
+        if (pkg !== "git" && path !== SPAWN_MODULE && SPAWNING.includes(name))
           report(node, "process spawning outside git");
-        if (pkg !== "git" && pkg !== "cli" && name === "Bun.file")
+        if (pkg !== "git" && pkg !== "cli" && path !== CONFIG_MODULE && name === "Bun.file")
           report(node, "file reading outside git and cli");
         if (
           pkg === "core" &&
@@ -191,6 +184,7 @@ export function callViolations(root: string): string[] {
           ["write", "writer", "delete"].includes(attr);
         if (
           pkg !== "git" &&
+          path !== CONFIG_MODULE &&
           (name === "Bun.write" ||
             (writes.has(fsName ?? attr) &&
               (!["write", "writeSync", "writev", "writevSync"].includes(attr) ||
@@ -205,7 +199,14 @@ export function callViolations(root: string): string[] {
             (name === "fetch" || (ts.isNewExpression(node) && name === "WebSocket")))
         )
           report(node, "sockets outside api");
+        if (
+          pkg === "api" &&
+          path !== "src/api/serve.ts" &&
+          ["Bun.serve", "Bun.listen", "Bun.connect"].includes(name)
+        )
+          report(node, "server socket outside api/serve.ts");
       }
+      runnerRules(node, path, pkg, source, report);
       ts.forEachChild(node, visit);
     }
     visit(source);
@@ -214,7 +215,7 @@ export function callViolations(root: string): string[] {
 }
 export function sizeViolations(root: string): string[] {
   return ["src", "tests", "scripts"]
-    .flatMap((dir) => files(root, dir))
+    .flatMap((dir) => files(root, dir, dir === "src" ? [".ts", ".js"] : [".ts"]))
     .flatMap((path) => {
       const text = readFileSync(`${root}/${path}`, "utf8");
       const n =

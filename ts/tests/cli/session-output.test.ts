@@ -1,6 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { run } from "#cli";
+import { cleanupProjects } from "../e2e/project.ts";
 import { answer, clientHarness, failure } from "./client-support.ts";
+
+afterAll(cleanupProjects);
 
 const { cli } = await clientHarness();
 const RUN = {
@@ -91,6 +94,22 @@ test("show_labels_what_the_session_reported", async () => {
       "",
     ].join("\n"),
   );
+});
+test.each([
+  [
+    { by: "agent", text: "Out of\u0007 credit\nretry" },
+    'why it ended, in the agent\'s own words: "Out of credit retry"',
+  ],
+  [
+    { by: "runner", code: "no-thread" },
+    "why it ended, in lodge's words: Codex printed no thread ID",
+  ],
+  [{ by: "runner", code: "spawn-failed" }, undefined],
+  [null, undefined],
+])("show_prints_why_the_session_ended %#", async (endReason, line) => {
+  const r = await invoke(["session", "show", "r-000001"], () => ({ ...RUN, endReason }));
+  const last = r.out.trimEnd().split("\n").at(-1);
+  expect(last).toBe(line ?? "ended by ada at T5");
 });
 test("the_session_comes_from_the_option_or_lodge_session", async () => {
   const sent: unknown[] = [];

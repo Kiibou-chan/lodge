@@ -1,4 +1,3 @@
-import { afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,9 +15,11 @@ interface Ran extends Result {
   readonly bytes: Uint8Array;
 }
 const cleanups: (() => void)[] = [];
-afterAll(() => {
-  for (const cleanup of cleanups) cleanup();
-});
+// Removes every project's folder and stops its listener; each test file registers it with afterAll,
+// since Bun runs a hook registered in a helper module only for the first file that imports it.
+export function cleanupProjects(): void {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+}
 export class Project {
   constructor(
     readonly root: string,

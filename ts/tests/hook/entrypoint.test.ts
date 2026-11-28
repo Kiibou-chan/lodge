@@ -1,7 +1,11 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, renameSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { hookProject } from "./repository.ts";
+import { isolateGit } from "../git/isolated.ts";
+import { hookProject, removeHookProjects } from "./repository.ts";
+
+isolateGit();
+afterEach(removeHookProjects);
 
 const main = join(import.meta.dir, "../../src/main.ts");
 test.each([false, true])("main_wires_stdin_context_output_and_resolution %s", (moved) => {

@@ -1,5 +1,5 @@
 {
-  "entry": ["tests/**/*.test.ts", "scripts/*.ts", "src/main.ts"],
+  "entry": ["tests/**/*.test.ts", "tests/fixtures/*.ts", "scripts/*.ts", "src/main.ts"],
   "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
   "includeEntryExports": true
 }

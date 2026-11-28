@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { splitLines } from "#core";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
 import { areaText, entryText, initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("add_failing_check_exits_1", async () => {
   const p = await project();

@@ -1,5 +1,7 @@
-import { expect, test } from "bun:test";
-import { project } from "./project.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects, project } from "./project.ts";
+
+afterAll(cleanupProjects);
 
 test.each([["search", "x"], ["show", "d-aaaaaa"], ["id", "s"], ["check"]].map((c) => [c]))(
   "before_init_one_sentence_exit_2 %p",

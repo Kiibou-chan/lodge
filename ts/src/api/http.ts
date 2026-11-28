@@ -2,12 +2,15 @@ import { AddOutcome } from "#app";
 import { isObject } from "./args.ts";
 import { authenticate } from "./auth.ts";
 import { ApiError, mappedError, statuses } from "./errors.ts";
+import { MACHINE_REGISTER, machineRegister } from "./machines.ts";
 import { operate, operationArgs } from "./operations.ts";
 import type { ApiOptions } from "./options.ts";
 import { PAGE, SCRIPT } from "./page.ts";
 import { passkeys, publicOperations } from "./passkeys.ts";
 import { isPersonOperation, personOperation } from "./person.ts";
 import { BodyTooLarge, requestBody } from "./request-body.ts";
+import { runnerUpgrade, type SocketData } from "./runner-socket.ts";
+import type { Upgrade } from "./serve.ts";
 import { sessionSecret } from "./session.ts";
 import { toWire } from "./wire.ts";
 
@@ -18,7 +21,13 @@ const policies = {
   "Content-Security-Policy":
     "default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
-export function handler(options: ApiOptions): (request: Request) => Promise<Response> {
+const RUNNER_PATH = "/api/v1/runner";
+export interface Handler {
+  (request: Request): Promise<Response>;
+  // undefined once the request is upgraded to the runner's link.
+  (request: Request, upgrade?: Upgrade<SocketData>): Promise<Response | undefined>;
+}
+export function handler(options: ApiOptions): Handler {
   const ceremony = passkeys(options);
   const answer = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -29,7 +38,7 @@ export function handler(options: ApiOptions): (request: Request) => Promise<Resp
         "Lodge-Version": options.version,
       },
     });
-  return async (request) => {
+  return (async (request: Request, upgrade?: Upgrade<SocketData>) => {
     try {
       const path = new URL(request.url).pathname;
       if (request.method === "GET" && (path === "/" || path === "/page.js"))
@@ -41,6 +50,12 @@ export function handler(options: ApiOptions): (request: Request) => Promise<Resp
           },
         });
       if (!path.startsWith("/api/v1/")) throw new ApiError("not-found", "nothing here");
+      if (request.method === "GET" && path === RUNNER_PATH && upgrade) {
+        const data = runnerUpgrade(request);
+        if (data === null) return new Response(null, { status: 401, headers: policies });
+        if (upgrade(request, data)) return undefined;
+        throw new ApiError("usage", "open a WebSocket to this path");
+      }
       if (request.method !== "POST") throw new ApiError("usage", "use POST");
       if (
         request.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase() !==
@@ -48,6 +63,11 @@ export function handler(options: ApiOptions): (request: Request) => Promise<Resp
       )
         throw new ApiError("usage", "send JSON");
       const operation = path.slice("/api/v1/".length);
+      if (operation === MACHINE_REGISTER) {
+        const body = await requestBody(request);
+        if (!isObject(body)) throw new ApiError("usage", "the body is not a JSON object");
+        return answer({ result: toWire(await machineRegister(options, body)) });
+      }
       if (
         !publicOperations.includes(operation) &&
         !/^Bearer (\S+)$/u.test(request.headers.get("Authorization") ?? "") &&
@@ -98,5 +118,5 @@ export function handler(options: ApiOptions): (request: Request) => Promise<Resp
       if (error instanceof BodyTooLarge) response.headers.set("Connection", "close");
       return response;
     }
-  };
+  }) as Handler;
 }

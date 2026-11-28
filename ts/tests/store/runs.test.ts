@@ -9,6 +9,7 @@ import {
   person,
   type RunStart,
 } from "#app";
+import { REASON_LIMIT, type RunnerEnd } from "#core";
 import { rebuild, SqliteAccounts, SqliteRuns, SqliteStore } from "#store";
 import { events, setup, tasksOf } from "./support.ts";
 
@@ -67,6 +68,7 @@ test("a_start_records_the_run_and_issues_its_token_in_one_write", async () => {
     heartbeatMs: null,
     usage: [],
     ended: null,
+    endReason: null,
   });
   const added = (await events(database)).slice(before);
   expect(added.map((e) => [e.kind, e.project])).toEqual([
@@ -177,6 +179,48 @@ test("an_end_revokes_the_token_and_refuses_later_reports", async () => {
   await expect(
     runs.change("storage", agent(), { change: "status", id: "r-run000", status: "" }),
   ).rejects.toBeInstanceOf(LodgeError);
+});
+test("an_end_carries_the_agents_reason_through_a_rebuild_and_an_old_row_reads_none", async () => {
+  const { runs, database } = await seeded();
+  await runs.start("storage", person("author"), start("r-run000"), {
+    token: token("t-aaaaaa", "r-run000"),
+    hash: "hash",
+  });
+  await expect(
+    runs.change("storage", agent(), {
+      change: "ended",
+      id: "r-run000",
+      reason: { by: "agent", text: "two\nlines" },
+    }),
+  ).rejects.toBeInstanceOf(LodgeError);
+  await expect(
+    runs.change("storage", agent(), {
+      change: "ended",
+      id: "r-run000",
+      reason: { by: "agent", text: "x".repeat(REASON_LIMIT + 1) },
+    }),
+  ).rejects.toBeInstanceOf(LodgeError);
+  await expect(
+    runs.change("storage", agent(), {
+      change: "ended",
+      id: "r-run000",
+      reason: { by: "runner", code: "constructor" as RunnerEnd },
+    }),
+  ).rejects.toBeInstanceOf(LodgeError);
+  const ended = await runs.change("storage", agent(), {
+    change: "ended",
+    id: "r-run000",
+    reason: { by: "agent", text: "the turn failed" },
+  });
+  expect(ended.endReason).toEqual({ by: "agent", text: "the turn failed" });
+  await rebuild(database);
+  expect((await runs.runs("storage"))[0]?.endReason).toEqual(ended.endReason);
+  const { endReason: _, ...old } = ended;
+  await database.db
+    .updateTable("runs")
+    .set({ body: new TextEncoder().encode(JSON.stringify(old)) })
+    .execute();
+  expect((await runs.runs("storage"))[0]?.endReason).toBeNull();
 });
 test("rebuild_replays_runs_and_their_tokens", async () => {
   const { runs, accounts, database } = await seeded();

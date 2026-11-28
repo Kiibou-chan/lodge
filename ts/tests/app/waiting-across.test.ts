@@ -208,7 +208,9 @@ test("waiting_across_breaks_ties_by_project_then_kind_then_key", async () => {
         ? { held: key }
         : kind === WaitingKind.CONFIRM
           ? { decision: key }
-          : { thread: key }),
+          : kind === WaitingKind.START
+            ? { item: key }
+            : { thread: key }),
       question: "",
       options: [],
       about: null,
@@ -223,6 +225,8 @@ test("waiting_across_breaks_ties_by_project_then_kind_then_key", async () => {
       [
         item("alpha", WaitingKind.THREAD, "q-bbbbbb"),
         item("alpha", WaitingKind.HELD, 10),
+        item("alpha", WaitingKind.START, "10"),
+        item("alpha", WaitingKind.START, "9"),
         item("alpha", WaitingKind.THREAD, "q-aaaaaa"),
         item("alpha", WaitingKind.HELD, 2),
       ],
@@ -242,11 +246,19 @@ test("waiting_across_breaks_ties_by_project_then_kind_then_key", async () => {
     items.map((i) => [
       i.project,
       i.kind,
-      i.kind === WaitingKind.HELD ? i.held : i.kind === WaitingKind.CONFIRM ? i.decision : i.thread,
+      i.kind === WaitingKind.HELD
+        ? i.held
+        : i.kind === WaitingKind.CONFIRM
+          ? i.decision
+          : i.kind === WaitingKind.THREAD
+            ? i.thread
+            : i.item,
     ]),
   ).toEqual([
     ["alpha", WaitingKind.HELD, 2],
     ["alpha", WaitingKind.HELD, 10],
+    ["alpha", WaitingKind.START, "9"],
+    ["alpha", WaitingKind.START, "10"],
     ["alpha", WaitingKind.THREAD, "q-aaaaaa"],
     ["alpha", WaitingKind.THREAD, "q-bbbbbb"],
     ["beta", WaitingKind.CONFIRM, "d-aaaaaa"],

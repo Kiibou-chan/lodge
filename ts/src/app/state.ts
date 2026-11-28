@@ -27,6 +27,8 @@ export interface Wiring {
   readonly clock: Clock;
   readonly ids: IdSource;
   readonly settings: CoreSettings;
+  // Called with a work-item thread's ID after a write publishes a message in it.
+  readonly published?: (thread: string) => Promise<void>;
 }
 export interface State {
   readonly current: Tree;

@@ -1,8 +1,12 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "#cli";
-import { hookProject } from "./repository.ts";
+import { isolateGit } from "../git/isolated.ts";
+import { hookProject, removeHookProjects } from "./repository.ts";
+
+isolateGit();
+afterEach(removeHookProjects);
 
 const event = (path: string) =>
   JSON.stringify({ tool_name: "Edit", tool_input: { file_path: path } });

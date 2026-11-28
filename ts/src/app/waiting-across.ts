@@ -1,4 +1,5 @@
 import {
+  type AgentKind,
   AmbiguousRef,
   byCodePoint,
   isDay,
@@ -10,6 +11,7 @@ import {
 } from "#core";
 import type { Held, Projects, Store } from "./ports.ts";
 import { presentHeld } from "./present-held.ts";
+import type { StartWaitReason } from "./start-items.ts";
 import { readChecked, type Wiring } from "./state.ts";
 import { waitingIn } from "./threads.ts";
 import { type WithWork, withWork } from "./work-threads.ts";
@@ -18,6 +20,8 @@ export const WaitingKind = {
   HELD: "held draft",
   CONFIRM: "decision to confirm",
   THREAD: "thread",
+  START: "start",
+  STARTED: "started",
 } as const;
 interface WaitingAbout {
   readonly id: string;
@@ -55,8 +59,17 @@ export type WaitingItem =
       readonly thread: string;
       // The session that asked, or null.
       readonly session: string | null;
-    });
-interface WaitingSource {
+    })
+  | (WaitingStart & { readonly kind: typeof WaitingKind.START; readonly reason: StartWaitReason })
+  | (WaitingStart & { readonly kind: typeof WaitingKind.STARTED; readonly session: string });
+// A start item: its ID, and the agent kind, starter, and root task of the start.
+interface WaitingStart extends WaitingCommon {
+  readonly item: string;
+  readonly agent: AgentKind;
+  readonly starter: string;
+  readonly root: string;
+}
+export interface WaitingSource {
   waitingFor(project: string, person: string): Promise<readonly WaitingItem[]>;
 }
 
@@ -206,6 +219,9 @@ function key(item: WaitingItem): string {
       return item.decision;
     case WaitingKind.THREAD:
       return item.thread;
+    case WaitingKind.START:
+    case WaitingKind.STARTED:
+      return item.item.padStart(16, "0");
   }
 }
 // Oldest first: the oldest question has waited longest.

@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { hasHidden, splitLines } from "#core";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
 import { initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("a_sessions_question_goes_through_the_list_and_a_held_answer_back_to_it", async () => {
   const p = await project();

@@ -2,7 +2,7 @@ import type { AgentToken } from "./accounts.ts";
 import { Conflict, Forbidden, NotFound } from "./errors.ts";
 import type { Actor, Clock, IdSource } from "./ports.ts";
 import type { Run, RunChange, RunStart, RunStep, Usage } from "./run-model.ts";
-import { mayStart } from "./session-rules.ts";
+import { mayRecordSession } from "./session-rules.ts";
 import type { Tasks } from "./tasks.ts";
 import { mintUnused } from "./writes.ts";
 
@@ -26,6 +26,24 @@ export interface Runs {
   // a heartbeat within a minute of the last is not recorded; an end revokes the token.
   change(project: string, actor: Actor, change: RunChange): Promise<Run>;
 }
+// Record a session's run as actor under a fresh r- ID and issue its token in the same write.
+export async function recordRun(
+  at: {
+    readonly port: Runs;
+    readonly ids: IdSource;
+    readonly project: string;
+    readonly actor: Actor;
+  },
+  task: string,
+  agent: string,
+  mint: (session: string, task: string) => SessionCredential,
+): Promise<{ readonly session: Run; readonly secret: string }> {
+  const taken = new Set((await at.port.runs(at.project)).map((run) => run.id));
+  const id = mintUnused(at.ids, "r", taken);
+  const { token, hash, secret } = mint(id, task);
+  const start: RunStart = { change: "started", id, task, agent, token: token.id };
+  return { session: await at.port.start(at.project, at.actor, start, { token, hash }), secret };
+}
 export class ProjectRuns {
   constructor(
     private readonly port: Runs,
@@ -43,16 +61,15 @@ export class ProjectRuns {
     const found = (await this.tasks.tasks(this.project)).find((t) => t.id === task);
     if (!found) throw new NotFound(`no task named ${task}`);
     if (found.state === "done") throw new Conflict(`${task} is done; reopen it first`);
-    if (!mayStart(this.actor, found, agent))
+    if (!mayRecordSession(this.actor, found, agent))
       throw new Forbidden("a session token may not start a session");
-    const taken = new Set((await this.port.runs(this.project)).map((run) => run.id));
-    const id = mintUnused(this.ids, "r", taken);
-    const { token, hash, secret } = mint(id, task);
-    const start: RunStart = { change: "started", id, task, agent, token: token.id };
-    return {
-      session: await this.port.start(this.project, this.actor, start, { token, hash }),
-      token: secret,
-    };
+    const { session, secret } = await recordRun(
+      { port: this.port, ids: this.ids, project: this.project, actor: this.actor },
+      task,
+      agent,
+      mint,
+    );
+    return { session, token: secret };
   }
   private async report(change: RunChange): Promise<Run> {
     const session = this.actor.kind === "agent" ? this.actor.session : null;

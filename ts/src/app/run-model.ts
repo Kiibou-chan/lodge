@@ -1,4 +1,4 @@
-import type { TaskRefusal } from "#core";
+import { type EndReason, isRunnerEnd, REASON_LIMIT, type TaskRefusal } from "#core";
 
 export interface TokenCounts {
   readonly input: number;
@@ -8,17 +8,25 @@ export interface TokenCounts {
 }
 // Token counts by model name.
 export type Usage = Readonly<Record<string, TokenCounts>>;
-// What a Claude Code hook reports on a session; the token travels beside it, never in it.
+// A cloud session's reply: its hook has no lodge session, so lodge finds the session by the cloud
+// ID it read at start, taken to be Claude Code's own session ID there.
+export interface SessionReply {
+  readonly claudeSession: string;
+  readonly text: string;
+}
+// What a Claude Code hook reports on a session; the token travels beside it, never in it. Usage
+// from a cloud session names no session, and lodge finds it by claudeSession.
 export type SessionReport =
   | { readonly kind: "heartbeat"; readonly session: string }
   | { readonly kind: "end"; readonly session: string; readonly claudeSession: string | null }
   | { readonly kind: "status"; readonly session: string; readonly status: "stopped" }
   | {
       readonly kind: "usage";
-      readonly session: string;
+      readonly session: string | null;
       readonly claudeSession: string | null;
       readonly usage: Usage | "unknown";
-    };
+    }
+  | ({ readonly kind: "reply" } & SessionReply);
 export interface RunStep {
   readonly text: string;
   readonly state: string;
@@ -45,6 +53,8 @@ export interface Run {
   readonly heartbeatMs: number | null;
   readonly usage: readonly RunUsage[];
   readonly ended: { readonly by: string; readonly at: string } | null;
+  // Why it ended, as its runner reported: the agent's own words or a runner code; null for none.
+  readonly endReason: EndReason | null;
 }
 export interface RunStart {
   readonly change: "started";
@@ -63,7 +73,12 @@ export type RunChange =
       readonly claudeSession: string | null;
       readonly usage: Usage | "unknown";
     }
-  | { readonly change: "ended"; readonly id: string; readonly claudeSession?: string | null };
+  | {
+      readonly change: "ended";
+      readonly id: string;
+      readonly claudeSession?: string | null;
+      readonly reason?: EndReason | null;
+    };
 const HEARTBEAT_MS = 60_000;
 const MAX_STEPS = 200;
 const MAX_MODELS = 50;
@@ -110,6 +125,15 @@ function reportRefusal(change: RunChange): TaskRefusal | null {
         : refused("usage", "a status is one line of at most 80 characters");
     case "usage":
       return usageRefusal(change);
+    case "ended":
+      return !change.reason ||
+        (change.reason.by === "agent" && line(change.reason.text, REASON_LIMIT)) ||
+        (change.reason.by === "runner" && isRunnerEnd(change.reason.code))
+        ? null
+        : refused(
+            "usage",
+            `a reason is the agent's one line of at most ${REASON_LIMIT} characters or a runner code`,
+          );
     default:
       return null;
   }
@@ -130,6 +154,12 @@ export function runRefusal(run: Run | undefined, change: RunStart | RunChange): 
       `session ${run.id} is ended only from Claude Code session ${first}, the first to report`,
     );
   return reportRefusal(change);
+}
+function endReasonOf(reason: EndReason | null): EndReason | null {
+  if (reason === null) return null;
+  return reason.by === "agent"
+    ? { by: "agent", text: reason.text }
+    : { by: "runner", code: reason.code };
 }
 export function heartbeatDue(run: Pick<Run, "heartbeatMs">, epochMs: number): boolean {
   return run.heartbeatMs === null || epochMs - run.heartbeatMs >= HEARTBEAT_MS;
@@ -155,6 +185,7 @@ export function changedRun(
       heartbeatMs: null,
       usage: [],
       ended: null,
+      endReason: null,
     };
   }
   if (!before) throw new Error(`no session named ${change.id}`);
@@ -174,6 +205,10 @@ export function changedRun(
       return { ...before, usage: before.usage.map((u) => (u === known ? row : u)) };
     }
     case "ended":
-      return { ...before, ended: { by, at } };
+      return {
+        ...before,
+        ended: { by, at },
+        endReason: endReasonOf(change.reason ?? null),
+      };
   }
 }

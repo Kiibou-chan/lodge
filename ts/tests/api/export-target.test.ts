@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { isolateGit } from "../git/isolated.ts";
-import { bareRemote, git } from "../git/repos.ts";
+import { bareRemote, git, removeTemporaryFolders } from "../git/repos.ts";
 import { draft } from "./person-fixtures.ts";
 import { world } from "./world.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 async function ready() {

@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { rmSync, writeFileSync } from "node:fs";
 import { layoutViolations, sizeViolations } from "./calls.ts";
-import { plant } from "./plant.ts";
+import { plant, removePlanted } from "./plant.ts";
+
+afterAll(removePlanted);
 
 test.each(["wrong", "main"])("unknown_package %p", (pkg) => {
   expect(layoutViolations(plant({ [`src/${pkg}/index.ts`]: "" })).join()).toContain(
@@ -24,7 +26,7 @@ test("imports_must_match_packages", () => {
   expect(layoutViolations(root).join()).toContain("imports does not match the packages");
   rmSync(root, { recursive: true });
 });
-test.each(["src/core/a.ts"])("oversized_module %p", (path) => {
+test.each(["src/core/a.ts", "src/api/a.js"])("oversized_module %p", (path) => {
   expect(sizeViolations(plant({ [path]: "x\n".repeat(301) }))).toEqual([
     `${path}: 301 lines (limit 300)`,
   ]);

@@ -2,12 +2,16 @@ import {
   type Clock,
   CommitOutcome,
   type Committed,
+  Conflict,
   committed,
   type Gate,
   gate,
   type Held,
   type HeldDraft,
   type IdSource,
+  type Machine,
+  type MachineAccounts,
+  type MachineKeys,
   NotFound,
   type Now,
   PublishOutcome,
@@ -20,6 +24,7 @@ import {
 import {
   type Area,
   ATTACHMENTS,
+  compareStamps,
   type Decision,
   instant,
   type SpecEntry,
@@ -203,5 +208,33 @@ export class CountingIds implements IdSource {
     if (!Number.isInteger(value) || value < 0 || value > 255)
       throw new RangeError("byte must be in range(0, 256)");
     return new Uint8Array(6).fill(value);
+  }
+}
+export class MemoryMachines implements MachineAccounts {
+  codes: { hash: string; label: string; expires: string }[] = [];
+  added: { machine: Machine; keys: MachineKeys }[] = [];
+  constructor(public person: string | null = "author") {}
+  async setup() {
+    return this.person === null
+      ? null
+      : { origin: "https://lodge.example", person: this.person, at: "2026-10-29T09:30:00+01:00" };
+  }
+  async issueMachineCode(hash: string, label: string, expires: string): Promise<void> {
+    this.codes.push({ hash, label, expires });
+  }
+  taken = new Set<string>();
+  async spendMachineCode(
+    hash: string,
+    now: string,
+    make: (label: string) => { readonly machine: Machine; readonly keys: MachineKeys },
+  ): Promise<Machine | null> {
+    const newest = this.codes.at(-1);
+    if (!newest || newest.hash !== hash || compareStamps(now, newest.expires) >= 0) return null;
+    const made = make(newest.label);
+    if (this.taken.has(made.machine.id))
+      throw new Conflict(`a machine already exists under ID ${made.machine.id}`);
+    this.codes = [];
+    this.added.push(made);
+    return made.machine;
   }
 }

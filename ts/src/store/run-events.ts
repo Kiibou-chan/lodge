@@ -23,7 +23,12 @@ export async function runRow(
     .where("project", "=", project)
     .where("id", "=", id)
     .executeTakeFirst();
-  return row ? (JSON.parse(decodeUtf8(row.body)) as Run) : undefined;
+  return row ? storedRun(row.body) : undefined;
+}
+// A stored run; one stored before runs carried endReason reads it as null.
+export function storedRun(body: Uint8Array): Run {
+  const run = JSON.parse(decodeUtf8(body)) as Omit<Run, "endReason"> & Partial<Run>;
+  return { ...run, endReason: run.endReason ?? null };
 }
 export async function applyRunEvent(
   tx: Transaction<Tables>,

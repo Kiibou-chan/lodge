@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { cloudSetup } from "#core";
 import { world } from "./world.ts";
 
 const policy =
@@ -70,13 +71,26 @@ test("every_operation_the_script_names_exists", async () => {
     "approve",
     "decline",
     "held",
+    "launch-read",
+    "machine-code",
+    "machine-revoke",
+    "machines",
+    "machines-online",
     "me",
+    "page-reply",
     "projects",
     "register",
     "register-options",
+    "session-launch",
+    "session-stop",
+    "sessions",
     "sign-in",
     "sign-in-options",
     "sign-out",
+    "start-accept",
+    "start-confirm",
+    "start-dismiss",
+    "starts-set",
     "token-issue",
     "token-revoke",
     "tokens",
@@ -116,3 +130,9 @@ for (const [path, status, message] of [
     }
   });
 }
+test("the_page_explains_the_cloud_setup_steps_and_notes_as_text", async () => {
+  const page = await (await asset("/")).text();
+  const { steps, notes } = cloudSetup("this server's public name", "");
+  for (const step of steps) expect(page).toContain(`<li>${step}</li>`);
+  for (const note of notes) expect(page).toContain(`<p>${note}</p>`);
+});
