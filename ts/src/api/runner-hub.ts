@@ -1,4 +1,4 @@
-import type { HubEvents, OnlineMachine, RunnerHub, StartAnswer } from "#app";
+import type { HubEvents, OnlineMachine, RunnerHub } from "#app";
 import {
   encodeUtf8,
   FRAME_LIMIT,
@@ -7,11 +7,11 @@ import {
   type Link,
   type LinkEvents,
   parseFromRunner,
-  type Start,
   type Timers,
   type ToRunner,
 } from "#core";
 import { closeLink, frameRefused, type LinkClose, REASONS } from "./runner-close.ts";
+import { askStart, type LinkStarts, loseStarts, newStarts, settle } from "./runner-starts.ts";
 
 export interface Hub extends RunnerHub {
   // After the proofs; closes an older link of the machine, and says so in `replaced`.
@@ -21,41 +21,33 @@ export interface Hub extends RunnerHub {
     link: Link,
     valid?: () => Promise<boolean>,
   ): LinkEvents & { readonly replaced: boolean };
+  // Closes the machine's link as an unknown machine's, which the runner takes as final.
+  revoke(machine: string): void;
 }
 const PING_MS = 30_000;
 const SILENCE_MS = 90_000;
-const START_MS = 90_000;
 // Frames received and not yet handled, per link, and their total size.
 const QUEUED_FRAMES = 64;
 const QUEUED_BYTES = 8 * 1024 * 1024;
-const PENDING_STARTS = 64;
 // Sessions whose last `say` is remembered, across all machines.
 const SAYS = 4096;
 // After a failed frame is logged, further failures of the link are only counted for this long.
 const QUIET_MS = 60_000;
 
-interface Pending {
-  readonly start: Start;
-  readonly answer: (answer: StartAnswer) => void;
-  readonly cancel: () => void;
-}
 interface Said {
   readonly machine: string;
   readonly upTo: number;
   readonly cloud: string | null;
 }
-interface Attached {
+interface Attached extends LinkStarts {
   readonly machine: OnlineMachine;
   readonly link: Link;
   saidHello: boolean;
   welcomed: boolean;
   closed: boolean;
-  // The local sessions the runner holds: those the welcome kept, then each started and not yet exited.
-  readonly live: Set<string>;
   queue: Promise<void>;
   queued: number;
   bytes: number;
-  readonly pending: Map<string, Pending>;
   readonly stopPing: () => void;
   stopSilence: () => void;
   // Failed frames not yet logged, and the end of the quiet time; null when not quiet.
@@ -80,11 +72,7 @@ export function runnerHub(
     at.stopSilence();
     at.stopQuiet?.();
     if (at.failed > 0) log(`runner ${at.machine.id}: ${at.failed} more frames failed`);
-    for (const pending of at.pending.values()) {
-      pending.cancel();
-      pending.answer({ kind: "lost" });
-    }
-    at.pending.clear();
+    loseStarts(at);
     if (close) closeLink(at.link, close);
     if (links.get(at.machine.id) !== at) return;
     links.delete(at.machine.id);
@@ -121,35 +109,13 @@ export function runnerHub(
     const at = links.get(machine);
     return at?.welcomed && !at.closed ? at : null;
   }
-  function settle(at: Attached, message: FromRunner & { type: "started" | "refused" }): void {
-    const pending = at.pending.get(message.session);
-    const fits =
-      pending !== undefined &&
-      (message.type === "refused" ||
-        (pending.start.agent === "cloud"
-          ? message.cloud !== null && message.mode === ""
-          : message.cloud === null && message.mode === pending.start.mode));
-    if (!pending || !fits) {
-      drop(at, message.type);
-      // A local start answered after the server gave it up runs on unplaced, as one missing from
-      // the welcome would; the runner stops it.
-      if (
-        !pending &&
-        message.type === "started" &&
-        message.cloud === null &&
-        !at.live.has(message.session)
-      )
-        send(at, { type: "stop", session: message.session });
-      return;
-    }
-    at.pending.delete(message.session);
-    pending.cancel();
-    if (message.type === "refused") {
-      pending.answer({ kind: "refused", reason: message.reason });
-      return;
-    }
-    if (message.cloud === null) at.live.add(message.session);
-    pending.answer({ kind: "started", mode: message.mode, cloud: message.cloud });
+  function answered(at: Attached, message: FromRunner & { type: "started" | "refused" }): void {
+    settle(
+      at,
+      message,
+      () => drop(at, message.type),
+      (session) => send(at, { type: "stop", session }),
+    );
   }
   async function act(at: Attached, message: FromRunner): Promise<void> {
     const id = at.machine.id;
@@ -166,7 +132,7 @@ export function runnerHub(
       }
       case "started":
       case "refused":
-        return settle(at, message);
+        return answered(at, message);
       // Dispatch decides by machine and session, live or ended: a reply is written until `exited`.
       case "reply":
         return events().reply(id, message.session, message.text);
@@ -211,6 +177,11 @@ export function runnerHub(
       return;
     }
     if (message.type === "pong") return;
+    // A start's answer settles beside the queue, since a frame in the queue may wait for it.
+    if ((message.type === "started" || message.type === "refused") && at.welcomed) {
+      answered(at, message);
+      return;
+    }
     if (at.queued >= QUEUED_FRAMES || at.bytes + text.length > QUEUED_BYTES) {
       end(at, REASONS.flood);
       return;
@@ -238,11 +209,10 @@ export function runnerHub(
         saidHello: false,
         welcomed: false,
         closed: false,
-        live: new Set(),
+        ...newStarts(),
         queue: Promise.resolve(),
         queued: 0,
         bytes: 0,
-        pending: new Map(),
         stopPing: timers.every(PING_MS, () => {
           send(at, { type: "ping" });
           valid?.().then(
@@ -262,6 +232,10 @@ export function runnerHub(
       if (replaced) log(`runner ${machine.id}: a second link replaced the first`);
       return { message: (text) => receive(at, text), closed: () => end(at, null), replaced };
     },
+    revoke(machine) {
+      const at = links.get(machine);
+      if (at) end(at, REASONS.unknown);
+    },
     online(person) {
       return [...links.values()]
         .filter((at) => at.welcomed && !at.closed && at.machine.person === person)
@@ -269,19 +243,8 @@ export function runnerHub(
     },
     start(machine, start) {
       const at = welcomed(machine);
-      if (!at || at.pending.has(start.session) || at.pending.size >= PENDING_STARTS)
-        return Promise.resolve({ kind: "lost" });
-      return new Promise((answer) => {
-        const cancel = timers.after(START_MS, () => {
-          at.pending.delete(start.session);
-          answer({ kind: "lost" });
-        });
-        at.pending.set(start.session, { start, answer, cancel });
-        if (send(at, start) || at.closed) return;
-        at.pending.delete(start.session);
-        cancel();
-        answer({ kind: "refused", reason: "brief-too-long" });
-      });
+      if (!at) return Promise.resolve({ kind: "lost" });
+      return askStart(at, start, timers, () => send(at, start));
     },
     say(machine, session, upTo, text, cloud) {
       const at = welcomed(machine);

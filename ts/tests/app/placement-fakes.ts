@@ -34,6 +34,10 @@ export class MemoryPlacements implements Placements {
   async place(project: string, placement: Placement): Promise<void> {
     if (this.find(project, placement.session))
       throw new Conflict(`session ${placement.session} is already placed`);
+    const { session } = placement;
+    const twin = this.rows.some((r) => r.project !== project && r.placement.session === session);
+    if (twin && !this.isEnded(session))
+      throw new Conflict(`session ${session} is live in another project; launch again`);
     this.rows.push({ project, placement });
   }
   async started(project: string, session: string, mode: string, cloud: string | null) {

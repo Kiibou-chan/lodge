@@ -43,6 +43,18 @@ export function placementContract(make: () => Promise<PlacementWorld>): void {
     expect(await placements.ofThread("storage", one.thread)).toBeNull();
     expect(await placements.liveOn("m-laptop")).toEqual([]);
   });
+  // A runner's frames name a session by its r- ID alone, so no two live placements share one.
+  test("place_refuses_a_session_id_a_live_placement_of_another_project_holds", async () => {
+    const world = await make();
+    await put(world, "storage", placed({ session: "r-same00", kind: "cloud" }));
+    await world.run("other", "r-same00");
+    const twin = placed({ session: "r-same00", machine: "m-desk00" });
+    await expect(world.placements.place("other", twin)).rejects.toBeInstanceOf(Conflict);
+    expect(await world.placements.ofSession("other", "r-same00")).toBeNull();
+    await world.end("storage", "r-same00");
+    await world.placements.place("other", twin);
+    expect(await world.placements.ofSession("other", "r-same00")).not.toBeNull();
+  });
   test("started_records_the_reported_mode_and_cloud_id_and_relayed_never_moves_back", async () => {
     const world = await make();
     const { placements } = world;

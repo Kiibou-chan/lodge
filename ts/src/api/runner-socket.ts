@@ -180,6 +180,7 @@ export function runnerSocket(deps: RunnerSocketDeps): SocketHandlers<SocketData>
         if (attached) c.events?.closed(REASONS.stopping.code, REASONS.stopping.reason);
       }
     },
+    timers: deps.timers,
     close(data, code, reason) {
       const c = connections.get(data);
       if (!c) return;

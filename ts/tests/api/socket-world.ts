@@ -49,6 +49,7 @@ class FakeHub implements Hub {
   stop(): boolean {
     return false;
   }
+  revoke(): void {}
   attach(
     m: OnlineMachine,
     _link: Link,
