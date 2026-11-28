@@ -57,6 +57,7 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
         "work-threads.ts",
         "project-name.ts",
         "runner-close.ts",
+        "runner-frames.ts",
         "runner-messages.ts",
         "runner-modes.ts",
         "runner-proof.ts",

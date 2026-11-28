@@ -10,5 +10,3 @@ export function modeRank(kind: AgentKind, mode: string): number | null {
   return rank < 0 ? null : rank;
 }
 export const MAX_DEPTH = 2;
-// Characters of the agent-written reason an `exited` frame carries.
-export const REASON_LIMIT = 2048;
