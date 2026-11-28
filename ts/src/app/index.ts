@@ -22,5 +22,12 @@ export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
 export { PROJECT_NAME } from "./project-name.ts";
 export * from "./results.ts";
+export {
+  ProjectTasks,
+  type TaskListed,
+  type TaskShown,
+  type Tasks,
+  taskError,
+} from "./tasks.ts";
 export * from "./time.ts";
 export { WaitingKind, waitingAcross } from "./waiting-across.ts";

@@ -52,6 +52,7 @@ export interface Tables {
   heads: HeadsTable;
   files: FilesTable;
   members: MembersTable;
+  tasks: { project: string; id: string; created: number; body: Uint8Array };
 }
 export interface LodgeDatabase {
   readonly db: Kysely<Tables>;
@@ -84,6 +85,8 @@ create table tokens(id text primary key, body blob not null, seq integer not nul
 create table project_settings(id text primary key, body blob not null, seq integer not null);
 insert into project_settings(id, body, seq)
   select project, cast('{}' as blob), max(seq) from events where kind = 'project' group by project;`,
+  `create table tasks(project text not null, id text not null, created integer not null,
+    body blob not null, primary key(project, id));`,
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

@@ -66,6 +66,8 @@ export interface Store {
   hold(held: HeldDraft): Promise<number>;
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
+  // The work item of this project under id with its title, or null; tasks only for now.
+  workItem(id: string): Promise<{ id: string; title: string } | null>;
 }
 export type Actor =
   | { readonly kind: "person"; readonly name: string }

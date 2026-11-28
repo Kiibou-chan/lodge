@@ -73,6 +73,11 @@ const extras = new Set([
   "WaitingKind",
   "presentHeld",
   "waitingAcross",
+  "ProjectTasks",
+  "TaskListed",
+  "Tasks",
+  "TaskShown",
+  "taskError",
 ]);
 
 test("front_door_exports_every_python_name", () => {

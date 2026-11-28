@@ -3,6 +3,7 @@ import { type Filters, filters, parseCoreSettings, SettingsError } from "#core";
 import { Args, isObject } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import type { ApiOptions } from "./options.ts";
+import { isTaskOperation, TASK_FIELDS, taskOperation } from "./tasks.ts";
 
 const fields: Readonly<Record<string, readonly string[]>> = {
   search: ["query", "filters", "limit"],
@@ -22,6 +23,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   thread: ["ref"],
   "behind-area": ["name"],
   "project-create": ["settings"],
+  ...TASK_FIELDS,
 };
 export function operationArgs(operation: string, body: Record<string, unknown>): Args {
   if (!Object.hasOwn(fields, operation))
@@ -88,6 +90,7 @@ export async function operate(
   if (args.operation === "project-create") return createProject(options, project, args);
   const settings = await options.projects.settings(project);
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
+  if (isTaskOperation(args.operation)) return taskOperation(options, args, project, actor);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
   const message = () => ({ where: args.nullable("where"), when: args.nullable("when") });
   switch (args.operation) {

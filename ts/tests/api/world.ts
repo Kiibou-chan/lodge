@@ -2,7 +2,13 @@ import { type ApiOptions, handler, hashSecret, issueToken, lodgesOver, type Movi
 import { agent, Exporters, exportFailedLine, exportingProjects, LodgeError } from "#app";
 import { CliError, zeroTwoCoreTable } from "#cli";
 import { exportStore, readStore } from "#git";
-import { openDatabase, SqliteAccounts, SqliteExportTargets, SqliteProjects } from "#store";
+import {
+  openDatabase,
+  SqliteAccounts,
+  SqliteExportTargets,
+  SqliteProjects,
+  SqliteTasks,
+} from "#store";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
 
 const SESSION_SECRET = "synthetic-session";
@@ -53,6 +59,7 @@ export async function world(setUp = true) {
     moving,
     accounts,
     projects,
+    tasks: new SqliteTasks(database, clock),
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
     random: (n) => new Uint8Array(n).fill(++counter),

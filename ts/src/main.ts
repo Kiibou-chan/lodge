@@ -11,7 +11,13 @@ import {
 import { CliError, hookContextFor, run, zeroTwoCoreTable } from "#cli";
 import { exportStore, isFolder, readStore, repoRootOf, resolvePath } from "#git";
 import { run as runHook } from "#hook";
-import { openDatabase, SqliteAccounts, SqliteExportTargets, SqliteProjects } from "#store";
+import {
+  openDatabase,
+  SqliteAccounts,
+  SqliteExportTargets,
+  SqliteProjects,
+  SqliteTasks,
+} from "#store";
 import pkg from "../package.json" with { type: "json" };
 
 withoutYamlLogging(process.env);
@@ -86,6 +92,7 @@ process.exitCode =
               },
               accounts,
               projects,
+              tasks: new SqliteTasks(database, clock),
               lodgeFor: lodgesOver(projects, clock, ids),
               clock,
               random,

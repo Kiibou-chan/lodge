@@ -25,6 +25,7 @@ import {
   shownText,
 } from "./output.ts";
 import { readSettings, repositoryRoot, serverOf, tokenOf } from "./settings.ts";
+import { runTask } from "./tasks.ts";
 import { waitingText } from "./thread-output.ts";
 import { runThread } from "./threads.ts";
 export interface Io {
@@ -146,6 +147,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         throw new CliError(
           `the waiting list across projects is on the server's page at ${place.url}/, for the signed-in person`,
         );
+      case "task":
+        return await runTask(command, call, io.out, (name) => resolve(io.cwd, name));
       default: {
         const resolved =
           "file" in command && command.file !== null
