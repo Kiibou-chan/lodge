@@ -19,6 +19,7 @@ const api = {
   held: (body) => fetch("/api/v1/held", json(body)),
   approve: (body) => fetch("/api/v1/approve", json(body)),
   decline: (body) => fetch("/api/v1/decline", json(body)),
+  waiting: () => fetch("/api/v1/waiting-across", json()),
 };
 async function result(pending) {
   const response = await pending;
@@ -164,6 +165,18 @@ function hold(parent, project, item) {
     }),
   );
 }
+async function waiting() {
+  const list = byId("waiting");
+  list.replaceChildren();
+  const items = await result(api.waiting());
+  if (!items.length) element("li", "Nothing waits for you.", list);
+  for (const item of items) {
+    const entry = element("li", `${item.project}: ${item.kind}: ${item.question}`, list);
+    if (item.about) detail(entry, "About", `${item.about.id} ${item.about.title ?? ""}`.trim());
+    detail(entry, "Asked by", `${item.by} at ${item.at}`);
+    if (item.options.length) detail(entry, "Options", item.options.join(", "));
+  }
+}
 async function tokens() {
   const list = byId("tokens");
   list.replaceChildren();
@@ -183,6 +196,7 @@ function signedOut() {
   byId("secret").textContent = "";
   byId("person").textContent = "";
   byId("tokens").replaceChildren();
+  byId("waiting").replaceChildren();
   byId("held").replaceChildren();
   byId("signed-in").hidden = true;
   byId("signing-in").hidden = false;
@@ -196,6 +210,7 @@ async function refresh() {
   byId("held").replaceChildren();
   if (!me.signedIn) return signedOut();
   byId("person").textContent = `Signed in as ${me.person}`;
+  await waiting();
   await tokens();
   for (const project of await result(api.projects())) {
     const section = element("section", "", byId("held"));
