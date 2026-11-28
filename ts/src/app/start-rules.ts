@@ -1,11 +1,11 @@
-import { type AgentKind, MAX_DEPTH, modeRank, type Task } from "#core";
+import { type AgentKind, MAX_DEPTH, MAX_LIVE_PER_ROOT, modeRank, type Task } from "#core";
 import type { Placement, Placements } from "./placements.ts";
 import type { Actor } from "./ports.ts";
 import type { OnlineMachine } from "./runner-hub.ts";
 import { ownTask } from "./session-rules.ts";
 import type { Tasks } from "./tasks.ts";
 
-export const MAX_LIVE_PER_ROOT = 4;
+export { MAX_LIVE_PER_ROOT };
 export const MAX_TOTAL_PER_ROOT = 10;
 export type StartsSetting = "at-once" | "held";
 export interface StartsSettings {

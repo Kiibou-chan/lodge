@@ -1,4 +1,4 @@
-import type { Task } from "#core";
+import { ArtefactKind, type Task } from "#core";
 import { Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Actor, IdSource } from "./ports.ts";
 import { ownTask } from "./session-rules.ts";
@@ -6,15 +6,7 @@ import type { Tasks } from "./tasks.ts";
 import { plainNameProblem } from "./write-attachments.ts";
 import { mintUnused } from "./writes.ts";
 
-export const ArtefactKind = {
-  MOCK: "mock",
-  REPORT: "report",
-  REVIEW: "review",
-  BRIEF: "brief",
-  PLAN: "plan",
-  OTHER: "other",
-} as const;
-export type ArtefactKind = (typeof ArtefactKind)[keyof typeof ArtefactKind];
+export { ArtefactKind };
 // In base64 these are 8000000 characters, inside the 8 MiB request body.
 export const MAX_ARTEFACT_BYTES = 6_000_000;
 const DEFAULT_MEDIA_TYPE = "application/octet-stream";

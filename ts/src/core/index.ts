@@ -1,4 +1,5 @@
 export { type Applied, applyDrafts, type StaleBase } from "./apply.ts";
+export { ArtefactKind } from "./artefact-kinds.ts";
 export { checkChange } from "./check-change.ts";
 export { type CheckResult, checkResult, checkState } from "./check-state.ts";
 export { cloudSetup } from "./cloud-setup.ts";
@@ -107,4 +108,7 @@ export {
 export * from "./work-items.ts";
 export * from "./work-threads.ts";
 export * from "./workflow.ts";
+export { checkWorkflow } from "./workflow-check.ts";
+export { DEFAULT_PLAN, DEFAULT_TASK, defaultWorkflow } from "./workflow-defaults.ts";
+export { parseWorkflow } from "./workflow-doc.ts";
 export { loadYaml, YamlError } from "./yamlio.ts";
