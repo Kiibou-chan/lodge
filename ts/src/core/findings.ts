@@ -1,97 +1,125 @@
 import {
-  type Fence,
-  fenceOf,
-  hasHtmlHeading,
-  headingOf,
-  isBlankLine,
-  isIndentedHeading,
-  isPlainAscii,
+  isPlainHeading,
   looksLikeSeverity,
-  SEVERITY_NAMES,
   severityCell,
   severitySpelled,
+} from "./findings-letters.ts";
+import {
+  blockProblem,
+  type Fence,
+  fenceOf,
+  type Heading,
+  headingOf,
+  isSpaceOnly,
+  listItemOf,
+  SEVERITY_NAMES,
+  spaceProblem,
   unshownProblem,
 } from "./findings-lines.ts";
 import { casefold, oneLine, strip } from "./text.ts";
 import type { Finding, Severity, WorkflowProblem } from "./workflow.ts";
 
-const ITEM = /^ ?-(?:[ \t]+(.*))?$/u;
-const OTHER_MARKER = /^ ?(?:[*+]|[0-9]{1,9}[.)])(?:[ \t]|$)/u;
-const UNDERLINE = /^ {0,3}(?:=+|-+)[ \t]*$/u;
+// The bounds on a review: its bytes, the findings it lists, and the problems a refusal names.
+export const REVIEW_LIMITS = { bytes: 256 * 1024, findings: 200, problems: 20 } as const;
 const NONE = /^no findings\.?$/u;
+const HEADING_MARKUP = /[<[\]\\`]/u;
 
+// outside: no severity heading above; head: under one, before its first finding; none: under one
+// that says No findings.; item: under one, after a finding.
+type Place = "outside" | "head" | "none" | "item";
 interface Section {
   readonly severity: Severity;
-  readonly title: string;
-  items: number;
-  none: number | null;
+  readonly name: string;
+  readonly line: number;
+  byHeading: boolean | null;
+  content: number;
 }
 interface Reading {
   readonly findings: Finding[];
   readonly problems: WorkflowProblem[];
+  place: Place;
   section: Section | null;
-  inItem: boolean;
+  sawSeverity: boolean;
   noneAt: number | null;
-  sawNone: boolean;
   fence: (Fence & { readonly line: number }) | null;
 }
 function problem(reading: Reading, line: number, message: string): void {
   reading.problems.push({ step: null, message: `line ${line}: ${message}` });
 }
-function addItem(r: Reading, n: number, text: string): void {
+function severityOf(heading: Heading): Severity | null {
+  const word = casefold(heading.title);
+  return heading.indent === 0 && heading.level === 2 && word in SEVERITY_NAMES
+    ? (word as Severity)
+    : null;
+}
+function closeSection(r: Reading): void {
+  const section = r.section;
+  if (section && r.place === "head")
+    problem(
+      r,
+      section.line,
+      `## ${section.name} holds no finding and does not say No findings.; list its findings or write No findings. under it`,
+    );
+  r.section = null;
+  r.place = "outside";
+}
+function addItem(r: Reading, n: number, text: string, byHeading: boolean, content: number): void {
   const section = r.section as Section;
   const clean = strip(oneLine(text));
-  const none = r.noneAt ?? section.none;
-  if (!clean) problem(r, n, "an empty finding");
-  else if (none !== null) problem(r, none, "the review says No findings. and lists findings");
-  else {
-    section.items += 1;
-    r.inItem = true;
-    r.findings.push({ severity: section.severity, text: clean });
+  if (r.place === "none")
+    problem(r, n, `a finding under ## ${section.name} after its No findings.`);
+  else if (!clean) problem(r, n, "an empty finding");
+  else r.findings.push({ severity: section.severity, text: clean });
+  if (r.place !== "none") {
+    section.byHeading ??= byHeading;
+    section.content = content;
+    r.place = "item";
   }
 }
 function readNone(r: Reading, n: number): void {
-  const section = r.section;
-  if (r.findings.length > 0 && (section === null || section.items > 0))
-    problem(r, n, "the review says No findings. and lists findings");
-  else if (section) section.none = n;
-  else r.noneAt = n;
-  r.sawNone = true;
+  if (r.place === "outside") r.noneAt ??= n;
+  else if (r.place === "head") r.place = "none";
+  else if (r.place === "item") problem(r, n, "the review says No findings. and lists findings");
 }
-function severityHeading(level: number, indent: number, title: string): Severity | null {
-  const word = casefold(title);
-  return indent === 0 && level === 2 && word in SEVERITY_NAMES ? (word as Severity) : null;
-}
-function readHeading(r: Reading, n: number, level: number, title: string): void {
-  const severity = severityHeading(level, 0, title);
+function readHeading(r: Reading, n: number, heading: Heading): void {
+  const severity = severityOf(heading);
+  const name = r.section?.name;
   if (severity) {
-    r.section = { severity, title, items: 0, none: null };
-    r.inItem = false;
-  } else if (looksLikeSeverity(title))
+    closeSection(r);
+    r.section = { severity, name: SEVERITY_NAMES[severity], line: n, byHeading: null, content: 0 };
+    r.place = "head";
+    r.sawSeverity = true;
+  } else if (heading.level === 3 && r.section) addItem(r, n, heading.title, true, 0);
+  else if (looksLikeSeverity(heading.title))
     problem(
       r,
       n,
-      `'${title}' looks like a severity heading; the severities are exactly ## Blocking, ## Important, and ## Minor`,
+      `'${heading.title}' looks like a severity heading; the severities are exactly ## Blocking, ## Important, and ## Minor`,
     );
-  else if (level <= 2) {
-    r.section = null;
-    r.inItem = false;
-  } else if (r.section && level === 3) addItem(r, n, title);
+  else if (r.place === "head" || (r.place === "none" && heading.level > 2))
+    problem(
+      r,
+      n,
+      `a heading under ## ${name} before its first finding; only - lines, ### headings, or No findings. stand there`,
+    );
+  else if (heading.level <= 2) closeSection(r);
 }
 function readText(r: Reading, n: number, line: string): void {
-  const section = r.section,
-    item = ITEM.exec(line);
+  const section = r.section;
+  const item = listItemOf(line);
+  if (isSpaceOnly(line)) return;
   if (NONE.test(casefold(strip(line)))) readNone(r, n);
   else if (!section) return;
-  else if (item) addItem(r, n, item[1] ?? "");
-  else if (OTHER_MARKER.test(line))
-    problem(r, n, "a finding starts with - or ###, not another list marker");
-  else if (!r.inItem && strip(line))
+  else if (r.place === "head" && item && item.indent <= 3)
+    addItem(r, n, item.text, false, item.content);
+  else if (r.place === "head" || (r.place === "none" && !item))
     problem(
       r,
       n,
-      `text under ## ${section.title} that is not a finding; a finding is a line starting - or a ### heading`,
+      `text under ## ${section.name} that is not a finding; a finding is a line starting - or a ### heading`,
     );
+  else if (item && (r.place === "none" || (!section.byHeading && item.indent < section.content)))
+    addItem(r, n, item.text, false, item.content);
 }
 function indentOf(line: string): number {
   let i = 0;
@@ -101,8 +129,9 @@ function indentOf(line: string): number {
 // Whether the line belongs to a code fence: opening, inside, or closing it.
 function readFence(r: Reading, n: number, line: string): boolean {
   const fence = fenceOf(line);
-  if (r.fence) {
-    if (!isBlankLine(line) && indentOf(line) < r.fence.indent)
+  const open = r.fence;
+  if (open) {
+    if (open.indent >= 2 && !isSpaceOnly(line) && indentOf(line) < open.indent)
       problem(
         r,
         n,
@@ -111,8 +140,8 @@ function readFence(r: Reading, n: number, line: string): boolean {
     else if (
       fence &&
       fence.indent <= 3 &&
-      fence.mark.startsWith(r.fence.mark) &&
-      !strip(fence.info)
+      fence.mark.startsWith(open.mark) &&
+      isSpaceOnly(fence.info)
     )
       r.fence = null;
     return true;
@@ -126,47 +155,83 @@ function readFence(r: Reading, n: number, line: string): boolean {
       n,
       "a line of backticks with a backtick after them, which a page reads as inline code, not a code fence",
     );
-  else r.fence = { ...fence, line: n };
+  else {
+    if (r.place === "head" || r.place === "none")
+      problem(
+        r,
+        n,
+        `a code fence under ## ${r.section?.name} before its first finding; only - lines, ### headings, or No findings. stand there`,
+      );
+    r.fence = { ...fence, line: n };
+  }
   return true;
 }
 // What a page may read differently from lodge in a line outside a fence.
-function structureProblem(line: string, previous: string): string | null {
+function lineProblem(r: Reading, line: string, previous: string): string | null {
+  const block = blockProblem(line, previous);
+  if (block) return block;
   const heading = headingOf(line);
-  const exact = heading && severityHeading(heading.level, heading.indent, heading.title);
+  const exact = heading && severityOf(heading);
+  const item = heading?.level === 3 && r.section !== null;
+  if (heading && !heading.title && !item)
+    return "an empty heading, which a page shows as an empty heading or a rule; give every heading a title";
+  if (heading && HEADING_MARKUP.test(heading.title))
+    return "a heading holding <, [, ], \\, or a backtick, which a page may show as other text; write headings in plain text";
+  if (heading && !exact && !item && !isPlainHeading(heading.title))
+    return "a heading holding & or a character other than plain ASCII and accented Latin letters; write headings in plain text";
   const spelled = exact ? null : severitySpelled(line);
-  const cell = severityCell(line);
-  if (line.includes("<!--")) return "an HTML comment, which a page does not show";
-  if (hasHtmlHeading(line)) return "an HTML heading; write headings with #";
-  if (isIndentedHeading(line))
-    return "a heading indented four or more spaces, which a page may read inside a list item; start headings at the line's start";
-  if (heading && !isPlainAscii(heading.title))
-    return "a heading holding & or a character outside plain ASCII; write headings in plain ASCII";
   if (spelled)
     return `a line that reads as ${SEVERITY_NAMES[spelled]}, which only the heading ## ${SEVERITY_NAMES[spelled]} at the start of a line gives`;
+  const cell = severityCell(line);
   if (cell)
     return `a table cell that reads as ${SEVERITY_NAMES[cell]}; findings go under ## ${SEVERITY_NAMES[cell]} as - lines`;
-  if (UNDERLINE.test(line) && strip(previous) && !headingOf(previous))
-    return "a heading underlined with = or -; write headings with #";
   return null;
 }
 function readLine(r: Reading, n: number, line: string, previous: string): void {
+  const space = spaceProblem(line);
+  if (space) {
+    problem(r, n, space);
+    return;
+  }
   if (readFence(r, n, line)) return;
-  const found = structureProblem(line, previous);
+  const found = lineProblem(r, line, previous);
   const heading = headingOf(line);
   if (found) problem(r, n, found);
-  else if (heading) readHeading(r, n, heading.level, heading.title);
+  else if (heading) readHeading(r, n, heading);
   else readText(r, n, line);
 }
+function finish(r: Reading): readonly Finding[] | readonly WorkflowProblem[] {
+  if (r.fence) problem(r, r.fence.line, "a code fence that is never closed");
+  closeSection(r);
+  if (r.noneAt !== null && r.sawSeverity)
+    problem(
+      r,
+      r.noneAt,
+      "No findings. outside ## Blocking, ## Important, and ## Minor in a review that has them; write it under each of them that has none",
+    );
+  if (r.problems.length > 0) return r.problems;
+  if (!r.sawSeverity && r.noneAt === null)
+    return [{ step: null, message: "the review lists no findings and does not say No findings." }];
+  if (r.findings.length > REVIEW_LIMITS.findings)
+    return [
+      {
+        step: null,
+        message: `the review lists ${r.findings.length} findings; a review lists at most ${REVIEW_LIMITS.findings}`,
+      },
+    ];
+  return r.findings;
+}
 // The findings a review lists under ## Blocking, ## Important, and ## Minor, or the reasons it is
-// refused; a review with none says No findings.
+// refused; each of those headings holds findings or says No findings., and a review without them
+// says No findings.
 export function parseFindings(text: string): readonly Finding[] | readonly WorkflowProblem[] {
   const r: Reading = {
     findings: [],
     problems: [],
+    place: "outside",
     section: null,
-    inItem: false,
+    sawSeverity: false,
     noneAt: null,
-    sawNone: false,
     fence: null,
   };
   const lines = (text.startsWith("﻿") ? text.slice(1) : text).split(/\r\n?|\n/u);
@@ -175,14 +240,16 @@ export function parseFindings(text: string): readonly Finding[] | readonly Workf
     if (unshown) problem(r, i + 1, unshown);
   }
   if (r.problems.length > 0) return r.problems;
+  if (lines[0] === "---")
+    problem(
+      r,
+      1,
+      "front matter, which a page shows as a rule and a heading; start with the review's text",
+    );
   let previous = "";
   for (const [i, line] of lines.entries()) {
     readLine(r, i + 1, line, previous);
     previous = line;
   }
-  if (r.fence) problem(r, r.fence.line, "a code fence that is never closed");
-  if (r.problems.length > 0) return r.problems;
-  if (r.findings.length === 0 && !r.sawNone)
-    return [{ step: null, message: "the review lists no findings and does not say No findings." }];
-  return r.findings;
+  return finish(r);
 }

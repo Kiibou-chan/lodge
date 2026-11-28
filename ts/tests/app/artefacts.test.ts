@@ -240,7 +240,7 @@ test("a_review_that_does_not_parse_is_refused_and_nothing_is_stored", async () =
     artefacts().add(upload(task.id, { name: "r.md", kind: "review", bytes })),
   ).rejects.toThrow(
     new LodgeError(
-      `${FORM}\nline 2: text under ## Important that is not a finding; a finding is a line starting - or a ### heading`,
+      `${FORM}\nline 2: text under ## Important that is not a finding; a finding is a line starting - or a ### heading\nline 1: ## Important holds no finding and does not say No findings.; list its findings or write No findings. under it`,
     ),
   );
   expect(port.uploads).toEqual([]);
