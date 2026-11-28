@@ -128,6 +128,7 @@ test("socket_handlers_reach_bun_serve_and_a_bun_socket_becomes_a_link", async ()
       },
       message: (d, text) => heard.push(["message", d, text]),
       close: (d, code, reason) => heard.push(["close", d, code, reason]),
+      stopping: () => {},
     },
   );
   try {
@@ -174,7 +175,7 @@ test("socket_handlers_reach_bun_serve_and_a_bun_socket_becomes_a_link", async ()
   }
 });
 
-test("with_socket_handlers_the_first_signal_closes_open_runner_links_then_stops_at_once", async () => {
+test("with_socket_handlers_the_first_signal_ends_every_runner_link_then_stops_at_once", async () => {
   const order: unknown[] = [];
   const stop = mock((force?: boolean) => {
     order.push(["stop", force]);
@@ -188,24 +189,12 @@ test("with_socket_handlers_the_first_signal_closes_open_runner_links_then_stops_
     opened: () => {},
     message: () => {},
     close: () => {},
-  });
-  const socket = (name: string) => ({
-    data: { name },
-    send: () => 1,
-    close: (code: number, reason: string) => order.push([name, code, reason]),
+    stopping: () => order.push(["stopping"]),
   });
   try {
-    const { websocket } = captured(serve);
-    const [open, gone] = [socket("open"), socket("gone")];
-    websocket.open(open);
-    websocket.open(gone);
-    websocket.close(gone, 1006, "");
     process.emit("SIGTERM");
     await listening;
-    expect(order).toEqual([
-      ["open", 1001, "the server is stopping; reconnect"],
-      ["stop", true],
-    ]);
+    expect(order).toEqual([["stopping"], ["stop", true]]);
     expect(process.listenerCount("SIGINT")).toBe(before[0]);
     expect(process.listenerCount("SIGTERM")).toBe(before[1]);
   } finally {
@@ -213,4 +202,35 @@ test("with_socket_handlers_the_first_signal_closes_open_runner_links_then_stops_
     await listening;
     serve.mockRestore();
   }
+});
+
+// Bun 1.3's forced stop never settles once the server has closed a WebSocket itself.
+test("with_socket_handlers_serving_ends_when_the_forced_stop_returns_though_its_promise_never_settles", async () => {
+  const stop = mock((_force?: boolean) => new Promise<void>(() => {}));
+  const serve = spyOn(Bun, "serve").mockReturnValue({ stop } as unknown as ReturnType<
+    typeof Bun.serve
+  >);
+  const before = [process.listenerCount("SIGINT"), process.listenerCount("SIGTERM")] as const;
+  const listening = listen(async () => new Response("no"), "127.0.0.1", 8787, {
+    opened: () => {},
+    message: () => {},
+    close: () => {},
+    stopping: () => {},
+  });
+  let settled = false;
+  const done = listening.finally(() => {
+    settled = true;
+  });
+  try {
+    process.emit("SIGTERM");
+    for (let i = 0; i < 5 && !settled; i++) await Promise.resolve();
+    expect(settled).toBe(true);
+    expect(stop.mock.calls).toEqual([[true]]);
+    expect(process.listenerCount("SIGINT")).toBe(before[0]);
+    expect(process.listenerCount("SIGTERM")).toBe(before[1]);
+  } finally {
+    if (process.listenerCount("SIGTERM") > before[1]) process.emit("SIGTERM");
+    serve.mockRestore();
+  }
+  await done;
 });

@@ -1,5 +1,5 @@
 import { FRAME_LIMIT, type Link } from "#core";
-import { closeLink, REASONS } from "./runner-close.ts";
+import { REASONS } from "./runner-close.ts";
 
 export function withoutYamlLogging(env: Record<string, string | undefined>): void {
   delete env["LOG_TOKENS"];
@@ -12,6 +12,8 @@ export interface SocketHandlers<D> {
   opened(data: D, link: Link): void;
   message(data: D, text: string): void;
   close(data: D, code: number, reason: string): void;
+  // Closes every link as the server stopping and cancels what each scheduled.
+  stopping(): void;
 }
 
 // The only module that opens a server socket.
@@ -27,8 +29,6 @@ export function listen<D extends object>(
     // The handler enforces the cap so oversized requests receive a JSON error.
     maxRequestBodySize: Infinity,
   };
-  // Every open runner link, by its Bun socket.
-  const links = new Map<object, Link>();
   const server = sockets
     ? Bun.serve<D>({
         ...common,
@@ -40,22 +40,17 @@ export function listen<D extends object>(
           // A compressed frame's inflated size is bounded by nothing lodge sets.
           perMessageDeflate: false,
           open: (ws) => {
-            const link: Link = {
+            sockets.opened(ws.data, {
               // 0: dropped; -1: queued under back-pressure, which closeOnBackpressureLimit bounds.
               send: (text) => ws.send(text) !== 0,
               close: (code, reason) => ws.close(code, reason),
-            };
-            links.set(ws, link);
-            sockets.opened(ws.data, link);
+            });
           },
           message: (ws, message) => {
             if (typeof message === "string") sockets.message(ws.data, message);
             else ws.close(REASONS.binary.code, REASONS.binary.reason);
           },
-          close: (ws, code, reason) => {
-            links.delete(ws);
-            sockets.close(ws.data, code, reason);
-          },
+          close: (ws, code, reason) => sockets.close(ws.data, code, reason),
         },
       })
     : Bun.serve({ fetch: fetch as (request: Request) => Promise<Response>, ...common });
@@ -67,9 +62,16 @@ export function listen<D extends object>(
         return;
       }
       stopping = true;
-      // Bun's graceful stop waits for every open WebSocket, so runner links are closed first.
-      if (sockets) for (const link of links.values()) closeLink(link, REASONS.stopping);
-      void (sockets ? server.stop(true) : server.stop()).then(
+      if (sockets) {
+        sockets.stopping();
+        // A forced stop has closed the listener and every connection when it returns.
+        // Bun 1.3's promise for it never settles once the server has closed a WebSocket itself.
+        server.stop(true).catch(() => {});
+        cleanup();
+        resolve();
+        return;
+      }
+      void server.stop().then(
         () => {
           cleanup();
           resolve();

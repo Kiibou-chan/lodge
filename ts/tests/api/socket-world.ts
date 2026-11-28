@@ -66,8 +66,10 @@ class FakeHub implements Hub {
 export const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 export function world() {
-  const hub = new FakeHub();
-  const timers = new FakeTimers();
+  return over(new FakeHub(), new FakeTimers());
+}
+// The runner socket over the given hub and the timers it shares with it.
+export function over<H extends Hub>(hub: H, timers: FakeTimers) {
   const log: string[] = [];
   const checked: string[] = [];
   const draws: number[] = [];
@@ -147,5 +149,18 @@ export function world() {
       });
     return { pair, received, send, hello };
   }
-  return { hub, timers, log, checked, draws, store, lookups, notes, kept, restart, connect };
+  return {
+    hub,
+    timers,
+    log,
+    checked,
+    draws,
+    store,
+    lookups,
+    notes,
+    kept,
+    restart,
+    connect,
+    stopping: () => socket.stopping(),
+  };
 }
