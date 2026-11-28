@@ -71,7 +71,6 @@ const extras = new Set([
   "Exporters",
   "exportingProjects",
   "WaitingKind",
-  "WaitingItem",
   "waitingAcross",
 ]);
 

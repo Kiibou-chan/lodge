@@ -213,9 +213,19 @@ export const RECORDS: Readonly<Record<string, Declaration>> = {
     ],
   },
   waiting: {
-    usage: "usage: lodge waiting [-h]\n",
-    help: "usage: lodge waiting [-h]\n\nlist what waits: for an agent, then for the author\n\noptions:\n  -h, --help  show this help message and exit\n",
-    actions: [],
+    usage: "usage: lodge waiting [-h] [--all]\n",
+    help: "usage: lodge waiting [-h] [--all]\n\nlist what waits: for an agent, then for the author\n\noptions:\n  -h, --help  show this help message and exit\n  --all       the list across projects, shown only on the server's page\n",
+    actions: [
+      {
+        name: "all",
+        options: ["--all"],
+        metavar: "ALL",
+        nargs: 0,
+        required: false,
+        choices: null,
+        default: false,
+      },
+    ],
   },
   guide: {
     usage: "usage: lodge guide [-h]\n",

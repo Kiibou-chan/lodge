@@ -22,4 +22,4 @@ export * from "./ports.ts";
 export { PROJECT_NAME } from "./project-name.ts";
 export * from "./results.ts";
 export * from "./time.ts";
-export { type WaitingItem, WaitingKind, waitingAcross } from "./waiting-across.ts";
+export { WaitingKind, waitingAcross } from "./waiting-across.ts";
