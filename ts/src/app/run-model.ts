@@ -8,6 +8,17 @@ export interface TokenCounts {
 }
 // Token counts by model name.
 export type Usage = Readonly<Record<string, TokenCounts>>;
+// What a Claude Code hook reports on a session; the token travels beside it, never in it.
+export type SessionReport =
+  | { readonly kind: "heartbeat"; readonly session: string }
+  | { readonly kind: "end"; readonly session: string; readonly claudeSession: string | null }
+  | { readonly kind: "status"; readonly session: string; readonly status: "stopped" }
+  | {
+      readonly kind: "usage";
+      readonly session: string;
+      readonly claudeSession: string | null;
+      readonly usage: Usage | "unknown";
+    };
 export interface RunStep {
   readonly text: string;
   readonly state: string;
@@ -52,7 +63,7 @@ export type RunChange =
       readonly claudeSession: string | null;
       readonly usage: Usage | "unknown";
     }
-  | { readonly change: "ended"; readonly id: string };
+  | { readonly change: "ended"; readonly id: string; readonly claudeSession?: string | null };
 const HEARTBEAT_MS = 60_000;
 const MAX_STEPS = 200;
 const MAX_MODELS = 50;
@@ -112,6 +123,12 @@ export function runRefusal(run: Run | undefined, change: RunStart | RunChange): 
   }
   if (!run) return refused("not-found", `no session named ${change.id}`);
   if (run.ended) return refused("conflict", `session ${run.id} has ended`);
+  const first = run.usage[0]?.claudeSession ?? null;
+  if (change.change === "ended" && change.claudeSession && first && change.claudeSession !== first)
+    return refused(
+      "conflict",
+      `session ${run.id} is ended only from Claude Code session ${first}, the first to report`,
+    );
   return reportRefusal(change);
 }
 export function heartbeatDue(run: Pick<Run, "heartbeatMs">, epochMs: number): boolean {
@@ -150,8 +167,11 @@ export function changedRun(
       return { ...before, heartbeat: at, heartbeatMs: change.epochMs };
     case "usage": {
       const { claudeSession, usage } = change;
-      const kept = before.usage.filter((u) => u.claudeSession !== claudeSession);
-      return { ...before, usage: [...kept, { claudeSession, usage, at }] };
+      const known = before.usage.find((u) => u.claudeSession === claudeSession);
+      if (!known) return { ...before, usage: [...before.usage, { claudeSession, usage, at }] };
+      if (usage === "unknown" && known.usage !== "unknown") return before;
+      const row = { claudeSession, usage, at };
+      return { ...before, usage: before.usage.map((u) => (u === known ? row : u)) };
     }
     case "ended":
       return { ...before, ended: { by, at } };

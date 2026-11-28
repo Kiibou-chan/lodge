@@ -116,7 +116,12 @@ export async function run(
     return 0;
   }
   await advise(payload, out, context, resolve, cwd);
-  if (reporting !== null) await report(payload, reporting);
+  if (reporting === null) return 0;
+  try {
+    await report(payload, reporting);
+  } catch {
+    return 0;
+  }
   return 0;
 }
 async function advise(

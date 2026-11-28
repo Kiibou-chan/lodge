@@ -2,8 +2,9 @@ import { afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { run } from "#cli";
+import { hookSender, readTranscripts, run } from "#cli";
 import { writeBytes } from "#git";
+import { run as runHook } from "#hook";
 import { version } from "../../package.json";
 import { type TestClock, type TestServer, testServer } from "./server.ts";
 export interface Result {
@@ -89,6 +90,58 @@ export class Project {
       },
     });
     return { code, out, err, bytes };
+  }
+  // The hook as main.ts wires it, its sends going to the in-process server unless fetch is given.
+  async hook(
+    event: Readonly<Record<string, unknown>>,
+    env: Readonly<Record<string, string>>,
+    options: {
+      readonly fetch?: (request: Request) => Promise<Response>;
+      readonly timeoutMs?: number;
+    } = {},
+  ): Promise<Result> {
+    let out = "",
+      err = "";
+    const fetch = options.fetch ?? this.server.fetch;
+    const reporting = {
+      env,
+      transcripts: (path: string) => readTranscripts(path, "/synthetic/home"),
+      send: hookSender({ fetch, version, env, timeoutMs: options.timeoutMs }),
+    };
+    const name = String(event["hook_event_name"]).replace(
+      /[A-Z]/gu,
+      (letter, at: number) => `${at ? "-" : ""}${letter.toLowerCase()}`,
+    );
+    const code = await run(["hook", name], {
+      cwd: this.root,
+      env,
+      fetch,
+      version,
+      out: (text) => {
+        out += text;
+      },
+      err: (text) => {
+        err += text;
+      },
+      hook: () =>
+        runHook(
+          async () => JSON.stringify(event),
+          (text) => {
+            out += text;
+          },
+          async () => null,
+          (path) => path,
+          this.root,
+          reporting,
+        ),
+    });
+    return { code, out, err };
+  }
+  projectToken(): string {
+    return this.server.token;
+  }
+  serverFetch(request: Request): Promise<Response> {
+    return this.server.fetch(request);
   }
   configure(text: string): void {
     writeFileSync(

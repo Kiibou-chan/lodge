@@ -14,6 +14,7 @@ import { CliError } from "./errors.ts";
 import { readDraft, readExact } from "./files.ts";
 import { parse } from "./grammar.ts";
 import guide from "./guide.md" with { type: "text" };
+import { HOOK_EVENTS, HOOK_SETTINGS } from "./hook-send.ts";
 import {
   addedLines,
   checkLines,
@@ -26,7 +27,7 @@ import {
   shownText,
 } from "./output.ts";
 import { runSession } from "./sessions.ts";
-import { readSettings, repositoryRoot, serverOf, tokenOf } from "./settings.ts";
+import { namedServer, readSettings, repositoryRoot, serverOf, tokenOf } from "./settings.ts";
 import { runTask } from "./tasks.ts";
 import { waitingText } from "./thread-output.ts";
 import { runThread } from "./threads.ts";
@@ -51,8 +52,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       io.err(command.err);
       return command.code;
     }
-    if (command.kind === "hook")
-      return command.event === "post-tool-use" && io.hook ? await io.hook() : 0;
+    if (command.kind === "hook") {
+      if (command.event === "settings") {
+        io.out(HOOK_SETTINGS);
+        return 0;
+      }
+      return HOOK_EVENTS.includes(command.event) && io.hook ? await io.hook() : 0;
+    }
     if (command.kind === "guide") {
       io.out(guide);
       return 0;
@@ -80,7 +86,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
           ])
         : [];
     const settings = readSettings(repositoryRoot(io.cwd)),
-      place = serverOf(settings),
+      place = io.env["LODGE_SERVER"] ? namedServer(io.env["LODGE_SERVER"]) : serverOf(settings),
       call = client(place, tokenOf(io.env), io);
     const print = (text: string) => io.out(`${text}\n`);
     switch (command.kind) {
@@ -157,7 +163,14 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       case "task":
         return await runTask(command, call, io.out, (name) => resolve(io.cwd, name));
       case "session":
-        return await runSession(command, call, io.out, (name) => resolve(io.cwd, name), io.env);
+        return await runSession(
+          command,
+          call,
+          io.out,
+          (name) => resolve(io.cwd, name),
+          io.env,
+          place,
+        );
       case "artefact":
         return await runArtefact(
           command,

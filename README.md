@@ -184,6 +184,47 @@ A glob is relative to the repository root, with no leading slash.
 In branch mode there is no record file in the working tree, so only the frozen globs apply.
 Edits made through `Bash` are not noticed in this version.
 
+### Sessions that report, on a lodge server
+
+With a lodge server, the same command also reports an agent session on its task.
+Print the settings block with `lodge hook settings` and put it in the project's `.claude/settings.json`, merged with any hooks already there:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      { "hooks": [{ "type": "command", "command": "lodge hook post-tool-use", "timeout": 10 }] }
+    ],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "lodge hook stop", "timeout": 10 }] }],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "lodge hook session-end", "timeout": 10 }] }
+    ]
+  }
+}
+```
+
+The PostToolUse entry has no matcher, so it runs after every tool call; it replaces the entry above, and the advice on hand edits stays the same.
+Start the session with `lodge session start TASK AGENT`, then set `LODGE_SESSION` to its ID, `LODGE_TOKEN` to the token it prints, and `LODGE_SERVER` to the server and project it prints, as `https://lodge.example/work`, in the environment the agent runs in.
+Where a project token is already in `LODGE_TOKEN`, or a cloud environment adds it on the way to the server, `LODGE_TOKEN` can be left out.
+
+The hook sends its reports, and the token, only to the server `LODGE_SERVER` names.
+Without it, the hook sends to the server named in the `.lodge.toml` of the repository at `CLAUDE_PROJECT_DIR`, the folder Claude Code started in, and with neither it sends nothing.
+The folder the agent works in never decides where a report goes, so a repository the agent clones or enters cannot redirect the token.
+When `LODGE_SERVER` is set, the `lodge` command sends there too, whichever `.lodge.toml` is nearest.
+
+- After each tool call the hook reports a heartbeat.
+- At each stop it reports the status `stopped` and the usage it totals by model from the session's transcript and those of its subagents, which Claude Code keeps in the `subagents` folder beside it.
+- When the session ends it reports the usage once more, since the transcript can miss the last turn at a stop, and then ends the session, which revokes its token.
+  After `/clear` or `/resume` Claude Code goes on in the same process, so the session is not ended then.
+  The server ends it only for the Claude Code session that first reported usage on it, so a `claude` run nested inside the session, which inherits its environment, does not end it.
+
+The usage is reported as unknown when a transcript cannot be read, holds no usage, does not end in `.jsonl`, or is larger than 64 MiB, or when there are more than 500 subagent transcripts or all of them pass 256 MiB together.
+An unknown report never replaces usage the server already holds for that Claude Code session.
+A subagent transcript is read only as a regular file in that folder, and no link there is followed.
+All reports of one hook event share one deadline of two seconds, and the hook reads at most 64 KiB of each answer.
+The hook never fails a session: it exits 0 and prints nothing about reporting, whether the server is unreachable, refuses the report, or `LODGE_SESSION` is not set.
+The `timeout` of 10 seconds lets the session-end report finish, since Claude Code otherwise gives SessionEnd hooks 1.5 seconds in all.
+
 ## Settings
 
 `.lodge.toml` at the repository root is optional.

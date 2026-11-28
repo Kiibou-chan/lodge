@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { constants, readFileSync, statSync } from "node:fs";
 import { artefactSizeProblem } from "#app";
 import { CliError } from "./errors.ts";
 
@@ -37,6 +37,13 @@ export async function readBytes(path: string, most: number): Promise<Uint8Array>
   if (bytes.length > most) throw new CliError(`${path}: ${artefactSizeProblem(bytes.length)}`);
   return bytes;
 }
+function decoded(path: string, bytes: Uint8Array, notUtf8: string): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new CliError(`${path}: ${notUtf8}`);
+  }
+}
 export function readExact(path: string, notUtf8: string): string {
   let bytes: Uint8Array;
   try {
@@ -44,11 +51,23 @@ export function readExact(path: string, notUtf8: string): string {
   } catch (error) {
     throw fileFailure(path, error);
   }
+  return decoded(path, bytes, notUtf8);
+}
+// Reads a file only if it is a regular one, null when there is none; opened without blocking, so
+// a FIFO swapped in after the check reads as empty rather than waiting for a writer.
+export function readRegular(path: string, notUtf8: string): string | null {
+  let bytes: Uint8Array;
   try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-  } catch {
-    throw new CliError(`${path}: ${notUtf8}`);
+    const found = statSync(path, { throwIfNoEntry: false });
+    if (found === undefined) return null;
+    if (found.isDirectory()) throw new CliError(`${path}: cannot be read: Is a directory`);
+    if (!found.isFile()) throw new CliError(`${path}: cannot be read: Not a regular file`);
+    bytes = readFileSync(path, { flag: constants.O_RDONLY | constants.O_NONBLOCK });
+  } catch (error) {
+    if (error instanceof CliError) throw error;
+    throw fileFailure(path, error);
   }
+  return decoded(path, bytes, notUtf8);
 }
 export function readDraft(path: string): string {
   return readExact(path, "not UTF-8 text").replace(/\r\n?/gu, "\n");

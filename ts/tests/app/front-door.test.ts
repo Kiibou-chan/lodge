@@ -85,6 +85,7 @@ const extras = new Set([
   "WorkItem",
   "TokenCounts",
   "Usage",
+  "SessionReport",
   "Run",
   "RunStep",
   "RunStart",

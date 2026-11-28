@@ -100,3 +100,8 @@ test("context_silences_repository_folder_and_read_errors", async () => {
   mkdirSync(join(f.root, ".lodge.toml"));
   expect(await hookContextFor("file.md", f.git)).toBeNull();
 });
+test("a_settings_file_that_is_no_regular_file_gives_no_context", async () => {
+  const f = fixture();
+  expect(Bun.spawnSync(["mkfifo", join(f.root, ".lodge.toml")]).exitCode).toBe(0);
+  expect(await hookContextFor("file.md", f.git)).toBeNull();
+});

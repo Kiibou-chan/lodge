@@ -4,7 +4,7 @@ import { parse, TomlDate } from "smol-toml";
 import { LodgeError, parseHookSettings } from "#app";
 import { type CoreSettings, parseCoreSettings, SettingsError } from "#core";
 import { CliError } from "./errors.ts";
-import { readExact } from "./files.ts";
+import { readRegular } from "./files.ts";
 
 export interface ServerPlace {
   readonly url: string;
@@ -76,6 +76,20 @@ function serverPlace(value: unknown): ServerPlace {
     );
   return { url: url.replace(/\/$/u, ""), project };
 }
+// LODGE_SERVER is the server's URL followed by the project as its only path segment.
+export function namedServer(value: string): ServerPlace {
+  const parts = /^(https?:\/\/[^/\s@?#]+)\/([^/\s?#]+)$/u.exec(value);
+  if (!parts)
+    throw new CliError(
+      "LODGE_SERVER: must be the server's URL followed by the project, as https://lodge.example/work",
+    );
+  try {
+    return serverPlace({ url: parts[1], project: parts[2] });
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    throw new CliError(error.message.replace(/^\.lodge\.toml: server\./u, "LODGE_SERVER: the "));
+  }
+}
 export function readSettings(root: string): ProjectSettings {
   try {
     return loadSettings(root);
@@ -86,17 +100,14 @@ export function readSettings(root: string): ProjectSettings {
 }
 function loadSettings(root: string): ProjectSettings {
   const path = join(root, ".lodge.toml");
-  let parsed: Readonly<Record<string, unknown>> = {};
-  if (existsSync(path)) {
-    let text: string;
-    try {
-      text = readExact(path, "cannot be read: not UTF-8 text");
-    } catch (error) {
-      if (!(error instanceof CliError)) throw error;
-      throw new CliError(error.message.replace(`${path}:`, ".lodge.toml:"));
-    }
-    parsed = tomlTable(text);
+  let text: string | null;
+  try {
+    text = readRegular(path, "cannot be read: not UTF-8 text");
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    throw new CliError(error.message.replace(`${path}:`, ".lodge.toml:"));
   }
+  const parsed: Readonly<Record<string, unknown>> = text === null ? {} : tomlTable(text);
   const core: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(parsed)) {
     if (!["server", "hook", "length", "import"].includes(name))

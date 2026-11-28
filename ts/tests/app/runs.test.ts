@@ -135,7 +135,12 @@ test("a_session_reports_steps_status_usage_and_ends", async () => {
   expect(ended).toMatchObject({
     steps: [{ text: "Draw the form", state: "done" }],
     status: "stopped",
-    usage: [{ claudeSession: "c-1", usage: "unknown" }],
+    usage: [
+      {
+        claudeSession: "c-1",
+        usage: { "claude-x": { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } },
+      },
+    ],
     ended: { by: "agent" },
   });
   expect(port.revoked).toEqual(["t-aaaaaa"]);
@@ -209,4 +214,48 @@ test("show_and_list_answer_sessions_of_the_project_or_of_one_task", async () => 
   expect(await service.list("k-222222")).toEqual([]);
   expect(await service.list(null)).toEqual([session]);
   await expect(service.show("r-nosuch")).rejects.toBeInstanceOf(NotFound);
+});
+
+const COUNTS = (n: number) => ({
+  "claude-x": { input: n, output: n, cacheRead: n, cacheWrite: n },
+});
+test("a_later_report_replaces_usage_in_place_and_unknown_keeps_a_known_figure", async () => {
+  const { plan, runs, service } = await setup();
+  const { session } = await service.start(plan.id, "claude-code", credential);
+  const own = runs(agent(null, { id: session.id, task: plan.id }));
+  await own.usage(session.id, "c-1", "unknown");
+  await own.usage(session.id, "c-1", COUNTS(1));
+  await own.usage(session.id, "c-2", COUNTS(2));
+  await own.usage(session.id, "c-1", COUNTS(3));
+  const run = await own.usage(session.id, "c-1", "unknown");
+  expect(run.usage.map((u) => [u.claudeSession, u.usage])).toEqual([
+    ["c-1", COUNTS(3)],
+    ["c-2", COUNTS(2)],
+  ]);
+});
+test("an_end_from_another_claude_session_than_the_first_to_report_is_refused", async () => {
+  const { plan, runs, service } = await setup();
+  const { session } = await service.start(plan.id, "claude-code", credential);
+  const own = runs(agent(null, { id: session.id, task: plan.id }));
+  await own.usage(session.id, "c-1", COUNTS(1));
+  await own.usage(session.id, "c-nested", COUNTS(2));
+  await expect(own.end(session.id, "c-nested")).rejects.toBeInstanceOf(Conflict);
+  expect((await own.show(session.id)).ended).toBeNull();
+  expect((await own.end(session.id, "c-1")).ended).not.toBeNull();
+});
+test.each([[null], ["c-1"]] as const)(
+  "an_end_is_accepted_before_any_usage_or_without_a_claude_session %p",
+  async (claudeSession) => {
+    const { plan, runs, service } = await setup();
+    const { session } = await service.start(plan.id, "claude-code", credential);
+    const own = runs(agent(null, { id: session.id, task: plan.id }));
+    expect((await own.end(session.id, claudeSession)).ended).not.toBeNull();
+  },
+);
+test("an_end_without_a_claude_session_is_accepted_after_usage", async () => {
+  const { plan, runs, service } = await setup();
+  const { session } = await service.start(plan.id, "claude-code", credential);
+  const own = runs(agent(null, { id: session.id, task: plan.id }));
+  await own.usage(session.id, "c-1", COUNTS(1));
+  expect((await own.end(session.id)).ended).not.toBeNull();
 });
