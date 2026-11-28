@@ -20,14 +20,18 @@ function setup() {
 
 test("a_work_thread_publish_reports_its_thread_once_per_write", async () => {
   const { published, coordinator, ada } = setup();
-  const id = required((await coordinator.ask(TASK, Raises.QUESTION, "coordinator", "Which?")).ids[0]);
+  const id = required(
+    (await coordinator.ask(TASK, Raises.QUESTION, "coordinator", "Which?")).ids[0],
+  );
   await ada.reply(id, "ada", "This one.", { where: "lodge page" });
   await coordinator.close(id, "coordinator", { text: "Done." });
   expect(published).toEqual([id, id, id]);
 });
 test("a_held_message_reports_nothing_until_its_approval_publishes_it", async () => {
   const { store, published, coordinator, ada } = setup();
-  const id = required((await coordinator.ask(TASK, Raises.QUESTION, "coordinator", "Which?")).ids[0]);
+  const id = required(
+    (await coordinator.ask(TASK, Raises.QUESTION, "coordinator", "Which?")).ids[0],
+  );
   published.length = 0;
   await coordinator.reply(id, "ada", "Written as ada by an agent.", { where: "chat" });
   expect(published).toEqual([]);
