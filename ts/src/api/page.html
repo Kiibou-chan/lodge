@@ -23,6 +23,17 @@
       <button id="add-passkey" type="button">Add a passkey</button>
       <h2>Waiting for you</h2>
       <ul id="waiting"></ul>
+      <h2>Sessions</h2>
+      <form id="launch-form">
+        <label>Project <input id="launch-project" required /></label>
+        <label>Task <input id="launch-task" required /></label>
+        <label>Agent <select id="launch-agent"><option>claude-code</option><option>codex</option><option>cloud</option></select></label>
+        <button type="submit">Read the brief</button>
+      </form>
+      <p>The session gets this brief; launch it once you have read it.</p>
+      <pre id="launch-brief"></pre>
+      <button id="launch" type="button" hidden>Launch</button>
+      <ul id="sessions"></ul>
       <h2>Agent tokens</h2>
       <ul id="tokens"></ul>
       <form id="issue-token">

@@ -111,6 +111,7 @@ export async function dispatchWorld() {
   });
   const seen = new Map<string, number>();
   const messages: WrittenMessage[] = [];
+  const closedThreads: { project: string; thread: string; text: string }[] = [];
   const asked: { actor: Actor; task: string; agent: AgentKind }[] = [];
   let threads = 0;
   let writeFails = false,
@@ -153,6 +154,9 @@ export async function dispatchWorld() {
         check: checkResult([], []),
       });
     },
+    close: async (project, thread, text) => {
+      closedThreads.push({ project, thread, text });
+    },
   });
   await placements.place("work", placement({ session: SESSION }));
   await memoryRuns.start(
@@ -172,6 +176,7 @@ export async function dispatchWorld() {
     tasks,
     seen,
     messages,
+    closedThreads,
     asked,
     failWrites: () => {
       writeFails = true;

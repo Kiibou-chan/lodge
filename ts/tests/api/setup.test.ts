@@ -3,8 +3,8 @@ import { type ServerIo, serverCommand } from "#api";
 import { ceremony } from "./signed.ts";
 import { world } from "./world.ts";
 
-async function command(setUp = false) {
-  const w = await world(setUp);
+async function command(setUp = false, withRunners = true) {
+  const w = await world(setUp, withRunners);
   const out: string[] = [],
     err: string[] = [],
     listens: unknown[] = [];
@@ -96,12 +96,23 @@ test("serve_needs_setup", async () => {
 test("serve_listens_where_told", async () => {
   const w = await command(true);
   expect(await w.run(["serve", "--data", "synthetic.db"])).toBe(0);
-  expect(w.listens[0]).toEqual([expect.any(Function), "127.0.0.1", 8787]);
+  expect(w.listens[0]).toEqual([expect.any(Function), "127.0.0.1", 8787, expect.any(Object)]);
   expect(
     await w.run(["serve", "--data", "synthetic.db", "--host", "0.0.0.0", "--port", "9000"]),
   ).toBe(0);
-  expect(w.listens[1]).toEqual([expect.any(Function), "0.0.0.0", 9000]);
+  expect(w.listens[1]).toEqual([expect.any(Function), "0.0.0.0", 9000, expect.any(Object)]);
   await w.database.close();
+});
+test("serve_passes_the_runner_socket_only_with_runners", async () => {
+  const w = await command(true);
+  expect(await w.run(["serve", "--data", "synthetic.db"])).toBe(0);
+  const sockets = (w.listens[0] as unknown[])[3] as Record<string, unknown>;
+  expect(Object.keys(sockets).sort()).toEqual(["close", "message", "opened"]);
+  const without = await command(true, false);
+  expect(await without.run(["serve", "--data", "synthetic.db"])).toBe(0);
+  expect(without.listens[0]).toEqual([expect.any(Function), "127.0.0.1", 8787, undefined]);
+  await w.database.close();
+  await without.database.close();
 });
 test.each([
   [],

@@ -82,6 +82,7 @@ function captured(serve: ReturnType<typeof spyOn<typeof Bun, "serve">>) {
       maxPayloadLength: number;
       backpressureLimit: number;
       closeOnBackpressureLimit: boolean;
+      perMessageDeflate: boolean;
       open(ws: unknown): void;
       message(ws: unknown, message: string | Buffer): void;
       close(ws: unknown, code: number, reason: string): void;
@@ -134,6 +135,7 @@ test("socket_handlers_reach_bun_serve_and_a_bun_socket_becomes_a_link", async ()
     expect(options.websocket.maxPayloadLength).toBe(FRAME_LIMIT);
     expect(options.websocket.closeOnBackpressureLimit).toBe(true);
     expect(options.websocket.backpressureLimit).toBe(4 * FRAME_LIMIT);
+    expect(options.websocket.perMessageDeflate).toBe(false);
     const request = new Request("http://lodge.test/api/v1/runner");
     const server = {
       upgrade: (r: Request, o: { data: unknown }) => {

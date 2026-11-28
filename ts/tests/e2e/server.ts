@@ -1,9 +1,10 @@
 import { expect } from "bun:test";
-import { type ApiOptions, handler, issueSetupCode, lodgesOver } from "#api";
+import { type ApiOptions, handler, issueSetupCode, lodgesOver, runnersFor } from "#api";
 import { type Approved, agent, type Clock, type Now } from "#app";
 import { fromWire } from "#cli";
 import {
   openDatabase,
+  runnerStores,
   SqliteAccounts,
   SqliteArtefacts,
   SqliteProjects,
@@ -13,6 +14,7 @@ import {
 } from "#store";
 import { SoftAuthenticator } from "../api/authenticator.ts";
 import { CountingIds, START } from "../app/fakes.ts";
+import { FakeTimers } from "../runner/fake-timers.ts";
 export interface TestClock extends Clock {
   minutes(): void;
   standStill(): void;
@@ -68,7 +70,7 @@ export async function testServer(): Promise<TestServer> {
   let random = 0;
   const artefacts = new SqliteArtefacts(database, clock);
   const tasks = tasksCheckingArtefacts(database, clock, artefacts);
-  const options: ApiOptions = {
+  const base: ApiOptions = {
     accounts,
     projects,
     tasks,
@@ -80,6 +82,10 @@ export async function testServer(): Promise<TestServer> {
     random: (n) => new Uint8Array(n).fill(++random),
     version: "0.3.0",
     log: () => {},
+  };
+  const options: ApiOptions = {
+    ...base,
+    runners: runnersFor(base, { ...runnerStores(database, clock), timers: new FakeTimers() }),
   };
   const fetch = handler(options);
   let cookie = "";

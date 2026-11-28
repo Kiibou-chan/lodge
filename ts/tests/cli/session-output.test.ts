@@ -95,6 +95,18 @@ test("show_labels_what_the_session_reported", async () => {
     ].join("\n"),
   );
 });
+test.each([
+  [
+    { by: "agent", text: "Out of\u0007 credit\nretry" },
+    "the agent's own words on why it ended: Out of credit retry",
+  ],
+  [{ by: "runner", code: "spawn-failed" }, "ended by its runner: spawn-failed"],
+  [null, undefined],
+])("show_prints_why_the_session_ended %#", async (endReason, line) => {
+  const r = await invoke(["session", "show", "r-000001"], () => ({ ...RUN, endReason }));
+  const last = r.out.trimEnd().split("\n").at(-1);
+  expect(last).toBe(line ?? "ended by ada at T5");
+});
 test("the_session_comes_from_the_option_or_lodge_session", async () => {
   const sent: unknown[] = [];
   const respond = (body: Record<string, unknown>) => {

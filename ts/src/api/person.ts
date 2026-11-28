@@ -5,6 +5,7 @@ import { isMachineOperation, machineOperation } from "./machines.ts";
 import { settingsFor } from "./membership.ts";
 import { exportTargetOperation, importOperation } from "./moving.ts";
 import type { ApiOptions } from "./options.ts";
+import { isRunnerOperation, runnerOperation } from "./runner-operations.ts";
 import { isStartItemOperation, startItemOperation } from "./start-items.ts";
 import { issueToken } from "./tokens.ts";
 
@@ -25,7 +26,8 @@ export function isPersonOperation(operation: string): boolean {
   return (
     Object.hasOwn(fields, operation) ||
     isMachineOperation(operation) ||
-    isStartItemOperation(operation)
+    isStartItemOperation(operation) ||
+    isRunnerOperation(operation)
   );
 }
 export interface PersonAnswer {
@@ -42,6 +44,7 @@ export async function personOperation(
     throw new ApiError("forbidden", `only the signed-in person may ${operation}`);
   if (isMachineOperation(operation)) return machineOperation(options, operation, body);
   if (isStartItemOperation(operation)) return startItemOperation(options, operation, body, actor);
+  if (isRunnerOperation(operation)) return runnerOperation(options, operation, body, actor);
   const args = new Args(operation, body);
   args.known(fields[operation] ?? []);
   if (operation === "import") return importOperation(options, actor.name, body);

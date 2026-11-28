@@ -1,5 +1,12 @@
 import { homedir } from "node:os";
-import { listen, lodgesOver, serverCommand, withoutYamlLogging } from "#api";
+import {
+  type ApiOptions,
+  listen,
+  lodgesOver,
+  runnersFor,
+  serverCommand,
+  withoutYamlLogging,
+} from "#api";
 import {
   agent,
   type Clock,
@@ -18,11 +25,13 @@ import {
   run,
   zeroTwoCoreTable,
 } from "#cli";
+import type { Timers } from "#core";
 import { exportStore, isFolder, readStore, repoRootOf, resolvePath, writeBytes } from "#git";
 import { run as runHook } from "#hook";
 import { runnerCommand } from "#runner";
 import {
   openDatabase,
+  runnerStores,
   SqliteAccounts,
   SqliteArtefacts,
   SqliteExportTargets,
@@ -38,6 +47,16 @@ withoutYamlLogging(process.env);
 const clock: Clock = {
   now: () => ({ epochMs: Date.now(), offsetMinutes: -new Date().getTimezoneOffset() }),
   sleep: (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000)),
+};
+const timers: Timers = {
+  every(ms, run) {
+    const id = setInterval(run, ms);
+    return () => clearInterval(id);
+  },
+  after(ms, run) {
+    const id = setTimeout(run, ms);
+    return () => clearTimeout(id);
+  },
 };
 const random = (bytes: number) => crypto.getRandomValues(new Uint8Array(bytes));
 const ids = { entropy: () => random(8) };
@@ -70,7 +89,7 @@ process.exitCode =
       ? await serverCommand(argv.slice(1), {
           out,
           err,
-          listen: async (fetch, host, port) => {
+          listen: async (fetch, host, port, sockets) => {
             if (serving) {
               const { exporters, projects } = serving;
               void exporters
@@ -81,7 +100,7 @@ process.exitCode =
                   ),
                 );
             }
-            await listen(fetch, host, port);
+            await listen(fetch, host, port, sockets);
           },
           open: async (data) => {
             const database = await openDatabase(data);
@@ -102,37 +121,37 @@ process.exitCode =
                 .catch((error: unknown) => err(exportFailedLine(project, error)));
             });
             serving = { exporters, projects };
-            return {
-              options: {
-                moving: {
-                  targets,
-                  exporters,
-                  read: async (repository, rev, settingsRev) => {
-                    const copy = await readStore(repository, rev, settingsRev);
-                    try {
-                      return {
-                        ...copy,
-                        settings: copy.settings === null ? {} : zeroTwoCoreTable(copy.settings),
-                      };
-                    } catch (error) {
-                      if (error instanceof CliError) throw new LodgeError(error.message);
-                      throw error;
-                    }
-                  },
+            const options: ApiOptions = {
+              moving: {
+                targets,
+                exporters,
+                read: async (repository, rev, settingsRev) => {
+                  const copy = await readStore(repository, rev, settingsRev);
+                  try {
+                    return {
+                      ...copy,
+                      settings: copy.settings === null ? {} : zeroTwoCoreTable(copy.settings),
+                    };
+                  } catch (error) {
+                    if (error instanceof CliError) throw new LodgeError(error.message);
+                    throw error;
+                  }
                 },
-                accounts,
-                projects,
-                runs: new SqliteRuns(database, clock),
-                startItems: new SqliteStartItems(database, clock),
-                tasks: tasksCheckingArtefacts(database, clock, artefacts),
-                artefacts,
-                lodgeFor: lodgesOver(projects, clock, ids),
-                clock,
-                random,
-                version: pkg.version,
-                log: err,
               },
+              accounts,
+              projects,
+              runs: new SqliteRuns(database, clock),
+              startItems: new SqliteStartItems(database, clock),
+              tasks: tasksCheckingArtefacts(database, clock, artefacts),
+              artefacts,
+              lodgeFor: lodgesOver(projects, clock, ids),
+              clock,
+              random,
+              version: pkg.version,
+              log: err,
             };
+            const runners = runnersFor(options, { ...runnerStores(database, clock), timers });
+            return { options: { ...options, runners } };
           },
         })
       : await run(argv, {
