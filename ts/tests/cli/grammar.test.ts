@@ -48,6 +48,7 @@ const cases: [string[], Command][] = [
   [["guide"], { kind: "guide" }],
   [["threads"], { kind: "threads" }],
   [["thread", "q-aaaaaa"], { kind: "thread", ref: "q-aaaaaa" }],
+  [["brief", "k-aaaaaa"], { kind: "brief", task: "k-aaaaaa" }],
   [
     ["ask", "d-aaaaaa", "--kind", "question", "--by", "builder", "f"],
     {
@@ -133,6 +134,21 @@ test("draft_help_says_decisions_are_immutable", () =>
   expect(parse(["draft", "-h"], "test")).toMatchObject({
     out: expect.stringMatching(/a\s+decision is immutable/u),
   }));
+test("brief_help_says_what_a_brief_holds", () => {
+  const line = "print a task's brief, the text a session reads first";
+  expect(parse(["brief", "-h"], "test")).toEqual({
+    kind: "exit",
+    code: 0,
+    out: `usage: lodge brief [-h] TASK\n\n${line}\n\npositional arguments:\n  TASK        the task's ID, k- and six characters\n\noptions:\n  -h, --help  show this help message and exit\n`,
+    err: "",
+  });
+  expect(parse(["--help"], "test")).toMatchObject({
+    out: expect.stringContaining(
+      `\n    close     close a thread, with a closing message\n    brief     ${line}\n    task `,
+    ),
+  });
+  expect(parse(["brief"], "test")).toMatchObject({ code: 2 });
+});
 test("ask_help_says_it_takes_a_record_or_a_work_item", () => {
   const line = "open a thread on a record or work item: a doubt or a question";
   expect(parse(["ask", "-h"], "test")).toMatchObject({
@@ -170,7 +186,7 @@ test("hook_invalid_event_before_help_is_an_error", () => {
 });
 test("hook_precedes_threads_in_help_and_command_choices", () => {
   const names =
-    "init, id, search, show, draft, add, check, spec, waiting, guide, hook, threads, thread, ask, reply, close, task, session, artefact";
+    "init, id, search, show, draft, add, check, spec, waiting, guide, hook, threads, thread, ask, reply, close, brief, task, session, artefact";
   expect(parse(["nosuch"], "test")).toMatchObject({
     code: 2,
     err: `usage: lodge [-h] [--version] COMMAND ...\nlodge: error: argument COMMAND: invalid choice: 'nosuch' (choose from ${names})\n`,

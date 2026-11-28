@@ -20,6 +20,7 @@ const COMMANDS = [
   "ask",
   "reply",
   "close",
+  "brief",
   "task",
   "session",
   "artefact",

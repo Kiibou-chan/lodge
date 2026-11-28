@@ -2,6 +2,8 @@ import { basename, resolve } from "node:path";
 import {
   type Added,
   AddOutcome,
+  type Brief,
+  briefText,
   type Listed,
   type Read,
   type Shown,
@@ -154,6 +156,9 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         throw new CliError(
           `the waiting list across projects is on the server's page at ${place.url}/, for the signed-in person`,
         );
+      case "brief":
+        io.out(briefText((await call("brief", { task: command.task })) as Brief));
+        break;
       case "task":
         return await runTask(command, call, io.out, (name) => resolve(io.cwd, name));
       case "session":

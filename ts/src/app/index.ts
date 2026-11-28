@@ -13,6 +13,8 @@ export {
   ProjectArtefacts,
   uploadTarget,
 } from "./artefacts.ts";
+export { type Brief, taskBrief } from "./brief.ts";
+export { briefText } from "./brief-text.ts";
 export * from "./errors.ts";
 export {
   type ExportOutcome,
