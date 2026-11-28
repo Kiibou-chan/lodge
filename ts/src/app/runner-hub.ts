@@ -1,6 +1,5 @@
 import type { AgentKind, Refusal, Start } from "#core";
 
-/** @public */
 export interface OnlineMachine {
   readonly id: string;
   readonly person: string;
