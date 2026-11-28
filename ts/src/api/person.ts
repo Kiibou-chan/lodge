@@ -1,4 +1,4 @@
-import { type Actor, AddOutcome, coreSettings, type Held } from "#app";
+import { type Actor, AddOutcome, coreSettings, type Held, waitingAcross } from "#app";
 import { parseDraft, recordFromDraft } from "#core";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
@@ -17,6 +17,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   held: ["project"],
   approve: ["project", "seq"],
   decline: ["project", "seq", "reason"],
+  "waiting-across": [],
 };
 export function isPersonOperation(operation: string): boolean {
   return Object.hasOwn(fields, operation);
@@ -101,6 +102,20 @@ export async function personOperation(
       return { result: await options.accounts.tokens(), checkFailed: false };
     case "projects":
       return { result: await options.projects.names(), checkFailed: false };
+    case "waiting-across":
+      return {
+        result: await waitingAcross(
+          options.projects,
+          async (project) =>
+            options.lodgeFor(
+              project,
+              coreSettings((await options.projects.settings(project)) ?? {}),
+              actor,
+            ),
+          actor.name,
+        ),
+        checkFailed: false,
+      };
   }
   const project = args.string("project"),
     settings = await options.projects.settings(project);
