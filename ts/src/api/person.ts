@@ -7,6 +7,7 @@ import { exportTargetOperation, importOperation } from "./moving.ts";
 import type { ApiOptions } from "./options.ts";
 import { isRunnerOperation, runnerOperation } from "./runner-operations.ts";
 import { isStartItemOperation, startItemOperation } from "./start-items.ts";
+import { isTaskBranchOperation, taskBranchOperation } from "./task-branch.ts";
 import { issueToken } from "./tokens.ts";
 
 const fields: Readonly<Record<string, readonly string[]>> = {
@@ -27,7 +28,8 @@ export function isPersonOperation(operation: string): boolean {
     Object.hasOwn(fields, operation) ||
     isMachineOperation(operation) ||
     isStartItemOperation(operation) ||
-    isRunnerOperation(operation)
+    isRunnerOperation(operation) ||
+    isTaskBranchOperation(operation)
   );
 }
 export interface PersonAnswer {
@@ -45,6 +47,7 @@ export async function personOperation(
   if (isMachineOperation(operation)) return machineOperation(options, operation, body, actor);
   if (isStartItemOperation(operation)) return startItemOperation(options, operation, body, actor);
   if (isRunnerOperation(operation)) return runnerOperation(options, operation, body, actor);
+  if (isTaskBranchOperation(operation)) return taskBranchOperation(options, body, actor);
   const args = new Args(operation, body);
   args.known(fields[operation] ?? []);
   if (operation === "import") return importOperation(options, actor.name, body);

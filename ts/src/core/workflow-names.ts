@@ -1,4 +1,4 @@
-import { PERSON_NAME } from "./project-name.ts";
+import { PERSON_NAME } from "./person-name.ts";
 import { pyRepr } from "./text.ts";
 
 const WORKFLOW_NAME = /^[a-z][a-z0-9-]{0,31}$/u;

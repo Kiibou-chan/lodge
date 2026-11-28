@@ -1,5 +1,5 @@
 import { stampOf } from "#app";
-import { base32, PERSON_NAME } from "#core";
+import { base32, PERSON_NAME, reservedPersonProblem } from "#core";
 import { type Handler, handler } from "./http.ts";
 import type { ApiOptions } from "./options.ts";
 import { runnerSocket, type SocketData } from "./runner-socket.ts";
@@ -100,6 +100,8 @@ export async function serverCommand(argv: readonly string[], io: ServerIo): Prom
       io.err(`lodge: a passkey is registered; sign in on ${origin} to add another\n`);
       return 2;
     }
+    const reserved = setup ? null : reservedPersonProblem(person);
+    if (reserved !== null) return fail(reserved);
     if (!setup) await options.accounts.setUp({ origin, person, at: stampOf(options.clock.now()) });
     const code = await issueSetupCode(options);
     io.out(

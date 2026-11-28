@@ -4,13 +4,14 @@ import {
   type AgentToken,
   type Clock,
   Conflict,
+  LodgeError,
   type Machine,
   type MachineKeys,
   type Passkey,
   type ServerSetup,
   stampOf,
 } from "#app";
-import { compareStamps, decodeUtf8 } from "#core";
+import { compareStamps, decodeUtf8, reservedPersonProblem } from "#core";
 import { appendEvents, json } from "./events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 
@@ -114,6 +115,8 @@ export class SqliteAccounts implements Accounts {
     return this.read("setup", "server");
   }
   async setUp(setup: ServerSetup): Promise<void> {
+    const reserved = reservedPersonProblem(setup.person);
+    if (reserved !== null) throw new LodgeError(reserved);
     await this.database.db.transaction().execute(async (tx) => {
       await this.lock(tx, "setup");
       if (await tx.selectFrom("setup").select("id").executeTakeFirst())

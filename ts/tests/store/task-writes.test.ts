@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { actorText, agent, LODGE, person, type Writer } from "#app";
 import type { TaskChange } from "#core";
-import { writeTaskChange } from "#store";
+import { SqliteTasks, writeTaskChange } from "#store";
 import { events, setup, tasksOf } from "./support.ts";
 
 const PLAN = {
@@ -76,4 +76,30 @@ test("a_task_stored_before_branches_reads_no_branch", async () => {
   const [task] = await tasksOf(context.database, context.clock).tasks("storage");
   expect(task?.branch).toBeNull();
   expect((await write(context, LODGE, BRANCH)).branch).toBe("lodge/k-plan00");
+});
+test("the_after_hook_runs_in_the_change_transaction_and_its_failure_writes_nothing", async () => {
+  const context = await setup();
+  const seen: string[] = [];
+  const tasks = new SqliteTasks(
+    context.database,
+    context.clock,
+    async () => false,
+    async (tx, project, writer, change, task) => {
+      const row = await tx
+        .selectFrom("tasks")
+        .select("id")
+        .where("id", "=", task.id)
+        .executeTakeFirst();
+      seen.push(`${project} ${actorText(writer)} ${change.change} ${row?.id}`);
+      if (task.title === "Refused") throw new Error("the hook refused");
+    },
+  );
+  await tasks.change("storage", person("author"), PLAN);
+  expect(seen).toEqual(["storage author created k-plan00"]);
+  const before = (await events(context.database)).length;
+  await expect(
+    tasks.change("storage", person("author"), { ...PLAN, id: "k-plan01", title: "Refused" }),
+  ).rejects.toThrow("the hook refused");
+  expect(await events(context.database)).toHaveLength(before);
+  expect((await tasks.tasks("storage")).map((t) => t.id)).toEqual(["k-plan00"]);
 });

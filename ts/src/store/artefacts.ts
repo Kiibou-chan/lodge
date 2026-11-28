@@ -19,7 +19,7 @@ import {
 import { appendEvents } from "./events.ts";
 import { touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
-import { SqliteTasks } from "./tasks.ts";
+import { type AfterTaskChange, SqliteTasks } from "./tasks.ts";
 
 export class SqliteArtefacts implements Artefacts {
   constructor(
@@ -76,6 +76,7 @@ export function tasksCheckingArtefacts(
   database: LodgeDatabase,
   clock: Clock,
   artefacts: SqliteArtefacts,
+  after: AfterTaskChange | null = null,
 ): SqliteTasks {
-  return new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id));
+  return new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id), after);
 }

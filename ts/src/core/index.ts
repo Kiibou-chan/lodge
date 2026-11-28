@@ -1,5 +1,6 @@
 export { type Applied, applyDrafts, type StaleBase } from "./apply.ts";
 export { ArtefactKind } from "./artefact-kinds.ts";
+export { branchNameProblem } from "./branch-name.ts";
 export { checkChange } from "./check-change.ts";
 export { type CheckResult, checkResult, checkState } from "./check-state.ts";
 export { cloudSetup } from "./cloud-setup.ts";
@@ -61,6 +62,7 @@ export {
   restsOnTree,
   writtenOrder,
 } from "./order.ts";
+export * from "./person-name.ts";
 export {
   effectiveBasis,
   goMove,

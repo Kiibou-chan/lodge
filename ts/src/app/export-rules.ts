@@ -1,3 +1,5 @@
+import { branchNameProblem } from "#core";
+
 export interface ExportTarget {
   readonly repository: string;
   readonly branch: string;
@@ -15,12 +17,8 @@ export function exportTargetProblem(target: ExportTarget): string | null {
     return "export-target: repository, branch, and remote must not contain control characters";
   if (!target.repository.startsWith("/"))
     return "export-target: repository must be an absolute path";
-  if (
-    !/^[A-Za-z0-9]/.test(target.branch) ||
-    /[^A-Za-z0-9._/-]/.test(target.branch) ||
-    target.branch.includes("..")
-  )
-    return "export-target: branch must be a name of letters, digits, and . _ / -, not starting with a symbol";
+  const branch = branchNameProblem(target.branch);
+  if (branch !== null) return `export-target: ${branch}`;
   if (target.remote?.startsWith("-")) return "export-target: remote must not start with -";
   return null;
 }

@@ -70,9 +70,12 @@ test("a_cloud_session_takes_follow_ups_its_reply_lands_in_its_thread_and_a_decli
   const after = spyOn(r.h.timers, "after");
   const second = "And the parser's error lines.";
   await result(w.asPerson("page-reply", { project: "work", thread, text: second }));
-  // The failed follow-up's one back-off is set.
+  await until("spawned", () => r.spawned().length === 3);
+  await r.exited();
   await until("backing off", () => after.mock.calls.some(([ms]) => ms === RETRY_AFTER));
   r.h.timers.advance(RETRY_AFTER);
+  await until("respawned", () => r.spawned().length === 4);
+  await r.exited();
   await until("declined", () => answers("declined").length === 1);
   after.mockRestore();
   expect(r.spawned()).toHaveLength(4);

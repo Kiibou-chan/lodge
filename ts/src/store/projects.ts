@@ -10,7 +10,14 @@ import {
   type Role,
   stampOf,
 } from "#app";
-import { byCodePoint, decodeUtf8, load, PERSON_NAME, parseWorkThreads } from "#core";
+import {
+  byCodePoint,
+  decodeUtf8,
+  load,
+  PERSON_NAME,
+  parseWorkThreads,
+  reservedPersonProblem,
+} from "#core";
 import { appendEvents, json } from "./events.ts";
 import { headOf, readTree, touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
@@ -75,6 +82,8 @@ export class SqliteProjects implements Projects {
   }
   async addMember(project: string, person: string, role: Role, by: Actor): Promise<void> {
     checkName(person, PERSON_NAME);
+    const reserved = reservedPersonProblem(person);
+    if (reserved !== null) throw new LodgeError(reserved);
     await this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, project))) throw new NotFound(`no project named ${project}`);
       const member = await tx
