@@ -1,5 +1,6 @@
 import { MAX_DEPTH, MAX_LIVE_PER_ROOT } from "./runner-modes.ts";
 import { TaskKind } from "./tasks.ts";
+import { hasHidden } from "./text.ts";
 import {
   type Acts,
   type ChecklistItem,
@@ -11,7 +12,7 @@ import {
   type Workflow,
   type WorkflowProblem,
 } from "./workflow.ts";
-import { checkWorkflow } from "./workflow-check.ts";
+import { checkWorkflow, MAX_STEPS } from "./workflow-check.ts";
 import { quote } from "./workflow-names.ts";
 import { loadYaml, YamlError } from "./yamlio.ts";
 
@@ -198,8 +199,27 @@ function readSteps(value: unknown, report: Report, problems: WorkflowProblem[]):
   });
   return steps;
 }
+const MAX_LENGTH = 65536;
+const LAYOUT = new Set(["\t", "\n", "\r"]);
+function hiddenProblem(source: string): string | null {
+  let line = 1;
+  for (const point of source) {
+    if (point === "\n") line += 1;
+    else if (!LAYOUT.has(point) && hasHidden(point)) {
+      const code = (point.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0");
+      return `line ${line} holds a hidden character U+${code}`;
+    }
+  }
+  return null;
+}
 // A workflow is answered only when its form reads and checkWorkflow finds nothing.
 export function parseWorkflow(source: string): Workflow | readonly WorkflowProblem[] {
+  if (source.length > MAX_LENGTH)
+    return [
+      { step: null, message: `a workflow document is at most ${MAX_LENGTH} characters long` },
+    ];
+  const hidden = hiddenProblem(source);
+  if (hidden !== null) return [{ step: null, message: hidden }];
   let root: unknown;
   try {
     root = loadYaml(source);
@@ -211,6 +231,14 @@ export function parseWorkflow(source: string): Workflow | readonly WorkflowProbl
   if (!(root instanceof Map))
     return [
       { step: null, message: "the document must be a mapping of 'kind', 'steps', and 'start'" },
+    ];
+  const listed = root.get("steps");
+  if (Array.isArray(listed) && listed.length > MAX_STEPS)
+    return [
+      {
+        step: null,
+        message: `a workflow has at most ${MAX_STEPS} steps; this one has ${listed.length}`,
+      },
     ];
   const problems: WorkflowProblem[] = [];
   const report: Report = (message) => problems.push({ step: null, message });

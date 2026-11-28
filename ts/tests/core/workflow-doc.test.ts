@@ -5,6 +5,7 @@ import {
   DEFAULT_TASK,
   defaultWorkflow,
   parseWorkflow,
+  type Step,
   type Workflow,
   type WorkflowProblem,
 } from "#core";
@@ -23,6 +24,8 @@ function refuses(text: string, step: string | null, fragment: string): void {
   expect(found.some((p) => p.step === step && p.message.includes(fragment))).toBe(true);
 }
 const ONE = "kind: task\nsteps:\n  - name: build\n";
+const REVIEW =
+  "  - {name: review, acts: reviewer, gives: [review], moves_on: {no_findings_above: minor}, on_fail: build}\n";
 
 test("the_default_plan_parses_and_checks_clean", () => {
   const plan = parsed(DEFAULT_PLAN);
@@ -60,8 +63,9 @@ test("the_default_task_parses_and_checks_clean", () => {
   expect(defaultWorkflow("task")).toEqual(task);
 });
 test("a_step_reads_every_default", () => {
-  const [step] = parsed(ONE).steps;
-  expect(step).toEqual({
+  const { then, ...rest } = parsed(`${ONE}${REVIEW}`).steps[0] as Step;
+  expect(then).toBe("review");
+  expect(rest).toEqual({
     name: "build",
     acts: { kind: "lodge" },
     movesOn: { kind: "next" },
@@ -71,17 +75,15 @@ test("a_step_reads_every_default", () => {
     takes: [],
     gives: [],
     onFail: null,
-    // biome-ignore lint/suspicious/noThenProperty: a step name, never a function.
-    then: "done",
     checklist: [],
     requires: "reported",
   });
-  expect(parsed(ONE).start).toEqual({ mayStartRoles: {}, maxDepth: 2, maxLive: 4 });
+  expect(parsed(`${ONE}${REVIEW}`).start).toEqual({ mayStartRoles: {}, maxDepth: 2, maxLive: 4 });
 });
 test("each_acts_form_reads_as_its_kind", () => {
   const steps = parsed(
-    "kind: task\nsteps:\n  - {name: a, acts: owner, moves_on: go}\n  - {name: b, acts: member, moves_on: go}\n  - {name: c, acts: 'person:ada', moves_on: go}\n  - {name: d, acts: builder}\n",
-  ).steps;
+    "kind: task\nsteps:\n  - {name: a, acts: owner, moves_on: go}\n  - {name: b, acts: member, moves_on: go}\n  - {name: c, acts: 'person:ada', moves_on: go}\n  - {name: d, acts: builder}\n  - {name: e, acts: reviewer, gives: [review], moves_on: {no_findings_above: minor}, on_fail: d}\n",
+  ).steps.slice(0, 4);
   expect(steps.map((s) => s.acts)).toEqual([
     { kind: "person-role", role: "owner" },
     { kind: "person-role", role: "member" },
@@ -138,7 +140,7 @@ test("a_value_of_the_wrong_shape_is_refused", () => {
   refuses(`${ONE}    acts: {role: builder}\n`, "build", "'acts' must be a text");
 });
 test("reviews_is_an_integer_from_one_to_five_written_plainly", () => {
-  const findings = `${ONE}  - name: review\n    gives: [review]\n    moves_on: {no_findings_above: none}\n    on_fail: build\n`;
+  const findings = `${ONE}  - name: review\n    acts: reviewer\n    gives: [review]\n    moves_on: {no_findings_above: none}\n    on_fail: build\n`;
   expect(parsed(`${findings}    reviews: 3\n`).steps[1]?.reviews).toBe(3);
   for (const bad of ["0", "6", "02", "2.0", "'2 '", "two", "-1"])
     refuses(`${findings}    reviews: ${bad}\n`, "review", "'reviews' must be");
@@ -148,7 +150,7 @@ test("reviews_on_a_step_without_a_findings_threshold_is_refused", () => {
 });
 test("a_checklist_item_reads_as_text_or_item_with_check", () => {
   const step = parsed(
-    `${ONE}    checklist:\n      - tests pass\n      - {item: pushed, check: pushed}\n`,
+    `${ONE}    checklist:\n      - tests pass\n      - {item: pushed, check: pushed}\n${REVIEW}`,
   ).steps[0];
   expect(step?.checklist).toEqual([
     { item: "tests pass", check: null },
@@ -175,10 +177,20 @@ test("start_keys_outside_the_form_are_refused_by_name", () => {
   refuses(`${ONE}start:\n  may_start:\n    coordinator: planner\n`, null, "must be a list");
 });
 test("start_bounds_are_integers_written_plainly", () => {
-  const start = parsed(`${ONE}start:\n  max_depth: 0\n  max_live: 1\n`).start;
+  const start = parsed(`${ONE}${REVIEW}start:\n  max_depth: 0\n  max_live: 1\n`).start;
   expect([start.maxDepth, start.maxLive]).toEqual([0, 1]);
   refuses(`${ONE}start:\n  max_depth: 1.5\n`, null, "'max_depth' must be");
   refuses(`${ONE}start:\n  max_live: ''\n`, null, "'max_live' must be");
+  refuses(
+    `${ONE}start:\n  max_depth: 02\n`,
+    null,
+    "'max_depth' must be an integer written in digits",
+  );
+  refuses(
+    `${ONE}start:\n  max_live: +1\n`,
+    null,
+    "'max_live' must be an integer written in digits",
+  );
 });
 test("a_problem_quotes_what_it_names_escaped_and_bounded", () => {
   const found = problems(`${ONE}    "a\\u202e${"x".repeat(200)}": 1\n`);
@@ -198,4 +210,29 @@ test("parse_answers_a_workflow_only_when_its_meaning_checks", () => {
   const result = parseWorkflow("kind: task\nsteps:\n  - {name: a, then: a}\n");
   expect(Array.isArray(result)).toBe(true);
   expect(result).toContainEqual({ step: "a", message: "'then' must name a later step or 'done'" });
+});
+test("a_document_over_its_size_or_step_bound_is_refused_before_it_is_read", () => {
+  const steps = Array.from(
+    { length: 65 },
+    (_, i) => `  - {name: s${i}, acts: owner, moves_on: go}\n`,
+  );
+  const long = `kind: task\nsteps:\n${steps.join("")}`;
+  const started = performance.now();
+  const found = problems(long);
+  const big = problems(`${ONE}# ${"x".repeat(64 * 1024)}\n`);
+  const elapsed = performance.now() - started;
+  expect(found).toEqual([
+    { step: null, message: "a workflow has at most 64 steps; this one has 65" },
+  ]);
+  expect(big).toEqual([
+    { step: null, message: "a workflow document is at most 65536 characters long" },
+  ]);
+  console.log(`over-bound documents refused in ${elapsed.toFixed(1)} ms`);
+  expect(elapsed).toBeLessThan(1000);
+  expect(problems(`kind: task\nsteps:\n${steps.slice(1).join("")}`)).toEqual([]);
+});
+test("a_hidden_character_anywhere_in_the_text_is_refused_with_its_line", () => {
+  refuses("kind: task # note \u202e gnp\nsteps:\n  - name: a\n", null, "line 1");
+  refuses(`${ONE}  # \u2066x\u2069\n`, null, "U+2066");
+  refuses(`${ONE}    acts: build\u200ber\n`, null, "U+200B");
 });

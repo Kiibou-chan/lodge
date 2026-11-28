@@ -1,5 +1,5 @@
 import { stampOf } from "#app";
-import { base32 } from "#core";
+import { base32, PERSON_NAME } from "#core";
 import { type Handler, handler } from "./http.ts";
 import type { ApiOptions } from "./options.ts";
 import { runnerSocket, type SocketData } from "./runner-socket.ts";
@@ -86,7 +86,7 @@ export async function serverCommand(argv: readonly string[], io: ServerIo): Prom
     if (!origin || !person) return fail("--origin and --person are required");
     if (!originValid(origin))
       return fail("the origin must be https://<host> or http://localhost:<port>, with no path");
-    if (!/^[a-z][a-z0-9-]{0,31}$/u.test(person))
+    if (!PERSON_NAME.pattern.test(person))
       return fail(
         "the person's name must be lower-case letters, digits, and hyphens, starting with a letter",
       );

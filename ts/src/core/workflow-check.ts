@@ -10,7 +10,7 @@ import {
   type Workflow,
   type WorkflowProblem,
 } from "./workflow.ts";
-import { agentRoleProblem, quote, WORKFLOW_NAME } from "./workflow-names.ts";
+import { agentRoleProblem, isPersonName, isStepName, quote } from "./workflow-names.ts";
 
 type Report = (message: string) => void;
 const ARTEFACT_KINDS: readonly string[] = Object.values(ArtefactKind);
@@ -18,6 +18,34 @@ const PLACES = ["server", "any-runner", "cloud"];
 const RUNNER = "runner:";
 const CLAIMS = ["commit", "pushed", "merged", "gate"];
 const ITEM_LENGTH = 200;
+export const MAX_STEPS = 64;
+const ACTS_KINDS = ["person-role", "person", "lodge", "agent"];
+const PERSON_ROLES = ["owner", "member"];
+const MOVES_ON_KINDS = ["go", "next", "findings", "children-done"];
+const THRESHOLDS = ["important", "minor", "none"];
+const STARTS = ["lodge", "suggest", "hand"];
+const REQUIRES = ["reported", "checked"];
+const KINDS: readonly string[] = Object.values(TaskKind);
+
+function closedProblems(step: Step, report: Report): boolean {
+  let count = 0;
+  const say = (message: string) => {
+    count += 1;
+    report(message);
+  };
+  const { acts, movesOn } = step;
+  if (!ACTS_KINDS.includes(acts.kind)) say(`unknown 'acts' kind ${quote(String(acts.kind))}`);
+  else if (acts.kind === "person-role" && !PERSON_ROLES.includes(acts.role))
+    say(`unknown person role ${quote(String(acts.role))}`);
+  if (!MOVES_ON_KINDS.includes(movesOn.kind))
+    say(`unknown 'moves_on' kind ${quote(String(movesOn.kind))}`);
+  else if (movesOn.kind === "findings" && !THRESHOLDS.includes(movesOn.above))
+    say(`unknown threshold ${quote(String(movesOn.above))}`);
+  if (!STARTS.includes(step.starts)) say(`unknown 'starts' value ${quote(String(step.starts))}`);
+  if (!REQUIRES.includes(step.requires))
+    say(`unknown 'requires' value ${quote(String(step.requires))}`);
+  return count === 0;
+}
 
 function placeProblem(runsOn: string): string | null {
   if (PLACES.includes(runsOn)) return null;
@@ -26,7 +54,7 @@ function placeProblem(runsOn: string): string | null {
 }
 function actsProblems(step: Step, report: Report): void {
   const acts = step.acts;
-  if (acts.kind === "person" && !WORKFLOW_NAME.test(acts.name))
+  if (acts.kind === "person" && !isPersonName(acts.name))
     report(`malformed person ${quote(acts.name)}`);
   if (acts.kind === "agent") {
     const problem = agentRoleProblem(acts.role);
@@ -38,7 +66,7 @@ function actsProblems(step: Step, report: Report): void {
   if (acts.kind === "person-role" && step.movesOn.kind !== "go")
     report(`person role ${quote(acts.role)} only on a 'go' step`);
   if (step.starts !== "hand" && acts.kind !== "agent")
-    report(`'starts: ${step.starts}' needs an agent role in 'acts'`);
+    report(`'starts' value ${quote(step.starts)} needs an agent role in 'acts'`);
 }
 function checklistProblems(step: Step, report: Report): void {
   const seen = new Set<string>();
@@ -56,10 +84,15 @@ function checklistProblems(step: Step, report: Report): void {
     seen.add(item);
     if (check !== null && !CLAIMS.includes(check)) report(`unknown check ${quote(check)}`);
   }
-  if (step.requires === "checked" && !step.checklist.some((c) => c.check !== null))
+  if (step.requires !== "checked") return;
+  if (!step.checklist.some((c) => c.check !== null))
     report("'requires: checked' needs a checklist item with a 'check'");
+  for (const { item, check } of step.checklist)
+    if (check === "gate")
+      report(`lodge runs no gate yet, so the 'gate' item ${quote(item)} can never be confirmed`);
 }
 function stepProblems(kind: TaskKind, step: Step, report: Report): void {
+  if (!closedProblems(step, report)) return;
   actsProblems(step, report);
   const findings = step.movesOn.kind === "findings";
   if (findings && !(Number.isInteger(step.reviews) && step.reviews >= 1 && step.reviews <= 5))
@@ -96,6 +129,10 @@ function edgeProblems(steps: readonly Step[], at: (i: number) => Report): void {
     const target = index.get(s.onFail);
     if (target === undefined) at(i)(`'on_fail' names no step: ${quote(s.onFail)}`);
     else if (target > i && !namedByThen.has(s.onFail)) fixSteps.add(target);
+    else if (target > i && steps[target - 1]?.then === s.onFail)
+      at(i)(
+        `${quote(steps[target - 1]?.name ?? "")} moves on to ${quote(s.onFail)} by default, as the next step in the list; write 'then' on ${quote(steps[target - 1]?.name ?? "")}`,
+      );
     else if (target > i)
       at(i)(
         `'on_fail' names ${quote(s.onFail)}, a later step that a 'then' names; it must name an earlier step or a fix step`,
@@ -111,8 +148,15 @@ function edgeProblems(steps: readonly Step[], at: (i: number) => Report): void {
         `a fix step's 'then' must name a step at or before ${quote(steps[sender]?.name ?? "")}`,
       );
     else if (sender === undefined && target <= i) at(i)("'then' must name a later step or 'done'");
+    else if (s.movesOn.kind === "next") nextProblem(s, steps[target], at(i));
   }
   pathProblems(steps, index, at);
+}
+function nextProblem(step: Step, target: Step | undefined, report: Report): void {
+  const why = "a 'next' step moves on when a run for its 'then' starts";
+  if (step.then === END_STEP) report(`${why}, and 'done' takes no run`);
+  else if (target && target.acts.kind !== "agent")
+    report(`${why}, and ${quote(target.name)} takes no run: its 'acts' is not an agent role`);
 }
 function lastSender(steps: readonly Step[], fix: string): number {
   return steps.reduce((last, s, i) => (s.onFail === fix ? i : last), -1);
@@ -127,18 +171,11 @@ function pathProblems(
   );
   const reached = new Set([0]);
   for (const i of reached) for (const j of edges[i] ?? []) reached.add(j);
+  const into: number[][] = steps.map(() => []);
+  for (const [i, out] of edges.entries()) for (const j of out) into[j]?.push(i);
   const finishes = new Set<number>();
-  let grew = true;
-  while (grew) {
-    grew = false;
-    steps.forEach((s, i) => {
-      if (finishes.has(i)) return;
-      if (s.then === END_STEP || (edges[i] ?? []).some((j) => finishes.has(j))) {
-        finishes.add(i);
-        grew = true;
-      }
-    });
-  }
+  for (const [i, s] of steps.entries()) if (s.then === END_STEP) finishes.add(i);
+  for (const i of finishes) for (const j of into[i] ?? []) finishes.add(j);
   const first = quote(steps[0]?.name ?? "");
   steps.forEach((_, i) => {
     if (!reached.has(i)) at(i)(`no path from ${first} reaches it`);
@@ -167,11 +204,16 @@ export function checkWorkflow(workflow: Workflow): readonly WorkflowProblem[] {
     (message) =>
       problems.push({ step, message });
   const steps = workflow.steps;
+  if (!KINDS.includes(workflow.kind)) report(null)(`unknown kind ${quote(String(workflow.kind))}`);
+  if (steps.length > MAX_STEPS) {
+    report(null)(`a workflow has at most ${MAX_STEPS} steps; this one has ${steps.length}`);
+    return problems;
+  }
   if (steps.length === 0) report(null)("a workflow needs at least one step");
   const names = new Set<string>();
   for (const step of steps) {
     const onStep = report(step.name);
-    if (!WORKFLOW_NAME.test(step.name)) onStep(`malformed step name ${quote(step.name)}`);
+    if (!isStepName(step.name)) onStep(`malformed step name ${quote(step.name)}`);
     if (step.name === END_STEP) onStep(`no step may be named ${quote(END_STEP)}`);
     if (names.has(step.name)) onStep(`duplicate step name ${quote(step.name)}`);
     names.add(step.name);
