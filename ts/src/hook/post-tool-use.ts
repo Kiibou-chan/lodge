@@ -1,4 +1,5 @@
 import { isAbsolute, join, relative } from "node:path";
+import { type Reporting, report } from "./report.ts";
 import {
   FROZEN_TEXT,
   MOVED_FROZEN_TEXT,
@@ -106,17 +107,33 @@ export async function run(
   context: (edited: string) => Promise<HookContext | null>,
   resolve: Resolve,
   cwd: string | null,
+  reporting: Reporting | null = null,
 ): Promise<0> {
+  let payload: unknown;
   try {
-    const payload: unknown = JSON.parse(await read());
-    const edited = editedPath(payload, cwd);
-    if (edited === null) return 0;
-    const found = await context(edited);
-    if (found === null) return 0;
-    const response = respond(payload, found, resolve, cwd);
-    if (response !== null) out(`${JSON.stringify(response)}\n`);
+    payload = JSON.parse(await read());
   } catch {
     return 0;
   }
+  await advise(payload, out, context, resolve, cwd);
+  if (reporting !== null) await report(payload, reporting);
   return 0;
+}
+async function advise(
+  payload: unknown,
+  out: (text: string) => void,
+  context: (edited: string) => Promise<HookContext | null>,
+  resolve: Resolve,
+  cwd: string | null,
+): Promise<void> {
+  try {
+    const edited = editedPath(payload, cwd);
+    if (edited === null) return;
+    const found = await context(edited);
+    if (found === null) return;
+    const response = respond(payload, found, resolve, cwd);
+    if (response !== null) out(`${JSON.stringify(response)}\n`);
+  } catch {
+    return;
+  }
 }
