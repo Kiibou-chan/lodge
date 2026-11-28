@@ -142,6 +142,10 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         print(waitingText(listed, waiting));
         break;
       }
+      case "waiting-all":
+        throw new CliError(
+          `the waiting list across projects is on the server's page at ${place.url}/, for the signed-in person`,
+        );
       default: {
         const resolved =
           "file" in command && command.file !== null

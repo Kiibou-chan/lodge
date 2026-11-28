@@ -19,6 +19,7 @@ const api = {
   held: (body) => fetch("/api/v1/held", json(body)),
   approve: (body) => fetch("/api/v1/approve", json(body)),
   decline: (body) => fetch("/api/v1/decline", json(body)),
+  waiting: () => fetch("/api/v1/waiting-across", json()),
 };
 async function result(pending) {
   const response = await pending;
@@ -148,6 +149,7 @@ function hold(parent, project, item) {
     const outcome = approved.kind === "add" ? approved.added : approved.written;
     element("p", `Published: ${outcome.ids.join(", ")}`, entry);
     controls.remove();
+    await waiting();
   });
   const form = element("form", "", controls);
   const label = element("label", "Reason for declining ", form);
@@ -161,8 +163,27 @@ function hold(parent, project, item) {
       await result(api.decline({ project, seq: item.seq, reason: reason.value }));
       element("p", "Declined", entry);
       controls.remove();
+      await waiting();
     }),
   );
+}
+async function waiting() {
+  const list = byId("waiting");
+  list.replaceChildren();
+  let items;
+  try {
+    items = await result(api.waiting());
+  } catch (error) {
+    element("li", `The waiting list could not be read: ${error.message}`, list);
+    return;
+  }
+  if (!items.length) element("li", "Nothing waits for you.", list);
+  for (const item of items) {
+    const entry = element("li", `${item.project}: ${item.kind}: ${item.question}`, list);
+    if (item.about) detail(entry, "About", `${item.about.id} ${item.about.title ?? ""}`.trim());
+    detail(entry, "Asked by", `${item.by} at ${item.at}`);
+    if (item.options.length) detail(entry, "Options", item.options.join(", "));
+  }
 }
 async function tokens() {
   const list = byId("tokens");
@@ -183,6 +204,7 @@ function signedOut() {
   byId("secret").textContent = "";
   byId("person").textContent = "";
   byId("tokens").replaceChildren();
+  byId("waiting").replaceChildren();
   byId("held").replaceChildren();
   byId("signed-in").hidden = true;
   byId("signing-in").hidden = false;
@@ -196,6 +218,7 @@ async function refresh() {
   byId("held").replaceChildren();
   if (!me.signedIn) return signedOut();
   byId("person").textContent = `Signed in as ${me.person}`;
+  await waiting();
   await tokens();
   for (const project of await result(api.projects())) {
     const section = element("section", "", byId("held"));

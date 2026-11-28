@@ -19,6 +19,8 @@ export { parseHookSettings } from "./hook-settings.ts";
 export { importStore, prepareImport, type ZeroTwoCopy } from "./importing.ts";
 export { Lodge } from "./lodge.ts";
 export * from "./ports.ts";
+export { presentHeld } from "./present-held.ts";
 export { PROJECT_NAME } from "./project-name.ts";
 export * from "./results.ts";
 export * from "./time.ts";
+export { WaitingKind, waitingAcross } from "./waiting-across.ts";

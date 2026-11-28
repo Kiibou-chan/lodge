@@ -1,0 +1,82 @@
+import { expect, test } from "bun:test";
+import { issueToken } from "#api";
+import { doc, draft } from "./person-fixtures.ts";
+import { world } from "./world.ts";
+
+const narrowing = (id: string) =>
+  doc(
+    `kind: decision\ntitle: Keep transcripts for a year\nscope: process\ndecided_by: coordinator\nnarrows: [${id}]`,
+    "A year is enough.\n\n## Reasoning\n\nSpace.",
+  );
+async function body(response: Promise<Response>) {
+  return (await response).text().then(JSON.parse);
+}
+async function fill(w: Awaited<ReturnType<typeof world>>, project: string, secret: string) {
+  const asAgent = (op: string, b: Record<string, unknown>) =>
+    body(w.fetch(w.request(op, { project, ...b }, secret)));
+  const own = (await body(w.asPerson("add", { project, drafts: [["own.md", draft()]] }))).result;
+  const flagged = (await asAgent("add", { drafts: [["n.md", narrowing(own.ids[0])]] })).result;
+  const held = (await asAgent("add", { drafts: [["held.md", draft()]] })).result;
+  const asked = (
+    await asAgent("ask", { ref: own.ids[0], raises: "question", by: "builder", text: "Why?" })
+  ).result;
+  return { decision: own.ids[0], flagged: flagged.ids[0], held: held.held, thread: asked.ids[0] };
+}
+async function filled() {
+  const w = await world();
+  await w.createProject("home", {});
+  await w.projects.create("elsewhere", "bea");
+  const home = await issueToken(w.options, "home", "test", null),
+    elsewhere = await issueToken(w.options, "elsewhere", "test", null);
+  const work = await fill(w, "work", w.issued.secret);
+  const homeIds = await fill(w, "home", home.secret);
+  const there = (op: string, b: Record<string, unknown>) =>
+    body(w.fetch(w.request(op, { project: "elsewhere", ...b }, elsewhere.secret)));
+  const added = (await there("add", { drafts: [["d.md", draft("coordinator")]] })).result;
+  await there("ask", { ref: added.ids[0], raises: "question", by: "builder", text: "Why?" });
+  return { w, work, home: homeIds, elsewhere };
+}
+
+test("waiting_across_spans_the_person's_projects_with_each_kind", async () => {
+  const { w, work, home } = await filled();
+  const answer = await body(w.asPerson("waiting-across"));
+  const items: { project: string; kind: string; [key: string]: unknown }[] = answer.result;
+  const seen = items.map((i) => [i.project, i.kind, i["held"] ?? i["decision"] ?? i["thread"]]);
+  for (const [project, ids] of [
+    ["work", work],
+    ["home", home],
+  ] as const) {
+    expect(seen).toContainEqual([project, "held draft", ids.held]);
+    expect(seen).toContainEqual([project, "decision to confirm", ids.flagged]);
+    expect(seen).toContainEqual([project, "thread", ids.thread]);
+  }
+  expect(items).toHaveLength(6);
+  const thread = items.find((i) => i["thread"] === work.thread);
+  expect(thread).toMatchObject({
+    question: "Why?",
+    options: [],
+    about: { id: work.decision, title: "Keep transcripts" },
+    by: "builder",
+    answers: [{ operation: "reply", fields: { project: "work", thread: work.thread } }],
+  });
+  await w.database.close();
+});
+test("waiting_across_leaves_out_a_project_the_person_is_not_a_member_of", async () => {
+  const { w, elsewhere } = await filled();
+  const theirs = await body(
+    w.fetch(w.request("threads", { project: "elsewhere" }, elsewhere.secret)),
+  );
+  expect(theirs.result.items).toHaveLength(1);
+  const answer = await body(w.asPerson("waiting-across"));
+  expect(answer.result.filter((i: { project: string }) => i.project === "elsewhere")).toEqual([]);
+  await w.database.close();
+});
+test("waiting_across_refuses_an_agent_token", async () => {
+  const w = await world();
+  const r = await w.fetch(w.request("waiting-across"));
+  expect(r.status).toBe(403);
+  expect(await r.json()).toEqual({
+    error: { kind: "forbidden", message: "only the signed-in person may waiting-across" },
+  });
+  await w.database.close();
+});

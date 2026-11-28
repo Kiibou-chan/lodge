@@ -29,6 +29,7 @@ export type Command =
   | { readonly kind: "check"; readonly gate: boolean }
   | { readonly kind: "spec"; readonly area: string | null }
   | { readonly kind: "waiting" }
+  | { readonly kind: "waiting-all" }
   | { readonly kind: "guide" }
   | { readonly kind: "threads" }
   | { readonly kind: "thread"; readonly ref: string }
@@ -89,7 +90,7 @@ export function parse(argv: readonly string[], version: string): Command | Exit 
     extras.push(word);
   }
   const candidate = argv[index];
-  const name = candidate as Command["kind"] | undefined;
+  const name = candidate as Exclude<Command["kind"], "waiting-all"> | undefined;
   if (name === undefined) return usageError("the following arguments are required: COMMAND");
   const decl = DECLARATIONS[name];
   if (!decl)
@@ -106,8 +107,9 @@ export function parse(argv: readonly string[], version: string): Command | Exit 
   switch (name) {
     case "hook":
       return { kind: name, event: text("event") };
-    case "init":
     case "waiting":
+      return value("all") ? { kind: "waiting-all" } : { kind: name };
+    case "init":
     case "guide":
     case "threads":
       return { kind: name };
