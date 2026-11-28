@@ -66,6 +66,10 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
         "timers.ts",
         "usage.ts",
         "workflow.ts",
+        "artefact-kinds.ts",
+        "workflow-check.ts",
+        "workflow-defaults.ts",
+        "workflow-doc.ts",
       ].some((file) => d.getSourceFile().fileName === resolve(root, "ts/src/core", file)),
     )
   )

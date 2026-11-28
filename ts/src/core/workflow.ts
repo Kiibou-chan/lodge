@@ -4,7 +4,6 @@ import type { TokenCounts } from "./usage.ts";
 export const END_STEP = TaskState.DONE;
 /** @public */
 export type PersonRole = "owner" | "member";
-/** @public */
 export type Acts =
   | { readonly kind: "person-role"; readonly role: PersonRole }
   | { readonly kind: "person"; readonly name: string }
@@ -12,20 +11,16 @@ export type Acts =
   | { readonly kind: "agent"; readonly role: string };
 /** @public */
 export type Severity = "blocking" | "important" | "minor";
-/** @public */
 export type MovesOn =
   | { readonly kind: "go" }
   | { readonly kind: "next" }
   | { readonly kind: "findings"; readonly above: "important" | "minor" | "none" }
   | { readonly kind: "children-done" };
-/** @public */
 export type ClaimKind = "commit" | "pushed" | "merged" | "gate";
-/** @public */
 export interface ChecklistItem {
   readonly item: string;
   readonly check: ClaimKind | null;
 }
-/** @public */
 export interface Step {
   readonly name: string;
   readonly acts: Acts;
@@ -40,7 +35,6 @@ export interface Step {
   readonly checklist: readonly ChecklistItem[];
   readonly requires: "reported" | "checked";
 }
-/** @public */
 // Who may start which step role, narrowing step 4's fixed limits.
 export interface StartRules {
   readonly mayStartRoles: Readonly<Record<string, readonly string[]>>;
@@ -60,7 +54,6 @@ export interface StoredWorkflow {
   readonly by: string;
   readonly at: string;
 }
-/** @public */
 export interface WorkflowProblem {
   readonly step: string | null;
   readonly message: string;

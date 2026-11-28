@@ -10,13 +10,12 @@ import {
   type Role,
   stampOf,
 } from "#app";
-import { byCodePoint, decodeUtf8, load, parseWorkThreads } from "#core";
+import { byCodePoint, decodeUtf8, load, PERSON_NAME, parseWorkThreads } from "#core";
 import { appendEvents, json } from "./events.ts";
 import { headOf, readTree, touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
 import { SqliteStore } from "./sqlite-store.ts";
 
-const PERSON_NAME = { pattern: /^[a-z][a-z0-9-]{0,31}$/u, what: "a person's name" };
 function checkName(name: string, rule: { pattern: RegExp; what: string }): void {
   if (!rule.pattern.test(name))
     throw new LodgeError(`${name} is not ${rule.what}: ${rule.pattern.source}`);
