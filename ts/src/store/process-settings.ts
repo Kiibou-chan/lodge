@@ -3,6 +3,7 @@ import {
   type ActStamp,
   actorText,
   type Clock,
+  exportTargetProblem,
   Forbidden,
   LodgeError,
   NotFound,
@@ -31,6 +32,20 @@ const DEFAULT_SETTINGS: ProcessSettings = {
   base: "main",
   silentAfter: 30,
 };
+// A remote or base is one line, not empty, and not an option.
+function refProblem(field: string, value: string): string | null {
+  if (value === "" || /\p{Cc}/u.test(value) || value.startsWith("-"))
+    return `the ${field} is one line, not empty, and does not start with -`;
+  return null;
+}
+function settingsProblem(settings: ProcessSettings): string | null {
+  const { repository, remote, base, silentAfter } = settings;
+  const target =
+    repository === null ? null : exportTargetProblem({ repository, branch: "main", remote });
+  if (!Number.isInteger(silentAfter) || silentAfter < 1 || silentAfter > 1440)
+    return "silentAfter is a whole number of minutes from 1 to 1440";
+  return target ?? refProblem("remote", remote) ?? refProblem("base", base);
+}
 const KINDS: ReadonlySet<string> = new Set(Object.values(ActKind));
 // The claim checks run under version from, or under a later version with its repository.
 async function withdrawnFrom(tx: Tx, project: string, from: number): Promise<number[]> {
@@ -80,6 +95,8 @@ export class SqliteSettings implements Settings {
     withdrawFrom: number | null,
     stamp: ActStamp | null,
   ): Promise<ProcessSettings | "already"> {
+    const problem = settingsProblem(settings);
+    if (problem) throw new LodgeError(problem);
     return this.write(project, writer, stamp, async (tx) => {
       const withdraw = withdrawFrom === null ? [] : await withdrawnFrom(tx, project, withdrawFrom);
       const { repository, remote, base, silentAfter } = settings;

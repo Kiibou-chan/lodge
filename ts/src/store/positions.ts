@@ -80,7 +80,7 @@ export class SqlitePositions implements Positions {
       seq: e.seq,
     }));
   }
-  // The store sets the move's entry, by, at, and reverses; from must be the task's step now.
+  // The store sets the move's entry, by, at, reverses, and relayed (the stamp's act); from must be the task's step now.
   async move(
     project: string,
     writer: Writer,
@@ -99,9 +99,11 @@ export class SqlitePositions implements Positions {
       if (!stored || !hasStep(stored.workflow, move.to))
         throw new LodgeError(`the ${before.kind} workflow has no step named ${move.to}`);
       const after = afterMove(before, move.to, at);
-      const written = { ...move, entry: after.entry, by: actorText(writer), reverses: null, at };
+      const relayed = stamp?.seq ?? null;
+      const by = actorText(writer);
+      const written = { ...move, entry: after.entry, by, relayed, reverses: null, at };
       await appendStep(tx, project, writer, at, { move: written, before, after });
-      if (task) await writeTaskChange(tx, project, writer, task, this.clock, move.relayed !== null);
+      if (task) await writeTaskChange(tx, project, writer, task, this.clock, stamp !== null);
       return after;
     });
   }
@@ -120,6 +122,13 @@ export class SqlitePositions implements Positions {
       const last = (await stepEvents(tx, project, task)).at(-1);
       if (last?.seq !== move) throw new Conflict(`${task} has moved since move ${move}`);
       const restored = reversed.before;
+      const stored = await workflowRow(tx, project, reversed.after.kind);
+      if (!stored || stored.version > move)
+        throw new Conflict(`the ${reversed.after.kind} workflow changed since move ${move}`);
+      if (!hasStep(stored.workflow, restored.step))
+        throw new Conflict(
+          `the ${reversed.after.kind} workflow has no step named ${restored.step}`,
+        );
       const written: StepMove = {
         ...reversed.move,
         from: reversed.after.step,

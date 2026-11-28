@@ -57,6 +57,7 @@ test("settings_read_their_defaults_until_set_and_keep_the_act_rules", async () =
 });
 test("a_repository_withdrawal_reaches_later_versions_with_the_same_repository", async () => {
   const context = await adopted();
+  await context.create(created("k-task00"));
   const version = async (repository: string, silentAfter = 30) => {
     await context.settings.set("storage", AUTHOR, settingsOf(repository, silentAfter), null, null);
     return (await context.settings.of("storage")).seq;
@@ -196,6 +197,8 @@ test("rebuild_gives_the_same_rows", async () => {
   await context.claims.record("storage", AUTHOR, check(version, "committed"));
   await context.settings.set("storage", AUTHOR, settingsOf("/srv/b"), version, null);
   await context.settings.setActs("storage", AUTHOR, { go: "hold" }, null);
+  const last = (await context.positions.moves("storage", "k-task00")).at(-1);
+  await context.positions.restore("storage", AUTHOR, last?.seq ?? 0, "wrong", null);
   await context.workflows.set(
     "storage",
     AUTHOR,
@@ -204,8 +207,6 @@ test("rebuild_gives_the_same_rows", async () => {
     {},
     null,
   );
-  const last = (await context.positions.moves("storage", "k-task00")).at(-1);
-  await context.positions.restore("storage", AUTHOR, last?.seq ?? 0, "wrong", null);
   expect(move?.seq).toBeLessThan(last?.seq ?? 0);
   const tables = [
     "workflows",

@@ -24,6 +24,7 @@ import {
   appendStep,
   appendWorkflow,
   hasStep,
+  own,
   placeTask,
   positionRow,
   skippedBefore,
@@ -99,7 +100,7 @@ export class SqliteWorkflows implements Workflows {
   ) {
     const first = workflow.steps[0]?.name ?? END_STEP;
     for (const task of tasks) {
-      const step = task.state === TaskState.DONE ? END_STEP : (map[task.step] ?? first);
+      const step = task.state === TaskState.DONE ? END_STEP : (own(map, task.step) ?? first);
       if (step === END_STEP && task.state !== TaskState.DONE)
         throw new LodgeError(
           `the map sends ${task.step} to done; an open task is placed at a step`,
@@ -123,7 +124,7 @@ export class SqliteWorkflows implements Workflows {
     for (const task of tasks) {
       const before = await positionRow(tx, project, task.id);
       if (!before || !removed.has(before.step)) continue;
-      const to = map[before.step];
+      const to = own(map, before.step);
       if (to === undefined)
         throw new LodgeError(`the map names no step for ${before.step}, which holds ${task.id}`);
       if (!hasStep(workflow, to))

@@ -48,7 +48,11 @@ export interface Positions {
   ): Promise<StepPosition | "already">;
 }
 export interface Claims {
-  record(project: string, writer: Writer, check: ClaimCheck): Promise<void>;
+  record(
+    project: string,
+    writer: Writer,
+    check: ClaimCheck,
+  ): Promise<ClaimCheck & { readonly seq: number }>;
   of(project: string, task: string): Promise<readonly (ClaimCheck & { readonly seq: number })[]>;
 }
 export interface Settings {

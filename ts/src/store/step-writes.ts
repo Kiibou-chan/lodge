@@ -58,6 +58,10 @@ export async function stamped(
   if (stamp === null) return "done";
   return stampAct(tx, project, actorText(writer), at, stamp, reason);
 }
+// A record's own value under key; a step named like an Object member reads as absent.
+export function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
 export function hasStep(workflow: Workflow, step: string): boolean {
   return step === END_STEP || workflow.steps.some((s) => s.name === step);
 }
@@ -69,10 +73,10 @@ export function skippedBefore(
 ): string[] {
   const names = workflow.steps.map((s) => s.name);
   const end = step === END_STEP ? names.length : names.indexOf(step);
-  return names.slice(0, Math.max(end, 0)).filter((name) => !entries[name]);
+  return names.slice(0, Math.max(end, 0)).filter((name) => !own(entries, name));
 }
 export function afterMove(before: StepPosition, to: string, at: string): StepPosition {
-  const entry = (before.entries[to] ?? 0) + 1;
+  const entry = (own(before.entries, to) ?? 0) + 1;
   return { ...before, step: to, entry, entries: { ...before.entries, [to]: entry }, since: at };
 }
 export async function appendStep(
