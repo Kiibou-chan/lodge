@@ -8,12 +8,10 @@ export interface OnlineMachine {
   // Kind to mode, from `hello`.
   readonly agents: Readonly<Partial<Record<AgentKind, string>>>;
 }
-/** @public */
 export type StartAnswer =
   | { readonly kind: "started"; readonly mode: string; readonly cloud: string | null }
   | { readonly kind: "refused"; readonly reason: Refusal }
   | { readonly kind: "lost" };
-/** @public */
 export interface RunnerHub {
   online(person: string): readonly OnlineMachine[];
   start(machine: string, start: Start): Promise<StartAnswer>;
@@ -23,7 +21,6 @@ export interface RunnerHub {
 }
 // What the hub reports; machine is the authenticated machine the frame came from, and for a
 // cloud session's `relayed` the hub has checked it is the machine its last `say` went to.
-/** @public */
 export interface HubEvents {
   // Ends local placements missing from `live`; answers the live list for `welcome`.
   welcome(machine: string, live: readonly string[]): Promise<readonly string[]>;
