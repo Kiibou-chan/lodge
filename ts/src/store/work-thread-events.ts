@@ -3,20 +3,47 @@ import { decodeUtf8, encodeUtf8 } from "#core";
 import type { Tables } from "./schema.ts";
 
 export const WORK_THREAD = "work-thread";
+// The approval of a held work-thread message, which leaves the tree's head where it is.
+export const WORK_APPROVED = "work-approved";
 export interface WorkThreadBody {
   readonly id: string;
   readonly about: string;
   readonly text: string;
+  readonly messages: number;
+  readonly session?: string | null;
+  readonly options?: readonly string[] | null;
 }
 export async function applyWorkThreadEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
 ): Promise<void> {
-  const { id, about, text } = JSON.parse(decodeUtf8(row.body)) as WorkThreadBody;
-  const body = encodeUtf8(text);
+  const change = JSON.parse(decodeUtf8(row.body)) as WorkThreadBody;
+  const before = await tx
+    .selectFrom("work_threads")
+    .select(["cursors", "session", "options"])
+    .where("project", "=", row.project)
+    .where("id", "=", change.id)
+    .executeTakeFirst();
+  const cursors = (before ? (JSON.parse(before.cursors) as number[]) : []).slice(
+    0,
+    change.messages,
+  );
+  while (cursors.length < change.messages) cursors.push(row.seq);
+  const values = {
+    about: change.about,
+    body: encodeUtf8(change.text),
+    seq: row.seq,
+    cursors: JSON.stringify(cursors),
+  };
   await tx
     .insertInto("work_threads")
-    .values({ project: row.project, id, about, body, seq: row.seq })
-    .onConflict((c) => c.columns(["project", "id"]).doUpdateSet({ about, body, seq: row.seq }))
+    .values({
+      project: row.project,
+      id: change.id,
+      ...values,
+      session: change.session ?? null,
+      options: change.options ? JSON.stringify(change.options) : null,
+    })
+    .onConflict((c) => c.columns(["project", "id"]).doUpdateSet(values))
     .execute();
 }

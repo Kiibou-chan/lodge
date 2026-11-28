@@ -64,9 +64,12 @@ test("a_work_thread_write_starts_no_export", async () => {
     "storage",
     person("ana"),
   );
-  expect(await store.publishWorkThread("q-111111", "k-aaaaaa", null, "x", "ask")).toBe(
-    PublishOutcome.PUBLISHED,
-  );
+  expect(
+    await store.publishWorkThread(
+      { id: "q-111111", about: "k-aaaaaa", base: null, text: "x", messages: 1 },
+      "ask",
+    ),
+  ).toBe(PublishOutcome.PUBLISHED);
   expect(calls).toEqual([]);
   expect(
     await store.publish(

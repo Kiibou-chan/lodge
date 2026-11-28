@@ -11,13 +11,15 @@ import {
   PublishOutcome,
   type Store,
   stampOf,
+  type WorkThreadRow,
+  type WorkThreadWrite,
 } from "#app";
-import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, ValueError } from "#core";
+import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, threadPath, ValueError } from "#core";
 import { appendEvents, json } from "./events.ts";
 import { openHold, readTree, touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
 import { taskRow } from "./task-events.ts";
-import { WORK_THREAD, type WorkThreadBody } from "./work-thread-events.ts";
+import { WORK_APPROVED, WORK_THREAD, type WorkThreadBody } from "./work-thread-events.ts";
 export class SqliteStore implements Store {
   constructor(
     private readonly database: LodgeDatabase,
@@ -40,24 +42,37 @@ export class SqliteStore implements Store {
       return task ? { id: task.id, title: task.title } : null;
     });
   }
-  async workThreads(): Promise<ReadonlyMap<string, string>> {
-    const rows = await this.database.db
+  async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {
+    let query = this.database.db
       .selectFrom("work_threads")
-      .select(["id", "body"])
-      .where("project", "=", this.project)
-      .orderBy("id", "asc")
-      .execute();
-    return new Map(rows.map((row) => [row.id, decodeUtf8(row.body)]));
+      .selectAll()
+      .where("project", "=", this.project);
+    if (about !== undefined) query = query.where("about", "=", about);
+    const rows = await query.orderBy("id", "asc").execute();
+    return rows.map((row) => ({
+      id: row.id,
+      about: row.about,
+      text: decodeUtf8(row.body),
+      seq: row.seq,
+      cursors: JSON.parse(row.cursors) as number[],
+      session: row.session,
+      options: row.options === null ? null : (JSON.parse(row.options) as string[]),
+    }));
   }
   async publishWorkThread(
-    id: string,
-    about: string,
-    base: string | null,
-    text: string,
+    write: WorkThreadWrite,
     message: string,
     approves: number | null = null,
   ): Promise<PublishOutcome> {
-    const body: WorkThreadBody = { id, about, text };
+    const { id, base } = write;
+    const body: WorkThreadBody = {
+      id,
+      about: write.about,
+      text: write.text,
+      messages: write.messages,
+      session: write.session ?? null,
+      options: write.options ?? null,
+    };
     let encoded: Uint8Array;
     try {
       encoded = json(body);
@@ -75,6 +90,13 @@ export class SqliteStore implements Store {
         .where("id", "=", id)
         .executeTakeFirst();
       if ((stored ? decodeUtf8(stored.body) : null) !== base) return PublishOutcome.REJECTED;
+      const record = await tx
+        .selectFrom("files")
+        .select("path")
+        .where("project", "=", this.project)
+        .where("path", "=", threadPath(id))
+        .executeTakeFirst();
+      if (record) return PublishOutcome.REJECTED;
       if (approves !== null && !(await openHold(tx, this.project, approves)))
         return PublishOutcome.REJECTED;
       const at = stampOf(this.clock.now());
@@ -83,7 +105,7 @@ export class SqliteStore implements Store {
       ]);
       if (approves !== null)
         await appendEvents(tx, this.project, this.actor, at, [
-          { kind: "approved", path: null, body: json({ held: approves }), message: null },
+          { kind: WORK_APPROVED, path: null, body: json({ held: approves }), message: null },
         ]);
       return PublishOutcome.PUBLISHED;
     });

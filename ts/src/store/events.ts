@@ -3,7 +3,7 @@ import { decodeUtf8, encodeUtf8 } from "#core";
 import { applyAccountEvent } from "./account-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 import { applyTaskEvent, TASK_EVENTS } from "./task-events.ts";
-import { applyWorkThreadEvent, WORK_THREAD } from "./work-thread-events.ts";
+import { applyWorkThreadEvent, WORK_APPROVED, WORK_THREAD } from "./work-thread-events.ts";
 
 interface NewEvent {
   readonly kind: string;
@@ -45,7 +45,23 @@ type Apply = (tx: Transaction<Tables>, row: Selectable<Tables["events"]>) => Pro
 const WORK_ITEM_EVENTS: ReadonlyMap<string, Apply> = new Map([
   ...Object.values(TASK_EVENTS).map((kind): [string, Apply] => [kind, applyTaskEvent]),
   [WORK_THREAD, applyWorkThreadEvent],
+  [WORK_APPROVED, (tx, row) => settleHold(tx, row, "approved")],
 ]);
+async function settleHold(
+  tx: Transaction<Tables>,
+  row: Selectable<Tables["events"]>,
+  state: "approved" | "declined",
+): Promise<void> {
+  const { held } = JSON.parse(decodeUtf8(row.body)) as { held: number };
+  const result = await tx
+    .updateTable("held")
+    .set({ state })
+    .where("seq", "=", held)
+    .where("project", "=", row.project)
+    .where("state", "=", "open")
+    .executeTakeFirst();
+  if (result.numUpdatedRows !== 1n) throw new Error(`nothing is held under number ${held}`);
+}
 async function applyEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
@@ -96,18 +112,9 @@ async function applyEvent(
       break;
     }
     case "approved":
-    case "declined": {
-      const { held } = JSON.parse(decodeUtf8(row.body)) as { held: number };
-      const result = await tx
-        .updateTable("held")
-        .set({ state: row.kind })
-        .where("seq", "=", held)
-        .where("project", "=", project)
-        .where("state", "=", "open")
-        .executeTakeFirst();
-      if (result.numUpdatedRows !== 1n) throw new Error(`nothing is held under number ${held}`);
+    case "declined":
+      await settleHold(tx, row, row.kind);
       break;
-    }
     default:
       if (!(await applyAccountEvent(tx, row))) throw new Error(`unknown event kind: ${row.kind}`);
   }

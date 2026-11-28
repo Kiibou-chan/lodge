@@ -95,4 +95,5 @@ export {
   unrecordedProblems,
 } from "./views.ts";
 export * from "./work-items.ts";
+export * from "./work-threads.ts";
 export { loadYaml, YamlError } from "./yamlio.ts";

@@ -17,17 +17,13 @@ import { AUTHOR_ONLY, messageWords } from "./people.ts";
 import { READ_BACK_FIELDS } from "./read-back-fields.ts";
 import { instant } from "./stamps.ts";
 import { byCodePoint, strip } from "./text.ts";
+import { workItemKind } from "./work-items.ts";
 import { quoted } from "./yamlio.ts";
 /** @public */
 export const THREADS = "lodge/threads/";
 const HEADING = /^## Message [0-9]+$/u;
 const ESCAPE = /(?<=^|\n)\\*## Message [0-9]+(?=\n|$)/gu;
 const UNESCAPE = /(?<=^|\n)\\+## Message [0-9]+(?=\n|$)/gu;
-const WORK_ITEMS = { k: "task", a: "artefact", r: "session" } as const;
-const WORK_ITEM = /^[kar]-[0-9abcdefghjkmnpqrstvwxyz]{6}$/u;
-export function workItemKind(id: string): (typeof WORK_ITEMS)[keyof typeof WORK_ITEMS] | null {
-  return WORK_ITEM.test(id) ? WORK_ITEMS[id[0] as keyof typeof WORK_ITEMS] : null;
-}
 type Subjects = "records" | "work items";
 export function threadPath(id: string): string {
   return `${THREADS}${id}.md`;

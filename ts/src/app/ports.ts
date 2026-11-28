@@ -44,6 +44,29 @@ export interface Gate {
 export function gate(value: Omit<Gate, "notes"> & Partial<Gate>): Gate {
   return { notes: [], ...value };
 }
+export interface WorkThreadRow {
+  readonly id: string;
+  readonly about: string;
+  readonly text: string;
+  // The sequence number of the event that last wrote the thread.
+  readonly seq: number;
+  // Per message, the sequence number of the event that added it.
+  readonly cursors: readonly number[];
+  // The session that opened the thread, and the options its question offered.
+  readonly session: string | null;
+  readonly options: readonly string[] | null;
+}
+export interface WorkThreadWrite {
+  readonly id: string;
+  readonly about: string;
+  readonly base: string | null;
+  readonly text: string;
+  // How many messages text holds.
+  readonly messages: number;
+  // Kept from the write that opens the thread; later writes leave them.
+  readonly session?: string | null;
+  readonly options?: readonly string[] | null;
+}
 export interface Store {
   // Commit exactly these paths with checkout identity and hooks, leaving other staged files staged.
   // The outcome explains why when no commit is made.
@@ -65,15 +88,14 @@ export interface Store {
   ): Promise<PublishOutcome>;
   // The work item of this project under id with its title, or null; tasks only for now.
   workItem(id: string): Promise<{ id: string; title: string } | null>;
-  // The text of every thread about a work item, by thread id; these threads are not in the tree.
-  workThreads(): Promise<ReadonlyMap<string, string>>;
+  // The threads about work items of this project, by ID, or only those about one work item;
+  // these threads are not in the tree.
+  workThreads(about?: string): Promise<readonly WorkThreadRow[]>;
   // Write one work-item thread, leaving the tree's head where it is; reject when its stored text
-  // is no longer base (null: no such thread yet) or nothing is held under approves.
+  // is no longer base (null: no such thread yet), when a record thread holds its ID, or when
+  // nothing is held under approves.
   publishWorkThread(
-    id: string,
-    about: string,
-    base: string | null,
-    text: string,
+    write: WorkThreadWrite,
     message: string,
     approves?: number | null,
   ): Promise<PublishOutcome>;

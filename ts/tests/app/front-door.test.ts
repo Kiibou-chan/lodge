@@ -75,6 +75,8 @@ const extras = new Set([
   "waitingAcross",
   "ProjectTasks",
   "reopenTask",
+  "WorkThreadRow",
+  "WorkThreadWrite",
   "TaskListed",
   "Tasks",
   "TaskShown",

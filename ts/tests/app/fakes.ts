@@ -13,6 +13,8 @@ import {
   PublishOutcome,
   type Store,
   stampOf,
+  type WorkThreadRow,
+  type WorkThreadWrite,
 } from "#app";
 import {
   type Area,
@@ -63,20 +65,30 @@ export class MemoryStore implements Store {
     const title = this.workItems.get(id);
     return title === undefined ? null : { id, title };
   }
-  async workThreads(): Promise<ReadonlyMap<string, string>> {
-    return new Map(this.workThreadTexts);
+  workAbout = new Map<string, string>();
+  async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {
+    return [...this.workThreadTexts]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([id, text]) => ({
+        id,
+        about: this.workAbout.get(id) ?? "",
+        text,
+        seq: 0,
+        cursors: [],
+        session: null,
+        options: null,
+      }))
+      .filter((row) => about === undefined || row.about === about);
   }
   async publishWorkThread(
-    id: string,
-    about: string,
-    base: string | null,
-    text: string,
+    { id, about, base, text }: WorkThreadWrite,
     message: string,
     approves: number | null = null,
   ): Promise<PublishOutcome> {
     if ((this.workThreadTexts.get(id) ?? null) !== base) return PublishOutcome.REJECTED;
     if (approves !== null && !this.holds.delete(approves)) return PublishOutcome.REJECTED;
     this.workThreadTexts.set(id, text);
+    this.workAbout.set(id, about);
     this.workPublishes.push([id, about, message]);
     return PublishOutcome.PUBLISHED;
   }

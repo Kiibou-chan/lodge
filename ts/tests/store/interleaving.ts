@@ -1,4 +1,11 @@
-import { AddOutcome, type HeldDraft, type Lodge, PublishOutcome, type Store } from "#app";
+import {
+  AddOutcome,
+  type HeldDraft,
+  type Lodge,
+  PublishOutcome,
+  type Store,
+  type WorkThreadWrite,
+} from "#app";
 import type { Tree } from "#core";
 
 class Forwarding implements Store {
@@ -9,18 +16,11 @@ class Forwarding implements Store {
   workItem(id: string) {
     return this.inner.workItem(id);
   }
-  workThreads() {
-    return this.inner.workThreads();
+  workThreads(about?: string) {
+    return this.inner.workThreads(about);
   }
-  publishWorkThread(
-    id: string,
-    about: string,
-    base: string | null,
-    text: string,
-    message: string,
-    approves: number | null = null,
-  ) {
-    return this.inner.publishWorkThread(id, about, base, text, message, approves);
+  publishWorkThread(write: WorkThreadWrite, message: string, approves: number | null = null) {
+    return this.inner.publishWorkThread(write, message, approves);
   }
   hold(draft: HeldDraft) {
     return this.inner.hold(draft);

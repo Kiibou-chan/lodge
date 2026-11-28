@@ -11,6 +11,7 @@ import type { Held, Projects } from "./ports.ts";
 import { presentHeld } from "./present-held.ts";
 import { readChecked, type State, type Wiring } from "./state.ts";
 import { waitingIn } from "./threads.ts";
+import { NO_WORK } from "./work-threads.ts";
 
 export const WaitingKind = {
   HELD: "held draft",
@@ -113,7 +114,7 @@ function confirmItems(state: State, project: string, person: string): WaitingIte
     });
 }
 function threadItems(state: State, project: string): WaitingItem[] {
-  return waitingIn(state).forAuthor.flatMap((t) => {
+  return waitingIn({ ...state, work: NO_WORK }).forAuthor.flatMap((t) => {
     const last = t.messages.at(-1);
     if (!last) return [];
     return [

@@ -26,7 +26,10 @@ test("the_export_to_git_leaves_work_threads_out", async () => {
   expect((await refused.text().then(JSON.parse)).error.message).toBe("no task named k-aaaaaa");
   const store = w.projects.storeFor("moved", person("ada"));
   const text = writeThread(thread({ id: "q-999999", about: "k-aaaaaa" }), undefined, "work items");
-  await store.publishWorkThread("q-999999", "k-aaaaaa", null, text, "ask");
+  await store.publishWorkThread(
+    { id: "q-999999", about: "k-aaaaaa", base: null, text, messages: 1 },
+    "ask",
+  );
   const asked = await call("ask", { ref: decision, ...message });
   const record = (await asked.text().then(JSON.parse)).result.ids[0] as string;
   await w.exporters.settled();

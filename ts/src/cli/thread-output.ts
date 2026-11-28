@@ -18,7 +18,7 @@ export function threadText(shown: ThreadShown): string {
   });
   return [
     ...readLines(shown.read),
-    `${threadHead(t, shown.about?.title)}\n\n${messages.join("\n\n")}`,
+    `${threadHead(t, shown.about?.title ?? shown.subject)}\n\n${messages.join("\n\n")}`,
   ].join("\n");
 }
 export function waitingText(listed: Listed, waiting: ThreadsWaiting): string {

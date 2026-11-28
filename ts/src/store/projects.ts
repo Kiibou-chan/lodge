@@ -10,7 +10,7 @@ import {
   type Role,
   stampOf,
 } from "#app";
-import { byCodePoint, decodeUtf8, load, parseThread } from "#core";
+import { byCodePoint, decodeUtf8, load, parseWorkThreads } from "#core";
 import { appendEvents, json } from "./events.ts";
 import { headOf, readTree, touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
@@ -88,7 +88,7 @@ export class SqliteProjects implements Projects {
       const snapshot = load(await readTree(tx, project));
       const work = await tx
         .selectFrom("work_threads")
-        .select("body")
+        .select(["id", "body"])
         .where("project", "=", project)
         .execute();
       const ids = [...snapshot.decisions.values()]
@@ -97,10 +97,10 @@ export class SqliteProjects implements Projects {
       ids.push(
         ...[
           ...snapshot.threads.values(),
-          ...work.flatMap(({ body }) => {
-            const t = parseThread("", decodeUtf8(body), snapshot.people, "work items");
-            return t.kind === "thread" ? [t] : [];
-          }),
+          ...parseWorkThreads(
+            work.map(({ id, body }) => ({ id, text: decodeUtf8(body) })),
+            snapshot.people,
+          ).threads.values(),
         ]
           .filter((t) => t.messages.some((m) => m.by === person))
           .map((t) => t.id),

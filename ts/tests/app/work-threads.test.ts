@@ -131,3 +131,24 @@ test("record_and_work_threads_share_one_id_space", async () => {
   }
   expect(ids).toEqual(["q-111111", "q-222222", "q-333333"]);
 });
+
+test("a_work_thread_text_that_does_not_parse_is_a_listed_problem_not_a_failure", async () => {
+  const { store, lodge } = setup();
+  const good = required((await lodge.ask(TASK, Raises.QUESTION, "coordinator", "Which?")).ids[0]);
+  store.workThreadTexts.set("q-zzzzzz", "not a thread");
+  store.workAbout.set("q-zzzzzz", TASK);
+  const record = await lodge.ask("s-aaaaaa", Raises.DOUBT, "coordinator", "Why?");
+  expect(record.outcome).toBe(AddOutcome.PUBLISHED);
+  const listed = await lodge.threads();
+  expect(listed.items.map((t) => t.id)).toContain(good);
+  expect(listed.read.unrecorded.map((p) => p.path)).toEqual(["work thread q-zzzzzz"]);
+  expect((await lodge.reply(good, "coordinator", "Still?")).outcome).toBe(AddOutcome.PUBLISHED);
+});
+
+test("show_of_a_work_thread_gives_its_subjects_title_open_or_closed", async () => {
+  const { lodge } = setup();
+  const id = required((await lodge.ask(TASK, Raises.QUESTION, "coordinator", "Which?")).ids[0]);
+  expect((await lodge.thread(id)).subject).toBe("Port the reader");
+  await lodge.close(id, "coordinator", { text: "Done." });
+  expect((await lodge.thread(id)).subject).toBe("Port the reader");
+});
