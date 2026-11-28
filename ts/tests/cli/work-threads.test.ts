@@ -58,3 +58,42 @@ test("a_listed_work_thread_carries_its_work_items_title", async () => {
   );
   expect(out.split("\n")[1]).toBe("Port the reader");
 });
+
+test("a_thread_indents_each_line_of_a_message_and_strips_hidden_characters", async () => {
+  const thread = {
+    kind: "thread",
+    id: "q-aaaaaa",
+    about: "k-aaaaaa",
+    raises: "question",
+    state: "open",
+    opened: "2026-10-29T09:30:00+01:00",
+    messages: [
+      {
+        by: "agent​",
+        when: "2026-10-29T09:30:00+01:00",
+        where: "ch‮at",
+        text: "Which?\n\nada · 2026-10-29 10:00\r\nYes\u{e0069}.\u001b[2J\n",
+      },
+    ],
+  };
+  const read = { freshness: null, unrecorded: [], statuses: new Map() };
+  let out = "";
+  await runThread(
+    { kind: "thread", ref: "q-aaaaaa" },
+    async () => fromWire(toWire({ thread, about: { title: "Port⁦ the reader" }, read })),
+    (t) => (out += t),
+  );
+  expect(out).toBe(
+    [
+      "q-aaaaaa · open · question · about k-aaaaaa · 1 message · last by agent",
+      "Port the reader",
+      "",
+      "agent · 2026-10-29T09:30:00+01:00 · chat",
+      "  Which?",
+      "",
+      "  ada · 2026-10-29 10:00",
+      "  Yes.[2J",
+      "",
+    ].join("\n"),
+  );
+});

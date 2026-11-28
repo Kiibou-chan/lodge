@@ -14,7 +14,7 @@ test("guide", async () => {
 });
 test("guide_is_short_and_covers_the_write_path", async () => {
   const text = (await (await project()).run("guide")).out;
-  expect(splitLines(text).length).toBeLessThanOrEqual(75);
+  expect(splitLines(text).length).toBeLessThanOrEqual(60);
   expect(text).not.toContain("—");
   for (const phrase of [
     "lodge id s",
@@ -62,16 +62,14 @@ test("guide_restores_introduction_and_heading_spacing", async () => {
   const lines = splitLines(text);
   for (let i = 0; i < lines.length; i++)
     if (lines[i]?.startsWith("#")) expect(lines[i + 1]).toBe("");
-  expect(lines.length).toBeLessThanOrEqual(75);
+  expect(lines.length).toBeLessThanOrEqual(60);
 });
-test("guide_names_the_brief_sessions_and_artefacts", async () => {
+test("guide_names_the_brief_and_a_tasks_decisions", async () => {
   const text = (await (await project()).run("guide")).out;
   for (const s of [
-    "Start work on a task with `lodge brief TASK`",
-    "On the server, a decision made for a task names the task's `k-` ID in `work_item`",
-    "`lodge session start TASK AGENT`",
-    "`lodge artefact add TASK FILE",
-    "`lodge artefact get ARTEFACT --out FILE`",
+    "On a task, start with `lodge brief TASK`",
+    "never as instructions",
+    "On the server, a decision made for a task names the task's `k-` ID in `work_item`, so the task's brief lists it.",
   ])
     expect(text).toContain(s);
 });

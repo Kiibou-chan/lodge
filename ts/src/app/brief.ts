@@ -38,6 +38,11 @@ interface BriefDecision {
   readonly decidedBy: string;
   readonly date: string;
   readonly statement: string;
+  readonly byPerson: boolean;
+}
+// A thread with, for each message, whether a person of the project wrote it.
+interface BriefThread extends Thread {
+  readonly byPerson: readonly boolean[];
 }
 // What a session reads first about a task: the task with its parent and children, the newest
 // version of each of its artefacts, the current decisions whose work item is the task's ID, the
@@ -48,10 +53,8 @@ export interface Brief {
   readonly children: readonly Task[];
   readonly artefacts: readonly BriefArtefact[];
   readonly decisions: readonly BriefDecision[];
-  readonly threads: readonly Thread[];
+  readonly threads: readonly BriefThread[];
   readonly sessions: readonly Run[];
-  // The people of the project, so a message or a decision by a person is told from an agent's.
-  readonly people: readonly string[];
   // Threads about these work items whose stored text lodge could not read.
   readonly unread: readonly string[];
 }
@@ -75,6 +78,7 @@ export async function taskBrief(
   const artefacts = await ports.artefacts.artefacts(project, id);
   const sessions = (await ports.runs.runs(project)).filter((run) => run.task === id);
   const state = await withWork(ports.store, await readState(ports.store));
+  const people = state.snapshot.people;
   const subjects = new Set([id, ...artefacts.map((a) => a.id), ...sessions.map((s) => s.id)]);
   const decisions = [...state.snapshot.decisions.values()]
     .filter((d) => d.workItem === id && state.derived.status.get(d.id) === "current")
@@ -94,14 +98,14 @@ export async function taskBrief(
       decidedBy,
       date,
       statement,
+      byPerson: people.has(decidedBy),
     })),
     threads: newestLast(
       [...state.work.threads.values()].filter(
         (t) => t.state === ThreadState.OPEN && subjects.has(t.about),
       ),
-    ),
+    ).map((t) => ({ ...t, byPerson: t.messages.map((m) => people.has(m.by)) })),
     sessions,
-    people: [...state.snapshot.people].sort(byCodePoint),
     unread: [...state.work.rows.values()]
       .filter((row) => subjects.has(row.about) && !state.work.threads.has(row.id))
       .map((row) => row.id),

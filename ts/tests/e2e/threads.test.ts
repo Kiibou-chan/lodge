@@ -117,7 +117,7 @@ test("author_words_are_recorded_exactly", async () => {
   expect(q).toBeDefined();
   const shown = await p.run("thread", q ?? "");
   expect([shown.code, shown.err]).toEqual([0, ""]);
-  expect(shown.out).toContain("author · 2026-10-31 12:00 · chat\na\rb\nc\nd");
+  expect(shown.out).toContain("author · 2026-10-31 12:00 · chat\n  a\n  b\n  c\n  d");
   const path = `lodge/threads/${q}.md`,
     raw = await p.stored(path);
   expect(raw).not.toBeNull();

@@ -41,6 +41,18 @@ export function splitLines(s: string): string[] {
   if (line) result.push(line);
   return result;
 }
+// Control and format characters and the variation selectors (U+180B to U+180F, U+FE00 to U+FE0F,
+// U+E0100 to U+E01EF): a terminal or a page shows them as nothing or acts on them, while a model
+// reads them as text.
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Variation_Selector}]/gu;
+// Supplied text made fit to print on one line of lodge's output.
+export function oneLine(text: string): string {
+  return splitLines(text).join(" ").replace(/\t/gu, " ").replace(HIDDEN, "");
+}
+// Supplied text that may hold several lines, a cleaned string per line.
+export function suppliedLines(text: string): string[] {
+  return splitLines(rstrip(text)).map(oneLine);
+}
 const DIGIT_RANGES = [
   [0xb2, 0xb3],
   [0xb9, 0xb9],
