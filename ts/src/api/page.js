@@ -32,6 +32,7 @@ const api = {
   startsSet: (body) => fetch("/api/v1/starts-set", json(body)),
   sessions: (body) => fetch("/api/v1/sessions", json(body)),
   online: () => fetch("/api/v1/machines-online", json()),
+  reply: (body) => fetch("/api/v1/page-reply", json(body)),
 };
 async function result(pending) {
   const response = await pending;

@@ -1,9 +1,10 @@
-import type { Actor, Placement, Run } from "#app";
+import { type Actor, coreSettings, type Placement, type Run } from "#app";
 import { endReasonLine } from "#core";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { settingsFor } from "./membership.ts";
 import type { ApiOptions, Runners } from "./options.ts";
+import { pageReply } from "./page-reply.ts";
 
 const fields: Readonly<Record<string, readonly string[]>> = {
   "launch-read": ["project", "task"],
@@ -12,6 +13,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   "starts-set": ["project", "value"],
   sessions: ["project"],
   "machines-online": [],
+  "page-reply": ["project", "thread", "text"],
 };
 const ENDED_LISTED = 20;
 export function isRunnerOperation(operation: string): boolean {
@@ -31,6 +33,7 @@ function listed(run: Run, placement: Placement & { readonly live: boolean }) {
     task: placement.task,
     agent: placement.kind,
     machine: placement.machine,
+    thread: placement.thread,
     starter: placement.starter,
     depth: placement.depth,
     live: placement.live,
@@ -72,8 +75,8 @@ export async function runnerOperation(
   const answer = (result: unknown) => ({ result, checkFailed: false as const });
   if (operation === "machines-online") return answer(runners.hub.online(actor.name));
   const project = args.string("project");
-  if ((await settingsFor(options, project, actor)) === null)
-    throw new ApiError("no-project", `no project named ${project}`);
+  const settings = await settingsFor(options, project, actor);
+  if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
   switch (operation) {
     case "launch-read":
       return answer(await runners.read(project, args.string("task")));
@@ -82,6 +85,10 @@ export async function runnerOperation(
     case "start-accept":
       return answer(
         await runners.dispatch.acceptStart(actor, project, args.string("item"), seen(args)),
+      );
+    case "page-reply":
+      return answer(
+        await pageReply(options, runners, args, project, coreSettings(settings), actor),
       );
     case "starts-set":
       await runners.starts.set(project, args.choice("value", ["at-once", "held"]), actor);

@@ -159,7 +159,7 @@ test("a_held_message_is_sent_once_approved_with_the_approval_s_cursor", async ()
   });
   expect(w.hub.says).toEqual([]);
   await w.ada.approve(held.held as number);
-  const cursor = (await w.cursors())[1];
+  const cursor = (await w.cursors())[1] ?? -1;
   expect(w.hub.says.map((s) => [s.upTo, s.text])).toEqual([[cursor, "Approve me."]]);
 });
 test("a_message_in_another_thread_is_not_sent", async () => {
@@ -213,7 +213,7 @@ test("two_messages_whose_publishes_finish_out_of_order_are_both_sent_in_cursor_o
   const quiet = w.plain(person("ada"));
   await quiet.reply(w.thread, "ada", "One.", { where: "lodge page" });
   await quiet.reply(w.thread, "ada", "Two.", { where: "lodge page" });
-  const [, one, two] = await w.cursors();
+  const [, one = -1, two = -1] = await w.cursors();
   await Promise.all([
     w.relay.afterPublish(w.project, w.thread),
     w.relay.afterPublish(w.project, w.thread),
