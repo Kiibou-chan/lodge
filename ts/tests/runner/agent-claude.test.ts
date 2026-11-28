@@ -6,6 +6,7 @@ import {
   LOCAL_AGENTS,
   type LocalStart,
   lodgeLine,
+  Refused,
   userMessage,
 } from "#runner";
 import { agentWorld, alive, FAKE_CLAUDE } from "./agent-world.ts";
@@ -84,6 +85,13 @@ test("no_mcp_server_of_the_folder_starts_and_the_deny_rules_end_the_list", () =>
   expect(rules).toEqual([...deniedTools(START.configFolder, START.claudeFolder)]);
   expect(argv.indexOf("--strict-mcp-config")).toBeLessThan(argv.indexOf("--disallowedTools"));
 });
+test("a_claude_code_start_without_a_token_is_refused_before_anything_is_spawned", () => {
+  const { spawner, spawned } = recordingSpawner(new MemoryChild());
+  expect(() => LOCAL_AGENTS["claude-code"](spawner, { ...START, token: null }, RUNNER_ENV)).toThrow(
+    new Refused("malformed"),
+  );
+  expect(spawned).toEqual([]);
+});
 test("the_token_is_in_the_environment_and_in_no_argument", () => {
   const { spawned } = inMemory();
   expect(spawned[0]?.env).toMatchObject({
@@ -144,7 +152,10 @@ test("an_agent_failing_by_itself_gives_its_cleaned_standard_error_as_the_reason"
   const { child, session } = inMemory();
   child.stderr = `error: no such option\nLODGE_TOKEN=${TOKEN}\n`;
   child.exit(2);
-  expect(await session.reason()).toBe("error: no such option LODGE_TOKEN=[token]");
+  expect(await session.reason()).toEqual({
+    by: "agent",
+    text: "error: no such option LODGE_TOKEN=[token]",
+  });
 });
 test("a_clean_exit_and_a_stop_have_no_reason", async () => {
   const clean = inMemory();
@@ -188,7 +199,11 @@ test("a_session_ended_by_the_line_limit_says_so", async () => {
   const { child, session } = inMemory();
   child.cut = true;
   child.exit(null);
-  expect(await session.reason()).toBe(
-    "a line of the agent's output was over 8 MiB, so the runner ended it",
-  );
+  expect(await session.reason()).toEqual({ by: "runner", code: "cut-off" });
+});
+test("a_failure_with_nothing_on_standard_error_is_the_runners_silent_code", async () => {
+  const { child, session } = inMemory();
+  child.stderr = " \n";
+  child.exit(1);
+  expect(await session.reason()).toEqual({ by: "runner", code: "silent" });
 });

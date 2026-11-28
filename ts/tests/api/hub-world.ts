@@ -1,6 +1,13 @@
 import { runnerHub } from "#api";
 import type { HubEvents, OnlineMachine } from "#app";
-import { type FromRunner, frame, parseToRunner, type Start, type ToRunner } from "#core";
+import {
+  type EndReason,
+  type FromRunner,
+  frame,
+  parseToRunner,
+  type Start,
+  type ToRunner,
+} from "#core";
 import { linkPair } from "../core/link-pair.ts";
 import { FakeTimers } from "../runner/fake-timers.ts";
 
@@ -65,7 +72,7 @@ class Events implements HubEvents {
     m: string,
     session: string,
     code: number | null,
-    reason: string | null,
+    reason: EndReason | null,
   ): Promise<void> {
     this.calls.push(`exited ${m} ${session} ${code} ${JSON.stringify(reason)}`);
   }

@@ -82,20 +82,41 @@ test("welcome_keeps_no_session_its_parents_tree_end_ended", async () => {
 });
 test("an_exit_with_the_agents_reason_ends_the_run_with_it_cleaned_and_marked_as_the_agents", async () => {
   const w = await dispatchWorld();
-  await w.dispatch.exited("m-laptop", SESSION, 1, "the agent's\nwords\u200b");
+  await w.dispatch.exited("m-laptop", SESSION, 1, {
+    by: "agent",
+    text: "the agent's\nwords\u200b",
+  });
   const end = w.runs.changes.find((c) => c.change.change === "ended");
   expect(end?.change).toEqual({
     change: "ended",
     id: SESSION,
     claudeSession: null,
-    reason: "the agent's words",
+    reason: { by: "agent", text: "the agent's words" },
   });
   const run = (await w.runs.runs("work")).find((r) => r.id === SESSION);
   expect(run?.endReason).toEqual({ by: "agent", text: "the agent's words" });
 });
 test("a_blank_reason_ends_the_run_with_none", async () => {
   const w = await dispatchWorld();
-  await w.dispatch.exited("m-laptop", SESSION, 0, " \n ");
+  await w.dispatch.exited("m-laptop", SESSION, 0, { by: "agent", text: " \n " });
   const run = (await w.runs.runs("work")).find((r) => r.id === SESSION);
   expect(run?.endReason).toBeNull();
+});
+test("an_exit_with_the_runners_code_ends_the_run_with_that_code", async () => {
+  const w = await dispatchWorld();
+  await w.dispatch.exited("m-laptop", SESSION, 0, { by: "runner", code: "no-thread" });
+  const run = (await w.runs.runs("work")).find((r) => r.id === SESSION);
+  expect(run?.endReason).toEqual({ by: "runner", code: "no-thread" });
+});
+test("the_reason_goes_on_the_named_sessions_run_only_and_not_on_the_tree_below_it", async () => {
+  const w = await dispatchWorld();
+  await withKid(w);
+  await w.dispatch.exited("m-laptop", SESSION, 1, { by: "agent", text: "the parent's words" });
+  const runs = await w.runs.runs("work");
+  expect(runs.find((r) => r.id === KID)?.ended).not.toBeNull();
+  expect(runs.find((r) => r.id === KID)?.endReason).toBeNull();
+  expect(runs.find((r) => r.id === SESSION)?.endReason).toEqual({
+    by: "agent",
+    text: "the parent's words",
+  });
 });

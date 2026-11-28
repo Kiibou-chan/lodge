@@ -1,3 +1,4 @@
+import type { EndReason } from "#core";
 import type { EndRun } from "./dispatch-runs.ts";
 import { Conflict } from "./errors.ts";
 import type { Placement, Placements } from "./placements.ts";
@@ -25,7 +26,7 @@ export async function endTree(
   by: Actor | null,
   how: TreeEnd,
   stopNamed: boolean,
-  reason: string | null = null,
+  reason: EndReason | null = null,
 ): Promise<readonly string[]> {
   const ended = [named, ...(await deps.placements.below(project, named.session))];
   for (const placement of ended) {
@@ -49,7 +50,7 @@ async function endedOnce(
   project: string,
   session: string,
   by: Actor | null,
-  reason: string | null,
+  reason: EndReason | null,
 ) {
   try {
     await endRun(project, session, by, reason);

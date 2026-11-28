@@ -167,7 +167,7 @@ test("a_failed_session_ends_with_its_agents_reason_in_the_end_line_and_in_exited
     type: "exited",
     session: "r-aaaaaa",
     code: 1,
-    reason: "boom with [token]",
+    reason: { by: "agent", text: "boom with [token]" },
   });
 });
 test("a_reason_that_never_comes_holds_the_exit_back_no_longer_than_the_drain", async () => {

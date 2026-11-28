@@ -1,4 +1,4 @@
-import type { AgentKind, Refusal, Start } from "#core";
+import type { AgentKind, EndReason, Refusal, Start } from "#core";
 
 export interface OnlineMachine {
   readonly id: string;
@@ -30,12 +30,12 @@ export interface HubEvents {
   relayed(machine: string, session: string, upTo: number): Promise<void>;
   // The runner did not deliver the say at `upTo`, nor any past it until that one comes again.
   declined(machine: string, session: string, upTo: number): Promise<void>;
-  // reason is agent-written text, at most REASON_LIMIT characters.
+  // reason is as the frame check let it through: an agent's text not yet cleaned, or a runner code.
   exited(
     machine: string,
     session: string,
     code: number | null,
-    reason: string | null,
+    reason: EndReason | null,
   ): Promise<void>;
   lost(machine: string): Promise<void>;
 }

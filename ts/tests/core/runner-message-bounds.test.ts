@@ -49,7 +49,7 @@ test("session_token_refuses_a_flag", () => {
   const parsed = parseToRunner(text({ ...START, token: "--dangerously-skip-permissions" }));
   expect(parsed).toMatchObject({
     kind: "refused",
-    why: "token: must be a session token for a local agent",
+    why: "token: must be a session token for Claude Code",
   });
 });
 test("live_is_bounded_and_distinct", () => {

@@ -1,4 +1,4 @@
-import type { AgentKind } from "#core";
+import type { AgentKind, EndReason } from "#core";
 import { type Actor, type IdSource, person } from "./ports.ts";
 import { type Runs, recordRun, type SessionCredential } from "./runs.ts";
 
@@ -12,12 +12,12 @@ export type StartRun = (
   options: { readonly token: boolean },
 ) => Promise<{ readonly session: string; readonly secret: string | null }>;
 // End the session's run, which revokes its token; by null is lodge itself. reason is the agent's
-// own words, one cleaned line, or null.
+// own words as one cleaned line, a runner code, or null.
 export type EndRun = (
   project: string,
   session: string,
   by: Actor | null,
-  reason?: string | null,
+  reason?: EndReason | null,
 ) => Promise<void>;
 // The session's run as an actor: its role, task, and whether it has ended; null for none.
 export type RunOf = (

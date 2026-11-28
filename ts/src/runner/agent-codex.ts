@@ -1,5 +1,6 @@
+import { type EndReason, isRunnerEnd, type RunnerEnd } from "#core";
 import { isObject } from "./config.ts";
-import { CUT_OFF, failureText, type LocalAgent, Refused, sessionEnv } from "./local-agent.ts";
+import { errorsReason, failureText, type LocalAgent, Refused, sessionEnv } from "./local-agent.ts";
 import { Queue } from "./queue.ts";
 import type { Child } from "./spawn.ts";
 import { jsonObject } from "./stream-json.ts";
@@ -67,14 +68,17 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
     settle = resolve;
   });
   let ended = false;
-  let why: Promise<string | null> = Promise.resolve(null);
+  let why: Promise<EndReason | null> = Promise.resolve(null);
   // The exit is settled at once; a reason still to be read from standard error comes later.
-  const end = (code: number | null, reason: string | null | Promise<string> = null): void => {
+  const end = (
+    code: number | null,
+    reason: EndReason | RunnerEnd | null | Promise<EndReason> = null,
+  ): void => {
     stopping = true;
     waiting.length = 0;
     if (ended) return;
     ended = true;
-    why = Promise.resolve(reason);
+    why = Promise.resolve(isRunnerEnd(reason) ? { by: "runner", code: reason } : reason);
     replies.end();
     settle(code);
   };
@@ -100,7 +104,7 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
       } else if (event.kind === "thread" && thread === null) {
         if (!CODEX_THREAD.test(event.id)) {
           await current.stop();
-          return end(null, "Codex printed a malformed thread ID");
+          return end(null, "bad-thread");
         }
         thread = event.id;
       }
@@ -109,20 +113,21 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
     child = null;
     if (stopping) return;
     if (completed && code === 0) {
-      if (thread === null) return end(null, "Codex printed no thread ID");
+      if (thread === null) return end(null, "no-thread");
       return next();
     }
+    const own = failed === null ? null : failureText(failed, null);
     const reason = current.cutOff()
-      ? CUT_OFF
-      : failed !== null
-        ? failureText(failed, null)
-        : current.errors().then((raw) => failureText(raw, null));
+      ? "cut-off"
+      : own !== null
+        ? { by: "agent" as const, text: own }
+        : current.errors().then(errorsReason);
     end(code === 0 ? null : code, reason);
   };
   const broke = async (): Promise<void> => {
     const current = child;
     if (current) await current.stop().catch(() => {});
-    end(null, "Codex's output could not be read");
+    end(null, "unreadable");
   };
   const next = (): void => {
     const text = waiting.shift();
@@ -133,7 +138,7 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
     try {
       void follow(run(text)).catch(broke);
     } catch {
-      end(null, "a later turn could not be started");
+      end(null, "turn-unstarted");
     }
   };
   void follow(run(prompt)).catch(broke);

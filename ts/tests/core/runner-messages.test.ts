@@ -9,6 +9,8 @@ import {
   parseFromRunner,
   parseToRunner,
   REASON_LIMIT,
+  RUNNER_ENDS,
+  type RunnerEnd,
   type Start,
   type ToRunner,
 } from "#core";
@@ -33,7 +35,7 @@ const TO_RUNNER: readonly ToRunner[] = [
   { type: "welcome", machine: "m-3m8qk2", live: [] },
   START,
   { ...START, agent: "cloud", token: null, mode: "", starter: "r-000000", depth: 2 },
-  { ...START, agent: "codex", mode: "read-only", depth: 1 },
+  { ...START, agent: "codex", token: null, mode: "read-only", depth: 1 },
   { type: "say", session: "r-3m8qk2", upTo: 17, text: "hello", cloud: null },
   { type: "say", session: "r-3m8qk2", upTo: 0, text: "-x", cloud: "session_Ab9" },
   { type: "stop", session: "r-3m8qk2" },
@@ -56,8 +58,26 @@ const FROM_RUNNER: readonly FromRunner[] = [
   { type: "declined", session: "r-3m8qk2", upTo: 5 },
   { type: "exited", session: "r-3m8qk2", code: 0, reason: null },
   { type: "exited", session: "r-3m8qk2", code: null, reason: null },
-  { type: "exited", session: "r-3m8qk2", code: 1, reason: "the agent's own words" },
-  { type: "exited", session: "r-3m8qk2", code: 1, reason: "é".repeat(REASON_LIMIT) },
+  {
+    type: "exited",
+    session: "r-3m8qk2",
+    code: 1,
+    reason: { by: "agent", text: "the agent's own words" },
+  },
+  {
+    type: "exited",
+    session: "r-3m8qk2",
+    code: 1,
+    reason: { by: "agent", text: "é".repeat(REASON_LIMIT) },
+  },
+  ...Object.keys(RUNNER_ENDS).map(
+    (code): FromRunner => ({
+      type: "exited",
+      session: "r-3m8qk2",
+      code: 0,
+      reason: { by: "runner", code: code as RunnerEnd },
+    }),
+  ),
   { type: "pong" },
 ];
 
@@ -96,7 +116,8 @@ test.each([
   ["brief over its limit in bytes", { ...START, brief: "é".repeat(BRIEF_LIMIT / 2 + 1) }, "brief"],
   ["empty brief", { ...START, brief: "" }, "brief"],
   ["cloud start with a token", { ...START, agent: "cloud", mode: "" }, "token"],
-  ["local start without a token", { ...START, token: null }, "token"],
+  ["Claude Code start without a token", { ...START, token: null }, "token"],
+  ["Codex start with a token", { ...START, agent: "codex", mode: "read-only" }, "token"],
   ["empty token", { ...START, token: "" }, "token"],
   ["token with a newline", { ...START, token: "lodge_a\nb" }, "token"],
   ["depth above", { ...START, depth: 3 }, "depth"],
@@ -160,9 +181,40 @@ test.each([
   ["exited code", { type: "exited", session: "r-3m8qk2", code: "0", reason: null }, "code"],
   ["exited session", { type: "exited", session: "x", code: 0, reason: null }, "session"],
   ["exited reason", { type: "exited", session: "r-3m8qk2", code: 1, reason: 3 }, "reason"],
+  ["exited free text", { type: "exited", session: "r-3m8qk2", code: 1, reason: "x" }, "reason"],
   [
     "exited reason over its limit",
-    { type: "exited", session: "r-3m8qk2", code: 1, reason: big(REASON_LIMIT + 1) },
+    {
+      type: "exited",
+      session: "r-3m8qk2",
+      code: 1,
+      reason: { by: "agent", text: big(REASON_LIMIT + 1) },
+    },
+    "reason",
+  ],
+  [
+    "exited runner text",
+    { type: "exited", session: "r-3m8qk2", code: 1, reason: { by: "runner", text: "x" } },
+    "reason",
+  ],
+  [
+    "exited unknown code",
+    { type: "exited", session: "r-3m8qk2", code: 1, reason: { by: "runner", code: "toString" } },
+    "reason",
+  ],
+  [
+    "exited lodge label",
+    { type: "exited", session: "r-3m8qk2", code: 1, reason: { by: "lodge", code: "silent" } },
+    "reason",
+  ],
+  [
+    "exited reason extra key",
+    {
+      type: "exited",
+      session: "r-3m8qk2",
+      code: 1,
+      reason: { by: "agent", text: "x", code: "silent" },
+    },
     "reason",
   ],
   ["exited without a reason", { type: "exited", session: "r-3m8qk2", code: 1 }, "reason"],

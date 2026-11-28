@@ -9,7 +9,7 @@ import {
   person,
   type RunStart,
 } from "#app";
-import { REASON_LIMIT } from "#core";
+import { REASON_LIMIT, type RunnerEnd } from "#core";
 import { rebuild, SqliteAccounts, SqliteRuns, SqliteStore } from "#store";
 import { events, setup, tasksOf } from "./support.ts";
 
@@ -187,19 +187,30 @@ test("an_end_carries_the_agents_reason_through_a_rebuild_and_an_old_row_reads_no
     hash: "hash",
   });
   await expect(
-    runs.change("storage", agent(), { change: "ended", id: "r-run000", reason: "two\nlines" }),
+    runs.change("storage", agent(), {
+      change: "ended",
+      id: "r-run000",
+      reason: { by: "agent", text: "two\nlines" },
+    }),
   ).rejects.toBeInstanceOf(LodgeError);
   await expect(
     runs.change("storage", agent(), {
       change: "ended",
       id: "r-run000",
-      reason: "x".repeat(REASON_LIMIT + 1),
+      reason: { by: "agent", text: "x".repeat(REASON_LIMIT + 1) },
+    }),
+  ).rejects.toBeInstanceOf(LodgeError);
+  await expect(
+    runs.change("storage", agent(), {
+      change: "ended",
+      id: "r-run000",
+      reason: { by: "runner", code: "constructor" as RunnerEnd },
     }),
   ).rejects.toBeInstanceOf(LodgeError);
   const ended = await runs.change("storage", agent(), {
     change: "ended",
     id: "r-run000",
-    reason: "the turn failed",
+    reason: { by: "agent", text: "the turn failed" },
   });
   expect(ended.endReason).toEqual({ by: "agent", text: "the turn failed" });
   await rebuild(database);

@@ -15,6 +15,7 @@ import {
   settled,
   started,
   stopOpen,
+  THREAD,
   TOKEN,
   take,
   turn,
@@ -141,7 +142,23 @@ test("a_folder_outside_a_git_repository_ends_the_session_with_codexs_own_sentenc
   const start = { ...START, executable: FAKE_CODEX, folder: world.folder() };
   const session = opened(LOCAL_AGENTS.codex(spawner, start, world.env()));
   expect(await session.exited).toBe(1);
-  expect(await session.reason()).toBe(
-    "Not inside a trusted directory and --skip-git-repo-check was not specified.",
-  );
+  expect(await session.reason()).toEqual({
+    by: "agent",
+    text: "Not inside a trusted directory and --skip-git-repo-check was not specified.",
+  });
+});
+// The fake is a script, so only running it shows what it prints for a list the real one refuses.
+test("the_fake_refuses_sandbox_after_resume_in_the_real_codexs_words_and_never_json", () => {
+  mkdirSync(`${world.folder()}/.git`);
+  const run = (...args: string[]) =>
+    Bun.spawnSync([...FAKE_CODEX, "exec", "resume", THREAD, ...args, "-"], {
+      cwd: world.folder(),
+      stdin: "ignore",
+    });
+  const late = run("--json", "--sandbox", "read-only");
+  expect([late.exitCode, late.stderr.toString()]).toEqual([
+    2,
+    "error: unexpected argument '--sandbox' found\n  tip: to pass '--sandbox' as a value, use '-- --sandbox'\nUsage: codex exec resume --json <SESSION_ID> [PROMPT]\n",
+  ]);
+  expect(run("--json").stderr.toString()).not.toContain("'--json'");
 });

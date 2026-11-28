@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
+import { RUNNER_ENDS } from "#core";
 import {
   absoluteRule,
   DENIED_WRITES,
   deniedTools,
   failureText,
+  LINE_LIMIT,
   LOCAL_AGENTS,
   lodgeLine,
   Refused,
@@ -167,8 +169,9 @@ test("failure_text_without_the_token_still_hides_every_token_shape", () => {
   const raw = "LODGE_TOKEN=lodge_AbC-dE_fGhIjKlMnOp, machine lodgem_0a1b2c3d4e5f, parent null\n";
   expect(failureText(raw, null)).toBe("LODGE_TOKEN=[token], machine [token], parent null");
 });
-test("failure_text_names_an_empty_standard_error", () => {
-  expect(failureText(" \n", "lodge_sessiontoken")).toBe(
-    "the agent wrote nothing to standard error",
-  );
+test("failure_text_of_an_empty_standard_error_is_none", () => {
+  expect(failureText(" \n", "lodge_sessiontoken")).toBeNull();
+});
+test("the_cut_off_sentence_names_the_line_limit", () => {
+  expect(RUNNER_ENDS["cut-off"]).toContain(` ${LINE_LIMIT / 1024 / 1024} MiB`);
 });

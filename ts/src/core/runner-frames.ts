@@ -2,6 +2,23 @@ import type { AgentKind } from "./runner-modes.ts";
 
 // Characters of the agent-written reason an `exited` frame carries.
 export const REASON_LIMIT = 2048;
+// The runner's own reasons a session ended, by code, each with the one sentence every reader prints.
+export const RUNNER_ENDS = {
+  "cut-off": "a line of the agent's output was over 8 MiB, so the runner ended it",
+  silent: "the agent failed and wrote nothing to standard error",
+  "no-thread": "Codex printed no thread ID",
+  "bad-thread": "Codex printed a malformed thread ID",
+  unreadable: "Codex's output could not be read",
+  "turn-unstarted": "a later Codex turn could not be started",
+} as const;
+export type RunnerEnd = keyof typeof RUNNER_ENDS;
+// Why a session ended: the agent's own words, or a runner code; never free text under the runner.
+export type EndReason =
+  | { readonly by: "agent"; readonly text: string }
+  | { readonly by: "runner"; readonly code: RunnerEnd };
+export function isRunnerEnd(value: unknown): value is RunnerEnd {
+  return typeof value === "string" && Object.hasOwn(RUNNER_ENDS, value);
+}
 export const FRAME_LIMIT = 2 * 1024 * 1024;
 export const BRIEF_LIMIT = 1024 * 1024;
 // UTF-8 bytes of the whole `--cloud=` argument.
@@ -74,8 +91,8 @@ export type FromRunner =
       readonly type: "exited";
       readonly session: string;
       readonly code: number | null;
-      // Agent-written; null for a clean end or a stop.
-      readonly reason: string | null;
+      // null for a clean end or a stop.
+      readonly reason: EndReason | null;
     }
   | { readonly type: "pong" };
 // Why a frame was refused, as a code; `why` is for people and never decides anything.

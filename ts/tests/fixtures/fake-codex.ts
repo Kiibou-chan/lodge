@@ -1,7 +1,7 @@
 // Stands in for the codex executable in tests, run as [process.execPath, this file].
 // One process per turn, as `codex exec --json`; each turn appends its record to FAKE_AGENT_RECORD.
-// Its arguments are parsed as strictly as codex-cli 0.172.0 parses them: `exec` takes its options
-// before `resume`, `exec resume` has no `--sandbox`, and a folder outside a git repository is refused.
+// It refuses what codex-cli 0.172.0 refuses, in its words: `--sandbox` after `resume`, and a folder
+// outside a git repository. Beyond that it is stricter: it takes only the runner's two lists.
 // Never mix `process.stdout` and `Bun.stdout` in one fake: mixed, a write stalls at 64 KiB;
 // `process.stdout.write` with a callback alone is safe.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -54,9 +54,9 @@ function inRepository(folder: string): boolean {
 const resume = args.indexOf("resume");
 const options = args.slice(1, resume < 0 ? -1 : resume);
 for (const late of resume < 0 ? [] : args.slice(resume + 1))
-  if (late === "--sandbox" || late === "-s" || late === "--json")
+  if (late === "--sandbox" || late === "-s")
     await refuse(
-      `error: unexpected argument '${late}' found\n\nUsage: codex exec resume [OPTIONS] [SESSION_ID] [PROMPT]`,
+      `error: unexpected argument '${late}' found\n  tip: to pass '${late}' as a value, use '-- ${late}'\nUsage: codex exec resume --json <SESSION_ID> [PROMPT]`,
       2,
     );
 if (

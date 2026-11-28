@@ -124,12 +124,12 @@ test("a_reason_over_the_protocols_limit_is_cut_to_it_in_exited", async () => {
     say: async () => {},
     replies: async function* () {},
     exited: Promise.resolve(1),
-    reason: async () => "x".repeat(REASON_LIMIT + 5),
+    reason: async () => ({ by: "agent", text: "x".repeat(REASON_LIMIT + 5) }),
     stop: async () => {},
   };
   const { server } = await running({ local: { ...LOCAL_AGENTS, "claude-code": () => long } });
   await settle();
-  const reason = "x".repeat(REASON_LIMIT);
+  const reason = { by: "agent" as const, text: "x".repeat(REASON_LIMIT) };
   expect(exits(server.got)).toEqual([{ type: "exited", session: "r-aaaaaa", code: 1, reason }]);
 });
 test("a_newer_link_that_fails_its_proof_leaves_the_proven_one_and_ready_follows_welcome", async () => {

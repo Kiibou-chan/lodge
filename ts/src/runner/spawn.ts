@@ -60,7 +60,10 @@ class Output {
   private readonly queue = new Queue<string>();
   private readonly split: (chunk: string) => readonly string[];
   private readonly decoder = new TextDecoder();
-  over = false;
+  private over = false;
+  get cutOff(): boolean {
+    return this.over;
+  }
   // Ends the child once a line is over the limit.
   overflow = (): void => {};
   constructor(
@@ -169,7 +172,7 @@ function child(
     lines: () => output.lines(),
     exited,
     errors: () => errors,
-    cutOff: () => output.over,
+    cutOff: () => output.cutOff,
     async stop() {
       await end();
       await exited;

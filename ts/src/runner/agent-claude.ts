@@ -1,8 +1,7 @@
 import { modeRank } from "#core";
 import {
   type AgentSession,
-  CUT_OFF,
-  failureText,
+  errorsReason,
   type LocalAgent,
   Refused,
   sessionEnv,
@@ -99,8 +98,8 @@ function conversation(child: Child, prompt: string): AgentSession {
     async reason() {
       const code = await child.exited;
       if (stopped || code === 0) return null;
-      if (child.cutOff()) return CUT_OFF;
-      return failureText(await child.errors(), null);
+      if (child.cutOff()) return { by: "runner", code: "cut-off" };
+      return errorsReason(await child.errors());
     },
     async stop() {
       stopped = true;
@@ -110,6 +109,7 @@ function conversation(child: Child, prompt: string): AgentSession {
   };
 }
 export const claudeCode: LocalAgent = (spawner, start, env) => {
+  if (start.token === null) throw new Refused("malformed");
   if (modeRank("claude-code", start.mode) === null || !Object.hasOwn(PERMISSION_MODE, start.mode))
     throw new Refused("mode-off");
   const argv = [

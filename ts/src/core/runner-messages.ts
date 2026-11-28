@@ -5,6 +5,7 @@ import {
   FRAME_LIMIT,
   type FrameProblem,
   type FromRunner,
+  isRunnerEnd,
   LIVE_LIMIT,
   type Parsed,
   REASON_LIMIT,
@@ -17,6 +18,20 @@ import { isMachineId, isWorkItemId } from "./work-items.ts";
 type Fields = { readonly [field: string]: unknown };
 // A field's problem, or null when the value is good.
 type Check = (value: unknown, message: Fields) => string | null;
+// null, an agent's text within the limit, or a runner code of the set, with no other field.
+const endReason: Check = (v) => {
+  const r = (typeof v === "object" && v !== null && !Array.isArray(v) ? v : {}) as Fields;
+  const only = (field: string) => Object.keys(r).length === 2 && Object.hasOwn(r, field);
+  const text = r["text"];
+  return v === null ||
+    (r["by"] === "agent" &&
+      only("text") &&
+      typeof text === "string" &&
+      text.length <= REASON_LIMIT) ||
+    (r["by"] === "runner" && only("code") && isRunnerEnd(r["code"]))
+    ? null
+    : `must be null, an agent's text of at most ${REASON_LIMIT} characters, or a runner code`;
+};
 const HEX_KEY = /^[0-9a-f]{64}$/u;
 // Neither may begin with "-", so neither can read as a flag.
 const TOKEN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/u;
@@ -66,13 +81,13 @@ const START: { readonly [field: string]: Check } = {
         ? OVER_BRIEF
         : null,
   token: (v, m) =>
-    m["agent"] === "cloud"
+    m["agent"] !== "claude-code"
       ? v === null
         ? null
-        : "must be null for cloud"
+        : "must be null for any agent but Claude Code"
       : typeof v === "string" && TOKEN.test(v)
         ? null
-        : "must be a session token for a local agent",
+        : "must be a session token for Claude Code",
   mode: (v, m) => (modeOf(m["agent"] as AgentKind, v) ? null : "must be a mode of the agent"),
   starter: (v) =>
     v === "person" || (typeof v === "string" && isWorkItemId("r", v))
@@ -132,10 +147,7 @@ const FROM_RUNNER: { readonly [type: string]: { readonly [field: string]: Check 
   exited: {
     session,
     code: (v) => (v === null || Number.isInteger(v) ? null : "must be a whole number or null"),
-    reason: (v) =>
-      v === null || (typeof v === "string" && v.length <= REASON_LIMIT)
-        ? null
-        : `must be null or a text of at most ${REASON_LIMIT} characters`,
+    reason: endReason,
   },
   pong: {},
 };
