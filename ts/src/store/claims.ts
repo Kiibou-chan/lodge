@@ -11,7 +11,11 @@ export class SqliteClaims implements Claims {
     private readonly clock: Clock,
   ) {}
   // The store sets the check's at; a new check is never withdrawn; settings 0 is the defaults.
-  async record(project: string, writer: Writer, check: Omit<ClaimCheck, "seq">): Promise<ClaimCheck> {
+  async record(
+    project: string,
+    writer: Writer,
+    check: Omit<ClaimCheck, "seq">,
+  ): Promise<ClaimCheck> {
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, project))) throw new NotFound(`no project named ${project}`);
       const task = await tx

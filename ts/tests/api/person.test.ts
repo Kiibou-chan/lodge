@@ -169,13 +169,19 @@ test.each(["import", "export-target"])(
     await w.database.close();
   },
 );
-test("token_issue_refuses_the_role_lodge", async () => {
+test("token_issue_refuses_a_reserved_or_malformed_role", async () => {
   const w = await signed();
-  const r = await w.call("token-issue", { project: "work", label: "helper", role: "lodge" });
-  expect(r.status).toBe(400);
-  expect(await r.json()).toEqual({
-    error: { kind: "usage", message: "lodge is a reserved role" },
-  });
-  expect(await (await w.call("tokens")).text()).not.toContain('"lodge"');
+  for (const [role, message] of [
+    ["lodge", "lodge is a reserved role"],
+    ["owner", "owner is a reserved role"],
+    ["member", "member is a reserved role"],
+    ["constructor", "role must be an agent role name"],
+    ["9-lives", "role must be an agent role name"],
+  ]) {
+    const r = await w.call("token-issue", { project: "work", label: "helper", role });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ error: { kind: "usage", message } });
+  }
+  expect(await (await w.call("tokens")).text()).not.toContain('"helper"');
   await w.database.close();
 });

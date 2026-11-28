@@ -158,6 +158,8 @@ test("a_malformed_or_reserved_acts_name_is_refused", () => {
     "malformed person 'Ada'",
   );
   refuses(`${TASK}  - {name: a, acts: 'Builder'}\n`, "a", "malformed agent role 'Builder'");
+  for (const name of ["server", "lodge", "agent"])
+    refuses(`${TASK}  - {name: a, acts: 'person:${name}', moves_on: go}\n`, "a", "cannot name");
   refuses(
     `${TASK}  - {name: a, acts: 'role:builder'}\n`,
     "a",

@@ -1,4 +1,5 @@
 import { type AgentToken, PROJECT_NAME, stampOf } from "#app";
+import { isKeyName, isReservedRole } from "#core";
 import { ApiError } from "./errors.ts";
 import type { ApiOptions } from "./options.ts";
 
@@ -28,9 +29,10 @@ export async function issueToken(
 ): Promise<{ readonly token: AgentToken; readonly secret: string }> {
   if (!PROJECT_NAME.pattern.test(project))
     throw new ApiError("usage", "project must be a project name");
-  if (role !== null && !PROJECT_NAME.pattern.test(role))
-    throw new ApiError("usage", "role must be a project name");
-  if (role === "lodge") throw new ApiError("usage", "lodge is a reserved role");
+  if (role !== null && isReservedRole(role))
+    throw new ApiError("usage", `${role} is a reserved role`);
+  if (role !== null && !isKeyName(role))
+    throw new ApiError("usage", "role must be an agent role name");
   checkLabel(label);
   const secret = newSecret(options);
   const token: AgentToken = {

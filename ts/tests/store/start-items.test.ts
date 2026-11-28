@@ -102,6 +102,20 @@ test("a_step_without_a_role_is_refused", async () => {
   );
   expect(await events(database)).toHaveLength(count);
 });
+test("a_start_item_step_or_role_outside_the_name_form_is_refused", async () => {
+  const { starts, database } = await seeded();
+  const count = (await events(database)).length;
+  for (const [step, role] of [
+    ["constructor", "reviewer"],
+    ["review", "constructor"],
+    ["review", "lodge"],
+    ["review", "owner"],
+  ] as const)
+    await expect(starts.wait("storage", { ...WAITING, step, role })).rejects.toThrow(
+      "a start item names both its step and its role, or neither",
+    );
+  expect(await events(database)).toHaveLength(count);
+});
 test("close_closes_an_open_item_once_and_it_leaves_the_open_list", async () => {
   const { starts, database } = await seeded();
   const first = await starts.wait("storage", WAITING);

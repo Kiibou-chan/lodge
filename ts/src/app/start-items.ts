@@ -1,4 +1,11 @@
-import { type AgentKind, isWorkItemId, MODES, type Task } from "#core";
+import {
+  type AgentKind,
+  agentRoleProblem,
+  isStepName,
+  isWorkItemId,
+  MODES,
+  type Task,
+} from "#core";
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Actor } from "./ports.ts";
 
@@ -34,7 +41,6 @@ export type StartRequest = Omit<
   ItemStep;
 export type StartFields = Omit<StartItem, "id" | "kind" | "person" | "at" | "step" | "role"> &
   ItemStep;
-const NAME = /^[a-z][a-z0-9-]{0,31}$/u;
 // The supplied fields of a start item, field by field; a LodgeError for a starter, root, task, or
 // session that is not an ID of its kind, an agent kind lodge does not know, or a reason that is not
 // one of the waiting reasons (a started item has none), or a step and role that are not both names
@@ -46,7 +52,11 @@ export function startFields(
   const { task, agent, starter, root, session, reason } = given;
   const step = given.step ?? null,
     role = given.role ?? null;
-  if (step === null ? role !== null : role === null || !NAME.test(step) || !NAME.test(role))
+  if (
+    step === null
+      ? role !== null
+      : role === null || !isStepName(step) || agentRoleProblem(role) !== null
+  )
     throw new LodgeError("a start item names both its step and its role, or neither");
   if (
     !(isWorkItemId("r", starter) || (starter === "person" && kind === "start")) ||

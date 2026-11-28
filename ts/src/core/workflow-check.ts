@@ -1,4 +1,5 @@
 import { ArtefactKind } from "./artefact-kinds.ts";
+import { agentRoleProblem, isStepName, personNameProblem, quote } from "./names.ts";
 import { MAX_DEPTH, MAX_LIVE_PER_ROOT } from "./runner-modes.ts";
 import { TaskKind } from "./tasks.ts";
 import { hasHidden, strip } from "./text.ts";
@@ -10,7 +11,6 @@ import {
   type Workflow,
   type WorkflowProblem,
 } from "./workflow.ts";
-import { agentRoleProblem, isPersonName, isStepName, quote } from "./workflow-names.ts";
 
 type Report = (message: string) => void;
 const ARTEFACT_KINDS: readonly string[] = Object.values(ArtefactKind);
@@ -54,8 +54,8 @@ function placeProblem(runsOn: string): string | null {
 }
 function actsProblems(step: Step, report: Report): void {
   const acts = step.acts;
-  if (acts.kind === "person" && !isPersonName(acts.name))
-    report(`malformed person ${quote(acts.name)}`);
+  const person = acts.kind === "person" ? personNameProblem(acts.name) : null;
+  if (person) report(person);
   if (acts.kind === "agent") {
     const problem = agentRoleProblem(acts.role);
     if (problem) report(problem);

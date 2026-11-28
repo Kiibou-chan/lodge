@@ -55,6 +55,14 @@ export {
   ThreadState,
 } from "./model.ts";
 export {
+  agentRoleProblem,
+  isKeyName,
+  isReservedRole,
+  isStepName,
+  PERSON_NAME,
+  reservedPersonProblem,
+} from "./names.ts";
+export {
   areaNames,
   type Branch,
   derivedOrder,
@@ -63,7 +71,6 @@ export {
   restsOnTree,
   writtenOrder,
 } from "./order.ts";
-export * from "./person-name.ts";
 export {
   effectiveBasis,
   goMove,

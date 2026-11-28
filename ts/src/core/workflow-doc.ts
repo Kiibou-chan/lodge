@@ -1,3 +1,4 @@
+import { quote } from "./names.ts";
 import { MAX_DEPTH, MAX_LIVE_PER_ROOT } from "./runner-modes.ts";
 import { TaskKind } from "./tasks.ts";
 import { hasHidden } from "./text.ts";
@@ -13,7 +14,6 @@ import {
   type WorkflowProblem,
 } from "./workflow.ts";
 import { checkWorkflow, MAX_STEPS } from "./workflow-check.ts";
-import { quote } from "./workflow-names.ts";
 import { loadYaml, YamlError } from "./yamlio.ts";
 
 type Report = (message: string) => void;
