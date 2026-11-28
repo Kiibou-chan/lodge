@@ -109,7 +109,7 @@ const extras = new Set([
   ...["ArtefactUpload", "ArtefactVersion", "artefactSizeProblem", "MAX_ARTEFACT_BYTES"],
   ...["ProjectArtefacts", "uploadTarget"],
   "SessionMessages",
-  ...["Brief", "taskBrief", "briefText"],
+  ...["Brief", "BRIEF_PARTS", "BriefPart", "taskBrief", "briefText"],
   "HubEvents",
   "OnlineMachine",
   "RunnerHub",

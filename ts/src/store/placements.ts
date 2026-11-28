@@ -130,12 +130,29 @@ export class SqlitePlacements implements Placements {
       return kept.map((l) => l.placement);
     });
   }
+  async onMachine(machine: string, session: string) {
+    return this.read(async (tx) => {
+      const [row] = await select(tx)
+        .where("machine", "=", machine)
+        .where("session", "=", session)
+        .execute();
+      if (!row) return null;
+      const placement = placementOf(row);
+      const kept = await live(tx, [row]);
+      return { project: row.project, placement: { ...placement, live: kept.length === 1 } };
+    });
+  }
   async counts(project: string, session: string) {
     return this.read(async (tx) => {
       const all = (await select(tx).where("project", "=", project).execute()).map(placementOf);
       const { top, members } = chainOf(all, session);
       const located = members.map((placement) => ({ project, placement }));
-      return { top, live: (await live(tx, located)).length, total: members.length };
+      return {
+        top,
+        live: (await live(tx, located)).length,
+        total: members.length,
+        members: members.map((p) => p.session),
+      };
     });
   }
 }

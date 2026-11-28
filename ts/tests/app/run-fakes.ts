@@ -23,6 +23,10 @@ export class MemoryRuns implements Runs {
     if (!runs) throw new NotFound(`no project named ${project}`);
     return runs;
   }
+  // Whether a run of that ID in any project has ended.
+  hasEnded(id: string): boolean {
+    return [...this.held.values()].some((runs) => runs.get(id)?.ended);
+  }
   async runs(project: string): Promise<readonly Run[]> {
     return [...this.of(project).values()];
   }

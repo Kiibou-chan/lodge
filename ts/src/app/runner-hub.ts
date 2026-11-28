@@ -21,12 +21,14 @@ export interface RunnerHub {
   say(machine: string, session: string, upTo: number, text: string, cloud: string | null): boolean;
   stop(machine: string, session: string): boolean;
 }
-// What the hub reports.
+// What the hub reports; machine is the authenticated machine the frame came from, and for a
+// cloud session's `relayed` the hub has checked it is the machine its last `say` went to.
 /** @public */
 export interface HubEvents {
   // Ends local placements missing from `live`; answers the live list for `welcome`.
   welcome(machine: string, live: readonly string[]): Promise<readonly string[]>;
   placedOn(machine: string, session: string): Promise<boolean>;
+  // Written for a session placed on machine until its `exited`, though its run has ended.
   reply(machine: string, session: string, text: string): Promise<void>;
   relayed(machine: string, session: string, upTo: number): Promise<void>;
   exited(machine: string, session: string, code: number | null): Promise<void>;

@@ -44,10 +44,22 @@ interface BriefDecision {
 interface BriefThread extends Thread {
   readonly byPerson: readonly boolean[];
 }
+// The parts of a brief whose change since the person read the task refuses her launch; the
+// last event of a task covers exactly these.
+export const BRIEF_PARTS = [
+  "task",
+  "parent",
+  "children",
+  "artefacts",
+  "decisions",
+  "threads",
+  "sessions",
+] as const;
+export type BriefPart = (typeof BRIEF_PARTS)[number];
 // What a session reads first about a task: the task with its parent and children, the newest
 // version of each of its artefacts, the current decisions whose work item is the task's ID, the
 // open threads about the task, its artefacts, and its sessions, and what its sessions reported.
-export interface Brief {
+export interface Brief extends Readonly<Record<BriefPart, unknown>> {
   readonly task: Task;
   readonly parent: Task | null;
   readonly children: readonly Task[];

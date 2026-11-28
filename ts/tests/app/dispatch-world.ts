@@ -73,11 +73,11 @@ export async function dispatchWorld() {
     [GRANDCHILD, "r-k1d000"],
   ]);
   const taskPort = { tasks: async () => tasks };
-  const placements = new MemoryPlacements();
+  const memoryRuns = new MemoryRuns();
+  const placements = new MemoryPlacements((session) => memoryRuns.hasEnded(session));
   const starts = new MemoryStartsSettings();
   const items = new MemoryStartItems(taskPort);
   const hub = new FakeHub();
-  const memoryRuns = new MemoryRuns();
   const revoked: string[] = [];
   let minted = 0,
     draws = 0;
@@ -104,6 +104,7 @@ export async function dispatchWorld() {
       return { token, hash: `hash-${minted}`, secret: `lodge_secret${minted}` };
     },
     revoke: async (id) => {
+      if (revokeFails) throw new Error("the token store is gone");
       revoked.push(id);
       return true;
     },
@@ -112,7 +113,9 @@ export async function dispatchWorld() {
   const messages: WrittenMessage[] = [];
   const asked: { actor: Actor; task: string; agent: AgentKind }[] = [];
   let threads = 0;
-  let writeFails = false;
+  let writeFails = false,
+    revokeFails = false,
+    brief = BRIEF;
   const rules = startRules(
     {
       placements,
@@ -130,15 +133,8 @@ export async function dispatchWorld() {
       asked.push({ actor, task: on.id, agent: kind });
       return rules(actor, on, kind);
     },
-    runs: {
-      startRun: runs.startRun,
-      runOf: runs.runOf,
-      endRun: async (project, session, by) => {
-        await runs.endRun(project, session, by);
-        placements.ended.add(session);
-      },
-    },
-    brief: async () => BRIEF,
+    runs,
+    brief: async () => brief,
     tasks: () => ({
       show: async (id) => {
         const found = tasks.find((t) => t.id === id);
@@ -179,6 +175,12 @@ export async function dispatchWorld() {
     asked,
     failWrites: () => {
       writeFails = true;
+    },
+    failRevokes: () => {
+      revokeFails = true;
+    },
+    setBrief: (text: string) => {
+      brief = text;
     },
     // A live session placed in SESSION's chain.
     async placeLive(fields: Partial<Placement> & { session: string }) {

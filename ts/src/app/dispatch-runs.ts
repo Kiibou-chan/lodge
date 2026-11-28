@@ -1,7 +1,6 @@
 import type { AgentKind } from "#core";
 import { type Actor, type IdSource, person } from "./ports.ts";
-import type { Runs, SessionCredential } from "./runs.ts";
-import { mintUnused } from "./writes.ts";
+import { type Runs, recordRun, type SessionCredential } from "./runs.ts";
 
 // Record a launched session's run under a fresh r- ID and issue its token in one write; the token
 // of a cloud session, which carries none, is revoked at once and its secret is null.
@@ -31,6 +30,14 @@ export interface LaunchRunsDeps {
   readonly revoke: (token: string) => Promise<boolean>;
 }
 const LODGE = person("server");
+// End the session's run by lodge, after a failure whose error is the one to answer.
+export async function endQuietly(endRun: EndRun, project: string, session: string): Promise<void> {
+  try {
+    await endRun(project, session, null);
+  } catch {
+    // The caller throws the failure that came first.
+  }
+}
 // Runs for launches, recorded through the Runs port directly: the launch rules decide them, so
 // the session-token rule of ProjectRuns.start is not asked.
 export function launchRuns(deps: LaunchRunsDeps): {
@@ -38,28 +45,27 @@ export function launchRuns(deps: LaunchRunsDeps): {
   readonly endRun: EndRun;
   readonly runOf: RunOf;
 } {
+  const endRun: EndRun = async (project, session, by) => {
+    await deps.runs.change(project, by ?? LODGE, {
+      change: "ended",
+      id: session,
+      claudeSession: null,
+    });
+  };
   return {
     async startRun(project, task, agent, actor, { token }) {
-      const taken = new Set((await deps.runs.runs(project)).map((run) => run.id));
-      const id = mintUnused(deps.ids, "r", taken);
-      const credential = deps.mint(id, task);
-      await deps.runs.start(
-        project,
-        actor,
-        { change: "started", id, task, agent, token: credential.token.id },
-        { token: credential.token, hash: credential.hash },
-      );
-      if (token) return { session: id, secret: credential.secret };
-      await deps.revoke(credential.token.id);
-      return { session: id, secret: null };
+      const at = { port: deps.runs, ids: deps.ids, project, actor };
+      const { session, secret } = await recordRun(at, task, agent, deps.mint);
+      if (token) return { session: session.id, secret };
+      try {
+        await deps.revoke(session.token);
+      } catch (error) {
+        await endQuietly(endRun, project, session.id);
+        throw error;
+      }
+      return { session: session.id, secret: null };
     },
-    async endRun(project, session, by) {
-      await deps.runs.change(project, by ?? LODGE, {
-        change: "ended",
-        id: session,
-        claudeSession: null,
-      });
-    },
+    endRun,
     async runOf(project, session) {
       const run = (await deps.runs.runs(project)).find((r) => r.id === session);
       return run ? { role: null, task: run.task, ended: run.ended !== null } : null;

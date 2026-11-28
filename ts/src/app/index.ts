@@ -21,7 +21,7 @@ export {
   ProjectArtefacts,
   uploadTarget,
 } from "./artefacts.ts";
-export { type Brief, taskBrief } from "./brief.ts";
+export { BRIEF_PARTS, type Brief, type BriefPart, taskBrief } from "./brief.ts";
 export { briefText } from "./brief-text.ts";
 export { type Dispatch, dispatcher, type LaunchAnswer } from "./dispatch.ts";
 export { launchRuns } from "./dispatch-runs.ts";

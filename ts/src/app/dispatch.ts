@@ -10,12 +10,14 @@ import {
 import type { Dispatch, DispatchDeps, LaunchAnswer } from "./dispatch-model.ts";
 import { endTree } from "./dispatch-tree.ts";
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
+import type { Placement } from "./placements.ts";
 import { type Actor, agent } from "./ports.ts";
 import { openItemFor, type StartWaitReason } from "./start-items.ts";
 
 export type { Dispatch, LaunchAnswer } from "./dispatch-model.ts";
 
 const REPLY_LIMIT = 256 * 1024;
+const EXITS_KEPT = 4096;
 
 export function dispatcher(deps: DispatchDeps): Dispatch {
   const chains = new Map<string, Promise<unknown>>();
@@ -34,6 +36,20 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
     return next;
   }
   const tree = { ...deps, endRun: deps.runs.endRun };
+  // The tree of a session that ended by itself, ended by lodge in its root's chain, after any
+  // launch in flight there.
+  function endIn(project: string, named: Placement) {
+    return inChain(project, named.root, () => endTree(tree, project, named, null, "ended", false));
+  }
+  // Sessions whose runner reported their exit, newest last; a reply after the exit is dropped.
+  const exits = new Set<string>();
+  function exitOf(project: string, session: string) {
+    exits.add(`${project}\n${session}`);
+    for (const old of exits) {
+      if (exits.size <= EXITS_KEPT) break;
+      exits.delete(old);
+    }
+  }
   async function decide(
     project: string,
     asker: Actor,
@@ -47,24 +63,16 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
     if (limit) return limit;
     const { starter, root } = verdict;
     const wait = async (reason: StartWaitReason): Promise<LaunchAnswer> => {
+      if (subject !== null)
+        return refused(`a start that waits keeps no subject; launch it on ${task.id} instead`);
       const request = { task: task.id, agent: kind, starter, root, reason };
       return { kind: "waiting", item: await deps.items.wait(project, request), reason };
     };
     if (verdict.machine === null) return wait("no-runner");
     if (verdict.hold) return wait("held");
     const machine = verdict.machine;
-    const answer = await begin(deps, {
-      project,
-      actor: asker,
-      task: task.id,
-      agent: kind,
-      subject,
-      verdict,
-      machine,
-    });
-    if (answer.kind === "started" && verdict.flag)
-      await deps.items.flag(project, task.id, kind, starter, root, answer.session);
-    return answer;
+    const b = { project, actor: asker, task: task.id, agent: kind, subject, verdict, machine };
+    return begin(deps, { ...b, flag: verdict.flag });
   }
   async function rootOf(actor: Actor, project: string, task: string): Promise<string> {
     if (actor.kind === "person" || actor.session === null) return task;
@@ -124,6 +132,7 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
           subject: null,
           verdict,
           machine,
+          flag: false,
         });
       });
     },
@@ -137,25 +146,30 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
         if (!below.some((p) => p.session === session))
           throw new Forbidden(`session ${actor.session.id} stops only the sessions below it`);
       }
-      if (!named.live) throw new Conflict(`session ${session} has ended`);
-      return endTree(tree, project, named, actor, "stopped", true);
+      return inChain(project, named.root, async () => {
+        const now = await deps.placements.ofSession(project, session);
+        if (!now?.live) throw new Conflict(`session ${session} has ended`);
+        return endTree(tree, project, now, actor, "stopped", true);
+      });
+    },
+    async sessionEnded(project, session) {
+      const named = await deps.placements.ofSession(project, session);
+      if (named !== null) await endIn(project, named);
     },
     async welcome(machine, live) {
-      const kept: string[] = [];
-      for (const { project, placement } of await deps.placements.liveOn(machine)) {
-        if (placement.kind === "cloud") continue;
-        if (live.includes(placement.session)) kept.push(placement.session);
-        else if ((await deps.placements.ofSession(project, placement.session))?.live)
-          await endTree(tree, project, placement, null, "ended", false);
-      }
-      return kept;
+      for (const { project, placement } of await deps.placements.liveOn(machine))
+        if (placement.kind !== "cloud" && !live.includes(placement.session))
+          await endIn(project, placement);
+      return (await deps.placements.liveOn(machine)).flatMap(({ placement: p }) =>
+        p.kind !== "cloud" && live.includes(p.session) ? [p.session] : [],
+      );
     },
     async placedOn(machine, session) {
       return (await placedOn(machine, session)) !== undefined;
     },
     async reply(machine, session, text) {
-      const found = await placedOn(machine, session);
-      if (found === undefined || text.trim() === "") return;
+      const found = await deps.placements.onMachine(machine, session);
+      if (found === null || text.trim() === "" || exits.has(`${found.project}\n${session}`)) return;
       const { project, placement } = found;
       const size = encodeUtf8(text).length;
       const body =
@@ -175,9 +189,10 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
         await deps.placements.relayedUpTo(found.project, session, upTo);
     },
     async exited(machine, session) {
-      const found = await placedOn(machine, session);
-      if (found && found.placement.kind !== "cloud")
-        await endTree(tree, found.project, found.placement, null, "ended", false);
+      const found = await deps.placements.onMachine(machine, session);
+      if (found === null || found.placement.kind === "cloud") return;
+      exitOf(found.project, session);
+      await endIn(found.project, found.placement);
     },
     async lost() {},
   };

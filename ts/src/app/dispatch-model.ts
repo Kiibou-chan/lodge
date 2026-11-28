@@ -32,6 +32,8 @@ export interface Dispatch extends HubEvents {
   acceptStart(actor: Actor, project: string, item: string, seen: number): Promise<LaunchAnswer>;
   // The sessions stopped, the named one first.
   stop(actor: Actor, project: string, session: string): Promise<readonly string[]>;
+  // The session's run has ended outside dispatch (its SessionEnd hook); ends its tree.
+  sessionEnded(project: string, session: string): Promise<void>;
 }
 // Write one message as actor on ref, by the writer named, as the one message write path does.
 type WriteAs = (
