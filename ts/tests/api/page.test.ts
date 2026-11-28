@@ -76,6 +76,7 @@ test("every_operation_the_script_names_exists", async () => {
     "machines",
     "machines-online",
     "me",
+    "page-reply",
     "projects",
     "register",
     "register-options",

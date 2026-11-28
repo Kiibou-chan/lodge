@@ -55,7 +55,7 @@ export {
 export { chainOf, type Placement, type Placements } from "./placements.ts";
 export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
-export { type Relay, relaying } from "./relay.ts";
+export { relaying } from "./relay.ts";
 export * from "./results.ts";
 export * from "./run-model.ts";
 export type {

@@ -1,19 +1,10 @@
 import { afterAll, expect, test } from "bun:test";
-import {
-  type Actor,
-  agent,
-  Lodge,
-  type OnlineMachine,
-  type Placement,
-  person,
-  type RunnerHub,
-  relaying,
-  type StartAnswer,
-} from "#app";
+import { type Actor, agent, Lodge, type Placement, person, relaying } from "#app";
 import { coreSettings, Raises } from "#core";
 import { openDatabase, SqliteProjects, SqliteStore } from "#store";
 import { CountingIds, FixedClock } from "./fakes.ts";
 import { MemoryPlacements } from "./placement-fakes.ts";
+import { FakeHub, machine } from "./relay-fakes.ts";
 
 const TASK = "k-aaaaaa",
   OTHER_TASK = "k-bbbbbb",
@@ -35,49 +26,13 @@ class TaskStore extends SqliteStore {
       : null;
   }
 }
-interface Said {
-  readonly machine: string;
-  readonly session: string;
-  readonly upTo: number;
-  readonly text: string;
-  readonly cloud: string | null;
-}
-// A hub whose online machines and whose answer to `say` the test sets.
-class FakeHub implements RunnerHub {
-  machines: OnlineMachine[] = [machine(LAPTOP, "ada")];
-  accepts = true;
-  readonly says: Said[] = [];
-  online(who: string) {
-    return this.machines.filter((m) => m.person === who);
-  }
-  start(): Promise<StartAnswer> {
-    return Promise.resolve({ kind: "lost" });
-  }
-  say(machine: string, session: string, upTo: number, text: string, cloud: string | null) {
-    if (!this.machines.some((m) => m.id === machine) || !this.accepts) return false;
-    this.says.push({ machine, session, upTo, text, cloud });
-    return true;
-  }
-  stop() {
-    return true;
-  }
-}
-function machine(id: string, owner: string, cloud = false): OnlineMachine {
-  return {
-    id,
-    person: owner,
-    label: id,
-    live: 0,
-    agents: cloud ? { "claude-code": "default", cloud: "" } : { "claude-code": "default" },
-  };
-}
 const OWNERS: Readonly<Record<string, string>> = { [LAPTOP]: "ada", [DESK]: "ada", [BEAS]: "bea" };
 
 // A project of ada's, a live session of hers on TASK placed on `on`, and its opened thread.
 async function relayWorld(on = LAPTOP, kind: Placement["kind"] = "claude-code") {
   const project = `relay${++made}`;
   await projects.create(project, "ada");
-  const hub = new FakeHub();
+  const hub = new FakeHub([machine(LAPTOP, "ada")]);
   const placements = new MemoryPlacements();
   const logs: string[] = [];
   const relay = relaying({
