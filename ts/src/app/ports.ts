@@ -86,7 +86,7 @@ export interface Store {
     message: string,
     approves?: number | null,
   ): Promise<PublishOutcome>;
-  // The work item of this project under id, or null; tasks and sessions for now.
+  // The work item of this project under id, or null: a task, a session, or an artefact.
   workItem(id: string): Promise<WorkItem | null>;
   // The threads about work items of this project, by ID, or only those about one work item;
   // these threads are not in the tree.
@@ -103,14 +103,16 @@ export interface Store {
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
 }
-// The agent session a session token belongs to, and the task it works on.
-// A task or a session; parent and creator (the session that created it) are a task's, else null.
+// A task, a session, or an artefact. A task's parent is its parent task and its creator the
+// session that created it; an artefact's parent is its task and its creator null; a session has
+// neither.
 export interface WorkItem {
   readonly id: string;
   readonly title: string;
   readonly parent: string | null;
   readonly creator: string | null;
 }
+// The agent session a session token belongs to, and the task it works on.
 export interface SessionRef {
   readonly id: string;
   readonly task: string;
