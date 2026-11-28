@@ -1,10 +1,12 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { run } from "#cli";
 import { splitLines } from "#core";
 import { version } from "../../package.json";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
 import { testServer } from "./server.ts";
 import { decisionText, seed } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("draft_then_add_edit", async () => {
   const p = await project(),

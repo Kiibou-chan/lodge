@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { splitLines } from "#core";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
 import { seed } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("check_and_gate", async () => {
   const p = await project();

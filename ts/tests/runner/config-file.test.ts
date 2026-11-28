@@ -86,10 +86,19 @@ test("read_config_refuses_a_link", () => {
   symlinkSync(join(dir, "real.json"), path);
   expect(refusal(() => readConfig(path))).toBe(`${path} is not a regular file`);
 });
+test("read_config_refuses_a_fifo_without_waiting_for_a_writer", () => {
+  const path = join(scratch(), "runner.json");
+  // A FIFO needs mkfifo; Bun and Node have no call that makes one.
+  expect(Bun.spawnSync(["mkfifo", "-m", "600", path]).exitCode).toBe(0);
+  expect(refusal(() => readConfig(path))).toBe(`${path} is not a regular file`);
+});
+test("read_config_refuses_a_device", () => {
+  expect(refusal(() => readConfig("/dev/null"))).toBe("/dev/null is not a regular file");
+});
 test("read_config_names_a_missing_file", () => {
   const path = join(scratch(), "runner.json");
   expect(refusal(() => readConfig(path))).toBe(
-    `no runner config at ${path}; register this machine with lodge runner register <server-url> <code>`,
+    `no runner config at ${path}; register this machine with lodge runner register <server-url>`,
   );
 });
 test("read_config_names_the_path_of_a_malformed_file", () => {

@@ -12,6 +12,8 @@ export interface RunnerIo {
   readonly out: (line: string) => void;
   readonly err: (line: string) => void;
   readonly folderSettings: FolderSettings;
+  readonly readCode: () => Promise<string>;
+  readonly which: (name: string) => string | null;
 }
 
 const HELP = [
@@ -19,12 +21,13 @@ const HELP = [
   "",
   "Runs lodge sessions on this machine for the person who registered it.",
   "",
-  "  register <server-url> <code>     register this machine with a code from the lodge page",
+  "  register <server-url>            register this machine; reads the code from the lodge page",
+  "                                   on standard input",
   "  add-project <project> <folder>   let sessions of a project run in a folder",
   "  list                             show the server, machine, projects, and agents",
 ];
 const USAGES: Readonly<Record<string, string>> = {
-  register: "register <server-url> <code>",
+  register: "register <server-url>",
   "add-project": "add-project <project> <folder>",
   list: "list",
 };
@@ -45,9 +48,12 @@ async function addProject(
       `${oneLine(project)} is not a project name; use lower-case letters, digits, and hyphens`,
     );
   const folder = folderOf(given);
-  if (!isFolder(folder)) throw new RunnerError(`${oneLine(folder)} is not a folder`);
+  if (!isFolder(folder))
+    throw new RunnerError(
+      `${oneLine(folder)} is not a folder; give the folder the project is checked out in`,
+    );
   const config = readConfig(path);
-  const mapped = config.projects[project] ?? [];
+  const mapped = Object.hasOwn(config.projects, project) ? (config.projects[project] ?? []) : [];
   if (mapped.includes(folder)) {
     io.out(`${oneLine(folder)} is already mapped to ${project}`);
     return;
@@ -87,8 +93,12 @@ function list(config: RunnerConfig, io: RunnerIo): void {
 async function verb(name: string, args: readonly string[], io: RunnerIo): Promise<void> {
   const path = configPath(io.env, io.home);
   if (name === "register") {
-    const [url = "", code = ""] = args;
-    const { server, machine } = await register(path, url, code, io);
+    const [url = ""] = args;
+    const { server, machine, replaced } = await register(path, url, io);
+    if (replaced !== null)
+      io.out(
+        `this replaces machine ${replaced.machine} on ${replaced.server}; revoke it on that server's lodge page`,
+      );
     io.out(`registered this machine as ${machine} with ${server}`);
     io.out(`its config is ${path}`);
     io.out("map a project to a folder with lodge runner add-project <project> <folder>");
@@ -106,6 +116,12 @@ export async function runnerCommand(argv: readonly string[], io: RunnerIo): Prom
   const usage = USAGES[name];
   if (usage === undefined || !Object.hasOwn(USAGES, name)) {
     io.err("usage: lodge runner <verb>; see lodge runner --help");
+    return 2;
+  }
+  if (name === "register" && args.length > 1) {
+    io.err(
+      "lodge runner register: give the machine code on standard input, not as an argument, since other users of this machine can read arguments",
+    );
     return 2;
   }
   if (args.length !== usage.split(" ").length - 1) {

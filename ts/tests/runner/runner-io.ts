@@ -5,6 +5,8 @@ import type { FolderSettings, RunnerIo } from "#runner";
 
 const VERSION = "9.9.9";
 export const TOKEN = `lodgem_${"c".repeat(52)}`;
+export const CODE = "ABCDE-FGHJK-MNPQR-STVWX";
+export const CLAUDE = "/opt/agents/bin/claude";
 const made: string[] = [];
 export function cleanup(): void {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -36,12 +38,16 @@ export interface Harness {
   readonly requests: Request[];
   readonly config: string;
   readonly home: string;
+  readonly reads: { count: number };
 }
 // A RunnerIo whose config folder is under a fresh temporary folder.
 export function harness(
   respond: (request: Request) => Response | Promise<Response> = registered,
   folderSettings: FolderSettings = async () => null,
+  code: string = `${CODE}\n`,
+  claude: string | null = CLAUDE,
 ): Harness {
+  const reads = { count: 0 };
   const home = scratch();
   const config = join(home, "xdg");
   const lines: string[] = [];
@@ -58,6 +64,11 @@ export function harness(
     out: (line) => lines.push(`out: ${line}`),
     err: (line) => lines.push(`err: ${line}`),
     folderSettings,
+    readCode: async () => {
+      reads.count += 1;
+      return code;
+    },
+    which: (name) => (name === "claude" ? claude : null),
   };
-  return { io, lines, requests, config: join(config, "lodge", "runner.json"), home };
+  return { io, lines, requests, config: join(config, "lodge", "runner.json"), home, reads };
 }

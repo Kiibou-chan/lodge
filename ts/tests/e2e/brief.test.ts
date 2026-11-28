@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { project } from "./project.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects, project } from "./project.ts";
 import { document, firstDecision, initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("brief_prints_the_tasks_brief_with_its_decision_and_thread", async () => {
   const p = await project();

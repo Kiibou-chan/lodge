@@ -116,6 +116,16 @@ test.each([
     "agents.claude-code: unknown key args",
   ],
   [{ "claude-code": "claude" }, "agents.claude-code must be an object"],
+  [
+    {
+      "claude-code": { executable: ["claude", "--dangerously-skip-permissions"], mode: "default" },
+    },
+    "agents.claude-code.executable may not hold flags; the runner passes them",
+  ],
+  [
+    { codex: { executable: ["codex", "-s", "danger-full-access"], mode: "read-only" } },
+    "agents.codex.executable may not hold flags; the runner passes them",
+  ],
 ] as const)("parse_config_refuses_the_agent %p", (agents, message) =>
   refusal(text({ agents }), `runner.json: ${message}`),
 );
@@ -126,6 +136,18 @@ test("parse_config_accepts_each_mode_in_modes", () => {
     cloud: { executable: ["claude"], mode: "" },
   };
   expect(parseConfig(text({ agents })).agents).toEqual(agents);
+});
+test("parse_config_accepts_an_interpreter_and_a_script", () => {
+  const agents = {
+    "claude-code": { executable: ["/usr/bin/bun", "/srv/fake-claude.ts"], mode: "default" },
+  };
+  expect(parseConfig(text({ agents })).agents).toEqual(agents);
+});
+test("parse_config_lookups_by_a_name_never_reach_the_object_prototype", () => {
+  const config = parseConfig(text({}));
+  expect(config.projects["constructor"]).toBeUndefined();
+  expect(config.projects["toString"]).toBeUndefined();
+  expect((config.agents as Record<string, unknown>)["constructor"]).toBeUndefined();
 });
 test.each([0, -1, 1.5, "2", 65])("parse_config_refuses_the_limit %p", (limit) =>
   refusal(text({ limit }), "runner.json: limit must be a whole number from 1 to 64"),

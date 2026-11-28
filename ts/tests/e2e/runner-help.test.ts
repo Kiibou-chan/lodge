@@ -1,16 +1,25 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const home = mkdtempSync(join(tmpdir(), "lodge-runner-help-"));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
-async function lodge(...argv: string[]) {
+
+// Only the entry shows that main hands the runner its environment and standard input.
+test("runner_register_through_the_entry_reads_the_code_from_standard_input", async () => {
   const child = Bun.spawn(
-    [process.execPath, resolve(import.meta.dir, "../../src/main.ts"), ...argv],
+    [
+      process.execPath,
+      resolve(import.meta.dir, "../../src/main.ts"),
+      "runner",
+      "register",
+      "https://lodge.invalid",
+    ],
     {
       cwd: home,
       env: { PATH: process.env["PATH"], HOME: home, XDG_CONFIG_HOME: join(home, "config") },
+      stdin: new TextEncoder().encode("\n"),
       stdout: "pipe",
       stderr: "pipe",
     },
@@ -20,21 +29,11 @@ async function lodge(...argv: string[]) {
     new Response(child.stdout).text(),
     new Response(child.stderr).text(),
   ]);
-  return { code, out, err };
-}
-
-test("runner_help_through_the_entry_prints_the_verbs", async () => {
-  const { code, out, err } = await lodge("runner", "--help");
-  expect([code, err]).toEqual([0, ""]);
-  expect(out.startsWith("usage: lodge runner <verb>\n")).toBe(true);
-  for (const verb of ["register <server-url> <code>", "add-project <project> <folder>", "list"])
-    expect(out).toContain(`  ${verb}`);
-});
-test("runner_list_before_register_says_to_register", async () => {
-  const { code, out, err } = await lodge("runner", "list");
-  expect([code, out]).toEqual([2, ""]);
-  expect(err).toBe(
-    `lodge runner list: no runner config at ${join(home, "config", "lodge", "runner.json")}; register this machine with lodge runner register <server-url> <code>\n`,
-  );
-  expect(existsSync(join(home, "config"))).toBe(false);
+  expect([code, out, err]).toEqual([
+    2,
+    "",
+    "lodge runner register: no machine code on standard input; paste the code from the lodge page\n",
+  ]);
+  expect(readdirSync(join(home, "config", "lodge"))).toEqual([]);
+  expect(existsSync(join(home, ".config"))).toBe(false);
 });

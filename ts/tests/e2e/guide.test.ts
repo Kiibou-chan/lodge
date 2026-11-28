@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { splitLines } from "#core";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
+
+afterAll(cleanupProjects);
 
 test("guide", async () => {
   const p = await project();

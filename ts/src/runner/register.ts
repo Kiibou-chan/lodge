@@ -6,11 +6,15 @@ import {
   type RunnerConfig,
   RunnerError,
 } from "./config.ts";
-import { NoConfig, readConfig, writeConfig } from "./config-file.ts";
+import { checkWritable, NoConfig, readConfig, writeConfig } from "./config-file.ts";
 
 export interface RegisterIo {
   readonly fetch: typeof fetch;
   readonly version: string;
+  // The first line of standard input, after a prompt on a terminal.
+  readonly readCode: () => Promise<string>;
+  // The absolute path of an executable found on PATH, or null.
+  readonly which: (name: string) => string | null;
 }
 function existing(path: string): RunnerConfig | null {
   try {
@@ -41,7 +45,10 @@ async function exchange(
     );
   }
   const theirs = response.headers.get("Lodge-Version");
-  if (theirs === null) throw new RunnerError(`${url} does not answer as a lodge server`);
+  if (theirs === null)
+    throw new RunnerError(
+      `${url} does not answer as a lodge server; check the server URL on the lodge page`,
+    );
   if (theirs !== io.version)
     throw new RunnerError(
       `the server at ${url} runs lodge ${oneLine(theirs)} and this runner is lodge ${io.version}; use the same version`,
@@ -66,28 +73,52 @@ async function exchange(
   if (typeof token !== "string" || !isMachineToken(token)) throw malformed;
   return { machine, token };
 }
-// Exchanges a machine code for the machine token and writes it to the config at `path`,
-// keeping an earlier config's projects, agents, and limit. Answers the machine ID.
+async function codeOf(io: RegisterIo): Promise<string> {
+  const code = ((await io.readCode()).split("\n")[0] ?? "").trim();
+  if (code === "")
+    throw new RunnerError("no machine code on standard input; paste the code from the lodge page");
+  return code;
+}
+// Reads a machine code from standard input, exchanges it for the machine token, and writes the
+// token to the config at `path`, keeping an earlier config's projects, agents, and limit.
 export async function register(
   path: string,
   url: string,
-  code: string,
   io: RegisterIo,
-): Promise<{ readonly server: string; readonly machine: string }> {
+): Promise<{
+  readonly server: string;
+  readonly machine: string;
+  readonly replaced: { readonly server: string; readonly machine: string } | null;
+}> {
   const server = serverUrl(url);
   if (server === null)
     throw new RunnerError(
       "the server URL must be https, or http on this machine (localhost, 127.0.0.1, or [::1]), with no path",
     );
   const earlier = existing(path);
-  const { machine, token } = await exchange(server, code, io);
-  writeConfig(path, {
+  checkWritable(path);
+  const { machine, token } = await exchange(server, await codeOf(io), io);
+  const claude = earlier === null ? io.which("claude") : null;
+  try {
+    writeConfig(path, {
+      server,
+      machine,
+      token,
+      projects: earlier?.projects ?? {},
+      agents:
+        earlier?.agents ??
+        (claude === null ? {} : { "claude-code": { executable: [claude], mode: "default" } }),
+      limit: earlier?.limit ?? DEFAULT_LIMIT,
+    });
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error)) throw error;
+    throw new RunnerError(
+      `registered ${machine} but could not write ${path}; revoke ${machine} on the lodge page and register again`,
+    );
+  }
+  return {
     server,
     machine,
-    token,
-    projects: earlier?.projects ?? {},
-    agents: earlier?.agents ?? { "claude-code": { executable: ["claude"], mode: "default" } },
-    limit: earlier?.limit ?? DEFAULT_LIMIT,
-  });
-  return { server, machine };
+    replaced: earlier === null ? null : { server: earlier.server, machine: earlier.machine },
+  };
 }

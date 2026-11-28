@@ -58,6 +58,12 @@ process.exitCode =
         out: (line) => out(`${line}\n`),
         err: (line) => err(`${line}\n`),
         folderSettings,
+        readCode: async () => {
+          if (process.stdin.isTTY) err("machine code from the lodge page: ");
+          for await (const line of console) return line;
+          return "";
+        },
+        which: (name) => Bun.which(name),
       })
     : argv[0] === "server"
       ? await serverCommand(argv.slice(1), {

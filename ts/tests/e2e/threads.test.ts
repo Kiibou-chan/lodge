@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { load, splitLines, tree } from "#core";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
 import { seed } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("ask_reply_close_round_trip", async () => {
   const p = await project(),

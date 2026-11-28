@@ -33,6 +33,11 @@ test.each([
   ["https://lodge.example.org", "https://lodge.example.org"],
   ["https://lodge.example.org/", "https://lodge.example.org"],
   ["http://localhost/", "http://localhost"],
+  ["https://Lodge.Example.ORG", "https://lodge.example.org"],
+  ["https://lodge.example.org:443/", "https://lodge.example.org"],
+  ["http://localhost:80", "http://localhost"],
+  ["https://b\u00fccher.example", "https://xn--bcher-kva.example"],
+  ["https://lodge.example.org\\", "https://lodge.example.org"],
 ])("server_url_accepts %p", (url, normal) => {
   expect(serverUrl(url)).toBe(normal);
 });

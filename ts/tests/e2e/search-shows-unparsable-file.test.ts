@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { project } from "./project.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects, project } from "./project.ts";
 import { seed } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("search_shows_unparsable_file", async () => {
   const p = await project();

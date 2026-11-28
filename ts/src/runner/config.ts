@@ -44,7 +44,7 @@ function known(value: Record<string, unknown>, keys: readonly string[], where: s
 }
 function projectsOf(value: unknown): Record<string, readonly string[]> {
   if (!isObject(value)) fail("projects must be an object");
-  const projects: Record<string, readonly string[]> = {};
+  const projects: Record<string, readonly string[]> = Object.create(null);
   for (const [name, folders] of Object.entries(value)) {
     if (!PROJECT_NAME.pattern.test(name)) fail(`projects.${name} is not a project name`);
     if (!Array.isArray(folders)) fail(`projects.${name} must be a list of folders`);
@@ -69,6 +69,8 @@ function agentOf(kind: AgentKind, value: unknown): AgentConfig {
     !executable.every((part) => typeof part === "string" && part !== "")
   )
     fail(`${where}.executable must be a non-empty list of non-empty texts`);
+  if (executable.slice(1).some((part) => part.startsWith("-")))
+    fail(`${where}.executable may not hold flags; the runner passes them`);
   const modes = MODES[kind];
   if (modes.length === 0 ? mode !== "" : typeof mode !== "string" || !modes.includes(mode))
     fail(`${where}.mode must be ${modes.length === 0 ? '""' : `one of ${modes.join(", ")}`}`);
@@ -76,7 +78,7 @@ function agentOf(kind: AgentKind, value: unknown): AgentConfig {
 }
 function agentsOf(value: unknown): Partial<Record<AgentKind, AgentConfig>> {
   if (!isObject(value)) fail("agents must be an object");
-  const agents: Partial<Record<AgentKind, AgentConfig>> = {};
+  const agents: Partial<Record<AgentKind, AgentConfig>> = Object.create(null);
   for (const [name, agent] of Object.entries(value)) {
     const kind = KINDS.find((k) => k === name);
     if (kind === undefined) fail(`agents.${name} is not an agent kind`);
@@ -108,8 +110,8 @@ export function parseConfig(text: string): RunnerConfig {
     server: url,
     machine,
     token,
-    projects: Object.hasOwn(value, "projects") ? projectsOf(value["projects"]) : {},
-    agents: Object.hasOwn(value, "agents") ? agentsOf(value["agents"]) : {},
+    projects: projectsOf(Object.hasOwn(value, "projects") ? value["projects"] : {}),
+    agents: agentsOf(Object.hasOwn(value, "agents") ? value["agents"] : {}),
     limit,
   };
 }

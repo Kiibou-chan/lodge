@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { splitLines } from "#core";
-import { type Project, project } from "./project.ts";
+import { cleanupProjects, type Project, project } from "./project.ts";
 import { areaText, decisionText, entryText, initialise, QUOTE } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 async function drafts(p: Project) {
   await initialise(p);

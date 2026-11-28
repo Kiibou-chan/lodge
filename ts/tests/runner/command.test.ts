@@ -35,7 +35,7 @@ test("help_lists_the_verbs", async () => {
     expect(await runnerCommand(argv, h.io)).toBe(0);
     const text = h.lines.join("\n");
     expect(text.startsWith("out: usage: lodge runner <verb>")).toBe(true);
-    for (const verb of ["register <server-url> <code>", "add-project <project> <folder>", "list"])
+    for (const verb of ["register <server-url>", "add-project <project> <folder>", "list"])
       expect(text).toContain(verb);
   }
 });
@@ -60,6 +60,12 @@ test("add_project_maps_a_folder_and_says_it_runs_unattended", async () => {
   expect(readConfig(h.config).projects).toEqual({ work: [folder] });
   expect(h.lines.at(-1)).toBe(`out: ${folder} is already mapped to work`);
 });
+test("add_project_maps_a_project_named_like_an_object_property", async () => {
+  const h = registeredHarness({ server: SERVER, project: "constructor" });
+  const folder = scratch();
+  expect(await runnerCommand(["add-project", "constructor", folder], h.io)).toBe(0);
+  expect(readConfig(h.config).projects["constructor"]).toEqual([folder]);
+});
 test("add_project_adds_a_second_folder", async () => {
   const h = registeredHarness();
   const [a, b] = [scratch(), scratch()];
@@ -73,7 +79,9 @@ test("add_project_refuses_what_is_not_a_folder", async () => {
   writeFileSync(join(dir, "file"), "");
   for (const folder of [join(dir, "file"), join(dir, "missing")]) {
     expect(await runnerCommand(["add-project", "work", folder], h.io)).toBe(2);
-    expect(h.lines.at(-1)).toBe(`err: lodge runner add-project: ${folder} is not a folder`);
+    expect(h.lines.at(-1)).toBe(
+      `err: lodge runner add-project: ${folder} is not a folder; give the folder the project is checked out in`,
+    );
   }
   expect(readConfig(h.config).projects).toEqual({});
 });
@@ -110,7 +118,7 @@ test("add_project_before_register_says_to_register", async () => {
   const folder = scratch();
   expect(await runnerCommand(["add-project", "work", folder], h.io)).toBe(2);
   expect(h.lines).toEqual([
-    `err: lodge runner add-project: no runner config at ${h.config}; register this machine with lodge runner register <server-url> <code>`,
+    `err: lodge runner add-project: no runner config at ${h.config}; register this machine with lodge runner register <server-url>`,
   ]);
 });
 test("list_prints_server_machine_projects_and_agents_never_the_token", async () => {
@@ -149,6 +157,6 @@ test("config_lives_under_the_home_config_without_xdg", async () => {
   const h = harness();
   const io = { ...h.io, env: {} };
   mkdirSync(join(h.home, ".config"));
-  expect(await runnerCommand(["register", SERVER, "ABCDE-FGHJK-MNPQR-STVWX"], io)).toBe(0);
+  expect(await runnerCommand(["register", SERVER], io)).toBe(0);
   expect(readConfig(join(h.home, ".config", "lodge", "runner.json")).machine).toBe("m-abc234");
 });

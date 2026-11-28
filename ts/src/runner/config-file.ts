@@ -22,12 +22,12 @@ function code(error: unknown): string | undefined {
 }
 function opened(path: string): number {
   try {
-    return openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+    return openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   } catch (error) {
     const why = code(error);
     if (why === "ENOENT")
       throw new NoConfig(
-        `no runner config at ${path}; register this machine with lodge runner register <server-url> <code>`,
+        `no runner config at ${path}; register this machine with lodge runner register <server-url>`,
       );
     if (why === "ELOOP") throw new RunnerError(`${path} is not a regular file`);
     throw new RunnerError(`${path} cannot be read: ${why ?? "unknown error"}`);
@@ -57,7 +57,8 @@ export function readConfig(path: string, owner = process.getuid?.() ?? -1): Runn
     throw new RunnerError(error.message.replace(/^runner\.json:/u, `${path}:`));
   }
 }
-export function writeConfig(path: string, config: RunnerConfig): void {
+// Creates the config's folder at 0700 and a fresh 0600 file beside the config.
+function temporaryBeside(path: string): { readonly temporary: string; readonly fd: number } {
   const folder = dirname(path);
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   chmodSync(folder, 0o700);
@@ -65,7 +66,25 @@ export function writeConfig(path: string, config: RunnerConfig): void {
     b.toString(16).padStart(2, "0"),
   ).join("");
   const temporary = `${path}.${suffix}.tmp`;
-  const fd = openSync(temporary, "wx", 0o600);
+  return { temporary, fd: openSync(temporary, "wx", 0o600) };
+}
+// Refuses a config folder that cannot be created, narrowed, or written.
+export function checkWritable(path: string): void {
+  let made: { readonly temporary: string; readonly fd: number };
+  try {
+    made = temporaryBeside(path);
+  } catch (error) {
+    const why = code(error);
+    if (why === undefined) throw error;
+    throw new RunnerError(
+      `${dirname(path)} cannot hold the runner config (${why}); make it writable, or set XDG_CONFIG_HOME to another folder`,
+    );
+  }
+  closeSync(made.fd);
+  unlinkSync(made.temporary);
+}
+export function writeConfig(path: string, config: RunnerConfig): void {
+  const { temporary, fd } = temporaryBeside(path);
   try {
     try {
       writeSync(fd, configText(config));
@@ -75,7 +94,9 @@ export function writeConfig(path: string, config: RunnerConfig): void {
     }
     renameSync(temporary, path);
   } catch (error) {
-    unlinkSync(temporary);
+    try {
+      unlinkSync(temporary);
+    } catch {}
     throw error;
   }
 }
