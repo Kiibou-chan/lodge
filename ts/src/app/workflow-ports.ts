@@ -104,7 +104,6 @@ export interface StartGate {
   beforeStart(start: StepStart): Promise<readonly string[]>;
   started(start: StepStart, run: string): Promise<void>;
 }
-/** @public */
 export interface ActHandler {
   readonly scope: "task" | "project";
   check(project: string, actor: Actor, payload: unknown): Promise<readonly string[]>;

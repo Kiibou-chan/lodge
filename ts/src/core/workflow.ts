@@ -9,7 +9,6 @@ export type Acts =
   | { readonly kind: "person"; readonly name: string }
   | { readonly kind: "lodge" }
   | { readonly kind: "agent"; readonly role: string };
-/** @public */
 export type Severity = "blocking" | "important" | "minor";
 export type MovesOn =
   | { readonly kind: "go" }
@@ -58,7 +57,6 @@ export interface WorkflowProblem {
   readonly step: string | null;
   readonly message: string;
 }
-/** @public */
 export type Basis = "go" | "reported" | "checked";
 // A task's place in its workflow: the step, the entry number there, and entries into every step.
 export interface StepPosition {
@@ -100,12 +98,10 @@ export interface ClaimCheck {
   readonly withdrawn: boolean;
   readonly at: string;
 }
-/** @public */
 export interface Finding {
   readonly severity: Severity;
   readonly text: string;
 }
-/** @public */
 // uploader is null for a review neither a person nor a step run uploaded.
 export interface ReviewVersion {
   readonly version: number;
@@ -156,7 +152,6 @@ export function ruleFor(rules: StoredActRules, kind: ActKind): ActRule {
   if (FIXED_HOLD.has(kind)) return "hold";
   return rules[kind] ?? DEFAULT_ACT_RULES[kind];
 }
-/** @public */
 export interface UsageDelta {
   readonly run: string;
   readonly claudeSession: string;
@@ -165,7 +160,6 @@ export interface UsageDelta {
   readonly entry: number | null;
   readonly total: TokenCounts | null;
 }
-/** @public */
 export interface UsageTotal {
   readonly step: string;
   readonly entry: number;
@@ -173,7 +167,6 @@ export interface UsageTotal {
   readonly unknownReports: number;
   readonly unstamped: number;
 }
-/** @public */
 export type Flag =
   | { readonly kind: "silent"; readonly run: string; readonly since: string }
   | { readonly kind: "fix-round"; readonly step: string; readonly round: number };
