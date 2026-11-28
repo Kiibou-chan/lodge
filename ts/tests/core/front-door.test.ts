@@ -51,6 +51,9 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
       [
         "cloud-setup.ts",
         "errors.ts",
+        "flags.ts",
+        "progress.ts",
+        "progress-gate.ts",
         "text.ts",
         "stamps.ts",
         "tasks.ts",
@@ -65,7 +68,9 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
         "server-url.ts",
         "timers.ts",
         "usage.ts",
+        "usage-deltas.ts",
         "workflow.ts",
+        "workflow-starts.ts",
       ].some((file) => d.getSourceFile().fileName === resolve(root, "ts/src/core", file)),
     )
   )
