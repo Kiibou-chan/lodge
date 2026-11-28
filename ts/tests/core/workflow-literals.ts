@@ -9,7 +9,7 @@ import type {
   Workflow,
 } from "#core";
 
-function step(name: string, then: string, more: Partial<Step> = {}): Step {
+function step(name: string, onPass: string, more: Partial<Step> = {}): Step {
   return {
     name,
     acts: { kind: "lodge" },
@@ -20,7 +20,7 @@ function step(name: string, then: string, more: Partial<Step> = {}): Step {
     takes: [],
     gives: [],
     onFail: null,
-    then,
+    onPass,
     checklist: [],
     requires: "reported",
     ...more,

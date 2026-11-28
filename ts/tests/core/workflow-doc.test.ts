@@ -46,7 +46,7 @@ test("the_default_plan_parses_and_checks_clean", () => {
 test("the_default_task_parses_and_checks_clean", () => {
   const task = parsed(DEFAULT_TASK);
   expect(checkWorkflow(task)).toEqual([]);
-  expect(task.steps.map((s) => [s.name, s.then])).toEqual([
+  expect(task.steps.map((s) => [s.name, s.onPass])).toEqual([
     ["build", "review"],
     ["review", "done"],
     ["fix", "recheck"],
@@ -63,8 +63,8 @@ test("the_default_task_parses_and_checks_clean", () => {
   expect(defaultWorkflow("task")).toEqual(task);
 });
 test("a_step_reads_every_default", () => {
-  const { then, ...rest } = parsed(`${ONE}${REVIEW}`).steps[0] as Step;
-  expect(then).toBe("review");
+  const { onPass, ...rest } = parsed(`${ONE}${REVIEW}`).steps[0] as Step;
+  expect(onPass).toBe("review");
   expect(rest).toEqual({
     name: "build",
     acts: { kind: "lodge" },

@@ -50,7 +50,7 @@ export function successor(workflow: Workflow, step: string): string {
   if (step === END_STEP) return END_STEP;
   const found = stepNamed(workflow, step);
   if (found === undefined) throw new RangeError(`the workflow has no step named ${step}`);
-  return found.then;
+  return found.onPass;
 }
 // A run's or a person's identity; versions from one uploader are one review.
 function uploaderKey(review: ReviewVersion): string {
@@ -93,8 +93,8 @@ function settleOnFindings(facts: TaskFacts, above: "important" | "minor" | "none
   const problems = [...gate.missing, ...gate.unchecked];
   if (problems.length > 0) return stay(...problems);
   return step.requires === "checked"
-    ? moveTo(step.then, "checked", [], gate.claims)
-    : moveTo(step.then, "reported");
+    ? moveTo(step.onPass, "checked", [], gate.claims)
+    : moveTo(step.onPass, "reported");
 }
 function weakest(bases: readonly Basis[]): Basis {
   return BASES.find((b) => bases.includes(b)) ?? "reported";
@@ -110,7 +110,7 @@ function settleOnChildren(facts: TaskFacts): Settled {
   const bases = children.map((c) => c.lastBasis ?? "reported");
   const basis = weakest(step.requires === "checked" ? [...bases, "checked"] : bases);
   const rests = children.flatMap((c) => (c.lastMove === null ? [] : [c.lastMove]));
-  return moveTo(step.then, basis, rests, gate.claims);
+  return moveTo(step.onPass, basis, rests, gate.claims);
 }
 function childrenOpen(tasks: readonly string[]): string {
   return `child tasks still open: ${tasks.join(", ")}`;
@@ -126,7 +126,7 @@ export function settle(workflow: Workflow, facts: TaskFacts): Settled {
   if (movesOn.kind === "findings") return settleOnFindings(facts, movesOn.above);
   if (movesOn.kind === "children-done") return settleOnChildren(facts);
   if (movesOn.kind === "go") return stay(`${step.name} moves on by a go`);
-  return stay(`${step.name} moves on when a run for ${step.then} starts`);
+  return stay(`${step.name} moves on when a run for ${step.onPass} starts`);
 }
 /** @public */
 // A go passes a findings threshold and a `next` step, never an open child or a missing output.
@@ -147,9 +147,9 @@ export function goMove(
   }
   const gate = gateOf(facts);
   if (gate.missing.length > 0) return stay(...gate.missing, ...gate.unchecked);
-  if (from === "owner") return moveTo(step.then, "go");
+  if (from === "owner") return moveTo(step.onPass, "go");
   if (gate.unchecked.length > 0) return stay(...gate.unchecked);
-  return moveTo(step.then, "go", [], gate.claims);
+  return moveTo(step.onPass, "go", [], gate.claims);
 }
 /** @public */
 // The step a send-back reaches: `on_fail` when no target is named, else any step at or before

@@ -88,8 +88,8 @@ export function nextStartProblems(
   if (mismatch !== null) return [mismatch];
   if (step === position.step) return [];
   const current = facts.step;
-  if (step !== current.then) {
-    const also = current.then === END_STEP ? "" : ` or for ${current.then}`;
+  if (step !== current.onPass) {
+    const also = current.onPass === END_STEP ? "" : ` or for ${current.onPass}`;
     return [`${position.task} is at ${position.step}; a run may start only for it${also}`];
   }
   if (current.movesOn.kind !== "next")

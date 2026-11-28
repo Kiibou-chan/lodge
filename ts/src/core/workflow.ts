@@ -31,7 +31,7 @@ export interface Step {
   readonly takes: readonly string[];
   readonly gives: readonly string[];
   readonly onFail: string | null;
-  readonly then: string;
+  readonly onPass: string;
   readonly checklist: readonly ChecklistItem[];
   readonly requires: "reported" | "checked";
 }

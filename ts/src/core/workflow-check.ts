@@ -122,14 +122,14 @@ function edgeProblems(steps: readonly Step[], at: (i: number) => Report): void {
   steps.forEach((s, i) => {
     if (!index.has(s.name)) index.set(s.name, i);
   });
-  const namedByThen = new Set(steps.map((s) => s.then));
+  const namedByThen = new Set(steps.map((s) => s.onPass));
   const fixSteps = new Set<number>();
   for (const [i, s] of steps.entries()) {
     if (s.onFail === null) continue;
     const target = index.get(s.onFail);
     if (target === undefined) at(i)(`'on_fail' names no step: ${quote(s.onFail)}`);
     else if (target > i && !namedByThen.has(s.onFail)) fixSteps.add(target);
-    else if (target > i && steps[target - 1]?.then === s.onFail)
+    else if (target > i && steps[target - 1]?.onPass === s.onFail)
       at(i)(
         `${quote(steps[target - 1]?.name ?? "")} moves on to ${quote(s.onFail)} by default, as the next step in the list; write 'then' on ${quote(steps[target - 1]?.name ?? "")}`,
       );
@@ -141,8 +141,8 @@ function edgeProblems(steps: readonly Step[], at: (i: number) => Report): void {
   }
   for (const [i, s] of steps.entries()) {
     const sender = fixSteps.has(i) ? lastSender(steps, s.name) : undefined;
-    const target = s.then === END_STEP ? steps.length : index.get(s.then);
-    if (target === undefined) at(i)(`'then' names no step: ${quote(s.then)}`);
+    const target = s.onPass === END_STEP ? steps.length : index.get(s.onPass);
+    if (target === undefined) at(i)(`'then' names no step: ${quote(s.onPass)}`);
     else if (sender !== undefined && target > sender)
       at(i)(
         `a fix step's 'then' must name a step at or before ${quote(steps[sender]?.name ?? "")}`,
@@ -154,7 +154,7 @@ function edgeProblems(steps: readonly Step[], at: (i: number) => Report): void {
 }
 function nextProblem(step: Step, target: Step | undefined, report: Report): void {
   const why = "a 'next' step moves on when a run for its 'then' starts";
-  if (step.then === END_STEP) report(`${why}, and 'done' takes no run`);
+  if (step.onPass === END_STEP) report(`${why}, and 'done' takes no run`);
   else if (target && target.acts.kind !== "agent")
     report(`${why}, and ${quote(target.name)} takes no run: its 'acts' is not an agent role`);
 }
@@ -167,14 +167,14 @@ function pathProblems(
   at: (i: number) => Report,
 ): void {
   const edges = steps.map((s) =>
-    [s.then, s.onFail].flatMap((name) => (name === null ? [] : (index.get(name) ?? []))),
+    [s.onPass, s.onFail].flatMap((name) => (name === null ? [] : (index.get(name) ?? []))),
   );
   const reached = new Set([0]);
   for (const i of reached) for (const j of edges[i] ?? []) reached.add(j);
   const into: number[][] = steps.map(() => []);
   for (const [i, out] of edges.entries()) for (const j of out) into[j]?.push(i);
   const finishes = new Set<number>();
-  for (const [i, s] of steps.entries()) if (s.then === END_STEP) finishes.add(i);
+  for (const [i, s] of steps.entries()) if (s.onPass === END_STEP) finishes.add(i);
   for (const i of finishes) for (const j of into[i] ?? []) finishes.add(j);
   const first = quote(steps[0]?.name ?? "");
   steps.forEach((_, i) => {

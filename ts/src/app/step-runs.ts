@@ -58,7 +58,7 @@ export async function stepOf(
   const { steps } = stored.workflow;
   const current = steps.find((s) => s.name === position.step);
   const chosen =
-    name === position.step || current?.then === name
+    name === position.step || current?.onPass === name
       ? steps.find((s) => s.name === name)
       : undefined;
   if (chosen === undefined)

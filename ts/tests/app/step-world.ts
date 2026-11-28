@@ -13,8 +13,7 @@ function step(name: string, acts: Acts, next: string, fields: Partial<Step> = {}
     takes: [],
     gives: [],
     onFail: null,
-    // biome-ignore lint/suspicious/noThenProperty: a step's then is the workflow's own field
-    then: next,
+    onPass: next,
     checklist: [],
     requires: "reported",
     ...fields,

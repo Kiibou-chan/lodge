@@ -23,8 +23,7 @@ function step(name: string, next: string): Step {
     takes: [],
     gives: [],
     onFail: null,
-    // biome-ignore lint/suspicious/noThenProperty: then is the workflow document's own key.
-    then: next,
+    onPass: next,
     checklist: [],
     requires: "reported",
   };

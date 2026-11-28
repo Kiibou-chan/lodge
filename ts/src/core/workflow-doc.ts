@@ -132,7 +132,7 @@ function readReviews(map: Fields, movesOn: MovesOn, report: Report): number {
   report("'reviews' must be an integer from 1 to 5");
   return 1;
 }
-function readStep(map: Fields, name: string, then: string, report: Report): Step {
+function readStep(map: Fields, name: string, next: string, report: Report): Step {
   unknownKeys(map, STEP_KEYS, "key", report);
   const movesOn = readMovesOn(map.get("moves_on"), report);
   return {
@@ -145,8 +145,7 @@ function readStep(map: Fields, name: string, then: string, report: Report): Step
     takes: texts(map.get("takes"), "'takes'", report),
     gives: texts(map.get("gives"), "'gives'", report),
     onFail: text(map, "on_fail", report),
-    // biome-ignore lint/suspicious/noThenProperty: a step name from the document, never a function.
-    then: text(map, "then", report) ?? then,
+    onPass: text(map, "then", report) ?? next,
     checklist: readChecklist(map.get("checklist"), report),
     requires: closed(map, "requires", REQUIRES, "reported", report),
   };
