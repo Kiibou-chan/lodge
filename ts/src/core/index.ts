@@ -25,6 +25,7 @@ export {
   writeArea,
   writeRecord,
 } from "./fileformat.ts";
+export { flagsOf } from "./flags.ts";
 export * from "./ids.ts";
 export {
   Action,
@@ -60,6 +61,16 @@ export {
   restsOnTree,
   writtenOrder,
 } from "./order.ts";
+export {
+  effectiveBasis,
+  goMove,
+  /** @public */
+  type Settled,
+  sendBack,
+  settle,
+  successor,
+} from "./progress.ts";
+export { nextStartProblems, type TaskFacts } from "./progress-gate.ts";
 export * from "./project-name.ts";
 export {
   /** @public */
@@ -91,6 +102,7 @@ export * from "./text.ts";
 export * from "./threads.ts";
 export * from "./timers.ts";
 export * from "./usage.ts";
+export { usageTotals } from "./usage-deltas.ts";
 export {
   failingIds,
   formatLevel1,
@@ -111,4 +123,5 @@ export * from "./workflow.ts";
 export { checkWorkflow } from "./workflow-check.ts";
 export { DEFAULT_PLAN, DEFAULT_TASK, defaultWorkflow } from "./workflow-defaults.ts";
 export { parseWorkflow } from "./workflow-doc.ts";
+export { startRuleProblems } from "./workflow-starts.ts";
 export { loadYaml, YamlError } from "./yamlio.ts";

@@ -47,13 +47,11 @@ export interface Positions {
     stamp: ActStamp | null,
   ): Promise<StepPosition | "already">;
 }
+// `record` assigns the check its `seq` and answers it; `of` answers checks in `seq` order, and the
+// engine sorts them by `seq` itself, so the last check of an item is the one with the highest `seq`.
 export interface Claims {
-  record(
-    project: string,
-    writer: Writer,
-    check: ClaimCheck,
-  ): Promise<ClaimCheck & { readonly seq: number }>;
-  of(project: string, task: string): Promise<readonly (ClaimCheck & { readonly seq: number })[]>;
+  record(project: string, writer: Writer, check: Omit<ClaimCheck, "seq">): Promise<ClaimCheck>;
+  of(project: string, task: string): Promise<readonly ClaimCheck[]>;
 }
 export interface Settings {
   of(project: string): Promise<ProcessSettings & { readonly seq: number }>;

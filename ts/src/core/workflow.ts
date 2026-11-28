@@ -86,7 +86,9 @@ export interface StepMove {
   readonly at: string;
 }
 export type Outcome = "confirmed" | "unknown";
+// `seq` is the check's place in the project's record; a later check of the same item wins.
 export interface ClaimCheck {
+  readonly seq: number;
   readonly task: string;
   readonly step: string;
   readonly entry: number;

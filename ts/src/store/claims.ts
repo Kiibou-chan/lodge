@@ -5,15 +5,13 @@ import { touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
 import { CLAIM_CHECKED, PROCESS_SET } from "./workflow-events.ts";
 
-type Recorded = ClaimCheck & { readonly seq: number };
-
 export class SqliteClaims implements Claims {
   constructor(
     private readonly database: LodgeDatabase,
     private readonly clock: Clock,
   ) {}
   // The store sets the check's at; a new check is never withdrawn; settings 0 is the defaults.
-  async record(project: string, writer: Writer, check: ClaimCheck): Promise<Recorded> {
+  async record(project: string, writer: Writer, check: Omit<ClaimCheck, "seq">): Promise<ClaimCheck> {
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, project))) throw new NotFound(`no project named ${project}`);
       const task = await tx
@@ -41,7 +39,7 @@ export class SqliteClaims implements Claims {
       return { ...recorded, seq };
     });
   }
-  async of(project: string, task: string): Promise<readonly Recorded[]> {
+  async of(project: string, task: string): Promise<readonly ClaimCheck[]> {
     const rows = await this.database.db
       .selectFrom("claim_checks")
       .select(["seq", "body"])
@@ -50,7 +48,7 @@ export class SqliteClaims implements Claims {
       .orderBy("seq", "asc")
       .execute();
     return rows.map((row) => ({
-      ...(JSON.parse(decodeUtf8(row.body)) as ClaimCheck),
+      ...(JSON.parse(decodeUtf8(row.body)) as Omit<ClaimCheck, "seq">),
       seq: row.seq,
     }));
   }

@@ -17,7 +17,7 @@ const AUTHOR = person("author");
 function settingsOf(repository: string | null, silentAfter = 30) {
   return { repository, remote: "origin", base: "main", silentAfter };
 }
-function check(settings: number, item: string): ClaimCheck {
+function check(settings: number, item: string): Omit<ClaimCheck, "seq"> {
   return {
     task: "k-task00",
     step: "build",

@@ -4,7 +4,7 @@ import type { ClaimCheck } from "#core";
 import { adopted, created } from "./workflow-support.ts";
 
 const AUTHOR = person("author");
-function check(task: string, settings: number): ClaimCheck {
+function check(task: string, settings: number): Omit<ClaimCheck, "seq"> {
   return {
     task,
     step: "build",
