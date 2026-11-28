@@ -23,7 +23,18 @@ const api = {
   approve: (body) => fetch("/api/v1/approve", json(body)),
   decline: (body) => fetch("/api/v1/decline", json(body)),
   waiting: () => fetch("/api/v1/waiting-across", json()),
+  launchRead: (body) => fetch("/api/v1/launch-read", json(body)),
+  launch: (body) => fetch("/api/v1/session-launch", json(body)),
+  accept: (body) => fetch("/api/v1/start-accept", json(body)),
+  dismiss: (body) => fetch("/api/v1/start-dismiss", json(body)),
+  confirm: (body) => fetch("/api/v1/start-confirm", json(body)),
+  stop: (body) => fetch("/api/v1/session-stop", json(body)),
+  startsSet: (body) => fetch("/api/v1/starts-set", json(body)),
+  sessions: (body) => fetch("/api/v1/sessions", json(body)),
+  online: () => fetch("/api/v1/machines-online", json()),
 };
+let launching = null;
+byId("launch").hidden = true;
 async function result(pending) {
   const response = await pending;
   if (response.status === 401) signedOut();
@@ -186,7 +197,41 @@ async function waiting() {
     if (item.about) detail(entry, "About", `${item.about.id} ${item.about.title ?? ""}`.trim());
     detail(entry, "Asked by", `${item.by} at ${item.at}`);
     if (item.options.length) detail(entry, "Options", item.options.join(", "));
+    if (item.kind === "start") startControls(entry, item);
+    if (item.kind === "started") {
+      const answer = { project: item.project, item: item.item };
+      button(entry, "Confirm", () => answered(api.confirm(answer)));
+      button(entry, "Stop", async () => {
+        await result(api.stop({ project: item.project, session: item.session }));
+        await answered(api.confirm(answer));
+      });
+    }
   }
+}
+async function answered(pending) {
+  await result(pending);
+  await waiting();
+  await sessions();
+}
+function launchedText(answer) {
+  if (answer.kind === "started") return `Session ${answer.session} started on ${answer.machine}.`;
+  if (answer.kind === "waiting") return `The start waits for you as item ${answer.item}.`;
+  return `The launch was refused: ${answer.why}`;
+}
+// Launch reads the brief first; the launch names the last event of the task it showed.
+function startControls(entry, item) {
+  const project = item.project;
+  button(entry, "Read the brief", async () => {
+    const read = await result(api.launchRead({ project, task: item.task.id }));
+    element("pre", read.brief, entry);
+    button(entry, "Launch", async () => {
+      const answer = await result(api.accept({ project, item: item.item, seen: read.seen }));
+      await waiting();
+      await sessions();
+      byId("status").textContent = launchedText(answer);
+    });
+  });
+  button(entry, "Dismiss", () => answered(api.dismiss({ project, item: item.item })));
 }
 async function tokens() {
   const list = byId("tokens");
@@ -206,14 +251,52 @@ async function tokens() {
 async function machines() {
   const list = byId("machines");
   list.replaceChildren();
+  const online = new Map((await result(api.online())).map((m) => [m.id, m]));
   for (const machine of await result(api.machines())) {
     const item = element("li", `${machine.label} (${machine.id})`, list);
+    detail(item, "A second link replaced a live one at", machine.linkReplaced);
+    const link = online.get(machine.id);
+    if (link) element("p", `Online; sessions its runner holds: ${link.live}`, item);
     if (machine.revoked) detail(item, "Revoked", machine.revoked);
     else
       button(item, "Revoke", async () => {
         await result(api.machineRevoke({ machine: machine.id }));
         await machines();
       });
+  }
+}
+function sessionLine(list, project, session) {
+  const item = element(
+    "li",
+    `${project}: ${session.session}, ${session.agent} on ${session.task}, machine ${session.machine}, started by ${session.starter}, depth ${session.depth}`,
+    list,
+  );
+  if (session.live)
+    button(item, "Stop", async () => {
+      await result(api.stop({ project, session: session.session }));
+      await sessions();
+    });
+  else element("p", "Ended", item);
+  detail(item, "The agent's own words on why it ended", session.endReason);
+}
+async function sessions() {
+  const list = byId("sessions");
+  list.replaceChildren();
+  for (const project of await result(api.projects())) {
+    const answer = await result(api.sessions({ project }));
+    const held = answer.starts === "held";
+    const setting = element(
+      "li",
+      held
+        ? `${project}: sessions' starts wait for me`
+        : `${project}: sessions start sessions at once`,
+      list,
+    );
+    button(setting, held ? "Let them start at once" : "Hold them for me", async () => {
+      await result(api.startsSet({ project, value: held ? "at-once" : "held" }));
+      await sessions();
+    });
+    for (const session of answer.sessions) sessionLine(list, project, session);
   }
 }
 function signedOut() {
@@ -223,6 +306,10 @@ function signedOut() {
   byId("person").textContent = "";
   byId("tokens").replaceChildren();
   byId("waiting").replaceChildren();
+  byId("sessions").replaceChildren();
+  byId("launch-brief").textContent = "";
+  byId("launch").hidden = true;
+  launching = null;
   byId("held").replaceChildren();
   byId("signed-in").hidden = true;
   byId("signing-in").hidden = false;
@@ -238,6 +325,7 @@ async function refresh() {
   if (!me.signedIn) return signedOut();
   byId("person").textContent = `Signed in as ${me.person}`;
   await waiting();
+  await sessions();
   await tokens();
   await machines();
   for (const project of await result(api.projects())) {
@@ -277,6 +365,36 @@ byId("issue-token").addEventListener(
     );
     byId("secret").textContent = issued.secret;
     await tokens();
+  }),
+);
+byId("launch-form").addEventListener(
+  "submit",
+  action(async () => {
+    byId("launch").hidden = true;
+    const project = byId("launch-project").value,
+      task = byId("launch-task").value;
+    const read = await result(api.launchRead({ project, task }));
+    byId("launch-brief").textContent = read.brief;
+    launching = {
+      project,
+      task,
+      agent: byId("launch-agent").value,
+      subject: null,
+      seen: read.seen,
+    };
+    byId("launch").hidden = false;
+  }),
+);
+byId("launch").addEventListener(
+  "click",
+  action(async () => {
+    const answer = await result(api.launch(launching));
+    byId("launch").hidden = true;
+    byId("launch-brief").textContent = "";
+    launching = null;
+    await waiting();
+    await sessions();
+    byId("status").textContent = launchedText(answer);
   }),
 );
 byId("machine-code").addEventListener(

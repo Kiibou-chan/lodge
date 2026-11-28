@@ -70,7 +70,7 @@ function after(args: Args): number {
   return value;
 }
 // A session token: scoped to its project, task, and session, and listed on the page by its label.
-function minter(options: ApiOptions, project: string, mintedBy: string | null) {
+export function minter(options: ApiOptions, project: string, mintedBy: string | null) {
   return (session: string, task: string): SessionCredential => {
     const secret = newSecret(options);
     const token: AgentToken = {
@@ -121,8 +121,11 @@ export async function sessionOperation(
       return runs.heartbeat(session);
     case "session-usage":
       return runs.usage(session, args.nullable("claudeSession"), usage(args));
-    case "session-end":
-      return runs.end(session, args.nullable("claudeSession"));
+    case "session-end": {
+      const ended = await runs.end(session, args.nullable("claudeSession"));
+      await options.runners?.dispatch.sessionEnded(project, session);
+      return ended;
+    }
     case "session-show":
       return runs.show(session);
     default:

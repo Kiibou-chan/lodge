@@ -1,7 +1,9 @@
 import { stampOf } from "#app";
 import { base32 } from "#core";
-import { handler } from "./http.ts";
+import { type Handler, handler } from "./http.ts";
 import type { ApiOptions } from "./options.ts";
+import { runnerSocket, type SocketData } from "./runner-socket.ts";
+import type { SocketHandlers } from "./serve.ts";
 import { hashSecret } from "./tokens.ts";
 export interface ServerParts {
   readonly options: ApiOptions;
@@ -10,10 +12,12 @@ export interface ServerIo {
   readonly out: (text: string) => void;
   readonly err: (text: string) => void;
   readonly open: (data: string) => Promise<ServerParts>;
+  // sockets: the runner link's handlers, when the server has runners.
   readonly listen: (
-    fetch: (request: Request) => Promise<Response>,
+    fetch: Handler,
     host: string,
     port: number,
+    sockets: SocketHandlers<SocketData> | undefined,
   ) => Promise<void>;
 }
 export async function issueSetupCode(options: ApiOptions): Promise<string> {
@@ -115,6 +119,17 @@ export async function serverCommand(argv: readonly string[], io: ServerIo): Prom
     return 2;
   }
   io.out(`serving ${setup.origin} on http://${host}:${port}\n`);
-  await io.listen(handler(options), host, port);
+  const { runners } = options;
+  const sockets =
+    runners &&
+    runnerSocket({
+      hub: runners.hub,
+      accounts: options.accounts,
+      random: options.random,
+      timers: runners.timers,
+      version: options.version,
+      log: (line) => options.log(`${line}\n`),
+    });
+  await io.listen(handler(options), host, port, sockets);
   return 0;
 }

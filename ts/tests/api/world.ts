@@ -1,23 +1,35 @@
-import { type ApiOptions, handler, hashSecret, issueToken, lodgesOver, type Moving } from "#api";
+import {
+  type ApiOptions,
+  handler,
+  hashSecret,
+  issueToken,
+  lodgesOver,
+  type Moving,
+  runnersFor,
+} from "#api";
 import { agent, Exporters, exportFailedLine, exportingProjects, LodgeError } from "#app";
 import { CliError, zeroTwoCoreTable } from "#cli";
 import { exportStore, readStore } from "#git";
 import {
+  lastEventOf,
   openDatabase,
   SqliteAccounts,
   SqliteArtefacts,
   SqliteExportTargets,
+  SqlitePlacements,
   SqliteProjects,
   SqliteRuns,
   SqliteStartItems,
+  SqliteStartsSettings,
   tasksCheckingArtefacts,
 } from "#store";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
+import { FakeTimers } from "../runner/fake-timers.ts";
 
 const SESSION_SECRET = "synthetic-session";
 export const SESSION_COOKIE = `lodge_session=${SESSION_SECRET}`;
 
-export async function world(setUp = true) {
+export async function world(setUp = true, withRunners = true) {
   const database = await openDatabase(":memory:");
   const clock = new FixedClock();
   const accounts = new SqliteAccounts(database, clock);
@@ -59,7 +71,7 @@ export async function world(setUp = true) {
   };
   let counter = 0;
   const artefacts = new SqliteArtefacts(database, clock);
-  const options: ApiOptions = {
+  const base: ApiOptions = {
     moving,
     accounts,
     projects,
@@ -73,6 +85,14 @@ export async function world(setUp = true) {
     version: "0.3.0",
     log: (text) => logs.push(text),
   };
+  const timers = new FakeTimers();
+  const runners = runnersFor(base, {
+    placements: new SqlitePlacements(database, clock),
+    starts: new SqliteStartsSettings(database, clock),
+    lastEvent: lastEventOf(database),
+    timers,
+  });
+  const options: ApiOptions = withRunners ? { ...base, runners } : base;
   const issued = await issueToken(options, "work", "test", null);
   function request(operation: string, body: unknown = {}, secret: string | null = issued.secret) {
     return new Request(`https://lodge.test/api/v1/${operation}`, {
@@ -116,5 +136,7 @@ export async function world(setUp = true) {
     targets,
     createProject,
     asPerson,
+    runners,
+    timers,
   };
 }

@@ -37,6 +37,8 @@ export function listen<D extends object>(
           maxPayloadLength: FRAME_LIMIT,
           backpressureLimit: 4 * FRAME_LIMIT,
           closeOnBackpressureLimit: true,
+          // A compressed frame's inflated size is bounded by nothing lodge sets.
+          perMessageDeflate: false,
           open: (ws) => {
             const link: Link = {
               // 0: dropped; -1: queued under back-pressure, which closeOnBackpressureLimit bounds.
