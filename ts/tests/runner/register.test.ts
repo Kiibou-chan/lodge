@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { chmodSync, existsSync } from "node:fs";
 import { readConfig, runnerCommand, writeConfig } from "#runner";
-import { answer, harness, registered, TOKEN } from "./runner-io.ts";
+import { answer, cleanup, harness, registered, TOKEN } from "./runner-io.ts";
+
+afterEach(cleanup);
 
 const CODE = "ABCDE-FGHJK-MNPQR-STVWX";
 

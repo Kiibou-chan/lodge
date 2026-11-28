@@ -1,4 +1,3 @@
-import { afterEach } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,9 +6,9 @@ import type { FolderSettings, RunnerIo } from "#runner";
 const VERSION = "9.9.9";
 export const TOKEN = `lodgem_${"c".repeat(52)}`;
 const made: string[] = [];
-afterEach(() => {
+export function cleanup(): void {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
+}
 export function scratch(): string {
   const dir = mkdtempSync(join(tmpdir(), "lodge-runner-command-"));
   made.push(dir);

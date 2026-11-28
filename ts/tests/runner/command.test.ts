@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readConfig, runnerCommand, writeConfig } from "#runner";
-import { harness, scratch, TOKEN } from "./runner-io.ts";
+import { cleanup, harness, scratch, TOKEN } from "./runner-io.ts";
+
+afterEach(cleanup);
 
 const SERVER = "https://lodge.example.org";
 function registeredHarness(
