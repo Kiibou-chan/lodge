@@ -101,8 +101,13 @@ test("page_says_when_nothing_waits", async () => {
 });
 test("page_draws_the_rest_when_the_waiting_list_fails", async () => {
   const { waiting, held, tokens, status, close } = await page(async (w) => {
-    w.options.projects.members = async () => {
-      throw new Error("synthetic failure");
+    const lodgeFor = w.options.lodgeFor;
+    (w.options as { lodgeFor: typeof lodgeFor }).lodgeFor = (...args) => {
+      const lodge = lodgeFor(...args);
+      lodge.waitingFor = async () => {
+        throw new Error("synthetic failure");
+      };
+      return lodge;
     };
   });
   expect(waiting.lines()).toEqual([

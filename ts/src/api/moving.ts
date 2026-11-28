@@ -9,14 +9,15 @@ import {
 } from "#app";
 import { Args, isObject } from "./args.ts";
 import { ApiError } from "./errors.ts";
+import { settingsFor } from "./membership.ts";
 import type { ApiOptions, Moving } from "./options.ts";
 
 function movingOf(options: ApiOptions): Moving {
   if (!options.moving) throw new LodgeError("this server was started without import and export");
   return options.moving;
 }
-async function projectSettings(options: ApiOptions, project: string) {
-  const settings = await options.projects.settings(project);
+async function projectSettings(options: ApiOptions, project: string, signedIn: string) {
+  const settings = await settingsFor(options, project, person(signedIn));
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
   return settings;
 }
@@ -28,7 +29,7 @@ export async function importOperation(
   const moving = movingOf(options);
   const args = new Args("import", body);
   const project = args.string("project");
-  const settings = await projectSettings(options, project);
+  const settings = await projectSettings(options, project, signedIn);
   const repository = args.string("repository");
   if (!repository.startsWith("/"))
     throw new ApiError("usage", "import: repository must be an absolute path");
@@ -55,7 +56,7 @@ export async function exportTargetOperation(
   const moving = movingOf(options);
   const args = new Args("export-target", body);
   const project = args.string("project");
-  await projectSettings(options, project);
+  await projectSettings(options, project, signedIn);
   const value = body["target"];
   let target: ExportTarget | null = null;
   if (value !== null) {
