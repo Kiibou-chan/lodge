@@ -6,7 +6,8 @@ export const PACKAGES: ReadonlyMap<string, readonly string[]> = new Map([
   ["api", ["app", "core"]],
   ["cli", ["app", "core"]],
   ["hook", ["app", "core"]],
-  ["main", ["core", "app", "store", "git", "api", "cli", "hook"]],
+  ["runner", ["app", "core"]],
+  ["main", ["core", "app", "store", "git", "api", "cli", "hook", "runner"]],
 ]);
 export const CORE_NPM: readonly string[] = ["yaml", "@noble/hashes"];
 export const MAX_LINES = 300;

@@ -69,6 +69,9 @@ const writes = new Set(
     "truncate",
   ].flatMap((n) => [n, `${n}Sync`]),
 );
+const SPAWN_MODULE = "src/runner/spawn.ts";
+const CONFIG_MODULE = "src/runner/config-file.ts";
+const SHELL_LITERALS = new Set(["sh", "bash", "-c"]);
 export function callViolations(root: string): string[] {
   const found: string[] = [];
   for (const path of files(root, "src")) {
@@ -126,6 +129,14 @@ export function callViolations(root: string): string[] {
           report(node, "core may not use Date");
         if (!property && ["eval", "Function"].includes(node.text)) report(node, "dynamic code");
       }
+      if (
+        path !== SPAWN_MODULE &&
+        ts.isPropertyAccessExpression(node) &&
+        node.getText(source) === "Bun.Terminal"
+      )
+        report(node, "pseudo-terminal outside runner/spawn.ts");
+      if (pkg === "runner" && ts.isStringLiteralLike(node) && SHELL_LITERALS.has(node.text))
+        report(node, "shell literal in runner");
       if (ts.isPropertyAccessExpression(node) && pure) {
         const name = node.getText(source);
         if (name === "Date.now" || name === "Math.random")
@@ -157,10 +168,29 @@ export function callViolations(root: string): string[] {
           ["now", "today", "utcnow"].includes(attr)
         )
           report(node, `core may not use ${name}`);
-        if (pkg !== "git" && ["Bun.spawn", "Bun.spawnSync", "Bun.$"].includes(name))
+        const spawning = ["Bun.spawn", "Bun.spawnSync", "Bun.$"].includes(name);
+        if (pkg !== "git" && path !== SPAWN_MODULE && spawning)
           report(node, "process spawning outside git");
-        if (pkg !== "git" && pkg !== "cli" && name === "Bun.file")
+        if (
+          path !== SPAWN_MODULE &&
+          spawning &&
+          ts.isCallExpression(node) &&
+          node.arguments.some(
+            (a) =>
+              ts.isObjectLiteralExpression(a) &&
+              a.properties.some((p) => p.name?.getText(source) === "terminal"),
+          )
+        )
+          report(node, "pseudo-terminal outside runner/spawn.ts");
+        if (pkg !== "git" && pkg !== "cli" && path !== CONFIG_MODULE && name === "Bun.file")
           report(node, "file reading outside git and cli");
+        if (
+          pkg === "runner" &&
+          path !== "src/runner/websocket-link.ts" &&
+          ts.isNewExpression(node) &&
+          name === "WebSocket"
+        )
+          report(node, "WebSocket outside runner/websocket-link.ts");
         if (
           pkg === "core" &&
           ts.isCallExpression(node) &&
@@ -191,6 +221,7 @@ export function callViolations(root: string): string[] {
           ["write", "writer", "delete"].includes(attr);
         if (
           pkg !== "git" &&
+          path !== CONFIG_MODULE &&
           (name === "Bun.write" ||
             (writes.has(fsName ?? attr) &&
               (!["write", "writeSync", "writev", "writevSync"].includes(attr) ||
