@@ -39,7 +39,8 @@ interface Outgoing {
 }
 // The messages of thread that its owner wrote as a person, by cursor; a message is the owner's
 // when its writer is no session and its `by` is the owner, since an agent writing as a person is
-// held and a person writes only as herself.
+// held and a person writes only as herself. Both hold only for a name in the project's people;
+// any other `by` is a role anyone may write as.
 async function ownersMessages(
   store: Store,
   thread: string,
@@ -48,6 +49,7 @@ async function ownersMessages(
   const row = (await store.workThreads()).find((r) => r.id === thread);
   if (!row) return [];
   const [current] = await store.trees();
+  if (!current.people.has(owner)) return [];
   const parsed = parseThread(`work thread ${thread}`, row.text, current.people, "work items");
   if (parsed.kind !== "thread") return [];
   return parsed.messages.flatMap((message, i) => {

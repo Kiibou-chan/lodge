@@ -128,6 +128,8 @@ test("a_message_to_a_session_of_another_person_is_not_sent", async () => {
   const w = await relayWorld(BEAS);
   w.hub.machines.push(machine(BEAS, "bea"));
   await w.reply("For bea's session.");
+  await w.as(agent("coordinator")).reply(w.thread, "bea", "Written as bea by a token.");
+  await w.ada.reply(w.thread, "bea", "Written as bea by ada.");
   await w.relay.resend(BEAS);
   expect(w.hub.says).toEqual([]);
 });

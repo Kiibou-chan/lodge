@@ -117,6 +117,24 @@ test("page_reply_refuses_the_thread_of_a_session_on_another_person_s_machine", a
   expect(w.says()).toEqual([]);
   await w.database.close();
 });
+test("page_reply_refuses_a_member_who_is_not_one_of_the_project_s_people", async () => {
+  const w = await replyWorld();
+  await w.connect();
+  const { thread } = await w.launched();
+  await w.database.db
+    .updateTable("members")
+    .set({ role: "member" })
+    .where("project", "=", "work")
+    .where("person", "=", "ada")
+    .execute();
+  expect(
+    (await failure(w.call("page-reply", { project: "work", thread, text: "Hi." }))).error,
+  ).toEqual({
+    kind: "not-found",
+    message: `${thread} is not the thread of a live session of yours`,
+  });
+  await w.database.close();
+});
 test("page_reply_refuses_a_thread_of_no_live_session_and_text_over_256_kib_or_blank", async () => {
   const w = await replyWorld();
   await w.connect();

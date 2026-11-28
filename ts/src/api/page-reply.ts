@@ -1,4 +1,4 @@
-import type { Actor } from "#app";
+import { type Actor, Role } from "#app";
 import { type CoreSettings, encodeUtf8, suppliedLines } from "#core";
 import type { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
@@ -18,7 +18,12 @@ export async function pageReply(
 ): Promise<{ readonly thread: string }> {
   const thread = args.string("thread");
   const placement = await runners.placements.ofThread(project, thread);
-  if (placement === null || (await machinePerson(options, placement.machine)) !== actor.name)
+  // The project's people are its owners; another name in `by` is a role anyone may write as.
+  if (
+    placement === null ||
+    (await options.projects.members(project)).get(actor.name) !== Role.OWNER ||
+    (await machinePerson(options, placement.machine)) !== actor.name
+  )
     throw new ApiError("not-found", `${thread} is not the thread of a live session of yours`);
   const text = suppliedLines(args.string("text")).join("\n");
   if (encodeUtf8(text).length > REPLY_LIMIT)
