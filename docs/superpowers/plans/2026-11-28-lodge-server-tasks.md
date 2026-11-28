@@ -12,7 +12,7 @@ So: slices in waves, each slice one Opus builder in its own worktree, one review
 ## Global constraints
 
 - Everything is under `ts/`; the Python lodge 0.2 under `src/` is not touched.
-- The gate is `sh scripts/check-ts.sh` with `~/.cache/lodge-work/bin` first on `PATH` (bun 1.3.14); `tests/api/challenge-limit.test.ts` times out on a loaded machine and passes alone.
+- The gate is `sh scripts/check-ts.sh` with bun 1.3.14 on `PATH`; `tests/api/challenge-limit.test.ts` times out on a loaded machine and passes alone.
 - Structure rules hold as they are (`ts/tests/structure/table.ts`, `ts/.dependency-cruiser.cjs`): modules of at most 300 lines, flat package folders, adapters import only `app` and `core`, `app` and `core` pure, every export read by a test or an entry.
   No rule is loosened; a slice that needs a new package folder or edge stops and reports.
 - Test-first; each new test is seen to fail before its code; no test opens a socket, touches a real repository, or uses the network; fixtures are a made-up project.
@@ -65,39 +65,77 @@ Built from what exists today (held, review flags, record threads); wave 3 adds w
 The minimal page lists the same items under one heading.
 Done: tests for two projects with items of each kind, for a person seeing only projects they belong to, and for an agent token being refused.
 
+## Changes after the plan review
+
+Two reviews ran beside wave 1 (`plan-review-spec.md` and `plan-review-build.md` in the plan's folder); their wave 1 findings went to the running builders, and waves 2 and 3 below are rewritten from them.
+Calls changed or added, each the coordinator's and open to the author:
+
+9. Work-item event kinds (tasks, sessions, artefacts, work-item threads) do not move a project's `heads.rev`, so they never reject a concurrent record write; each slice keeps its apply cases in a module of its own.
+10. Call 6 is replaced: a session token is an `AgentToken` row with a session and a task, minted by `session start` from the person or a project token (narrowing d-kt4jkq, recorded after the waves), listed and revocable on the page.
+    It acts as an agent of its project for records and record threads, as a project token does; its work-item writes are limited to its own task, children it creates under that task, and its own session; it cannot start sessions or issue tokens.
+    A report is accepted with the session's token, or with a project token naming a live session of that project, since a cloud session holds only its environment's project token (d-1zmfdr, s-51ab7j).
+11. The agent actor gains the session: `agent(role, session: { id: string; task: string } | null)`; `actorText` is unchanged, and the session ID is in the event body.
+    One helper `ownTask(actor, task)` in `app` answers whether an actor may write to a task; B builds it, and C, D, and E call it.
+12. Agent sessions are stored under the word "run" (`run-started`, `run-reported`, `run-ended`, a `runs` table), since `session-started`, `session-ended`, and `sessions` belong to the browser sign-in; the command and every user-facing text still say "session".
+13. A heartbeat is an event at most once per session per minute; the server drops the rest and answers the same.
+14. An artefact version's bytes are held once, in its event's body; the projection holds name, kind, version, size, SHA-256 (computed by the server), a media type that is only a label, who, when, and the event's sequence number.
+    Bytes are never served by a GET route or with a content type from the upload: a download is the JSON operation only, so an HTML mock cannot run as the signed-in person (s-pncjp8, s-bd0qv5).
+15. On the server a decision made for a task names the task's `k-` ID in `work_item`; the guide says so; s-aq3a5k and s-sgprxs need a wording change that goes to the author.
+16. An answer to a session's question is a thread reply; from the page nothing is typed in this plan (the interface is build step 3), so a person answers through an agent's `lodge reply` in their words, held for their approval on the page, which exists.
+17. Usage is reported at each stop and once more when the session ends, because Claude Code writes its transcript asynchronously and the last turn can be missing at a stop.
+
+The wire between the hook and the server, fixed here so slices B and F agree: `session-heartbeat { session }`, `session-status { session, status }`, `session-steps { session, steps: { text, state }[] }`, and `session-usage { session, claudeSession, usage: Record<model, { input, output, cacheRead, cacheWrite }> | "unknown" }`.
+
+## Merge task after wave 1 (the coordinator)
+
+Merge A, T, U, and W into `server-tasks` as unions; restore file modes; write `TOP_HELP` by hand; set the final migration count in `ts/tests/store/database.test.ts`; wire T's `workItem` check to A's task table; make a reopen reason a person's thread message on the task; add an e2e test for `lodge ask k-…`; run `sh scripts/check-ts.sh`.
+
 ## Wave 2 (two slices, in parallel, off the merged wave 1)
 
 ### B. Sessions that report (`server-tasks-b`)
 
-A session on a task: ID, agent (free text such as `claude-code` or `codex`), status, reported steps each with a state, the last heartbeat, and reported usage (or unknown).
-Operations: start (by the person or a project token; answers the session ID and its token, shown once), report steps, report status, heartbeat, report usage, ask (opens a thread on the task as the session, call 7), messages (replies to its questions since a given point), and end (revokes the token).
-The command: `lodge session start|report|status|heartbeat|usage|ask|messages|end`, reading `LODGE_SESSION` and `LODGE_TOKEN`.
-Done: tests per layer; a session token is refused on another task, on another project, and after end; a reopen reason from slice A becomes a thread message.
+A session on a task: ID (`r-`), agent (free text such as `claude-code` or `codex`), status, reported steps each with a state, the last heartbeat, and reported usage or unknown.
+Operations: start (answers the session ID and its token, shown once), steps, status, heartbeat, usage, and end (revokes the token); the wire is the table above.
+B builds the session actor and `ownTask` (call 11), the token rules (call 10), and moves the payload types slice U put in `hook` into `app`, so `api` can read them.
+Everything a session reports is labelled "reported" in output (s-jqh7hf; the checked state is build step 5).
+The command: `lodge session start|steps|status|heartbeat|usage|end`, through slice A's verb-level grammar, reading `LODGE_SESSION` and `LODGE_TOKEN`.
+Asking and messages are slice E's.
+Done: tests per layer; a session token is refused on another task, on another project, on another session, and after end; a project token naming a live session is accepted and one naming an ended session refused; a planner session creates a child under its own task and is refused under another; sixty heartbeats in a minute leave one event; `rebuild` replays sessions; no migration count is pinned.
 
 ### C. Artefacts (`server-tasks-c`)
 
-An artefact on a task: ID, name, kind (`mock`, `report`, `review`, `brief`, or `other`), and versions; each upload is a new version, nothing is overwritten (s-cf0qph), and an artefact outlives its task being done (s-er4t45).
-Operations: upload (new artefact or new version), list for a task, show (versions with size, hash, who, when), download a version, and the artefact's own thread through slice T (s-xakcm0).
-A task's "built from" link is checked against a real artefact here (s-z0zk7y).
-The command: `lodge artefact add|list|show|get`, reading the bytes from a file and writing a download to a file or standard output.
-Done: tests per layer, a binary round trip byte for byte, an upload over the limit refused with the usage error, and `rebuild` replaying versions.
+An artefact on a task: ID (`a-`), name (the attachment name rules of `app/write-attachments.ts`), kind (`mock`, `report`, `review`, `brief`, or `other`), and versions; each upload is a new version, nothing is overwritten (s-cf0qph), and an artefact outlives its task and its session (s-er4t45, s-wgkrmr).
+Operations: upload (new artefact or new version), list for a task, show (versions with size, hash, who, when), get a version as base64, and the artefact's own thread through slice T (s-xakcm0).
+Storage and serving as call 14.
+A task's "built from" link is checked against a real artefact through a port A's code already calls, so C does not edit A's module (s-z0zk7y).
+Who may upload is `ownTask`; C runs beside B, so it tests with a hand-built actor of the shape in call 11 and the merge joins them.
+The command: `lodge artefact add|list|show|get`, through slice A's verb-level grammar; `Io` gains a byte writer wired in `main.ts` and `cli/files.ts` a byte reader; `get` writes only to a path the user names or to standard output, never to the stored name; a file over the limit (about 6 MiB of bytes within the 8 MiB body) is refused before sending with a sentence naming the limit.
+Done: tests per layer, a binary round trip byte for byte, the over-limit refusal on both sides, `rebuild` restoring the bytes, and no migration count pinned.
 
 ## Wave 3 (three slices, in parallel, off the merged wave 2)
 
 ### D. The hand-over brief (`server-tasks-d`)
 
-`lodge brief <task>`: one text a session reads first, with the task's title, text, step, parent and children, its artefacts (newest version of each, with how to fetch it), the decisions whose work item is the task, and its open threads (s-awkdkw).
+`lodge brief <task>`: one text a session reads first, with the task's title, text, step, parent and children, its artefacts (newest version of each, with the command that fetches it), the decisions whose `work_item` equals the task's ID exactly, its open threads, and its sessions' steps labelled "reported" (s-awkdkw, s-gyamm5).
+The guide gains the sentence of call 15.
 Done: a golden-text test over a made-up task, and a test that a closed thread and a replaced decision are left out.
 
-### E. The waiting list, completed (`server-tasks-e`)
+### E. Session questions, end to end (`server-tasks-e`)
 
-Slice W's list gains work-item threads and session questions with their task context, and an answer given there reaches the asking session's messages (s-rx3eqg).
+`lodge session ask` opens a thread on the session's task, with options if given (a short list of strings), recorded as opened by the authenticated session and never by the message's `by`.
+`lodge session messages` answers the replies to the session's questions after a cursor, the cursor being the event sequence number.
+Slice W's list gains work-item threads and session questions with their task's title and step and the options (s-raw3fj, s-fpxzb9), and an answer reaches the asking session's messages (s-rx3eqg, call 16).
+Done: an e2e test from ask, through the list, a held reply approved by the person, to messages; a question of another project's session never appears.
 
 ### F. Hooks that report (`server-tasks-f`)
 
-Slice U's payloads are sent to slice B's operations by `lodge hook`, with a short timeout and silence on failure; `lodge hook settings` prints the `.claude/settings.json` block for PostToolUse and Stop; the README says how to install it.
-Done: an e2e test through the in-process server for each event, and one for the server being unreachable.
+Slice U's payloads are sent to slice B's operations by `lodge hook`, on PostToolUse (heartbeat), Stop (status and usage), and SessionEnd (usage once more, then end; call 17), with a two-second abort on the hook's path only and silence on failure.
+The `send` the hook gets is built in `main.ts`, since `hook` may not import `cli`.
+`lodge hook settings` prints the `.claude/settings.json` block; the README says how to install it.
+From U's review: the transcript path must end in `.jsonl`, model names are capped in length and stripped to printable characters, an empty or unparseable transcript answers unknown, and `report` is called inside a guard so the hook still exits 0.
+Done: an e2e test through the in-process server for each event, one for the server being unreachable, and one that a missing token is normal when a project token is in the environment.
 
 ## After the waves
 
-One whole-branch review on Opus, a fix wave, `sh scripts/check.sh` on the merged branch, the plan and its ledger moved to `plans/done/`, the coordinator's calls above recorded with `lodge add`, and the report to the author with what is hers to rule.
+One whole-branch review on Opus, a fix wave, `sh scripts/check.sh` on the merged branch, the plan and its ledger moved to `plans/done/`, the coordinator's calls above and the author's words of 2026-11-28 on the process recorded with `lodge add`, and the report to the author with what is hers to rule: a person credential for the command (so `lodge waiting --all` can exist), the wording of s-yj4r17, s-0c65f3, s-aq3a5k, and s-sgprxs, and every call above.
+s-1csktg (a task's code links) is left to build step 6.
