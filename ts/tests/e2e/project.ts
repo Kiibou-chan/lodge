@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run } from "#cli";
+import { writeBytes } from "#git";
 import { version } from "../../package.json";
 import { type TestClock, type TestServer, testServer } from "./server.ts";
 export interface Result {
@@ -47,7 +48,7 @@ export class Project {
       });
       const [code, bytes, err] = await Promise.all([
         child.exited,
-        new Response(child.stdout).bytes(),
+        new Response(child.stdout).arrayBuffer().then((buffer) => new Uint8Array(buffer)),
         new Response(child.stderr).text(),
       ]);
       return { code, out: new TextDecoder().decode(bytes), err, bytes };
@@ -71,7 +72,7 @@ export class Project {
         err += text;
       },
       writeBytes: (path, written) => {
-        if (path !== null) writeFileSync(path, written);
+        if (path !== null) writeBytes(path, written);
         else bytes = new Uint8Array([...bytes, ...written]);
       },
     });

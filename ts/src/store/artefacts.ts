@@ -19,6 +19,7 @@ import {
 import { appendEvents } from "./events.ts";
 import { touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
+import { SqliteTasks } from "./tasks.ts";
 
 export class SqliteArtefacts implements Artefacts {
   constructor(
@@ -69,4 +70,12 @@ export class SqliteArtefacts implements Artefacts {
       .executeTakeFirst();
     return row !== undefined;
   }
+}
+// The tasks the server runs: a task is built only from an artefact of its own project.
+export function tasksCheckingArtefacts(
+  database: LodgeDatabase,
+  clock: Clock,
+  artefacts: SqliteArtefacts,
+): SqliteTasks {
+  return new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id));
 }

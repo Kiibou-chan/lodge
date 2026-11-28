@@ -68,18 +68,29 @@ test("decision_must_list_exactly_the_attached_names", async () => {
   );
   expect(store.attempts).toBe(0);
 });
-test.each(["", ".", "..", "a/b", "a\\b", ".git"].map((c) => [c]))(
-  "attachment_names_are_plain_file_names",
-  async (name) => {
-    await raises(
-      wired(new MemoryStore([AREA])).add([newDecision("attachments: [x]"), ["s.md", ENTRY]], {
-        attachments: [[name, "x"]],
-      }),
-      LodgeError,
-      "not a plain file name",
-    );
-  },
-);
+test.each(
+  ["", ".", "..", "a/b", "a\\b", ".git", "a\u202eb", "a\nb", "x".repeat(256)].map((c) => [c]),
+)("attachment_names_are_plain_file_names", async (name) => {
+  await raises(
+    wired(new MemoryStore([AREA])).add([newDecision("attachments: [x]"), ["s.md", ENTRY]], {
+      attachments: [[name, "x"]],
+    }),
+    LodgeError,
+    /not a plain file name|holds a control|at most 255 bytes/u,
+  );
+});
+test("two_attachments_one_in_nfc_are_refused", async () => {
+  await raises(
+    wired(new MemoryStore([AREA])).add([newDecision("attachments: [x]"), ["s.md", ENTRY]], {
+      attachments: [
+        ["cafe\u0301.log", "x"],
+        ["caf\u00e9.log", "y"],
+      ],
+    }),
+    LodgeError,
+    /caf\u00e9\.log is attached twice/u,
+  );
+});
 test("two_attachments_with_one_name_are_refused", async () => {
   await raises(
     wired(new MemoryStore([AREA])).add([newDecision("attachments: [run.log]"), ["s.md", ENTRY]], {

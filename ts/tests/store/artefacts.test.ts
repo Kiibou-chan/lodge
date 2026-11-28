@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { type Actor, type ArtefactUpload, agent, Conflict, LodgeError, NotFound } from "#app";
-import { rebuild, SqliteArtefacts, SqliteStore, SqliteTasks } from "#store";
+import { rebuild, SqliteArtefacts, SqliteStore, tasksCheckingArtefacts } from "#store";
 import { events, setup } from "./support.ts";
 
 const STAMP = "2026-10-29T09:30:00+01:00";
@@ -127,8 +127,7 @@ test("rebuild_restores_the_artefacts_and_their_bytes", async () => {
   await artefacts.upload("storage", builder, upload());
   await artefacts.upload("storage", builder, upload({ bytes: new Uint8Array([9]) }));
   const before = await artefacts.artefacts("storage");
-  await database.db.deleteFrom("artefacts").execute();
-  expect(await artefacts.artefacts("storage")).toEqual([]);
+  expect(before.map((a) => a.versions.length)).toEqual([2]);
   await rebuild(database);
   expect(await artefacts.artefacts("storage")).toEqual(before);
   expect(await artefacts.bytes("storage", "a-000001", 1)).toEqual(EVERY_BYTE);
@@ -139,7 +138,7 @@ test("a_task_is_built_from_a_real_artefact_of_its_project", async () => {
   await projects.create("elsewhere", "author");
   await artefacts.upload("elsewhere", builder, upload({ id: "a-000009" }));
   await artefacts.upload("storage", builder, upload());
-  const tasks = new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id));
+  const tasks = tasksCheckingArtefacts(database, clock, artefacts);
   const fields = {
     title: "Build the page",
     text: "",

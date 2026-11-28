@@ -8,6 +8,7 @@ import {
   MAX_ARTEFACT_BYTES,
 } from "#app";
 import type { Call } from "./client.ts";
+import { CliError } from "./errors.ts";
 import { fileFailure, readBytes } from "./files.ts";
 import type { ArtefactCommand } from "./grammar-artefacts.ts";
 
@@ -25,11 +26,12 @@ export async function runArtefact(
   out: (text: string) => void,
   write: WriteBytes,
   local: (name: string) => string,
+  terminal: boolean,
 ): Promise<number> {
   const print = (text: string) => out(`${text}\n`);
   switch (command.verb) {
     case "add": {
-      const bytes = readBytes(local(command.file), MAX_ARTEFACT_BYTES);
+      const bytes = await readBytes(local(command.file), MAX_ARTEFACT_BYTES);
       const { artefact, version } = (await call("artefact-add", {
         task: command.task,
         name: command.name ?? basename(command.file),
@@ -51,15 +53,31 @@ export async function runArtefact(
       break;
     }
     case "get": {
+      if (command.out === null && terminal)
+        throw new CliError(
+          "standard output is a terminal; name a file with --out, or redirect standard output",
+        );
       const got = (await call("artefact-get", {
         id: command.id,
         version: command.version,
       })) as Omit<ArtefactGot, "bytes"> & { readonly bytes: string };
       const bytes = new Uint8Array(Buffer.from(got.bytes, "base64"));
+      const sha256 = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+      if (sha256 !== got.version.sha256)
+        throw new CliError(
+          `${got.artefact.id} version ${got.version.version} came back with sha256 ${sha256}, not the recorded ${got.version.sha256}; nothing was written`,
+        );
       const path = command.out === null ? null : local(command.out);
       try {
         write(path, bytes);
       } catch (error) {
+        if (
+          error !== null &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "EEXIST"
+        )
+          throw new CliError(`${path} exists already; get writes only a new file, so name another`);
         throw fileFailure(path ?? "standard output", error, "written");
       }
       if (path !== null)

@@ -38,6 +38,8 @@ export interface Io {
   readonly version: string;
   readonly hook?: () => Promise<number>;
   readonly writeBytes?: WriteBytes;
+  // Whether standard output is a terminal.
+  readonly terminal?: boolean;
 }
 export async function run(argv: readonly string[], io: Io): Promise<number> {
   let localNames: readonly string[] = [];
@@ -154,8 +156,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       case "task":
         return await runTask(command, call, io.out, (name) => resolve(io.cwd, name));
       case "artefact":
-        return await runArtefact(command, call, io.out, writer(io), (name) =>
-          resolve(io.cwd, name),
+        return await runArtefact(
+          command,
+          call,
+          io.out,
+          writer(io),
+          (name) => resolve(io.cwd, name),
+          io.terminal === true,
         );
       default: {
         const resolved =

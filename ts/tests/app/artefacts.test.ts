@@ -76,15 +76,22 @@ test("a_new_version_keeps_its_kind", async () => {
     new LodgeError(`${first.artefact.id} is a mock; a new version keeps its kind`),
   );
 });
-test("names_follow_the_attachment_name_rules_and_are_one_line", async () => {
+test("names_follow_the_attachment_name_rules", async () => {
   const { task, artefacts } = await setup();
+  const held = "holds a control, format, or separator character";
   for (const [name, message] of [
     ["", "'' is not a plain file name"],
     ["..", "'..' is not a plain file name"],
     [".git", "'.git' is not a plain file name"],
     ["a/b.html", "'a/b.html' is not a plain file name"],
     ["a\\b.html", "'a\\\\b.html' is not a plain file name"],
-    ["page\n.html", "an artefact's name is one line"],
+    ["page\n.html", `'page\\n.html' ${held}`],
+    ["\u202elmth.exe", `'\\u202elmth.exe' ${held}`],
+    ["a\u2066b\u2069.html", `'a\\u2066b\\u2069.html' ${held}`],
+    ["page\u200b.html", `'page\\u200b.html' ${held}`],
+    ["a\ud800.html", `'a\\ud800.html' ${held}`],
+    ["x".repeat(256), "a file name is at most 255 bytes in UTF-8; this one has 256"],
+    ["é".repeat(128), "a file name is at most 255 bytes in UTF-8; this one has 256"],
   ] as const)
     await expect(artefacts().add(upload(task.id, { name }))).rejects.toThrow(
       new LodgeError(message),
@@ -154,4 +161,13 @@ test("show_and_get_name_a_missing_artefact_or_version", async () => {
   const got = await artefacts().get(artefact.id, 1);
   expect(got.artefact).toEqual(artefact);
   expect(got.version).toEqual(artefact.versions[0] as never);
+});
+test("names_that_are_one_in_nfc_are_one_artefact", async () => {
+  const { task, artefacts } = await setup();
+  const first = await artefacts().add(upload(task.id, { name: "cafe\u0301.html" }));
+  const second = await artefacts().add(upload(task.id, { name: "caf\u00e9.html" }));
+  expect(first.artefact.name).toBe("caf\u00e9.html");
+  expect([second.artefact.id, second.version.version]).toEqual([first.artefact.id, 2]);
+  const longest = await artefacts().add(upload(task.id, { name: "x".repeat(255) }));
+  expect(longest.artefact.name.length).toBe(255);
 });

@@ -2,7 +2,13 @@ import { expect } from "bun:test";
 import { type ApiOptions, handler, issueSetupCode, lodgesOver } from "#api";
 import { type Approved, agent, type Clock, type Now } from "#app";
 import { fromWire } from "#cli";
-import { openDatabase, SqliteAccounts, SqliteArtefacts, SqliteProjects, SqliteTasks } from "#store";
+import {
+  openDatabase,
+  SqliteAccounts,
+  SqliteArtefacts,
+  SqliteProjects,
+  tasksCheckingArtefacts,
+} from "#store";
 import { SoftAuthenticator } from "../api/authenticator.ts";
 import { CountingIds, START } from "../app/fakes.ts";
 export interface TestClock extends Clock {
@@ -52,7 +58,7 @@ export async function testServer(): Promise<TestServer> {
   await accounts.setUp({ origin, person: "author", at: "2026-10-29T09:30:00+01:00" });
   let random = 0;
   const artefacts = new SqliteArtefacts(database, clock);
-  const tasks = new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id));
+  const tasks = tasksCheckingArtefacts(database, clock, artefacts);
   const options: ApiOptions = {
     accounts,
     projects,

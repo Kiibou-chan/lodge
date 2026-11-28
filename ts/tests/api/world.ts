@@ -8,7 +8,7 @@ import {
   SqliteArtefacts,
   SqliteExportTargets,
   SqliteProjects,
-  SqliteTasks,
+  tasksCheckingArtefacts,
 } from "#store";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
 
@@ -61,7 +61,7 @@ export async function world(setUp = true) {
     moving,
     accounts,
     projects,
-    tasks: new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id)),
+    tasks: tasksCheckingArtefacts(database, clock, artefacts),
     artefacts,
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),

@@ -16,7 +16,6 @@ export type ArtefactKind = (typeof ArtefactKind)[keyof typeof ArtefactKind];
 // In base64 these are 8000000 characters, inside the 8 MiB request body.
 export const MAX_ARTEFACT_BYTES = 6_000_000;
 const DEFAULT_MEDIA_TYPE = "application/octet-stream";
-const ONE_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 const MEDIA_TYPE = /^[!-~](?:[ -~]{0,98}[!-~])?$/u;
 export interface ArtefactVersion {
   readonly version: number;
@@ -109,11 +108,11 @@ export class ProjectArtefacts {
     readonly mediaType: string | null;
     readonly bytes: Uint8Array;
   }): Promise<ArtefactAdded> {
-    const { name, kind, bytes } = fields,
+    const { kind, bytes } = fields,
+      name = fields.name.normalize("NFC"),
       mediaType = fields.mediaType ?? DEFAULT_MEDIA_TYPE;
     const problem =
       plainNameProblem(name) ??
-      (ONE_LINE.test(name) ? "an artefact's name is one line" : null) ??
       (MEDIA_TYPE.test(mediaType)
         ? null
         : "a media type is up to 100 printable characters, such as text/html") ??

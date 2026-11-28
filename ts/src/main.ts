@@ -17,7 +17,7 @@ import {
   SqliteArtefacts,
   SqliteExportTargets,
   SqliteProjects,
-  SqliteTasks,
+  tasksCheckingArtefacts,
 } from "#store";
 import pkg from "../package.json" with { type: "json" };
 
@@ -94,9 +94,7 @@ process.exitCode =
               },
               accounts,
               projects,
-              tasks: new SqliteTasks(database, clock, (project, id) =>
-                artefacts.exists(project, id),
-              ),
+              tasks: tasksCheckingArtefacts(database, clock, artefacts),
               artefacts,
               lodgeFor: lodgesOver(projects, clock, ids),
               clock,
@@ -115,6 +113,7 @@ process.exitCode =
         err,
         version: pkg.version,
         writeBytes,
+        terminal: process.stdout.isTTY === true,
         hook: () =>
           runHook(
             () => Bun.stdin.text(),

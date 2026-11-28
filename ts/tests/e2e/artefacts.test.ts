@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_ARTEFACT_BYTES } from "#app";
 import { type Project, project } from "./project.ts";
@@ -116,4 +116,30 @@ test("an_artefact_has_its_own_thread_and_a_task_is_built_from_it", async () => {
   expect((await p.run("task", "show", task)).out).toContain(`\nbuilt from ${id}\n`);
   const missing = await p.run("task", "built-from", task, "a-zzzzzz");
   expect([missing.code, missing.err]).toEqual([2, "lodge: no artefact named a-zzzzzz\n"]);
+});
+test("get_out_never_replaces_a_file_or_follows_a_link", async () => {
+  const { p, task } = await ready();
+  const id = await added(p, task, file(p, "page.html", new Uint8Array([1])));
+  const kept = p.draft("kept.txt", "keep me");
+  const link = join(p.root, "..", "link.txt");
+  symlinkSync(kept, link);
+  for (const out of [kept, link]) {
+    const r = await p.run("artefact", "get", id, "--out", out);
+    expect([r.code, r.out, r.err]).toEqual([
+      2,
+      "",
+      `lodge: ${out} exists already; get writes only a new file, so name another\n`,
+    ]);
+  }
+  expect(readFileSync(kept, "utf8")).toBe("keep me");
+});
+test("add_refuses_what_is_not_a_regular_file", async () => {
+  const { p, task } = await ready();
+  const fifo = join(p.root, "..", "pipe");
+  Bun.spawnSync(["mkfifo", fifo]);
+  for (const path of [join(p.root, ".git"), fifo, "/dev/zero"]) {
+    const r = await p.run("artefact", "add", task, path);
+    expect([r.code, r.out, r.err]).toEqual([2, "", `lodge: ${path}: not a regular file\n`]);
+  }
+  expect((await p.run("artefact", "list")).out).toBe("no artefacts\n");
 });

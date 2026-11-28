@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { issueToken } from "#api";
 import { MAX_ARTEFACT_BYTES } from "#app";
 import { world } from "./world.ts";
 
@@ -176,5 +177,41 @@ test("no_get_route_serves_an_artefact", async () => {
     expect(response.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
     expect(await response.text()).not.toContain("<script>");
   }
+  await w.database.close();
+});
+test("an_artefact_outlives_its_task's_end", async () => {
+  const w = await world();
+  const task = await ok(w, "task-new", { title: "Draw the page" });
+  const body = { task: task.id, name: "page.html", bytes: base64(EVERY_BYTE) };
+  const artefact = (await ok(w, "artefact-add", body))["artefact"] as { id: string };
+  await ok(w, "task-done", { id: task.id });
+  expect((await ok(w, "artefact-get", { id: artefact.id }))["bytes"]).toBe(base64(EVERY_BYTE));
+  expect((await ok(w, "artefact-list", { task: task.id })).items).toEqual([
+    expect.objectContaining({ id: artefact.id }),
+  ]);
+  await w.database.close();
+});
+test("another_project's_artefact_is_unreachable_by_id", async () => {
+  const w = await world();
+  await w.createProject("elsewhere", {});
+  const there = await issueToken(w.options, "elsewhere", "test", null);
+  const send = async (operation: string, body: Record<string, unknown>) =>
+    (await w.fetch(w.request(operation, { project: "elsewhere", ...body }, there.secret))).json();
+  const task = ((await send("task-new", { title: "Draw there" })) as { result: { id: string } })
+    .result;
+  const added = (await send("artefact-add", {
+    task: task.id,
+    name: "page.html",
+    bytes: base64(EVERY_BYTE),
+  })) as { result: { artefact: { id: string } } };
+  const id = added.result.artefact.id;
+  for (const operation of ["artefact-get", "artefact-show"])
+    expect(await call(w, operation, { id })).toEqual({
+      status: 404,
+      answer: { error: { kind: "not-found", message: `no artefact named ${id}` } },
+    });
+  const asPerson = await w.asPerson("artefact-get", { project: "work", id });
+  expect(asPerson.status).toBe(404);
+  expect((await ok(w, "artefact-list", {})).items).toEqual([]);
   await w.database.close();
 });
