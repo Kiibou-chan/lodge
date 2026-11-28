@@ -109,7 +109,7 @@ const extras = new Set([
   ...["ArtefactUpload", "ArtefactVersion", "artefactSizeProblem", "MAX_ARTEFACT_BYTES"],
   ...["ProjectArtefacts", "uploadTarget"],
   "SessionMessages",
-  ...["Brief", "taskBrief", "briefText"],
+  ...["Brief", "BRIEF_PARTS", "BriefPart", "taskBrief", "briefText"],
   "HubEvents",
   "OnlineMachine",
   "RunnerHub",
@@ -125,6 +125,8 @@ const extras = new Set([
   "StartRequest",
   "startFields",
   "withStarts",
+  ...["Dispatch", "dispatcher", "LaunchAnswer", "launchRuns"],
+  "StartWaitReason",
 ]);
 
 test("front_door_exports_every_python_name", () => {

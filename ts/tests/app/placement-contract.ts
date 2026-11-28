@@ -96,14 +96,32 @@ export function placementContract(make: () => Promise<PlacementWorld>): void {
     await put(world, "storage", placed({ session: "r-else00" }));
     await put(world, "other", placed({ session: "r-four00", parent: "r-one000", depth: 1 }));
     await world.end("storage", "r-two000");
-    const chain = { top: "r-one000", live: 2, total: 3 };
+    const members = ["r-one000", "r-two000", "r-three0"];
+    const chain = { top: "r-one000", live: 2, total: 3, members };
     expect(await world.placements.counts("storage", "r-three0")).toEqual(chain);
     expect(await world.placements.counts("storage", "r-one000")).toEqual(chain);
     expect(await world.placements.counts("storage", "r-else00")).toEqual({
       top: "r-else00",
       live: 1,
       total: 1,
+      members: ["r-else00"],
     });
+  });
+  test("on_machine_answers_a_sessions_placement_on_that_machine_ended_or_live", async () => {
+    const world = await make();
+    const one = placed({ session: "r-one000" });
+    await put(world, "other", one);
+    expect(await world.placements.onMachine("m-laptop", "r-one000")).toEqual({
+      project: "other",
+      placement: { ...one, live: true },
+    });
+    await world.end("other", "r-one000");
+    expect(await world.placements.onMachine("m-laptop", "r-one000")).toEqual({
+      project: "other",
+      placement: { ...one, live: false },
+    });
+    expect(await world.placements.onMachine("m-desk00", "r-one000")).toBeNull();
+    expect(await world.placements.onMachine("m-laptop", "r-n0ne00")).toBeNull();
   });
   test("a_session_is_placed_once_and_only_a_placed_session_changes", async () => {
     const world = await make();

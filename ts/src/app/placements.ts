@@ -44,14 +44,24 @@ export interface Placements {
   liveCloud(): Promise<readonly { readonly project: string; readonly placement: Placement }[]>;
   // Every live descendant.
   below(project: string, session: string): Promise<readonly Placement[]>;
+  // The placement of session on machine, live or not; null for none.
+  onMachine(
+    machine: string,
+    session: string,
+  ): Promise<{
+    readonly project: string;
+    readonly placement: Placement & { readonly live: boolean };
+  } | null>;
   // The chain session is in: top, its depth-0 placement, and every placement below top, ended
-  // ones included in total.
+  // ones included in total and members.
   counts(project: string, session: string): Promise<ChainCounts>;
 }
 interface ChainCounts {
   readonly top: string;
   readonly live: number;
   readonly total: number;
+  // Every session of the chain, ended ones included, top first.
+  readonly members: readonly string[];
 }
 // The depth-0 placement above session (session itself at depth 0) and every placement of its
 // chain, among all of one project's placements.

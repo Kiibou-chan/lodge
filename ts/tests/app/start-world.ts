@@ -4,11 +4,11 @@ import { MemoryPlacements, MemoryStartsSettings } from "./placement-fakes.ts";
 
 // A project "work" with ada's laptop online and the session SESSION placed on ROOT, which created
 // CHILD; GRANDCHILD was created by another session.
-export const ROOT = "k-root00",
-  CHILD = "k-child0",
+export const ROOT = "k-r00t00",
+  CHILD = "k-k1d000",
   GRANDCHILD = "k-grand0",
-  OTHER = "k-other0";
-export const SESSION = "r-root00";
+  OTHER = "k-0ther0";
+export const SESSION = "r-r00t00";
 export function task(id: string, parent: string | null, assignee: string | null = "ada"): Task {
   return {
     id,
@@ -56,7 +56,7 @@ export async function world(own: Partial<Placement> = {}) {
   const starts = new MemoryStartsSettings();
   const creators = new Map<string, string | null>([
     [CHILD, SESSION],
-    [GRANDCHILD, "r-child0"],
+    [GRANDCHILD, "r-k1d000"],
   ]);
   let online: readonly OnlineMachine[] = [LAPTOP];
   await placements.place("work", placement({ session: SESSION, ...own }));
