@@ -53,6 +53,7 @@ export {
   registerMachine,
 } from "./machines.ts";
 export { chainOf, type Placement, type Placements } from "./placements.ts";
+export { type Relay, relaying } from "./relay.ts";
 export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
 export * from "./results.ts";

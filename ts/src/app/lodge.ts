@@ -23,8 +23,20 @@ import { type AddOptions, add, mint } from "./writes.ts";
 
 export class Lodge {
   private readonly wiring: Wiring;
-  constructor(store: Store, clock: Clock, ids: IdSource, settings: CoreSettings, actor: Actor) {
-    this.wiring = { store, clock, ids, settings, actor };
+  constructor(
+    store: Store,
+    clock: Clock,
+    ids: IdSource,
+    settings: CoreSettings,
+    actor: Actor,
+    published?: (thread: string) => Promise<void>,
+  ) {
+    this.wiring = { store, clock, ids, settings, actor, ...(published ? { published } : {}) };
+  }
+  // This lodge, calling published with a work-item thread's ID after each message it publishes there.
+  notifying(published: (thread: string) => Promise<void>): Lodge {
+    const { store, clock, ids, settings, actor } = this.wiring;
+    return new Lodge(store, clock, ids, settings, actor, published);
   }
   async held(): Promise<readonly Held[]> {
     return holds.held(this.wiring);
