@@ -79,6 +79,13 @@ test("parse_config_refuses_a_relative_folder", () => {
     "runner.json: projects.work[1] must be an absolute folder",
   );
 });
+test("parse_config_reads_one_folder_written_two_ways_as_one_folder", () => {
+  expect(
+    parseConfig(
+      text({ projects: { work: ["/srv/one/", "/srv/one", "/srv/x/../one", "/srv/two"] } }),
+    ).projects,
+  ).toEqual({ work: ["/srv/one", "/srv/two"] });
+});
 test("parse_config_refuses_a_bad_project", () => {
   refusal(text({ projects: { Work: ["/x"] } }), "runner.json: projects.Work is not a project name");
   refusal(

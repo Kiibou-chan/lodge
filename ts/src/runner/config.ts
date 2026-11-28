@@ -1,4 +1,4 @@
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { type AgentKind, isMachineId, MODES, PROJECT_NAME, serverUrl } from "#core";
 
 export class RunnerError extends Error {
@@ -52,7 +52,8 @@ function projectsOf(value: unknown): Record<string, readonly string[]> {
       if (typeof folder !== "string" || !isAbsolute(folder))
         fail(`projects.${name}[${index}] must be an absolute folder`);
     });
-    projects[name] = folders as string[];
+    // One folder is one entry, however it is written, since a session's folder is compared as text.
+    projects[name] = [...new Set((folders as string[]).map((folder) => resolve(folder)))];
   }
   return projects;
 }
