@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { RUNNER_ENDS, type Start } from "#core";
+import { REFUSALS, RUNNER_ENDS, type Start } from "#core";
 import { flush, result, runnerWorld } from "./runner-world.ts";
 
 type Started = { kind: "started"; session: string };
@@ -43,9 +43,10 @@ test("a_refused_start_leaves_her_lists_as_before_and_its_token_revoked", async (
   await w.connect();
   w.answerWith((start) => ({ type: "refused", session: start.session, reason: "busy" }));
   const before = await listed(w);
-  const answer = await result<{ kind: string }>(w.launch());
-  expect(answer.kind).toBe("refused");
+  const answer = await result<{ kind: string; why: string }>(w.launch());
   const start = w.received.find((m): m is Start => m.type === "start");
+  const why = `session ${start?.session} never started: the runner refused it (busy: ${REFUSALS.busy})`;
+  expect(answer).toEqual({ kind: "refused", why });
   expect(await listed(w)).toEqual(before);
   expect((await w.runners.placements.ofSession("work", start?.session ?? ""))?.live).toBe(false);
   expect(await unauthorised(w, start?.token ?? "")).toBe(true);
@@ -53,7 +54,7 @@ test("a_refused_start_leaves_her_lists_as_before_and_its_token_revoked", async (
   const thread = JSON.stringify(
     await result(w.call("thread", { project: "work", ref: placed?.thread })),
   );
-  expect(thread).toContain(`session ${start?.session} never started: the runner refused it (busy)`);
+  expect(thread).toContain(why);
   await w.database.close();
 });
 // The start's answer waits START_MS, 90 s; a pong after the first millisecond keeps the link
@@ -74,7 +75,7 @@ test("a_start_the_runner_never_answered_is_torn_down_and_its_late_frames_dropped
   const session = start?.session ?? "";
   expect(answer).toEqual({
     kind: "refused",
-    why: `the runner went away before it answered; session ${session} ended`,
+    why: `session ${session} never started: the runner did not answer its start`,
   });
   expect(w.received).toContainEqual({ type: "stop", session });
   expect((await w.runners.placements.ofSession("work", session))?.live).toBe(false);

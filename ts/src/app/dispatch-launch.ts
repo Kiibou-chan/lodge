@@ -10,7 +10,7 @@ import {
 } from "#core";
 import type { DispatchDeps, LaunchAnswer, LaunchRequest } from "./dispatch-model.ts";
 import { endQuietly } from "./dispatch-runs.ts";
-import { unstarted } from "./dispatch-unstarted.ts";
+import { neverStarted, unstarted } from "./dispatch-unstarted.ts";
 import { LodgeError } from "./errors.ts";
 import { type Actor, agent } from "./ports.ts";
 import type { StartAnswer } from "./runner-hub.ts";
@@ -115,11 +115,7 @@ export async function begin(
   }
   if (answer.kind !== "started") {
     await unstarted(deps, b, session, answer, gaveUp);
-    return refused(
-      answer.kind === "lost"
-        ? `the runner went away before it answered; session ${session} ended`
-        : `the runner refused the start (${answer.reason}); session ${session} ended`,
-    );
+    return refused(neverStarted(session, answer));
   }
   const { starter, root } = b.verdict;
   try {
