@@ -1,5 +1,7 @@
 import type { HubEvents, OnlineMachine, RunnerHub, StartAnswer } from "#app";
 import {
+  encodeUtf8,
+  FRAME_LIMIT,
   type FromRunner,
   frame,
   type Link,
@@ -12,8 +14,13 @@ import {
 import { closeLink, frameRefused, type LinkClose, REASONS } from "./runner-close.ts";
 
 export interface Hub extends RunnerHub {
-  // After the proofs; closes an older link of the machine. `valid` is asked at every ping.
-  attach(machine: OnlineMachine, link: Link, valid?: () => Promise<boolean>): LinkEvents;
+  // After the proofs; closes an older link of the machine, and says so in `replaced`.
+  // `valid` is asked at every ping.
+  attach(
+    machine: OnlineMachine,
+    link: Link,
+    valid?: () => Promise<boolean>,
+  ): LinkEvents & { readonly replaced: boolean };
 }
 const PING_MS = 30_000;
 const SILENCE_MS = 90_000;
@@ -24,6 +31,8 @@ const QUEUED_BYTES = 8 * 1024 * 1024;
 const PENDING_STARTS = 64;
 // Sessions whose last `say` is remembered, across all machines.
 const SAYS = 4096;
+// After a failed frame is logged, further failures of the link are only counted for this long.
+const QUIET_MS = 60_000;
 
 interface Pending {
   readonly start: Start;
@@ -47,6 +56,9 @@ interface Attached {
   readonly pending: Map<string, Pending>;
   readonly stopPing: () => void;
   stopSilence: () => void;
+  // Failed frames not yet logged, and the end of the quiet time; null when not quiet.
+  failed: number;
+  stopQuiet: (() => void) | null;
 }
 
 export function runnerHub(
@@ -64,6 +76,8 @@ export function runnerHub(
     at.closed = true;
     at.stopPing();
     at.stopSilence();
+    at.stopQuiet?.();
+    if (at.failed > 0) log(`runner ${at.machine.id}: ${at.failed} more frames failed`);
     for (const pending of at.pending.values()) {
       pending.cancel();
       pending.answer({ kind: "lost" });
@@ -76,11 +90,30 @@ export function runnerHub(
       .lost(at.machine.id)
       .catch(() => log(`runner ${at.machine.id}: reporting the lost link failed`));
   }
+  // false when closed, or when the frame is over FRAME_LIMIT and so not sent.
   function send(at: Attached, message: ToRunner): boolean {
     if (at.closed) return false;
-    if (at.link.send(frame(message))) return true;
+    const text = frame(message);
+    // UTF-8 takes at most three bytes for each UTF-16 unit.
+    if (text.length > FRAME_LIMIT / 3 && encodeUtf8(text).length > FRAME_LIMIT) {
+      log(`runner ${at.machine.id}: a ${message.type} frame over 2 MiB was not sent`);
+      return false;
+    }
+    if (at.link.send(text)) return true;
     end(at, REASONS.notReading);
     return false;
+  }
+  function failed(at: Attached, type: string): void {
+    if (at.stopQuiet) {
+      at.failed++;
+      return;
+    }
+    log(`runner ${at.machine.id}: handling a ${type} frame failed`);
+    at.stopQuiet = timers.after(QUIET_MS, () => {
+      at.stopQuiet = null;
+      if (at.failed > 0) log(`runner ${at.machine.id}: ${at.failed} more frames failed`);
+      at.failed = 0;
+    });
   }
   function welcomed(machine: string): Attached | null {
     const at = links.get(machine);
@@ -181,7 +214,8 @@ export function runnerHub(
     at.queue = at.queue
       .then(() => (at.closed ? undefined : act(at, message)))
       .catch(() => {
-        log(`runner ${at.machine.id}: handling a ${message.type} frame failed`);
+        if (message.type !== "hello") return failed(at, message.type);
+        log(`runner ${at.machine.id}: handling a hello frame failed`);
         end(at, REASONS.failed);
       })
       .finally(() => {
@@ -212,10 +246,14 @@ export function runnerHub(
           );
         }),
         stopSilence: timers.after(SILENCE_MS, () => end(at, REASONS.silent)),
+        failed: 0,
+        stopQuiet: null,
       };
       links.set(machine.id, at);
+      const replaced = older !== undefined && !older.closed;
       if (older) end(older, REASONS.replaced);
-      return { message: (text) => receive(at, text), closed: () => end(at, null) };
+      if (replaced) log(`runner ${machine.id}: a second link replaced the first`);
+      return { message: (text) => receive(at, text), closed: () => end(at, null), replaced };
     },
     online(person) {
       return [...links.values()]
@@ -232,7 +270,10 @@ export function runnerHub(
           answer({ kind: "lost" });
         });
         at.pending.set(start.session, { start, answer, cancel });
-        send(at, start);
+        if (send(at, start) || at.closed) return;
+        at.pending.delete(start.session);
+        cancel();
+        answer({ kind: "refused", reason: "brief-too-long" });
       });
     },
     say(machine, session, upTo, text, cloud) {

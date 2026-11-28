@@ -30,6 +30,8 @@ export interface Machine {
   readonly label: string;
   readonly registered: string;
   readonly revoked: string | null;
+  // When a runner link of this machine last replaced a live one; absent until then.
+  readonly linkReplaced?: string;
 }
 // Hex; check is the hash of the runner key, never the runner key.
 export interface MachineKeys {
@@ -66,5 +68,9 @@ export interface Accounts {
     id: string,
   ): Promise<{ readonly machine: Machine; readonly keys: MachineKeys } | null>;
   revokeMachine(id: string): Promise<boolean>;
+  // Writes the note that a second link replaced a live one; false when unknown or revoked.
+  noteLinkReplaced(id: string): Promise<boolean>;
+  // The runner handshake's secret for unknown machines, drawn by `draw` at first use and kept.
+  handshakeSecret(draw: () => string): Promise<string>;
   machines(): Promise<readonly Machine[]>;
 }

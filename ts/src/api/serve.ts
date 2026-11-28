@@ -1,4 +1,5 @@
 import { FRAME_LIMIT, type Link } from "#core";
+import { closeLink, REASONS } from "./runner-close.ts";
 
 export function withoutYamlLogging(env: Record<string, string | undefined>): void {
   delete env["LOG_TOKENS"];
@@ -12,7 +13,6 @@ export interface SocketHandlers<D> {
   message(data: D, text: string): void;
   close(data: D, code: number, reason: string): void;
 }
-const BINARY: readonly [number, string] = [4002, "send text frames; update the runner"];
 
 // The only module that opens a server socket.
 export function listen<D extends object>(
@@ -27,6 +27,8 @@ export function listen<D extends object>(
     // The handler enforces the cap so oversized requests receive a JSON error.
     maxRequestBodySize: Infinity,
   };
+  // Every open runner link, by its Bun socket.
+  const links = new Map<object, Link>();
   const server = sockets
     ? Bun.serve<D>({
         ...common,
@@ -35,15 +37,23 @@ export function listen<D extends object>(
           maxPayloadLength: FRAME_LIMIT,
           backpressureLimit: 4 * FRAME_LIMIT,
           closeOnBackpressureLimit: true,
-          open: (ws) =>
-            sockets.opened(ws.data, {
+          open: (ws) => {
+            const link: Link = {
               // 0: dropped; -1: queued under back-pressure, which closeOnBackpressureLimit bounds.
               send: (text) => ws.send(text) !== 0,
               close: (code, reason) => ws.close(code, reason),
-            }),
-          message: (ws, message) =>
-            typeof message === "string" ? sockets.message(ws.data, message) : ws.close(...BINARY),
-          close: (ws, code, reason) => sockets.close(ws.data, code, reason),
+            };
+            links.set(ws, link);
+            sockets.opened(ws.data, link);
+          },
+          message: (ws, message) => {
+            if (typeof message === "string") sockets.message(ws.data, message);
+            else ws.close(REASONS.binary.code, REASONS.binary.reason);
+          },
+          close: (ws, code, reason) => {
+            links.delete(ws);
+            sockets.close(ws.data, code, reason);
+          },
         },
       })
     : Bun.serve({ fetch: fetch as (request: Request) => Promise<Response>, ...common });
@@ -55,7 +65,9 @@ export function listen<D extends object>(
         return;
       }
       stopping = true;
-      void server.stop().then(
+      // Bun's graceful stop waits for every open WebSocket, so runner links are closed first.
+      if (sockets) for (const link of links.values()) closeLink(link, REASONS.stopping);
+      void (sockets ? server.stop(true) : server.stop()).then(
         () => {
           cleanup();
           resolve();

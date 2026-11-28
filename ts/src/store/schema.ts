@@ -87,6 +87,7 @@ export interface Tables {
   tokens: AccountRow;
   machine_codes: AccountRow;
   machines: AccountRow;
+  server_values: AccountRow;
   project_settings: AccountRow;
   held: HeldTable;
   events: EventsTable;
@@ -170,6 +171,7 @@ create table starts_settings(project text primary key, value text not null, seq 
   `create table start_items(project text not null, id integer not null, kind text not null,
   task text not null, agent text not null, starter text not null, root text not null,
   session text, reason text, person text not null, at text not null, state text not null, primary key(project, id));`,
+  "create table server_values(id text primary key, body blob not null, seq integer not null);",
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

@@ -26,6 +26,9 @@ export const REASONS = {
   silent: { code: 4008, reason: "no frame for 90 seconds; reconnect" },
   flood: { code: 4009, reason: "the runner sent faster than the server reads; reconnect" },
   notReading: { code: 4010, reason: "the runner did not read; reconnect" },
+  binary: { code: 4002, reason: "send text frames; update the runner" },
+  busy: { code: 1013, reason: "the server is busy; try again later" },
+  stopping: { code: 1001, reason: "the server is stopping; reconnect" },
 } as const satisfies Readonly<Record<string, LinkClose>>;
 
 // The parser's reason names a known field, except for an unknown field, whose name is the

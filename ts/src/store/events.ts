@@ -165,6 +165,7 @@ export async function rebuild(database: LodgeDatabase): Promise<void> {
       "tokens",
       "machine_codes",
       "machines",
+      "server_values",
       "project_settings",
     ] as const)
       await tx.deleteFrom(table).execute();

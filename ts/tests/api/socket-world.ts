@@ -49,11 +49,17 @@ class FakeHub implements Hub {
   stop(): boolean {
     return false;
   }
-  attach(m: OnlineMachine, _link: Link, valid: () => Promise<boolean>): LinkEvents {
+  attach(
+    m: OnlineMachine,
+    _link: Link,
+    valid: () => Promise<boolean>,
+  ): LinkEvents & { readonly replaced: boolean } {
+    const replaced = this.attached.some((a) => a.machine.id === m.id);
     this.attached.push({ machine: m, valid });
     return {
       message: (text) => this.heard.push(text),
       closed: (code, reason) => this.heard.push(`closed ${code} ${reason}`),
+      replaced,
     };
   }
 }
@@ -69,7 +75,21 @@ export function world() {
     [KNOWN, { machine: machine(KNOWN), keys: KEYS }],
   ]);
   const lookups = { fail: false, hold: null as Promise<void> | null };
+  const notes: string[] = [];
+  const kept: { secret: string | null; fail: boolean } = { secret: null, fail: false };
   const accounts = {
+    async noteLinkReplaced(id: string) {
+      notes.push(id);
+      return true;
+    },
+    async handshakeSecret(draw: () => string) {
+      if (kept.fail) {
+        kept.fail = false;
+        throw new Error("store down");
+      }
+      kept.secret ??= draw();
+      return kept.secret;
+    },
     async machineKeys(id: string) {
       if (lookups.hold) await lookups.hold;
       if (lookups.fail) throw new Error("store down");
@@ -77,21 +97,27 @@ export function world() {
       return found && found.machine.revoked === null ? found : null;
     },
   };
-  const socket = runnerSocket({
-    hub,
-    accounts,
-    random: (bytes) => {
-      draws.push(bytes);
-      return new Uint8Array(bytes).fill(7);
-    },
-    timers,
-    version: VERSION,
-    log: (line) => log.push(line),
-    check: (key) => {
-      checked.push(key);
-      return keyCheck(key);
-    },
-  });
+  const make = () =>
+    runnerSocket({
+      hub,
+      accounts,
+      random: (bytes) => {
+        draws.push(bytes);
+        return new Uint8Array(bytes).fill(6 + draws.length);
+      },
+      timers,
+      version: VERSION,
+      log: (line) => log.push(line),
+      check: (key) => {
+        checked.push(key);
+        return keyCheck(key);
+      },
+    });
+  let socket = make();
+  // A new socket over the same store and hub, as after a restart.
+  const restart = () => {
+    socket = make();
+  };
   async function connect(id: string, nonce = NONCE) {
     const data: SocketData = { machine: id, nonce };
     const pair = linkPair();
@@ -123,5 +149,5 @@ export function world() {
       });
     return { pair, received, send, hello };
   }
-  return { hub, timers, log, checked, draws, store, lookups, connect };
+  return { hub, timers, log, checked, draws, store, lookups, notes, kept, restart, connect };
 }

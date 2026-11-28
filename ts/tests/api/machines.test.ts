@@ -34,6 +34,14 @@ test("person_gets_a_code_and_the_machine_is_listed_after_register", async () => 
   expect(await again.json()).toEqual(refused);
   await w.database.close();
 });
+test("the_machine_list_shows_when_a_link_replaced_a_live_one", async () => {
+  const { w, machine } = await registered();
+  expect(await w.accounts.noteLinkReplaced(machine.id)).toBe(true);
+  expect(await result(w.asPerson("machines"))).toEqual([
+    { ...machine, linkReplaced: "2026-10-29T09:30:00+01:00" },
+  ]);
+  await w.database.close();
+});
 test("no_column_holds_the_token_or_the_runner_key", async () => {
   const { w, machine, token } = await registered();
   const keys = await w.accounts.machineKeys(machine.id);

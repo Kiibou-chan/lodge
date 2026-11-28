@@ -171,3 +171,44 @@ test("socket_handlers_reach_bun_serve_and_a_bun_socket_becomes_a_link", async ()
     serve.mockRestore();
   }
 });
+
+test("with_socket_handlers_the_first_signal_closes_open_runner_links_then_stops_at_once", async () => {
+  const order: unknown[] = [];
+  const stop = mock((force?: boolean) => {
+    order.push(["stop", force]);
+    return Promise.resolve();
+  });
+  const serve = spyOn(Bun, "serve").mockReturnValue({ stop } as unknown as ReturnType<
+    typeof Bun.serve
+  >);
+  const before = [process.listenerCount("SIGINT"), process.listenerCount("SIGTERM")] as const;
+  const listening = listen(async () => new Response("no"), "127.0.0.1", 8787, {
+    opened: () => {},
+    message: () => {},
+    close: () => {},
+  });
+  const socket = (name: string) => ({
+    data: { name },
+    send: () => 1,
+    close: (code: number, reason: string) => order.push([name, code, reason]),
+  });
+  try {
+    const { websocket } = captured(serve);
+    const [open, gone] = [socket("open"), socket("gone")];
+    websocket.open(open);
+    websocket.open(gone);
+    websocket.close(gone, 1006, "");
+    process.emit("SIGTERM");
+    await listening;
+    expect(order).toEqual([
+      ["open", 1001, "the server is stopping; reconnect"],
+      ["stop", true],
+    ]);
+    expect(process.listenerCount("SIGINT")).toBe(before[0]);
+    expect(process.listenerCount("SIGTERM")).toBe(before[1]);
+  } finally {
+    if (process.listenerCount("SIGTERM") > before[1]) process.emit("SIGTERM");
+    await listening;
+    serve.mockRestore();
+  }
+});

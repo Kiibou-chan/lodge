@@ -121,3 +121,45 @@ test("rebuild_restores_machines_and_codes", async () => {
   expect(await accounts.machineKeys("m-bbbbbb")).toBeNull();
   expect(await spend(accounts, "code", before, "m-cccccc")).not.toBeNull();
 });
+
+test("a_replaced_link_is_a_server_event_and_a_mark_on_the_machine_record", async () => {
+  const { accounts, database } = await fixture();
+  await add(accounts);
+  await add(accounts, "m-bbbbbb");
+  const count = (await database.db.selectFrom("events").selectAll().execute()).length;
+  expect(await accounts.noteLinkReplaced(machine.id)).toBe(true);
+  expect(await accounts.noteLinkReplaced("m-cccccc")).toBe(false);
+  const events = (await database.db.selectFrom("events").selectAll().execute()).slice(count);
+  expect(events.map((e) => [e.kind, e.project, e.actor, e.at, e.path, e.message])).toEqual([
+    ["machine-link-replaced", "", "server", before, null, null],
+  ]);
+  expect(JSON.parse(new TextDecoder().decode(events[0]?.body))).toEqual({
+    machine: machine.id,
+    when: before,
+  });
+  const marked = { ...machine, linkReplaced: before };
+  for (let i = 0; i < 2; i++) {
+    expect(await accounts.machines()).toEqual([marked, { ...machine, id: "m-bbbbbb" }]);
+    expect((await accounts.machines())[1]).not.toHaveProperty("linkReplaced");
+    expect(await accounts.machineKeys(machine.id)).toEqual({ machine: marked, keys });
+    await rebuild(database);
+  }
+  await accounts.revokeMachine(machine.id);
+  expect(await accounts.noteLinkReplaced(machine.id)).toBe(false);
+});
+
+test("the_handshake_secret_is_drawn_once_and_kept_in_the_store", async () => {
+  const { accounts, database } = await fixture();
+  let draws = 0;
+  const draw = () => `${++draws}`.repeat(64);
+  expect(await accounts.handshakeSecret(draw)).toBe("1".repeat(64));
+  expect(await accounts.handshakeSecret(draw)).toBe("1".repeat(64));
+  await rebuild(database);
+  const restarted = new SqliteAccounts(database, new FixedClock());
+  expect(await restarted.handshakeSecret(draw)).toBe("1".repeat(64));
+  expect(draws).toBe(1);
+  const events = await database.db.selectFrom("events").selectAll().execute();
+  expect(events.map((e) => [e.kind, e.project, e.actor])).toEqual([
+    ["handshake-secret-drawn", "", "server"],
+  ]);
+});

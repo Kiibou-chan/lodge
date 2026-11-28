@@ -8,6 +8,7 @@ export const M1 = "m-3m8qk2";
 export const M2 = "m-000000";
 export const S1 = "r-3m8qk2";
 export const S2 = "r-000000";
+export const S3 = "r-222222";
 export const KEY = "a".repeat(64);
 export const machine = (id: string, person = "ada"): OnlineMachine => ({
   id,
@@ -47,7 +48,11 @@ class Events implements HubEvents {
     if (this.hang) return new Promise(() => {});
     return Promise.resolve(this.placed.has(`${m} ${session}`));
   }
+  // The error a reply handler throws for this session and text, if any.
+  refuseReply: (session: string, text: string) => string | null = () => null;
   async reply(m: string, session: string, text: string): Promise<void> {
+    const refusal = this.refuseReply(session, text);
+    if (refusal !== null) throw new Error(refusal);
     this.calls.push(`reply ${m} ${session} ${text}`);
   }
   async relayed(m: string, session: string, upTo: number): Promise<void> {
