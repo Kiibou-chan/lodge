@@ -51,6 +51,13 @@
       </form>
       <p>On the machine, run lodge runner register with this server's address and the code; it works once, for 15 minutes.</p>
       <output id="code"></output>
+      <p>For sessions in a Claude Code cloud environment:</p>
+      <ol>
+        <li>In the cloud environment's settings, add this server's public name to the allowed domains.</li>
+        <li>Add a project token as the environment's network secret for this server's public name; issue one on the lodge page under Agent tokens.</li>
+        <li>Every cloud session of the environment sends that token, and lodge tells them apart by the session ID it gives in each prompt.</li>
+        <li>lodge sets neither the allowed domain nor the secret itself.</li>
+      </ol>
       <h2>Held for approval</h2>
       <div id="held"></div>
     </section>

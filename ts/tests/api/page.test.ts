@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { cloudSetupSteps } from "#core";
 import { world } from "./world.ts";
 
 const policy =
@@ -129,3 +130,7 @@ for (const [path, status, message] of [
     }
   });
 }
+test("the_page_explains_the_cloud_setup_steps_as_text", async () => {
+  const page = await (await asset("/")).text();
+  for (const step of cloudSetupSteps("this server's public name")) expect(page).toContain(step);
+});

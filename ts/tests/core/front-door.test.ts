@@ -49,6 +49,7 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
   if (
     definitions.some((d) =>
       [
+        "cloud-setup.ts",
         "errors.ts",
         "text.ts",
         "stamps.ts",
