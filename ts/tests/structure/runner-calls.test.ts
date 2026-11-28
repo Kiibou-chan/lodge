@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { callViolations } from "./calls.ts";
-import { plant } from "./plant.ts";
+import { plant, removePlanted } from "./plant.ts";
+
+afterAll(removePlanted);
 
 const BUN = "Bun only by direct property access in runner";
 const TERMINAL = "pseudo-terminal outside runner/spawn.ts";

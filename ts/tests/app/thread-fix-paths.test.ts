@@ -1,13 +1,19 @@
-import { expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, afterEach, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toWire } from "#api";
 import { AddOutcome, written } from "#app";
 import { type Call, fromWire, run, runThread } from "#cli";
 import { checkResult, problem, Raises } from "#core";
-import { project as cliProject } from "../e2e/project.ts";
+import { cleanupProjects, project as cliProject } from "../e2e/project.ts";
 import { project, required, wired } from "./support.ts";
+
+afterAll(cleanupProjects);
+const folders: string[] = [];
+afterEach(() => {
+  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
 
 test("orphaned_thread_outputs", async () => {
   const store = project(),
@@ -55,7 +61,9 @@ test.each([
   [AddOutcome.PUBLISHED, 0],
   [AddOutcome.CHECK_FAILED, 1],
 ] as const)("run_thread_outcomes %p %p", async (outcome, code) => {
-  const path = join(mkdtempSync(join(tmpdir(), "thread-outcome-")), "message.txt");
+  const folder = mkdtempSync(join(tmpdir(), "thread-outcome-"));
+  folders.push(folder);
+  const path = join(folder, "message.txt");
   writeFileSync(path, "Why?");
   const check = checkResult(
     [problem({ path: "lodge/threads/q-111111.md", check: 2, message: "missing subject" })],

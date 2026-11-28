@@ -1,4 +1,3 @@
-import { afterAll } from "bun:test";
 import {
   existsSync,
   mkdirSync,
@@ -14,15 +13,19 @@ import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { cruise as dependencyCruise, type ICruiseResult } from "dependency-cruiser";
 
-const planted: string[] = [];
-afterAll(() => {
-  for (const root of planted) rmSync(root, { recursive: true, force: true });
-});
+// One folder per test file under the temporary folder, one subfolder per plant.
+let parent: string | null = null;
+let count = 0;
+export function removePlanted(): void {
+  if (parent !== null) rmSync(parent, { recursive: true, force: true });
+  parent = null;
+}
 const home = resolve(import.meta.dir, "../..");
 const config = createRequire(import.meta.url)(`${home}/.dependency-cruiser.cjs`);
 export function plant(files: Record<string, string>): string {
-  const root = mkdtempSync(`${tmpdir()}/lodge-structure-`);
-  planted.push(root);
+  parent ??= mkdtempSync(`${tmpdir()}/lodge-structure-`);
+  const root = `${parent}/${++count}`;
+  mkdirSync(root);
   const all = { "src/core/index.ts": "", ...files };
   const packages = [
     ...new Set(

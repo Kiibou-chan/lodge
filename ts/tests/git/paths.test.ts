@@ -1,10 +1,12 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { LodgeError } from "#app";
 import { isFolder, repoRootOf, resolvePath } from "#git";
 import { isolateGit } from "./isolated.ts";
-import { repository, temporaryFolder } from "./repos.ts";
+import { removeTemporaryFolders, repository, temporaryFolder } from "./repos.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 test("resolve_follows_links", () => {

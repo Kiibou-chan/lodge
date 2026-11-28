@@ -1,4 +1,3 @@
-import { afterEach } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -6,9 +5,9 @@ import { encodeUtf8, strip } from "#core";
 import { run } from "#git";
 
 const folders: string[] = [];
-afterEach(() => {
+export function removeTemporaryFolders(): void {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
-});
+}
 export function temporaryFolder(): string {
   const folder = mkdtempSync(join(tmpdir(), "lodge-git-test-"));
   folders.push(folder);

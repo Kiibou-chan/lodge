@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type Io, run } from "#cli";
-import { project } from "../e2e/project.ts";
+import { cleanupProjects, project } from "../e2e/project.ts";
+
+afterAll(cleanupProjects);
 
 const BYTES = new Uint8Array([1, 2, 3]);
 const hex = (bytes: Uint8Array) => new Bun.CryptoHasher("sha256").update(bytes).digest("hex");

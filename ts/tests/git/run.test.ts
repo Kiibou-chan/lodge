@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { LodgeError } from "#app";
 import { attempt, GitMissing, resolveRev, run, runBytes } from "#git";
 import { isolateGit } from "./isolated.ts";
-import { commit, git, repository, temporaryFolder } from "./repos.ts";
+import { commit, git, removeTemporaryFolders, repository, temporaryFolder } from "./repos.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 test("missing_git_is_one_sentence", () => {

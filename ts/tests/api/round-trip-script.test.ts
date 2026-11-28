@@ -1,10 +1,12 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { symlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { compareStores, comparisonExitCode } from "../../scripts/round-trip.ts";
 import { isolateGit } from "../git/isolated.ts";
-import { commit, repository, temporaryFolder } from "../git/repos.ts";
+import { commit, removeTemporaryFolders, repository, temporaryFolder } from "../git/repos.ts";
 import { zeroTwoRepository } from "../git/zero-two.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 const decision = "lodge/decisions/d-40q44p-choice.md";

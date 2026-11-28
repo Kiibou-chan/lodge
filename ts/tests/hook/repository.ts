@@ -1,17 +1,14 @@
-import { afterEach } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hookContextFor, run } from "#cli";
 import { run as gitRun, isFolder, repoRootOf, resolvePath } from "#git";
 import { run as hookRun } from "#hook";
-import { isolateGit } from "../git/isolated.ts";
 
-isolateGit();
 const roots: string[] = [];
-afterEach(() => {
+export function removeHookProjects(): void {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
+}
 export function hookProject() {
   const folder = mkdtempSync(join(tmpdir(), "lodge-hook-command-"));
   roots.push(folder);

@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { cruise, plant } from "./plant.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cruise, plant, removePlanted } from "./plant.ts";
 import { PACKAGES } from "./table.ts";
+
+afterAll(removePlanted);
 
 const packages = [...PACKAGES.keys()].filter((p) => p !== "main");
 test("allowed_edges_match_the_table", async () => {

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { LodgeError } from "#app";
@@ -9,12 +9,15 @@ import {
   bareRemote,
   clone,
   git,
+  removeTemporaryFolders,
   riggedRemote,
   seeded,
   temporaryFolder,
   worktree,
 } from "./repos.ts";
 import { zeroTwoRepository } from "./zero-two.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 const files = new Map([

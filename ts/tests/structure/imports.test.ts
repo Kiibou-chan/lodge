@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { cruise, plant } from "./plant.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cruise, plant, removePlanted } from "./plant.ts";
 import { CORE_NPM } from "./table.ts";
+
+afterAll(removePlanted);
 
 test("core_importing_app", async () => {
   const found = await cruise(plant({ "src/core/a.ts": 'import "#app";', "src/app/index.ts": "" }));

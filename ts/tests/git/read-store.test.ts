@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { LodgeError } from "#app";
@@ -6,8 +6,10 @@ import { encodeUtf8 } from "#core";
 import { readStore, run } from "#git";
 import { ZERO_TWO_STORE } from "../core/zero-two-store.ts";
 import { isolateGit } from "./isolated.ts";
-import { commit, git, repository } from "./repos.ts";
+import { commit, git, removeTemporaryFolders, repository } from "./repos.ts";
 import { zeroTwoRepository } from "./zero-two.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 for (const layout of ["checkout", "branch"] as const) {

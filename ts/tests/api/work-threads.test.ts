@@ -1,11 +1,13 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { person } from "#app";
 import { writeThread } from "#core";
 import { thread } from "../core/builders.ts";
 import { isolateGit } from "../git/isolated.ts";
-import { bareRemote, git } from "../git/repos.ts";
+import { bareRemote, git, removeTemporaryFolders } from "../git/repos.ts";
 import { draft } from "./person-fixtures.ts";
 import { world } from "./world.ts";
+
+afterEach(removeTemporaryFolders);
 
 isolateGit();
 test("the_export_to_git_leaves_work_threads_out", async () => {

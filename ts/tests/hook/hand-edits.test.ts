@@ -1,7 +1,11 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { hookProject } from "./repository.ts";
+import { isolateGit } from "../git/isolated.ts";
+import { hookProject, removeHookProjects } from "./repository.ts";
+
+isolateGit();
+afterEach(removeHookProjects);
 
 const BRANCH = '[store]\nmode = "branch"\n';
 function fire(project: ReturnType<typeof hookProject>, path: string) {

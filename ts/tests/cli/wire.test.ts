@@ -1,9 +1,11 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { toWire } from "#api";
 import { fromWire, run, runThread } from "#cli";
 
-import { project } from "../e2e/project.ts";
+import { cleanupProjects, project } from "../e2e/project.ts";
 import { seed } from "../e2e/support.ts";
+
+afterAll(cleanupProjects);
 
 test("round_trip", () => {
   const value = {
