@@ -52,10 +52,13 @@ export interface Spawned {
   readonly cwd: string;
   readonly env: Readonly<Record<string, string>>;
 }
-export function recordingSpawner(child: Child): { spawner: Spawner; spawned: Spawned[] } {
+// Hands out the children in order, one per spawn.
+export function recordingSpawner(...children: Child[]): { spawner: Spawner; spawned: Spawned[] } {
   const spawned: Spawned[] = [];
   const spawner: Spawner = {
     pipe(argv, cwd, env) {
+      const child = children[spawned.length];
+      if (!child) throw new Error("no child left to spawn");
       spawned.push({ argv, cwd, env });
       return child;
     },

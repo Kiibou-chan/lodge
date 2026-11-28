@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { trackChildren } from "../fixtures/children.ts";
 
 export const FAKE_CLAUDE = [process.execPath, `${import.meta.dir}/../fixtures/fake-claude.ts`];
+export const FAKE_CODEX = [process.execPath, `${import.meta.dir}/../fixtures/fake-codex.ts`];
 export interface Recorded {
   readonly argv: readonly string[];
   readonly env: readonly string[];

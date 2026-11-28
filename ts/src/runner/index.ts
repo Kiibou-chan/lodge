@@ -1,4 +1,5 @@
 export { absoluteRule, DENIED_WRITES, deniedTools } from "./agent-claude.ts";
+export { CODEX_THREAD, codexAgent, codexArgs } from "./agent-codex.ts";
 export { LOCAL_AGENTS } from "./agents.ts";
 export { type RunnerIo, runnerCommand } from "./command.ts";
 export {
@@ -12,6 +13,7 @@ export { isFolder, readConfig, writeConfig } from "./config-file.ts";
 export { LINE_LIMIT, LineTooLong, plain, splitLines } from "./lines.ts";
 export {
   type AgentSession,
+  type LocalAgent,
   type LocalStart,
   lodgeLine,
   Refused,

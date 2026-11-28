@@ -145,10 +145,6 @@ test.each([
 ])("lodge_line_refuses_a_malformed_id %p %p", (session, task) => {
   expect(() => lodgeLine(session, task, "start")).toThrow("malformed");
 });
-test("codex_is_off_until_its_slice", () => {
-  const start = { ...START, mode: "read-only" };
-  expect(() => LOCAL_AGENTS.codex(refusing, start, {})).toThrow(new Refused("agent-off"));
-});
 test.each(["bypassPermissions", "plan", "", "read-only", "acceptEdits "])(
   "claude_code_refuses_a_mode_outside_modes_before_spawning %p",
   (mode) => {
