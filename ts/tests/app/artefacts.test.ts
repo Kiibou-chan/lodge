@@ -16,7 +16,7 @@ import { MemoryTasks } from "./task-fakes.ts";
 
 const BYTES = new Uint8Array([0, 255, 10, 13, 128]);
 function session(task: string): Actor {
-  return { kind: "agent", role: "builder", session: { id: "r-000001", task } } as Actor;
+  return agent("builder", { id: "r-000001", task });
 }
 async function setup(actor: Actor = agent("builder")) {
   const port = new MemoryArtefacts(),
@@ -130,7 +130,9 @@ test("an_unknown_task_is_not_found", async () => {
 test("a_session_uploads_to_its_own_task_only", async () => {
   const { port, task, other, artefacts } = await setup();
   await expect(artefacts(session(other.id)).add(upload(task.id))).rejects.toThrow(
-    new Forbidden(`this session uploads to its own task ${other.id} only, not to ${task.id}`),
+    new Forbidden(
+      `session r-000001 uploads only to its task ${other.id} and the tasks it created under it, not to ${task.id}`,
+    ),
   );
   expect(port.uploads).toEqual([]);
   await artefacts(session(task.id)).add(upload(task.id));

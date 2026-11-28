@@ -1,6 +1,7 @@
 import type { Task } from "#core";
 import { Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Actor, IdSource } from "./ports.ts";
+import { ownTask } from "./session-rules.ts";
 import type { Tasks } from "./tasks.ts";
 import { plainNameProblem } from "./write-attachments.ts";
 import { mintUnused } from "./writes.ts";
@@ -80,14 +81,6 @@ export function artefactSizeProblem(size: number): string | null {
     ? `an artefact version holds at most ${MAX_ARTEFACT_BYTES} bytes (about 5.7 MiB); this one has ${size}`
     : null;
 }
-// Whether actor may upload to task; slice B's ownTask(actor, task) takes its place.
-function mayUpload(actor: Actor, task: Task): string | null {
-  if (actor.kind === "person") return null;
-  const { session } = actor as { readonly session?: { readonly task: string } | null };
-  return !session || session.task === task.id
-    ? null
-    : `this session uploads to its own task ${session.task} only, not to ${task.id}`;
-}
 export class ProjectArtefacts {
   constructor(
     private readonly port: Artefacts,
@@ -119,8 +112,12 @@ export class ProjectArtefacts {
       artefactSizeProblem(bytes.length);
     if (problem) throw new LodgeError(problem);
     const task = await this.task(fields.task);
-    const refused = mayUpload(this.actor, task);
-    if (refused) throw new Forbidden(refused);
+    if (!ownTask(this.actor, task, await this.tasks.creator(this.project, task.id))) {
+      const session = this.actor.kind === "agent" ? this.actor.session : null;
+      throw new Forbidden(
+        `session ${session?.id} uploads only to its task ${session?.task} and the tasks it created under it, not to ${task.id}`,
+      );
+    }
     const taken = new Set((await this.port.artefacts(this.project)).map((a) => a.id));
     const id = mintUnused(this.ids, "a", taken);
     const artefact = await this.port.upload(this.project, this.actor, {

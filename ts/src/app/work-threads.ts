@@ -49,7 +49,7 @@ export async function subjectOf(store: Store, state: State, ref: string): Promis
   return id;
 }
 // Refuse a session's thread write about a work item other than its own task, the tasks it
-// created under it, and itself; records and any other actor are not limited here.
+// created under it, the artefacts of those, and itself; records and any other actor are not limited here.
 export async function sessionMayWriteAbout(
   store: Store,
   actor: Actor,
@@ -58,8 +58,10 @@ export async function sessionMayWriteAbout(
   const session = actor.kind === "agent" ? actor.session : null;
   if (session === null || workItemKind(about) === null || about === session.id) return;
   const item = await store.workItem(about);
-  if (item && isWorkItemId("k", item.id) && ownTask(actor, item, item.creator)) return;
+  const task =
+    item && isWorkItemId("a", item.id) && item.parent ? await store.workItem(item.parent) : item;
+  if (task && isWorkItemId("k", task.id) && ownTask(actor, task, task.creator)) return;
   throw new Forbidden(
-    `session ${session.id} writes threads only about its task ${session.task}, the tasks it created under it, and itself`,
+    `session ${session.id} writes threads only about its task ${session.task}, the tasks it created under it, their artefacts, and itself`,
   );
 }
