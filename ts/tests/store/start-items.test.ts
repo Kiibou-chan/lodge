@@ -46,7 +46,16 @@ test("wait_records_an_open_start_item_named_by_the_seq_of_its_event", async () =
   expect(last?.kind).toBe("run-start-waiting");
   expect(id).toBe(String(last?.seq));
   expect(await starts.open("storage")).toEqual([
-    { id, kind: "start", ...WAITING, session: null, person: "author", at: STAMP },
+    {
+      id,
+      kind: "start",
+      ...WAITING,
+      session: null,
+      person: "author",
+      at: STAMP,
+      step: null,
+      role: null,
+    },
   ]);
 });
 test("flag_records_a_started_item_with_its_session", async () => {
@@ -65,8 +74,33 @@ test("flag_records_a_started_item_with_its_session", async () => {
       reason: null,
       person: "author",
       at: STAMP,
+      step: null,
+      role: null,
     },
   ]);
+});
+test("a_step_start_keeps_its_step_and_role_through_a_rebuild", async () => {
+  const { starts, database } = await seeded();
+  await starts.wait("storage", { ...WAITING, step: "review", role: "reviewer" });
+  await starts.flag("storage", "k-task01", "codex", "r-sess00", "k-task00", "r-sess01", {
+    step: "build",
+    role: "builder",
+  });
+  const named = (await starts.open("storage")).map((i) => [i.kind, i.step, i.role]);
+  expect(named).toEqual([
+    ["start", "review", "reviewer"],
+    ["started", "build", "builder"],
+  ]);
+  await rebuild(database);
+  expect((await starts.open("storage")).map((i) => [i.kind, i.step, i.role])).toEqual(named);
+});
+test("a_step_without_a_role_is_refused", async () => {
+  const { starts, database } = await seeded();
+  const count = (await events(database)).length;
+  await expect(starts.wait("storage", { ...WAITING, step: "review" })).rejects.toThrow(
+    "a start item names both its step and its role, or neither",
+  );
+  expect(await events(database)).toHaveLength(count);
 });
 test("close_closes_an_open_item_once_and_it_leaves_the_open_list", async () => {
   const { starts, database } = await seeded();
@@ -184,7 +218,7 @@ test("the_event_body_holds_the_start_item's_fields_only", async () => {
   const { starts, database } = await seeded();
   await starts.wait("storage", { ...WAITING, token: "lodgea_secret" } as typeof WAITING);
   const body = JSON.parse(decodeUtf8((await events(database)).at(-1)?.body ?? new Uint8Array()));
-  expect(body).toEqual({ ...WAITING, session: null, person: "author" });
+  expect(body).toEqual({ ...WAITING, session: null, person: "author", step: null, role: null });
 });
 test("the_server_writes_start_items_and_a_person's_answer_is_written_under_her_name", async () => {
   const { starts, database } = await seeded();

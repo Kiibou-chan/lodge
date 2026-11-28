@@ -18,6 +18,7 @@ import {
 import type { Task } from "#core";
 import { CountingIds, FixedClock } from "./fakes.ts";
 import { MemoryRuns } from "./run-fakes.ts";
+import { at } from "./step-world.ts";
 import { MemoryTasks } from "./task-fakes.ts";
 
 const SESSION = { id: "r-aaaaaa", task: "k-111111" };
@@ -258,4 +259,29 @@ test("an_end_without_a_claude_session_is_accepted_after_usage", async () => {
   const own = runs(agent(null, { id: session.id, task: plan.id }));
   await own.usage(session.id, "c-1", COUNTS(1));
   expect((await own.end(session.id)).ended).not.toBeNull();
+});
+test("a_session_recorded_by_hand_is_stamped_with_where_its_task_stands", async () => {
+  const { taskPort, port, clock, plan } = await setup();
+  const positions = { of: async () => at(plan.id, "review", 3) };
+  const service = new ProjectRuns(
+    port,
+    taskPort,
+    new CountingIds(9),
+    clock,
+    "work",
+    person("ada"),
+    positions,
+  );
+  const { session } = await service.start(plan.id, "claude-code", credential);
+  expect([session.place, session.stamp]).toEqual([null, { step: "review", entry: 3 }]);
+});
+test("a_to_do_names_a_hexadecimal_commit_and_a_branch_or_neither", async () => {
+  const { plan, service } = await setup();
+  const { session } = await service.start(plan.id, "claude-code", credential);
+  const done = { text: "Draw", state: "done", commit: "abc1234", into: "lodge/k-111111" };
+  expect((await service.steps(session.id, [done])).steps).toEqual([done]);
+  for (const bad of [{ commit: "xyz1234" }, { commit: "abc" }, { into: "a b" }, { into: "" }])
+    await expect(service.steps(session.id, [{ ...done, ...bad }])).rejects.toBeInstanceOf(
+      LodgeError,
+    );
 });

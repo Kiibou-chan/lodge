@@ -35,8 +35,10 @@ export class MemoryStartItems implements StartItems {
     starter: string,
     root: string,
     session: string,
+    step: Pick<StartFields, "step" | "role"> = {},
   ): Promise<string> {
-    return this.add(project, "started", { task, agent, starter, root, session, reason: null });
+    const fields = { task, agent, starter, root, session, reason: null, ...step };
+    return this.add(project, "started", fields);
   }
   async close(project: string, id: string, how: StartClose): Promise<boolean> {
     const item = this.items.find((i) => i.project === project && i.id === id && !i.closed);

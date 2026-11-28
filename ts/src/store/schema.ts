@@ -73,6 +73,8 @@ interface StartItemsTable {
   person: string;
   at: string;
   state: string;
+  step: string | null;
+  role: string | null;
 }
 interface AccountRow {
   id: string;
@@ -184,6 +186,7 @@ create table claim_checks(project text not null, seq integer not null, task text
   body blob not null, primary key(project, seq));
 create index claim_checks_task on claim_checks(project, task);
 create table process_settings(project text primary key, body blob not null);`,
+  "alter table start_items add column step text; alter table start_items add column role text;",
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

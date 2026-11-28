@@ -92,7 +92,7 @@ test("a_session_reports_on_itself_and_its_reports_are_shown", async () => {
   await ok(
     w,
     "session-steps",
-    { session: s.id, steps: [{ text: "Mock", state: "done" }] },
+    { session: s.id, steps: [{ text: "Mock", state: "done", commit: "abc1234", into: "main" }] },
     s.token,
   );
   await ok(w, "session-status", { session: s.id, status: "stopped" }, s.token);
@@ -102,7 +102,7 @@ test("a_session_reports_on_itself_and_its_reports_are_shown", async () => {
   await ok(w, "session-usage", { session: s.id, claudeSession: "c-2", usage: "unknown" }, s.token);
   const shown = await ok(w, "session-show", { session: s.id }, s.token);
   expect(shown).toMatchObject({
-    steps: [{ text: "Mock", state: "done" }],
+    steps: [{ text: "Mock", state: "done", commit: "abc1234", into: "main" }],
     status: "stopped",
     usage: [
       { claudeSession: "c-1", usage },
@@ -218,14 +218,14 @@ test.each([
     { session: "r-x", steps: "one" },
     400,
     "usage",
-    "session-steps: steps must be a list of { text, state }",
+    "session-steps: steps must be a list of { text, state, commit?, into? }",
   ],
   [
     "session-steps",
     { session: "r-x", steps: [{ text: 1, state: "a" }] },
     400,
     "usage",
-    "session-steps: steps must be a list of { text, state }",
+    "session-steps: steps must be a list of { text, state, commit?, into? }",
   ],
   [
     "session-usage",

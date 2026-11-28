@@ -9,6 +9,7 @@ import {
   ProjectTasks,
   person,
   relaying,
+  SESSION_STEP_RUNS_OFF,
   type StartsSettings,
   startRules,
   taskBrief,
@@ -82,6 +83,11 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
         { placements, tasks: options.tasks, starts, online: (who) => hub.online(who) },
         project,
       ),
+    steps: {
+      gate: SESSION_STEP_RUNS_OFF,
+      workflow: options.workflow ?? null,
+      facts: options.facts ?? null,
+    },
     runs: {
       startRun: (project, ...rest) => runsOf(project).startRun(project, ...rest),
       endRun: (project, ...rest) => runsOf(project).endRun(project, ...rest),

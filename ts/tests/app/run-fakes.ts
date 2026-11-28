@@ -10,11 +10,17 @@ import {
   type RunStart,
   type Runs,
   runRefusal,
+  stampedChange,
   taskError,
 } from "#app";
 
 export class MemoryRuns implements Runs {
-  readonly changes: { project: string; actor: string; change: RunChange | RunStart }[] = [];
+  // Each change as its event body holds it: a report stamped with its run's step and entry.
+  readonly changes: {
+    project: string;
+    actor: string;
+    change: RunStart | ReturnType<typeof stampedChange> | RunChange;
+  }[] = [];
   readonly tokens: { token: AgentToken; hash: string }[] = [];
   readonly revoked: string[] = [];
   private readonly held = new Map<string, Map<string, Run>>([["work", new Map()]]);
@@ -55,7 +61,8 @@ export class MemoryRuns implements Runs {
     const run = changedRun(before, change, "2026-10-29T09:31:00+01:00", actorText(actor));
     runs.set(run.id, run);
     if (change.change === "ended") this.revoked.push(run.token);
-    this.changes.push({ project, actor: actorText(actor), change });
+    const body = before ? stampedChange(before, change) : change;
+    this.changes.push({ project, actor: actorText(actor), change: body });
     return run;
   }
 }

@@ -38,8 +38,14 @@ export type StartVerdict =
       readonly hold: boolean;
     }
   | { readonly kind: "refused"; readonly why: string };
-// Whether actor may launch a session of agent on task, where, and whether it waits for the person.
-export type MayStart = (actor: Actor, task: Task, agent: AgentKind) => Promise<StartVerdict>;
+// Whether actor may launch a session of agent on task, where, and whether it waits for the person;
+// only, when given, is the one machine it may run on.
+export type MayStart = (
+  actor: Actor,
+  task: Task,
+  agent: AgentKind,
+  only?: string | null,
+) => Promise<StartVerdict>;
 
 function refused(why: string): StartVerdict {
   return { kind: "refused", why };
@@ -48,8 +54,11 @@ function runnerFor(
   machines: readonly OnlineMachine[],
   agent: AgentKind,
   prefer: string | null,
+  only: string | null,
 ): { readonly machine: string | null; readonly mode: string } {
-  const able = machines.filter((m) => m.agents[agent] !== undefined);
+  const able = machines.filter(
+    (m) => m.agents[agent] !== undefined && (only === null || m.id === only),
+  );
   const chosen = able.find((m) => m.id === prefer) ?? able[0];
   return chosen
     ? { machine: chosen.id, mode: chosen.agents[agent] ?? "" }
@@ -66,10 +75,10 @@ function atOnce(own: Placement, agent: AgentKind, machine: string | null, mode: 
 // sessions on its own task and the children it created, within the limits, at once only for its
 // own kind in the same or a narrower mode on its own machine; a project token never.
 export function startRules(context: StartContext, project: string): MayStart {
-  return async (actor, task, agent) => {
+  return async (actor, task, agent, only = null) => {
     const machines = task.assignee === null ? [] : context.online(task.assignee);
     if (actor.kind === "person") {
-      const { machine, mode } = runnerFor(machines, agent, null);
+      const { machine, mode } = runnerFor(machines, agent, null, only);
       const hold = actor.name !== task.assignee;
       const root = task.id;
       return {
@@ -104,7 +113,7 @@ export function startRules(context: StartContext, project: string): MayStart {
       return refused(
         `${MAX_TOTAL_PER_ROOT} sessions were already started in the chain started by ${chain.top}`,
       );
-    const { machine, mode } = runnerFor(machines, agent, own.machine);
+    const { machine, mode } = runnerFor(machines, agent, own.machine, only);
     const setting = await context.starts.get(project);
     const hold = setting !== "at-once" || !atOnce(own, agent, machine, mode);
     return {

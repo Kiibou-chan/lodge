@@ -25,19 +25,31 @@ export async function runRow(
     .executeTakeFirst();
   return row ? storedRun(row.body) : undefined;
 }
-// A stored run; one stored before runs carried endReason reads it as null.
+// A stored run; one stored before runs carried endReason, place, or stamp reads it as null.
 export function storedRun(body: Uint8Array): Run {
-  const run = JSON.parse(decodeUtf8(body)) as Omit<Run, "endReason"> & Partial<Run>;
-  return { ...run, endReason: run.endReason ?? null };
+  const run = JSON.parse(decodeUtf8(body)) as Omit<Run, "endReason" | "place" | "stamp"> &
+    Partial<Run>;
+  return {
+    ...run,
+    endReason: run.endReason ?? null,
+    place: run.place ?? null,
+    stamp: run.stamp ?? null,
+  };
 }
 export async function applyRunEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
 ): Promise<void> {
-  const { session: _session, ...change } = JSON.parse(decodeUtf8(row.body)) as (
-    | RunStart
-    | RunChange
-  ) & { session?: string };
+  const {
+    session: _session,
+    step: _step,
+    entry: _entry,
+    ...change
+  } = JSON.parse(decodeUtf8(row.body)) as (RunStart | RunChange) & {
+    session?: string;
+    step?: string | null;
+    entry?: number | null;
+  };
   if (runEventKind(change) !== row.kind)
     throw new Error(`a ${row.kind} event holds a ${change.change} change`);
   const before = await runRow(tx, row.project, change.id);

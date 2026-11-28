@@ -9,7 +9,9 @@ export const WAITING = "run-start-waiting",
 export const START_ITEM_EVENTS: readonly string[] = [WAITING, FLAGGED, CLOSED];
 // The actor of a start item the server writes, and of a close no actor asked for.
 export const ACTOR = "server";
-export type Opened = Omit<StartItem, "id" | "kind" | "at">;
+// An item written before step runs has no step and role, and reads both as null.
+export type Opened = Omit<StartItem, "id" | "kind" | "at" | "step" | "role"> &
+  Partial<Pick<StartItem, "step" | "role">>;
 export interface Closed {
   readonly item: number;
   readonly how: StartClose;
@@ -46,6 +48,8 @@ export async function applyStartItemEvent(
       person: opened.person,
       at: row.at,
       state: "open",
+      step: opened.step ?? null,
+      role: opened.role ?? null,
     })
     .execute();
 }

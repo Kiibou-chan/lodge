@@ -2,9 +2,10 @@ import type { Usage } from "#core";
 import type { AgentToken } from "./accounts.ts";
 import { Conflict, Forbidden, NotFound } from "./errors.ts";
 import type { Actor, Clock, IdSource } from "./ports.ts";
-import type { Run, RunChange, RunStart, RunStep } from "./run-model.ts";
+import type { Run, RunChange, RunPlace, RunStamp, RunStart, RunStep } from "./run-model.ts";
 import { mayRecordSession } from "./session-rules.ts";
 import type { Tasks } from "./tasks.ts";
+import type { Positions } from "./workflow-ports.ts";
 import { mintUnused } from "./writes.ts";
 
 // A session's token, minted by the caller for the session's ID and task; secret is shown once.
@@ -27,7 +28,8 @@ export interface Runs {
   // a heartbeat within a minute of the last is not recorded; an end revokes the token.
   change(project: string, actor: Actor, change: RunChange): Promise<Run>;
 }
-// Record a session's run as actor under a fresh r- ID and issue its token in the same write.
+// Record a session's run as actor under a fresh r- ID and issue its token in the same write; place
+// is null for a plain run, and stamp the step and entry its events are credited to.
 export async function recordRun(
   at: {
     readonly port: Runs;
@@ -38,12 +40,22 @@ export async function recordRun(
   task: string,
   agent: string,
   mint: (session: string, task: string) => SessionCredential,
+  placed: { readonly place: RunPlace | null; readonly stamp: RunStamp | null },
 ): Promise<{ readonly session: Run; readonly secret: string }> {
   const taken = new Set((await at.port.runs(at.project)).map((run) => run.id));
   const id = mintUnused(at.ids, "r", taken);
   const { token, hash, secret } = mint(id, task);
-  const start: RunStart = { change: "started", id, task, agent, token: token.id };
+  const start: RunStart = { change: "started", id, task, agent, token: token.id, ...placed };
   return { session: await at.port.start(at.project, at.actor, start, { token, hash }), secret };
+}
+// The task's step and entry now, the stamp of a plain run started on it; null with no step.
+export async function stampFor(
+  positions: Pick<Positions, "of"> | null,
+  project: string,
+  task: string,
+): Promise<RunStamp | null> {
+  const at = positions === null ? null : await positions.of(project, task);
+  return at === null ? null : { step: at.step, entry: at.entry };
 }
 export class ProjectRuns {
   constructor(
@@ -53,6 +65,8 @@ export class ProjectRuns {
     private readonly clock: Clock,
     private readonly project: string,
     private readonly actor: Actor,
+    // Where the task stands in its workflow, for the stamp of a session recorded by hand.
+    private readonly positions: Pick<Positions, "of"> | null = null,
   ) {}
   async start(
     task: string,
@@ -69,6 +83,7 @@ export class ProjectRuns {
       task,
       agent,
       mint,
+      { place: null, stamp: await stampFor(this.positions, this.project, task) },
     );
     return { session, token: secret };
   }

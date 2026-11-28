@@ -20,15 +20,34 @@ export interface StartItem {
   // The person the item is for: the task's assignee when the item was written.
   readonly person: string;
   readonly at: string;
+  // For a step run, the step it is for and the role of that step's acts when it was asked for;
+  // both null for a plain start.
+  readonly step: string | null;
+  readonly role: string | null;
 }
+type ItemStep = Partial<Pick<StartItem, "step" | "role">>;
 // What a caller supplies for a waiting start.
-export type StartRequest = Omit<StartItem, "id" | "kind" | "session" | "person" | "at">;
-export type StartFields = Omit<StartItem, "id" | "kind" | "person" | "at">;
+export type StartRequest = Omit<
+  StartItem,
+  "id" | "kind" | "session" | "person" | "at" | "step" | "role"
+> &
+  ItemStep;
+export type StartFields = Omit<StartItem, "id" | "kind" | "person" | "at" | "step" | "role"> &
+  ItemStep;
+const NAME = /^[a-z][a-z0-9-]{0,31}$/u;
 // The supplied fields of a start item, field by field; a LodgeError for a starter, root, task, or
 // session that is not an ID of its kind, an agent kind lodge does not know, or a reason that is not
-// one of the waiting reasons (a started item has none).
-export function startFields(kind: StartItem["kind"], given: StartFields): StartFields {
+// one of the waiting reasons (a started item has none), or a step and role that are not both names
+// or both null.
+export function startFields(
+  kind: StartItem["kind"],
+  given: StartFields,
+): Omit<StartItem, "id" | "kind" | "person" | "at"> {
   const { task, agent, starter, root, session, reason } = given;
+  const step = given.step ?? null,
+    role = given.role ?? null;
+  if (step === null ? role !== null : role === null || !NAME.test(step) || !NAME.test(role))
+    throw new LodgeError("a start item names both its step and its role, or neither");
   if (
     !(isWorkItemId("r", starter) || (starter === "person" && kind === "start")) ||
     !isWorkItemId("k", root) ||
@@ -44,7 +63,7 @@ export function startFields(kind: StartItem["kind"], given: StartFields): StartF
     throw new LodgeError(
       "a waiting start is held or waits for a runner; a started one has no reason",
     );
-  return { task, agent, starter, root, session, reason };
+  return { task, agent, starter, root, session, reason, step, role };
 }
 // The tasks of a project, as Tasks answers them.
 export interface TasksOf {
@@ -64,6 +83,7 @@ export interface StartItems {
     starter: string,
     root: string,
     session: string,
+    step?: ItemStep,
   ): Promise<string>;
   // Close the open item id, as by when given; false when no open item of the project has that ID.
   close(project: string, id: string, how: StartClose, by?: Actor): Promise<boolean>;
