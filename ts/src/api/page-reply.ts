@@ -1,11 +1,9 @@
 import { type Actor, Role } from "#app";
-import { type CoreSettings, encodeUtf8, suppliedLines } from "#core";
+import { type CoreSettings, encodeUtf8, REPLY_LIMIT, suppliedLines } from "#core";
 import type { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import type { ApiOptions, Runners } from "./options.ts";
 import { machinePerson } from "./runners.ts";
-
-const REPLY_LIMIT = 256 * 1024;
 
 // The person's reply, from the page, in the thread of a live session placed on a machine of hers.
 export async function pageReply(

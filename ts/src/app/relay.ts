@@ -1,9 +1,8 @@
-import { encodeUtf8, leftOutMessage, parseThread, suppliedLines } from "#core";
+import { encodeUtf8, leftOut, parseThread, REPLY_LIMIT, suppliedLines } from "#core";
 import type { Placement, Placements } from "./placements.ts";
 import type { Store } from "./ports.ts";
 import type { RunnerHub } from "./runner-hub.ts";
 
-const MESSAGE_LIMIT = 256 * 1024;
 // Placements whose relay state is kept; a forgotten one sends again from `relayed`.
 const KEPT = 4096;
 
@@ -64,7 +63,7 @@ async function ownersMessages(
     return [
       {
         cursor,
-        text: size > MESSAGE_LIMIT ? leftOutMessage(size, "a session", MESSAGE_LIMIT) : text,
+        text: size > REPLY_LIMIT ? leftOut("message", size, REPLY_LIMIT, "a session") : text,
       },
     ];
   });

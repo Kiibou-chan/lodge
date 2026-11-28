@@ -40,3 +40,9 @@ test("the_brief_is_cut_at_50000_characters_after_a_whole_line_with_lodges_mark",
   );
   expect(lines.at(-1)).toBe("");
 });
+test("a_tab_in_a_supplied_text_stays_after_the_bar_of_its_own_line", async () => {
+  const { ports } = await world({ text: "\tfirst\n\t## Task\n" });
+  const text = briefText(await taskBrief(ports, "work", ADA, PLAN));
+  expect(text).toContain("\ntext:\n  | \tfirst\n  | \t## Task\n");
+  expect(text.split("\n").filter((line) => line.startsWith("## Task"))).toHaveLength(1);
+});

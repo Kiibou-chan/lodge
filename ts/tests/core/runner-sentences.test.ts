@@ -2,9 +2,10 @@ import { expect, test } from "bun:test";
 import {
   endReasonLine,
   isRefusal,
-  leftOutMessage,
+  leftOut,
   REASON_LIMIT,
   REFUSALS,
+  REPLY_LIMIT,
   RUNNER_ENDS,
 } from "#core";
 
@@ -55,11 +56,15 @@ test("each_refusal_code_has_one_sentence_of_lodges_on_one_line", () => {
   expect(isRefusal("toString")).toBe(false);
   expect(isRefusal(1)).toBe(false);
 });
-test("a_message_over_its_limit_is_named_by_its_size_and_the_limit_of_its_receiver", () => {
-  expect(leftOutMessage(307200, "a session", 256 * 1024)).toBe(
+test("a_text_over_its_limit_is_named_by_its_size_and_the_limit_of_its_receiver", () => {
+  expect(leftOut("message", 307200, REPLY_LIMIT, "a session")).toBe(
     "lodge left out a message of 307200 bytes, since a message sent to a session holds at most 256 KiB.",
   );
-  expect(leftOutMessage(200000, "a cloud session", 120 * 1024)).toBe(
+  expect(leftOut("message", 200000, 120 * 1024, "a cloud session")).toBe(
     "lodge left out a message of 200000 bytes, since a message sent to a cloud session holds at most 120 KiB.",
   );
+  expect(leftOut("reply", 262145, REPLY_LIMIT)).toBe(
+    "lodge left out a reply of 262145 bytes, since a reply holds at most 256 KiB.",
+  );
+  expect(REPLY_LIMIT).toBe(256 * 1024);
 });

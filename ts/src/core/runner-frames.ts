@@ -36,10 +36,6 @@ export const BRIEF_LIMIT = 1024 * 1024;
 // UTF-8 bytes of the whole `--cloud=` argument.
 export const CLOUD_ARGUMENT_LIMIT = 120 * 1024;
 export const CLOUD_ID = /^session_[A-Za-z0-9]{1,64}$/u;
-// What a session is sent in place of a message over the limit its receiver holds.
-export function leftOutMessage(bytes: number, receiver: string, limit: number): string {
-  return `lodge left out a message of ${bytes} bytes, since a message sent to ${receiver} holds at most ${limit / 1024} KiB.`;
-}
 // Why a runner refused a start, by code, each with the one sentence every reader prints.
 export const REFUSALS = {
   malformed: "the start did not keep to the runner's protocol",

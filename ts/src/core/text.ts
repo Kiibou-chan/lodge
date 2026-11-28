@@ -58,13 +58,22 @@ export function suppliedLines(text: string): string[] {
     line.replace(HIDDEN, (ch) => (ch === "\t" ? ch : "")),
   );
 }
-const REPLY_LIMIT = 256 * 1024;
-// A session's reply as its thread holds it: lodge's sentence in place of one over 256 KiB.
+// Bytes of one text between a person and a session: a session's reply, or a message sent to it.
+export const REPLY_LIMIT = 256 * 1024;
+// lodge's sentence in place of a reply or message of `bytes` over `limit`, naming its receiver if any.
+export function leftOut(
+  noun: "reply" | "message",
+  bytes: number,
+  limit: number,
+  receiver: string | null = null,
+): string {
+  const holder = receiver === null ? `a ${noun}` : `a ${noun} sent to ${receiver}`;
+  return `lodge left out a ${noun} of ${bytes} bytes, since ${holder} holds at most ${limit / 1024} KiB.`;
+}
+// A session's reply as its thread holds it: lodge's sentence in place of one over the limit.
 export function replyBody(text: string): string {
   const size = new TextEncoder().encode(text).length;
-  return size > REPLY_LIMIT
-    ? `lodge left out a reply of ${size} bytes, since a reply holds at most 256 KiB.`
-    : text;
+  return size > REPLY_LIMIT ? leftOut("reply", size, REPLY_LIMIT) : text;
 }
 const DIGIT_RANGES = [
   [0xb2, 0xb3],

@@ -79,7 +79,7 @@ test("a_reply_over_256_kib_is_replaced_by_a_sentence_naming_its_size", async () 
     {
       type: "reply",
       session: "r-aaaaaa",
-      text: "lodge: the session's reply of 262145 bytes is over the 262144 a reply may carry, so it was not sent.",
+      text: "lodge left out a reply of 262145 bytes, since a reply holds at most 256 KiB.",
     },
   ]);
 });

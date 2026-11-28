@@ -1,10 +1,4 @@
-import {
-  CLOUD_ARGUMENT_LIMIT,
-  encodeUtf8,
-  type FromRunner,
-  leftOutMessage,
-  type ToRunner,
-} from "#core";
+import { CLOUD_ARGUMENT_LIMIT, encodeUtf8, type FromRunner, leftOut, type ToRunner } from "#core";
 import { errorName } from "./following.ts";
 import { agentEnv, followUpLine } from "./local-agent.ts";
 import { type DaemonDeps, followUpRun } from "./start.ts";
@@ -31,7 +25,7 @@ function fitted(session: string, text: string): string {
   const line = followUpLine(session);
   if (encodeUtf8(`${line}\n${text}`).length <= CLOUD_ARGUMENT_LIMIT) return `${line}\n${text}`;
   const size = encodeUtf8(text).length;
-  return `${line}\n${leftOutMessage(size, "a cloud session", CLOUD_ARGUMENT_LIMIT)}`;
+  return `${line}\n${leftOut("message", size, CLOUD_ARGUMENT_LIMIT, "a cloud session")}`;
 }
 // Follow-ups to cloud sessions, one at a time per session and in position order, at most `bound`
 // running on the runner; each say is answered `relayed` once the cloud queued it, or `declined`,

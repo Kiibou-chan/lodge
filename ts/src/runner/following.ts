@@ -1,5 +1,5 @@
-import type { FromRunner, Timers } from "#core";
-import { bounded, boundReason } from "./frames.ts";
+import { type FromRunner, replyBody, type Timers } from "#core";
+import { boundReason } from "./frames.ts";
 import { endLine } from "./log.ts";
 import type { LiveSession, Sessions } from "./sessions.ts";
 
@@ -40,7 +40,7 @@ export function following(deps: {
     const pumped = (async () => {
       for await (const text of agent.replies()) {
         sessions.replied(session);
-        if (!send({ type: "reply", session, text: bounded(text) }))
+        if (!send({ type: "reply", session, text: replyBody(text) }))
           log(`reply of ${session} not sent: no link`);
       }
     })().catch((error: unknown) => {
