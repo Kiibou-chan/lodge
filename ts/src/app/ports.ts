@@ -63,13 +63,23 @@ export interface Store {
     message: string,
     approves?: number | null,
   ): Promise<PublishOutcome>;
+  // The task, artefact, or session named id, or null when there is none.
+  workItem(id: string): Promise<{ id: string; title: string } | null>;
+  // The text of every thread about a work item, by thread id; these threads are not in the tree.
+  workThreads(): Promise<ReadonlyMap<string, string>>;
+  // Write one work-item thread, leaving the tree's head where it is; reject when its stored text
+  // is no longer base (null: no such thread yet) or nothing is held under approves.
+  publishWorkThread(
+    id: string,
+    about: string,
+    base: string | null,
+    text: string,
+    message: string,
+    approves?: number | null,
+  ): Promise<PublishOutcome>;
   hold(held: HeldDraft): Promise<number>;
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
-}
-export interface WorkItems {
-  // Whether the project holds the task (k-) or artefact (a-) with this ID.
-  exists(id: string): Promise<boolean>;
 }
 export type Actor =
   | { readonly kind: "person"; readonly name: string }

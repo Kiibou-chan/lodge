@@ -1,13 +1,11 @@
 import type { Listed, ThreadShown, ThreadsWaiting } from "#app";
-import { formatLevel1, isWorkItemId, type Thread } from "#core";
+import { formatLevel1, type Thread, workItemKind } from "#core";
 import { readLines } from "./output.ts";
 export function threadHead(t: Thread, title: string | null | undefined): string {
-  const n = t.messages.length;
-  const subject = isWorkItemId(t.about)
-    ? t.about.startsWith("k-")
-      ? "a task"
-      : "an artefact"
-    : `about ${t.about}, not found`;
+  const n = t.messages.length,
+    kind = workItemKind(t.about);
+  const subject =
+    kind === null ? `about ${t.about}, not found` : `a${kind === "artefact" ? "n" : ""} ${kind}`;
   return `${t.id} · ${t.state} · ${t.raises} · about ${t.about} · ${n} message${n !== 1 ? "s" : ""} · last by ${t.messages[n - 1]?.by}\n${title ?? subject}`;
 }
 export function threadText(shown: ThreadShown): string {

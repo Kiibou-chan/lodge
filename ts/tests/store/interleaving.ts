@@ -6,6 +6,22 @@ class Forwarding implements Store {
   commit(paths: readonly string[], message: string) {
     return this.inner.commit(paths, message);
   }
+  workItem(id: string) {
+    return this.inner.workItem(id);
+  }
+  workThreads() {
+    return this.inner.workThreads();
+  }
+  publishWorkThread(
+    id: string,
+    about: string,
+    base: string | null,
+    text: string,
+    message: string,
+    approves: number | null = null,
+  ) {
+    return this.inner.publishWorkThread(id, about, base, text, message, approves);
+  }
   hold(draft: HeldDraft) {
     return this.inner.hold(draft);
   }

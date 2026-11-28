@@ -2,6 +2,7 @@ import type { Selectable, Transaction } from "kysely";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import { applyAccountEvent } from "./account-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
+import { applyWorkThreadEvent, WORK_THREAD } from "./work-thread-events.ts";
 
 interface NewEvent {
   readonly kind: string;
@@ -37,6 +38,8 @@ export async function appendEvents(
   }
   return seq;
 }
+// Event kinds that leave the tree's head where it is.
+const KEEP_HEAD = new Set(["project", WORK_THREAD]);
 async function applyEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
@@ -98,9 +101,10 @@ async function applyEvent(
       break;
     }
     default:
-      if (!(await applyAccountEvent(tx, row))) throw new Error(`unknown event kind: ${row.kind}`);
+      if (!(await applyWorkThreadEvent(tx, row)) && !(await applyAccountEvent(tx, row)))
+        throw new Error(`unknown event kind: ${row.kind}`);
   }
-  if (row.kind !== "project")
+  if (!KEEP_HEAD.has(row.kind))
     await tx.updateTable("heads").set({ rev: seq }).where("project", "=", project).execute();
 }
 export async function rebuild(database: LodgeDatabase): Promise<void> {
@@ -118,6 +122,7 @@ export async function rebuild(database: LodgeDatabase): Promise<void> {
     await tx.deleteFrom("heads").execute();
     await tx.deleteFrom("files").execute();
     await tx.deleteFrom("members").execute();
+    await tx.deleteFrom("work_threads").execute();
     const events = await tx.selectFrom("events").selectAll().orderBy("seq", "asc").execute();
     for (const event of events) await applyEvent(tx, event);
   });

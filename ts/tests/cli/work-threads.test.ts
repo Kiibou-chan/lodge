@@ -37,3 +37,24 @@ test.each([
     ]);
   }
 });
+
+test("a_listed_work_thread_carries_its_work_items_title", async () => {
+  const thread = {
+    kind: "thread",
+    id: "q-aaaaaa",
+    about: "k-aaaaaa",
+    raises: "question",
+    state: "open",
+    opened: "2026-10-29T09:30:00+01:00",
+    messages: [{ by: "agent", when: "2026-10-29T09:30:00+01:00", where: null, text: "Which?" }],
+  };
+  const read = { freshness: null, unrecorded: [], statuses: new Map() };
+  const result = { items: [thread], titles: new Map([["k-aaaaaa", "Port the reader"]]), read };
+  let out = "";
+  await runThread(
+    { kind: "threads" },
+    async () => fromWire(toWire(result)),
+    (t) => (out += t),
+  );
+  expect(out.split("\n")[1]).toBe("Port the reader");
+});

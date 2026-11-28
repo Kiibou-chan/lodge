@@ -1,4 +1,3 @@
-import { isId, WORK_THREADS } from "#core";
 export interface ExportTarget {
   readonly repository: string;
   readonly branch: string;
@@ -37,11 +36,4 @@ export function lodgePathProblem(path: string): string | null {
   )
     return `${path} is outside lodge/, which is all the store writes`;
   return null;
-}
-
-// The store also holds threads about work items, which the export leaves out.
-export function storePathProblem(path: string): string | null {
-  const name = path.startsWith(WORK_THREADS) ? path.slice(WORK_THREADS.length) : null;
-  if (name?.endsWith(".md") && name.startsWith("q-") && isId(name.slice(0, -3))) return null;
-  return lodgePathProblem(path);
 }

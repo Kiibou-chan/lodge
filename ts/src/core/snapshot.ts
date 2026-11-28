@@ -66,7 +66,7 @@ export function load(tree: Tree): Snapshot {
   return { decisions, entries, areas, paths, problems, attachments, threads, people: tree.people };
 }
 
-const THREAD_FILE = /^(?:lodge|work)\/threads\/[^/]+\.md$/u;
+const THREAD_FILE = /^lodge\/threads\/[^/]+\.md$/u;
 const DECISION_FILE = /^lodge\/decisions\/[^/]+\.md$/u;
 const AREA_FILE = /^lodge\/spec\/[^/]+\/_area\.md$/u;
 const SPEC_FILE = /^lodge\/spec\/[^/]+\/[^/]+\.md$/u;

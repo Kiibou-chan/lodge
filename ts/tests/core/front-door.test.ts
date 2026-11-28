@@ -42,7 +42,7 @@ function declarations(symbol: ts.Symbol): readonly ts.Declaration[] {
   const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   return target.getDeclarations() ?? [];
 }
-const extras = new Set(["isWorkItemId", "WORK_THREADS"]);
+const extras = new Set(["workItemKind"]);
 function isAllowedExtra(symbol: ts.Symbol): boolean {
   if (extras.has(symbol.name)) return true;
   const definitions = declarations(symbol);

@@ -3,38 +3,26 @@ import {
   agent,
   Exporters,
   type ExportOutcome,
-  exportFiles,
   exportingProjects,
   Lodge,
   type Projects,
   PublishOutcome,
   person,
 } from "#app";
-import { coreSettings, Raises, tree } from "#core";
+import { coreSettings, Raises } from "#core";
 import { CountingIds, FixedClock, MemoryStore } from "./fakes.ts";
-import { AREA, ENTRY, FIRST } from "./support.ts";
-
-const WORK = "work/threads/q-111111.md";
-
-test("export_files_leave_work_threads_out", () => {
-  const files = new Map([
-    ["lodge/threads/q-222222.md", "record thread"],
-    [WORK, "work thread"],
-  ]);
-  expect([...exportFiles(tree({ rev: null, files }), new Map()).keys()]).toEqual([
-    "lodge/threads/q-222222.md",
-    "lodge/decisions/.gitkeep",
-    "lodge/spec/.gitkeep",
-  ]);
-});
+import { AREA, ENTRY, FIRST, required } from "./support.ts";
 
 test("the_export_writes_record_threads_and_never_work_threads", async () => {
   const store = new MemoryStore([AREA, ENTRY, FIRST]);
-  const lodge = new Lodge(store, new FixedClock(), new CountingIds(), coreSettings(), agent(), {
-    exists: async (id) => id === "k-aaaaaa",
-  });
-  const work = (await lodge.ask("k-aaaaaa", Raises.QUESTION, "coordinator", "Which?")).ids[0];
-  const record = (await lodge.ask("s-aaaaaa", Raises.DOUBT, "coordinator", "Why?")).ids[0];
+  store.workItems.set("k-aaaaaa", "Port the reader");
+  const lodge = new Lodge(store, new FixedClock(), new CountingIds(), coreSettings(), agent());
+  const work = required(
+    (await lodge.ask("k-aaaaaa", Raises.QUESTION, "coordinator", "Which?")).ids[0],
+  );
+  const record = required(
+    (await lodge.ask("s-aaaaaa", Raises.DOUBT, "coordinator", "Why?")).ids[0],
+  );
   const written: ReadonlyMap<string, string>[] = [];
   const exporters = new Exporters({
     clock: new FixedClock(),
@@ -56,13 +44,14 @@ test("the_export_writes_record_threads_and_never_work_threads", async () => {
     },
   });
   await exporters.written("storage");
-  const paths = [...(written[0]?.keys() ?? [])];
+  const paths = [...required(written[0]).keys()];
   expect(paths).toContain(`lodge/threads/${record}.md`);
-  expect([...store.files.keys()]).toContain(`work/threads/${work}.md`);
-  expect(paths.filter((p) => !p.startsWith("lodge/"))).toEqual([]);
+  expect(store.workThreadTexts.has(work)).toBe(true);
+  expect(paths.filter((p) => p.includes(work))).toEqual([]);
+  expect([...required(written[0]).values()].filter((text) => text.includes(work))).toEqual([]);
 });
 
-test("a_write_of_work_threads_alone_starts_no_export", async () => {
+test("a_work_thread_write_starts_no_export", async () => {
   const inner = new MemoryStore();
   const calls: string[] = [];
   const projects = new Proxy({} as Projects, {
@@ -75,10 +64,16 @@ test("a_write_of_work_threads_alone_starts_no_export", async () => {
     "storage",
     person("ana"),
   );
-  const publish = async (path: string) =>
-    store.publish((await store.trees())[0], new Map([[path, "x"]]), "write");
-  expect(await publish(WORK)).toBe(PublishOutcome.PUBLISHED);
+  expect(await store.publishWorkThread("q-111111", "k-aaaaaa", null, "x", "ask")).toBe(
+    PublishOutcome.PUBLISHED,
+  );
   expect(calls).toEqual([]);
-  expect(await publish("lodge/threads/q-222222.md")).toBe(PublishOutcome.PUBLISHED);
+  expect(
+    await store.publish(
+      (await store.trees())[0],
+      new Map([["lodge/threads/q-222222.md", "x"]]),
+      "",
+    ),
+  ).toBe(PublishOutcome.PUBLISHED);
   expect(calls).toEqual(["storage"]);
 });

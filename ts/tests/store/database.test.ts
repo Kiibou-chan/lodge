@@ -44,7 +44,7 @@ test("schema_is_created_once", async () => {
   const second = await open(file);
   expect(
     (await sql<{ user_version: number }>`pragma user_version`.execute(second.db)).rows,
-  ).toEqual([{ user_version: 3 }]);
+  ).toEqual([{ user_version: 4 }]);
   expect(await second.db.selectFrom("events").selectAll().execute()).toHaveLength(1);
 });
 test("newer_schema_is_refused", async () => {
@@ -54,7 +54,7 @@ test("newer_schema_is_refused", async () => {
   raw.close();
   await expect(openDatabase(file)).rejects.toThrow(LodgeError);
   await expect(openDatabase(file)).rejects.toThrow(
-    `the database at ${file} has schema 9, newer than this lodge's 3`,
+    `the database at ${file} has schema 9, newer than this lodge's 4`,
   );
 });
 test.each(["insert or replace", "replace"])("events_refuse_%s", async (statement) => {
@@ -204,7 +204,7 @@ create table members(project text not null, person text not null, role text not 
   const database = await open(file);
   expect(
     (await sql<{ user_version: number }>`pragma user_version`.execute(database.db)).rows,
-  ).toEqual([{ user_version: 3 }]);
+  ).toEqual([{ user_version: 4 }]);
   expect(await database.db.selectFrom("held").selectAll().execute()).toEqual([]);
   for (const table of ["setup", "setup_codes", "passkeys", "sessions", "tokens"] as const)
     expect(await database.db.selectFrom(table).selectAll().execute()).toEqual([]);
