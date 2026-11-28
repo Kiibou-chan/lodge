@@ -50,6 +50,18 @@ if (args[0]?.startsWith("--cloud=")) {
   process.exit(0);
 }
 if (args[0] !== "-p") process.exit(2);
+// The follow-up form as the plan assumes it; every option before `--` is in its fixed place.
+if (args[1] === "--cloud") {
+  save();
+  const form = ["-p", "--cloud", args[2], "--output-format", "json", "--"];
+  if (args.length !== 7 || form.some((arg, i) => args[i] !== arg)) {
+    process.stderr.write("error: unknown option or a misplaced argument\n");
+    process.exit(1);
+  }
+  const answer = { ok: true, session_id: args[2], url: `https://claude.ai/code/${args[2]}` };
+  await out(`${JSON.stringify(answer)}\n`);
+  process.exit(0);
+}
 // As Claude Code 2.1.332 parses them; `default` is accepted though its help lists only these.
 const MODES = ["acceptEdits", "auto", "bypassPermissions", "manual", "dontAsk", "plan"];
 const mode = args[args.indexOf("--permission-mode") + 1];

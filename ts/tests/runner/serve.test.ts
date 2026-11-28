@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { CLOSE } from "#core";
 import { serveRunner } from "#runner";
+import { FAKE_CLAUDE } from "./agent-world.ts";
 import { cleanup, harness, TOKEN } from "./runner-io.ts";
 import { MACHINE, SERVER, serveWorld } from "./serve-world.ts";
 
@@ -21,6 +22,16 @@ test("serve_opens_the_runner_url_with_the_machine_and_a_fresh_nonce_and_never_th
   s.timers.advance(1_000);
   expect(s.opened).toHaveLength(2);
   expect(s.last().nonce).not.toBe(o.nonce);
+  process.emit("SIGTERM");
+  expect(await s.serving).toBe(0);
+});
+test("a_served_runner_with_cloud_in_its_config_offers_it_in_its_hello", async () => {
+  const s = served({}, { cloud: { executable: FAKE_CLAUDE, mode: "" } });
+  await s.handshake();
+  expect(s.last().got[0]).toMatchObject({
+    type: "hello",
+    agents: { "claude-code": "default", cloud: "" },
+  });
   process.emit("SIGTERM");
   expect(await s.serving).toBe(0);
 });

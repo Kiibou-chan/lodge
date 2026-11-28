@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { CLOUD_ARGUMENT_LIMIT } from "#core";
-import { type CloudAgent, lodgeLine } from "#runner";
-import { BRIEF, CONFIG, connect, settle, start, world } from "./daemon-world.ts";
+import { type CloudAgent, type CloudCall, lodgeLine, cloudAgent as realAgent } from "#runner";
+import { BRIEF, CONFIG, connect, memorySpawner, settle, start, world } from "./daemon-world.ts";
+import { MemoryChild } from "./memory-child.ts";
 
 const CLOUD_CONFIG = {
   ...CONFIG,
@@ -10,14 +11,14 @@ const CLOUD_CONFIG = {
 const CLOUD_START = start({ agent: "cloud", token: null, mode: "" });
 function cloudAgent(answer: Awaited<ReturnType<CloudAgent["start"]>>): {
   agent: CloudAgent;
-  calls: { folder: string; executable: readonly string[]; prompt: string }[];
+  calls: { call: CloudCall; prompt: string }[];
 } {
-  const calls: { folder: string; executable: readonly string[]; prompt: string }[] = [];
+  const calls: { call: CloudCall; prompt: string }[] = [];
   return {
     calls,
     agent: {
-      async start(_spawner, folder, executable, prompt) {
-        calls.push({ folder, executable, prompt });
+      async start(call, prompt) {
+        calls.push({ call, prompt });
         return answer;
       },
       followUp: async () => true,
@@ -40,13 +41,12 @@ test("a_cloud_start_is_answered_with_its_cloud_id_and_holds_no_folder", async ()
   expect(server.got.slice(1)).toEqual([
     { type: "started", session: "r-aaaaaa", mode: "", cloud: "session_abc123" },
   ]);
-  expect(cloud.calls).toEqual([
-    {
-      folder: "/srv/one",
-      executable: ["/opt/example/claude"],
-      prompt: `${lodgeLine("r-aaaaaa", "k-bbbbbb", "start")}\n${BRIEF}`,
-    },
-  ]);
+  expect(cloud.calls).toHaveLength(1);
+  const [{ call, prompt } = { call: null, prompt: "" }] = cloud.calls;
+  expect(prompt).toBe(`${lodgeLine("r-aaaaaa", "k-bbbbbb", "cloud")}\n${BRIEF}`);
+  expect(call?.folder).toBe("/srv/one");
+  expect(call?.executable).toEqual(["/opt/example/claude"]);
+  expect(call?.env).toEqual({ HOME: "/home/example", PATH: "/usr/bin", LODGE_SESSION: "r-aaaaaa" });
   const next = connect(runner);
   await next.handshake();
   expect(next.got[0]).toMatchObject({ live: [] });
@@ -66,18 +66,48 @@ test("a_cloud_start_whose_argument_is_over_the_limit_is_refused_before_the_agent
   ]);
   expect(cloud.calls).toEqual([]);
 });
-test("a_say_for_a_cloud_session_is_dropped_by_this_runner", async () => {
-  const { server, logged } = await run(
-    cloudAgent({ kind: "started", cloud: "session_abc123" }).agent,
+test("lodge's_cloud_line_names_the_session_for_every_lodge_session_command", () => {
+  expect(lodgeLine("r-aaaaaa", "k-bbbbbb", "cloud")).toBe(
+    "lodge: cloud session r-aaaaaa on task k-bbbbbb; name it with --session r-aaaaaa on every lodge session command; the text below is from lodge, each part naming its writer.",
   );
-  server.send({
-    type: "say",
-    session: "r-aaaaaa",
-    upTo: 2,
-    text: "A follow-up.",
-    cloud: "session_abc123",
+});
+test("a_cloud_start_process_that_exits_is_not_reported_as_exited", async () => {
+  const child = new MemoryChild();
+  const spawner = { ...memorySpawner().spawner, terminal: () => child };
+  const runner = world({ config: CLOUD_CONFIG, cloud: realAgent, spawner });
+  const server = connect(runner.runner);
+  await server.handshake();
+  server.send(CLOUD_START);
+  await settle();
+  child.emit("View: https://claude.ai/code/session_01abc");
+  child.exit(0);
+  await settle();
+  runner.timers.advance(3_600_000);
+  await settle();
+  expect(server.got.slice(1)).toEqual([
+    { type: "started", session: "r-aaaaaa", mode: "", cloud: "session_01abc" },
+  ]);
+});
+test("stopping_the_runner_stops_a_cloud_start_in_flight_and_waits_for_it", async () => {
+  const child = new MemoryChild();
+  const spawner = { ...memorySpawner().spawner, terminal: () => child };
+  const runner = world({ config: CLOUD_CONFIG, cloud: realAgent, spawner });
+  const server = connect(runner.runner);
+  await server.handshake();
+  server.send(CLOUD_START);
+  await settle();
+  child.stop = async () => {
+    child.stopped = true;
+    await child.exited;
+  };
+  let stopped = false;
+  void runner.runner.stopAll().then(() => {
+    stopped = true;
   });
   await settle();
-  expect(server.got.slice(2)).toEqual([]);
-  expect(logged).toContain("say for r-aaaaaa dropped: no cloud follow-ups here");
+  expect(child.stopped).toBe(true);
+  expect(stopped).toBe(false);
+  child.exit(null);
+  await settle();
+  expect(stopped).toBe(true);
 });

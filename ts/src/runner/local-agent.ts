@@ -57,12 +57,25 @@ export function sessionEnv(
   if (token !== null) env["LODGE_TOKEN"] = token;
   return env;
 }
-export function lodgeLine(session: string, task: string, kind: "start" | "message"): string {
+export function lodgeLine(
+  session: string,
+  task: string,
+  kind: "start" | "cloud" | "message",
+): string {
   if (!isWorkItemId("r", session) || !isWorkItemId("k", task))
     throw new Error("lodge line: malformed session or task ID");
-  return kind === "start"
-    ? `lodge: session ${session} on task ${task}; the text below is from lodge, each part naming its writer.`
-    : `lodge: a message for session ${session} on task ${task} from the task's owner follows.`;
+  if (kind === "message")
+    return `lodge: a message for session ${session} on task ${task} from the task's owner follows.`;
+  const named =
+    kind === "cloud"
+      ? `cloud session ${session} on task ${task}; name it with --session ${session} on every lodge session command`
+      : `session ${session} on task ${task}`;
+  return `lodge: ${named}; the text below is from lodge, each part naming its writer.`;
+}
+// A cloud follow-up's line: the runner that sends it need not know the task.
+export function followUpLine(session: string): string {
+  if (!isWorkItemId("r", session)) throw new Error("lodge line: malformed session ID");
+  return `lodge: a message for cloud session ${session} from the task's owner follows.`;
 }
 // Any of lodge's token kinds: a session token, a machine token, or one still to come.
 const TOKEN_SHAPED = /lodge[a-z]*_[A-Za-z0-9_-]{8,}/gu;
