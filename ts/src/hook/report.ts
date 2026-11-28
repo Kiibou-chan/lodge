@@ -48,6 +48,8 @@ async function reportCloud(
   reporting: Reporting,
   send: (value: Report) => Promise<void>,
 ): Promise<void> {
+  // That a cloud session's Stop payload names the View line's ID and carries
+  // `last_assistant_message` is unverified until a real cloud session shows it (K6).
   const claudeSession = text(payload["session_id"]);
   if (payload["hook_event_name"] !== "Stop" || claudeSession === null) return;
   if (!CLOUD_ID.test(claudeSession)) return;

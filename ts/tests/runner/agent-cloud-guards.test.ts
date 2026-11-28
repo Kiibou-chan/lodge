@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cloudAgent } from "#runner";
+import { cloudAgent, splitLines } from "#runner";
 import { agentWorld } from "./agent-world.ts";
 import { memoryWorld as inWorld, PROMPT, settle, VIEW } from "./cloud-agent-world.ts";
 
@@ -75,4 +75,51 @@ test("a_follow_up_runs_in_a_folder_of_its_own_made_private_and_empty", async () 
   writeFileSync(join(full.call.folder, "runner.json"), "{}");
   await expect(cloudAgent.followUp(full.call, "session_01abc", "x")).rejects.toThrow("not empty");
   expect(full.spawned).toEqual([]);
+});
+// Claude Code 2.1.332's start prints these three lines, each ended by a carriage return and a
+// newline; the title is the service's own.
+const VERIFIED = "https://claude.ai/code/session_01Verified?from=cli&m=0";
+function startOutput(title: string, resume = "session_01Verified"): string {
+  return `Created cloud session: ${title}\r\nView: ${VERIFIED}\r\nResume with: claude --teleport ${resume}\r\n`;
+}
+async function started(output: string) {
+  const w = memoryWorld();
+  const answer = cloudAgent.start(w.call, PROMPT);
+  for (const line of splitLines()(output)) w.child.emit(line);
+  w.child.exit(0);
+  return answer;
+}
+test("the_three_start_lines_give_the_view_line's_id_and_the_resume_line_is_not_read", async () => {
+  const ok = { kind: "started", cloud: "session_01Verified" };
+  expect(await started(startOutput("A synthetic title"))).toEqual(ok);
+  // A Resume line naming another ID is no second ID: only a View line names one.
+  expect(await started(startOutput("A synthetic title", "session_01Other"))).toEqual(ok);
+});
+// A View line is read at the start of a line or after a carriage return inside it, so a title
+// holding View text mid-line is ignored; one holding a carriage return and then View text names a
+// second ID, and two different IDs fail closed.
+test("a_title_holding_view_text_mid_line_is_ignored_and_after_a_carriage_return_fails_closed", async () => {
+  const mid = "Fix View: https://claude.ai/code/session_01Title";
+  expect(await started(startOutput(mid))).toEqual({
+    kind: "started",
+    cloud: "session_01Verified",
+  });
+  const returned = "Fix\rView: https://claude.ai/code/session_01Title";
+  expect(await started(startOutput(returned))).toEqual({
+    kind: "refused",
+    reason: "no-cloud-id",
+  });
+});
+// Claude Code 2.1.332's follow-up answer and its answer for a malformed ID.
+test("the_follow_up_answers_of_the_real_cli_are_read_as_queued_and_not_queued", async () => {
+  for (const [line, code, queued] of [
+    [`{"ok":true,"session_id":"session_01Verified","url":"${VERIFIED}"}`, 0, true],
+    ['{"ok":false,"session_id":"session_bad","error":"invalid session ID"}', 1, false],
+  ] as const) {
+    const w = memoryWorld();
+    const answer = cloudAgent.followUp(w.call, "session_01Verified", "-a text with a dash");
+    w.child.emit(line);
+    w.child.exit(code);
+    expect(await answer).toBe(queued);
+  }
 });

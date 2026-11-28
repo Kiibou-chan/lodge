@@ -1,8 +1,13 @@
-// Checked against Claude Code 2.1.332 in an 80 by 24 terminal: the option
-// `--cloud [description|session_id|url]` exists, and the trust question's words and layout (each
-// word placed by a column move, each line ended by carriage returns). Not checked: the `View:` line
-// and the follow-up form, since that check stopped at the trust question; both are the plan's
-// reading of 2.1.312 (2026-11-02).
+// Checked against Claude Code 2.1.332 in an 80 by 24 terminal. The start `--cloud=<prompt>`, in a
+// folder the CLI trusts, prints three lines, each ended by a carriage return and a newline:
+// `Created cloud session: <title>` (the service's title), `View: https://claude.ai/code/session_<id>
+// ?from=cli&m=0`, and `Resume with: claude --teleport session_<id>`, then exits 0 by itself. In a
+// folder it does not trust it asks the trust question below and waits. The follow-up form below,
+// through a pipe with its input closed, from an empty folder that is no repository, a text starting
+// with `-` included, exits 0 with one line `{"ok":true,"session_id":…,"url":…}`; a malformed ID
+// exits 1 with `ok:false`, and its error names a second ID form, `cse_…`, which CLOUD_ID does not
+// take. Not checked: what a cloud session's hook sees (`ts/src/hook/report.ts`) and the network
+// secret's form (`cloudSetup` in core).
 import { CLOUD_ARGUMENT_LIMIT, CLOUD_ID, encodeUtf8 } from "#core";
 import { plain } from "./lines.ts";
 import { Refused } from "./local-agent.ts";
