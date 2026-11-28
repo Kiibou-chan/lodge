@@ -16,8 +16,8 @@ import {
   type RunnerConfig,
   type Spawner,
 } from "#runner";
+import { linkPair } from "../core/link-pair.ts";
 import { FakeTimers } from "./fake-timers.ts";
-import { linkPair } from "./link-pair.ts";
 import { MemoryChild, type Spawned } from "./memory-child.ts";
 
 const MACHINE_TOKEN = `lodgem_${"q7".repeat(26)}`;
@@ -95,7 +95,7 @@ export interface FakeServer {
   cut(): void;
 }
 export function connect(runner: Daemon, ready?: () => void): FakeServer {
-  const [runnerEnd, serverEnd] = linkPair();
+  const { a: runnerEnd, b: serverEnd } = linkPair();
   const got: FromRunner[] = [];
   let closed: { code: number; reason: string } | null = null;
   const nonce = runner.nonce();
@@ -109,14 +109,14 @@ export function connect(runner: Daemon, ready?: () => void): FakeServer {
       closed = { code, reason };
     },
   });
-  runnerEnd.join(runner.connect(runnerEnd.link, ready));
+  runnerEnd.join(runner.connect(runnerEnd, ready));
   const server: FakeServer = {
     got,
     get closed() {
       return closed;
     },
-    send: (message) => serverEnd.link.send(frame(message)),
-    sendText: (text) => serverEnd.link.send(text),
+    send: (message) => serverEnd.send(frame(message)),
+    sendText: (text) => serverEnd.send(text),
     challenge() {
       server.send({ type: "challenge", proof: proof(serverKey(MACHINE_TOKEN), nonce) });
     },
@@ -125,8 +125,12 @@ export function connect(runner: Daemon, ready?: () => void): FakeServer {
       server.send({ type: "welcome", machine: CONFIG.machine, live });
       await settle();
     },
-    drop: () => serverEnd.drop(),
-    cut: () => runnerEnd.drop(),
+    drop: () => {
+      serverEnd.writable = false;
+    },
+    cut: () => {
+      runnerEnd.writable = false;
+    },
   };
   return server;
 }

@@ -122,20 +122,18 @@ export function world() {
     const data: SocketData = { machine: id, nonce };
     const pair = linkPair();
     const received: ToRunner[] = [];
-    pair.join(
-      {
-        message: (text) => socket.message(data, text),
-        closed: (code, reason) => socket.close(data, code, reason),
+    pair.a.join({
+      message: (text) => socket.message(data, text),
+      closed: (code, reason) => socket.close(data, code, reason),
+    });
+    pair.b.join({
+      message(text) {
+        const parsed = parseToRunner(text);
+        if (parsed.kind !== "parsed") throw new Error(parsed.why);
+        received.push(parsed.message);
       },
-      {
-        message(text) {
-          const parsed = parseToRunner(text);
-          if (parsed.kind !== "parsed") throw new Error(parsed.why);
-          received.push(parsed.message);
-        },
-        closed() {},
-      },
-    );
+      closed() {},
+    });
     socket.opened(data, pair.a);
     await flush();
     const send = (message: FromRunner) => pair.b.send(frame(message));

@@ -3,45 +3,50 @@ import type { Link, LinkEvents } from "#core";
 interface LinkEnd extends Link {
   // When false, `send` answers false and delivers nothing, as a socket under back-pressure.
   writable: boolean;
+  // The events this end receives; frames sent to it before it joins wait for it.
+  join(events: LinkEvents): void;
 }
 export interface LinkPair {
   readonly a: LinkEnd;
   readonly b: LinkEnd;
   readonly closed: { code: number; reason: string } | null;
-  join(a: LinkEvents, b: LinkEvents): void;
 }
 
-// Two in-memory ends of one link: a frame sent on one end is delivered to the other's events
-// at once, and closing either end reports the close to both, once.
+// Two in-memory ends of one link: a frame sent on one end reaches the other at once, and closing
+// either end reports the close to both, once.
 export function linkPair(): LinkPair {
-  const events: { a: LinkEvents | null; b: LinkEvents | null } = { a: null, b: null };
   let closed: { code: number; reason: string } | null = null;
-  const end = (to: "a" | "b"): LinkEnd => {
-    const self: LinkEnd = {
+  const state = [0, 1].map(() => ({ events: null as LinkEvents | null, waiting: [] as string[] }));
+  const make = (self: 0 | 1): LinkEnd => {
+    const mine = state[self] as (typeof state)[number];
+    const other = state[1 - self] as (typeof state)[number];
+    const end: LinkEnd = {
       writable: true,
       send(text) {
-        if (closed !== null || !self.writable) return false;
-        events[to]?.message(text);
+        if (closed !== null || !end.writable) return false;
+        if (other.events) other.events.message(text);
+        else other.waiting.push(text);
         return true;
       },
       close(code, reason) {
         if (closed !== null) return;
         closed = { code, reason };
-        events.a?.closed(code, reason);
-        events.b?.closed(code, reason);
+        for (const each of state) each.events?.closed(code, reason);
+      },
+      join(events) {
+        mine.events = events;
+        for (const text of mine.waiting.splice(0)) events.message(text);
       },
     };
-    return self;
+    return end;
   };
+  const a = make(0),
+    b = make(1);
   return {
-    a: end("b"),
-    b: end("a"),
+    a,
+    b,
     get closed() {
       return closed;
-    },
-    join(a, b) {
-      events.a = a;
-      events.b = b;
     },
   };
 }

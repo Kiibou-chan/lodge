@@ -81,7 +81,8 @@ export function world() {
     const pair = linkPair();
     const received: ToRunner[] = [];
     const server = hub.attach(m, pair.a, async () => valid.ok);
-    pair.join(server, {
+    pair.a.join(server);
+    pair.b.join({
       message(text) {
         const parsed = parseToRunner(text);
         if (parsed.kind !== "parsed") throw new Error(parsed.why);
