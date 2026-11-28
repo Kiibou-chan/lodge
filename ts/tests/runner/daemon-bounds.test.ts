@@ -111,6 +111,33 @@ test("says_past_eight_waiting_are_neither_written_nor_relayed_until_a_reply_free
     userMessage(`${lodgeLine("r-aaaaaa", "k-bbbbbb", "message")}\nmessage 2`),
   );
 });
+test("a_say_over_the_bound_is_declined_and_none_past_it_is_delivered_until_it_comes_again", async () => {
+  const w = world();
+  const server = connect(w.runner);
+  await server.handshake();
+  server.send(start());
+  await settle();
+  const child = w.memory.children[0];
+  if (!child) throw new Error("nothing was spawned");
+  const say = (upTo: number) =>
+    server.send({ type: "say", session: "r-aaaaaa", upTo, text: `message ${upTo}`, cloud: null });
+  const answered = (type: "relayed" | "declined") =>
+    server.got.flatMap((m) => (m.type === type ? [m.upTo] : []));
+  for (let upTo = 1; upTo <= 9; upTo++) say(upTo);
+  await settle();
+  expect(answered("declined")).toEqual([9]);
+  for (const text of ["the brief's reply", "message 1's reply", "message 2's reply"])
+    child.emit(result(text));
+  await settle();
+  say(10);
+  await settle();
+  expect(answered("relayed")).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  expect(answered("declined")).toEqual([9, 10]);
+  say(9);
+  say(10);
+  await settle();
+  expect(answered("relayed")).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+});
 test("says_past_four_mib_waiting_are_refused", async () => {
   const w = world();
   const server = connect(w.runner);

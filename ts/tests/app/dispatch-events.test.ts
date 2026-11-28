@@ -74,6 +74,13 @@ test("relayed_moves_the_position_forward_only", async () => {
   expect((await w.placements.ofSession("work", SESSION))?.relayed).toBe(5);
   expect((await w.placements.ofSession("work", CLOUD))?.relayed).toBe(4);
 });
+test("a_declined_say_leaves_the_relayed_position", async () => {
+  const w = await dispatchWorld();
+  await placed(w);
+  await w.dispatch.relayed("m-laptop", SESSION, 5);
+  await w.dispatch.declined("m-laptop", SESSION, 6);
+  expect((await w.placements.ofSession("work", SESSION))?.relayed).toBe(5);
+});
 test("an_exited_session_ends_and_closes_the_starts_it_asked_for", async () => {
   const w = await dispatchWorld();
   await placed(w);

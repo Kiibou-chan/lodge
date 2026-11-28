@@ -58,6 +58,9 @@ class Events implements HubEvents {
   async relayed(m: string, session: string, upTo: number): Promise<void> {
     this.calls.push(`relayed ${m} ${session} ${upTo}`);
   }
+  async declined(m: string, session: string, upTo: number): Promise<void> {
+    this.calls.push(`declined ${m} ${session} ${upTo}`);
+  }
   async exited(m: string, session: string, code: number | null): Promise<void> {
     this.calls.push(`exited ${m} ${session} ${code}`);
   }

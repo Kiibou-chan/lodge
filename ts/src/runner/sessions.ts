@@ -15,6 +15,8 @@ interface Said {
   upTo: number;
   // The sizes of the says not yet answered, oldest first.
   readonly waiting: number[];
+  // The position of the first say over the bound, until it is delivered.
+  missed: number | null;
   replies: number;
   ending: boolean;
 }
@@ -48,7 +50,13 @@ export class Sessions {
     if (this.live.has(entry.session)) throw new Error("the session is already live");
     if (this.busy(entry.folder)) throw new Error("the folder is busy");
     this.live.set(entry.session, entry);
-    this.said.set(entry.session, { upTo: -1, waiting: [], replies: 0, ending: false });
+    this.said.set(entry.session, {
+      upTo: -1,
+      waiting: [],
+      missed: null,
+      replies: 0,
+      ending: false,
+    });
   }
   get(session: string): LiveSession | undefined {
     return this.live.get(session);
@@ -81,7 +89,13 @@ export class Sessions {
     if (!said || said.ending) return "gone";
     if (upTo <= said.upTo) return "again";
     const waiting = said.waiting.reduce((sum, size) => sum + size, 0);
-    if (said.waiting.length >= WAITING_SAYS || waiting + bytes > WAITING_BYTES) return "over";
+    // Nothing past a say not delivered is, so a relayed position never passes an undelivered say.
+    const past = said.missed !== null && upTo > said.missed;
+    if (past || said.waiting.length >= WAITING_SAYS || waiting + bytes > WAITING_BYTES) {
+      said.missed = Math.min(said.missed ?? upTo, upTo);
+      return "over";
+    }
+    if (said.missed === upTo) said.missed = null;
     said.upTo = upTo;
     said.waiting.push(bytes);
     return "deliver";

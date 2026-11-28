@@ -62,3 +62,23 @@ test("a_late_cloud_started_is_not_stopped_through_the_runner", async () => {
   await flush();
   expect(r.received.filter((m) => m.type === "stop")).toEqual([]);
 });
+
+test("a_declined_say_reaches_dispatch_under_the_checks_relayed_has", async () => {
+  const w = world();
+  w.events.placed.add(`${M1} ${S1}`);
+  const r = w.connect();
+  await r.hello([S1]);
+  r.send({ type: "declined", session: S1, upTo: 2 });
+  await flush();
+  expect(w.hub.say(M1, S1, 2, "hi", null)).toBe(true);
+  r.send({ type: "declined", session: S1, upTo: 3 });
+  r.send({ type: "declined", session: S1, upTo: 2 });
+  await flush();
+  expect(w.events.calls.filter((c) => c.startsWith("declined"))).toEqual([
+    `declined ${M1} ${S1} 2`,
+  ]);
+  expect(w.log).toEqual([
+    `runner ${M1}: dropped a declined frame`,
+    `runner ${M1}: dropped a declined frame`,
+  ]);
+});

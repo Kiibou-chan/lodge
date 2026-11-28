@@ -83,6 +83,17 @@ test("at_most_eight_says_and_four_mib_wait_for_their_turn", () => {
   expect(sessions.take("r-bbbbbb", 2, 1024 * 1024 + 1)).toBe("over");
   expect(sessions.take("r-bbbbbb", 2, 1024 * 1024)).toBe("deliver");
 });
+test("no_say_past_one_over_the_bound_is_delivered_until_that_one_comes_again", () => {
+  const sessions = new Sessions(2);
+  sessions.add(live("r-aaaaaa", "/srv/one"));
+  for (let upTo = 1; upTo <= 8; upTo++) sessions.take("r-aaaaaa", upTo, 1);
+  expect(sessions.take("r-aaaaaa", 9, 1)).toBe("over");
+  for (let reply = 0; reply < 3; reply++) sessions.replied("r-aaaaaa");
+  expect(sessions.take("r-aaaaaa", 10, 1)).toBe("over");
+  expect(sessions.take("r-aaaaaa", 8, 1)).toBe("again");
+  expect(sessions.take("r-aaaaaa", 9, 1)).toBe("deliver");
+  expect(sessions.take("r-aaaaaa", 10, 1)).toBe("deliver");
+});
 test("a_held_slot_counts_toward_the_limit_until_released", () => {
   const sessions = new Sessions(1);
   const release = sessions.hold();

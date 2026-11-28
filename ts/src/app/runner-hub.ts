@@ -31,6 +31,8 @@ export interface HubEvents {
   // Written for a session placed on machine until its `exited`, though its run has ended.
   reply(machine: string, session: string, text: string): Promise<void>;
   relayed(machine: string, session: string, upTo: number): Promise<void>;
+  // The runner did not deliver the say at `upTo`, nor any past it until that one comes again.
+  declined(machine: string, session: string, upTo: number): Promise<void>;
   exited(machine: string, session: string, code: number | null): Promise<void>;
   lost(machine: string): Promise<void>;
 }

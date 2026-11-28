@@ -176,7 +176,8 @@ export function runnerHub(
         if (says.get(message.session)?.machine === id) says.delete(message.session);
         at.live.delete(message.session);
         return events().exited(id, message.session, message.code);
-      case "relayed": {
+      case "relayed":
+      case "declined": {
         const said = says.get(message.session);
         if (
           !said ||
@@ -185,7 +186,7 @@ export function runnerHub(
           (said.cloud === null && !(await events().placedOn(id, message.session)))
         )
           return drop(at, message.type);
-        return events().relayed(id, message.session, message.upTo);
+        return events()[message.type](id, message.session, message.upTo);
       }
       case "pong":
         return;

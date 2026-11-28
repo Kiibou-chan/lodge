@@ -194,6 +194,8 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
       exitOf(found.project, session);
       await endIn(found.project, found.placement);
     },
+    // The relay sends again from the placement's `relayed`, which a decline leaves where it is.
+    async declined() {},
     async lost() {},
   };
 }

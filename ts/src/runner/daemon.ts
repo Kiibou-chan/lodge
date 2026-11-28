@@ -177,8 +177,10 @@ export function daemon(deps: DaemonDeps): Daemon {
     if (message.cloud !== null) drop(conn, `say for ${session} dropped: no cloud follow-ups here`);
     else if (taken === "gone" || entry === undefined)
       drop(conn, `say for ${session} dropped: not live here`);
-    else if (taken === "over") drop(conn, `say for ${session} at ${upTo} refused: busy`);
-    else if (taken === "again") {
+    else if (taken === "over") {
+      drop(conn, `say for ${session} at ${upTo} refused: busy`);
+      send({ type: "declined", session, upTo });
+    } else if (taken === "again") {
       junk.good();
       send({ type: "relayed", session, upTo });
     } else {

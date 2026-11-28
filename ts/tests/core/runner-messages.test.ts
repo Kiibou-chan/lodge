@@ -52,6 +52,7 @@ const FROM_RUNNER: readonly FromRunner[] = [
   { type: "refused", session: "r-3m8qk2", reason: "busy" },
   { type: "reply", session: "r-3m8qk2", text: "done" },
   { type: "relayed", session: "r-3m8qk2", upTo: 4 },
+  { type: "declined", session: "r-3m8qk2", upTo: 5 },
   { type: "exited", session: "r-3m8qk2", code: 0 },
   { type: "exited", session: "r-3m8qk2", code: null },
   { type: "pong" },

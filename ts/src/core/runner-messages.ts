@@ -68,6 +68,8 @@ export type FromRunner =
   | { readonly type: "refused"; readonly session: string; readonly reason: Refusal }
   | { readonly type: "reply"; readonly session: string; readonly text: string }
   | { readonly type: "relayed"; readonly session: string; readonly upTo: number }
+  // The say at `upTo` was not delivered, and none past it will be until it is sent again.
+  | { readonly type: "declined"; readonly session: string; readonly upTo: number }
   | { readonly type: "exited"; readonly session: string; readonly code: number | null }
   | { readonly type: "pong" };
 // Why a frame was refused, as a code; `why` is for people and never decides anything.
@@ -209,6 +211,7 @@ const FROM_RUNNER: { readonly [type: string]: { readonly [field: string]: Check 
   },
   reply: { session, text: (v) => (typeof v === "string" ? null : "must be a text") },
   relayed: { session, upTo: count },
+  declined: { session, upTo: count },
   exited: {
     session,
     code: (v) => (v === null || Number.isInteger(v) ? null : "must be a whole number or null"),
