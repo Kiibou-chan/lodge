@@ -90,7 +90,7 @@ async function started(output: string) {
   return answer;
 }
 test("the_three_start_lines_give_the_view_line's_id_and_the_resume_line_is_not_read", async () => {
-  const ok = { kind: "started", cloud: "session_01Verified" };
+  const ok = { kind: "started", cloud: "session_01Verified" } as const;
   expect(await started(startOutput("A synthetic title"))).toEqual(ok);
   // A Resume line naming another ID is no second ID: only a View line names one.
   expect(await started(startOutput("A synthetic title", "session_01Other"))).toEqual(ok);
