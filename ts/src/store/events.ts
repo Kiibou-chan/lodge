@@ -2,6 +2,7 @@ import type { Selectable, Transaction } from "kysely";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import { applyAccountEvent } from "./account-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
+import { applyTaskEvent } from "./task-events.ts";
 
 interface NewEvent {
   readonly kind: string;
@@ -41,6 +42,7 @@ async function applyEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
 ): Promise<void> {
+  if (await applyTaskEvent(tx, row)) return;
   const { project, seq } = row;
   switch (row.kind) {
     case "project": {
@@ -118,6 +120,7 @@ export async function rebuild(database: LodgeDatabase): Promise<void> {
     await tx.deleteFrom("heads").execute();
     await tx.deleteFrom("files").execute();
     await tx.deleteFrom("members").execute();
+    await tx.deleteFrom("tasks").execute();
     const events = await tx.selectFrom("events").selectAll().orderBy("seq", "asc").execute();
     for (const event of events) await applyEvent(tx, event);
   });
