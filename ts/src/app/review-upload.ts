@@ -1,4 +1,10 @@
-import { decodeUtf8, type Finding, parseFindings, type WorkflowProblem } from "#core";
+import {
+  decodeUtf8,
+  type Finding,
+  parseFindings,
+  REVIEW_LIMITS,
+  type WorkflowProblem,
+} from "#core";
 import { LodgeError } from "./errors.ts";
 import type { Actor } from "./ports.ts";
 
@@ -35,15 +41,22 @@ function uploaderOf(actor: Actor, task: string): ReviewUploader {
 }
 // The findings and uploader of a review upload; refused when the findings do not read.
 export function readReview(bytes: Uint8Array, actor: Actor, task: string): ReviewReading {
+  if (bytes.length > REVIEW_LIMITS.bytes)
+    throw new LodgeError(
+      `the review was not stored, since it is ${bytes.length} bytes; a review is at most ${REVIEW_LIMITS.bytes} bytes`,
+    );
   const parsed = parseFindings(decodeUtf8(bytes));
   const problems = (parsed as readonly (Finding | WorkflowProblem)[]).filter(
     (p): p is WorkflowProblem => "message" in p,
   );
+  const listed = problems.slice(0, REVIEW_LIMITS.problems).map((p) => p.message);
+  const more = problems.length - listed.length;
   if (problems.length > 0)
     throw new LodgeError(
       [
         `the review was not stored, since its findings do not read; ${FORM}`,
-        ...problems.map((p) => p.message),
+        ...listed,
+        ...(more > 0 ? [`and ${more} more`] : []),
       ].join("\n"),
     );
   return { findings: parsed as readonly Finding[], uploader: uploaderOf(actor, task) };
