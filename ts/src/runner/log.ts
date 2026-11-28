@@ -14,6 +14,13 @@ export function refusalLine(session: string, reason: Refusal, start: Start | nul
   const line = `refused ${session} reason ${reason}`;
   return start === null ? line : `${line} ${facts(start)} ${chain(start)}`;
 }
-export function endLine(session: string, task: string, code: number | null): string {
-  return `end ${session} task ${task} exit ${code ?? "signal"}`;
+// The agent's reason is its own standard error, cleaned and bounded by `failureText`, and quoted.
+export function endLine(
+  session: string,
+  task: string,
+  code: number | null,
+  reason: string | null = null,
+): string {
+  const line = `end ${session} task ${task} exit ${code ?? "signal"}`;
+  return reason === null ? line : `${line}, the agent's standard error: ${JSON.stringify(reason)}`;
 }

@@ -35,6 +35,11 @@ test("an_end_line_names_the_session_task_and_exit", () => {
   expect(endLine("r-aaaaaa", "k-bbbbbb", 0)).toBe("end r-aaaaaa task k-bbbbbb exit 0");
   expect(endLine("r-aaaaaa", "k-bbbbbb", null)).toBe("end r-aaaaaa task k-bbbbbb exit signal");
 });
+test("an_end_line_quotes_the_agents_reason_as_the_agents", () => {
+  expect(endLine("r-aaaaaa", "k-bbbbbb", 1, 'fatal: "x" [token]')).toBe(
+    'end r-aaaaaa task k-bbbbbb exit 1, the agent\'s standard error: "fatal: \\"x\\" [token]"',
+  );
+});
 test("log_lines_never_hold_the_token_or_the_brief", () => {
   const lines = [
     startLine(START, "/srv/one"),

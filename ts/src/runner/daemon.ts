@@ -102,15 +102,18 @@ export function daemon(deps: DaemonDeps): Daemon {
       return null;
     });
     sessions.ending(session);
+    const told = agent.reason().catch(() => null);
     await new Promise<void>((resolve) => {
       const cancel = timers.after(DRAIN, resolve);
-      void pumped.finally(() => {
+      void Promise.all([pumped, told]).finally(() => {
         cancel();
         resolve();
       });
     });
+    // The reason if it came within the drain: a settled promise wins a race against a value.
+    const reason = await Promise.race([told, null]);
     sessions.remove(session);
-    log(endLine(session, task, code));
+    log(endLine(session, task, code, reason));
     send({ type: "exited", session, code });
   };
   // Defined apart from `start`, so the start frame and its token are not kept while a session runs.
