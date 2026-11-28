@@ -136,6 +136,21 @@ test("stop_ends_input_and_stops_the_child", async () => {
   expect(child.stopped).toBe(true);
   expect(await session.exited).toBeNull();
 });
+test("an_agent_failing_by_itself_gives_its_cleaned_standard_error_as_the_reason", async () => {
+  const { child, session } = inMemory();
+  child.stderr = `error: no such option\nLODGE_TOKEN=${TOKEN}\n`;
+  child.exit(2);
+  expect(await session.reason()).toBe("error: no such option LODGE_TOKEN=[token]");
+});
+test("a_clean_exit_and_a_stop_have_no_reason", async () => {
+  const clean = inMemory();
+  clean.child.exit(0);
+  expect(await clean.session.reason()).toBeNull();
+  const stopped = inMemory();
+  stopped.child.stderr = "something";
+  await stopped.session.stop();
+  expect(await stopped.session.reason()).toBeNull();
+});
 // One real process: the plan's Done case is a whole session through the real spawner and the fake.
 test("a_session_runs_a_prompt_and_two_messages_and_leaves_no_child", async () => {
   const log: string[] = [];

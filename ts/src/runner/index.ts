@@ -13,11 +13,12 @@ export { isFolder, readConfig, writeConfig } from "./config-file.ts";
 export { LINE_LIMIT, LineTooLong, plain, splitLines } from "./lines.ts";
 export {
   type AgentSession,
+  failureText,
   type LocalAgent,
   type LocalStart,
   lodgeLine,
   Refused,
   sessionEnv,
 } from "./local-agent.ts";
-export { bunSpawner, type Child, type Spawner } from "./spawn.ts";
+export { bunSpawner, type Child, ERROR_TAIL, type Spawner } from "./spawn.ts";
 export { streamEvent, userMessage } from "./stream-json.ts";

@@ -1,5 +1,5 @@
 import { isObject } from "./config.ts";
-import { type LocalAgent, Refused, sessionEnv } from "./local-agent.ts";
+import { failureText, type LocalAgent, Refused, sessionEnv } from "./local-agent.ts";
 import { Queue } from "./queue.ts";
 import type { Child } from "./spawn.ts";
 import { jsonObject } from "./stream-json.ts";
@@ -53,9 +53,14 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
   const exited = new Promise<number | null>((resolve) => {
     settle = resolve;
   });
-  const end = (code: number | null): void => {
+  let ended = false;
+  let why: string | null = null;
+  const end = (code: number | null, reason: string | null = null): void => {
     stopping = true;
     waiting.length = 0;
+    if (ended) return;
+    ended = true;
+    why = reason;
     replies.end();
     settle(code);
   };
@@ -79,7 +84,7 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
       } else if (event.kind === "thread" && thread === null) {
         if (!CODEX_THREAD.test(event.id)) {
           await current.stop();
-          return end(null);
+          return end(null, "Codex printed a malformed thread ID");
         }
         thread = event.id;
       }
@@ -87,8 +92,17 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
     const code = await current.exited;
     child = null;
     if (stopping) return;
-    if (!completed || code !== 0 || thread === null) return end(code);
-    next();
+    if (completed && code === 0) {
+      if (thread === null) return end(null, "Codex printed no thread ID");
+      return next();
+    }
+    const reason = failureText(await current.errors(), start.token);
+    end(code === 0 ? null : code, reason);
+  };
+  const broke = async (): Promise<void> => {
+    const current = child;
+    if (current) await current.stop().catch(() => {});
+    end(null, "Codex's output could not be read");
   };
   const next = (): void => {
     const text = waiting.shift();
@@ -97,12 +111,12 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
       return;
     }
     try {
-      void follow(run(text)).catch(() => end(null));
+      void follow(run(text)).catch(broke);
     } catch {
-      end(null);
+      end(null, "a later turn could not be started");
     }
   };
-  void follow(run(start.prompt)).catch(() => end(null));
+  void follow(run(start.prompt)).catch(broke);
   return {
     async say(text) {
       if (stopping) return;
@@ -114,6 +128,10 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
     },
     replies: () => replies.read(),
     exited,
+    async reason() {
+      await exited;
+      return why;
+    },
     async stop() {
       stopping = true;
       waiting.length = 0;

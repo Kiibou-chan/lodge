@@ -6,6 +6,7 @@ export class MemoryChild implements Child {
   readonly late: string[] = [];
   inputEnded = false;
   stopped = false;
+  stderr = "";
   readonly exited: Promise<number | null>;
   private settle: (code: number | null) => void = () => {};
   private readonly pending: string[] = [];
@@ -41,6 +42,10 @@ export class MemoryChild implements Child {
           this.wake = resolve;
         });
     }
+  }
+  async errors(): Promise<string> {
+    await this.exited;
+    return this.stderr;
   }
   async stop(): Promise<void> {
     this.stopped = true;

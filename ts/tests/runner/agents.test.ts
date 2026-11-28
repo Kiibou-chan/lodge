@@ -3,6 +3,7 @@ import {
   absoluteRule,
   DENIED_WRITES,
   deniedTools,
+  failureText,
   LOCAL_AGENTS,
   lodgeLine,
   Refused,
@@ -155,4 +156,16 @@ test.each(["bypassPermissions", "plan", "", "read-only", "acceptEdits "])(
 );
 test("refused_carries_its_reason", () => {
   expect(new Refused("mode-off").reason).toBe("mode-off");
+});
+test("failure_text_hides_the_token_token_shapes_and_hidden_characters", () => {
+  const raw =
+    "\u001b[31merror:\u001b[0m bad\tthing\nLODGE_TOKEN=lodge_sessiontoken and lodge_AbC-dE_fGhIjKlMnOp and lodgem_0a1b2c3d4e5f\u202e end\n";
+  expect(failureText(raw, "lodge_sessiontoken")).toBe(
+    "error: bad thing LODGE_TOKEN=[token] and [token] and [token] end",
+  );
+});
+test("failure_text_names_an_empty_standard_error", () => {
+  expect(failureText(" \n", "lodge_sessiontoken")).toBe(
+    "the agent wrote nothing to standard error",
+  );
 });
