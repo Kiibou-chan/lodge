@@ -9,9 +9,18 @@ import {
   LodgeError,
   type Projects,
 } from "#app";
-import { CliError, hookContextFor, hookSender, readTranscripts, run, zeroTwoCoreTable } from "#cli";
+import {
+  CliError,
+  folderSettings,
+  hookContextFor,
+  hookSender,
+  readTranscripts,
+  run,
+  zeroTwoCoreTable,
+} from "#cli";
 import { exportStore, isFolder, readStore, repoRootOf, resolvePath, writeBytes } from "#git";
 import { run as runHook } from "#hook";
+import { runnerCommand } from "#runner";
 import {
   openDatabase,
   SqliteAccounts,
@@ -41,98 +50,114 @@ const err = (text: string) => {
 let serving: { exporters: Exporters; projects: Projects } | undefined;
 const argv = process.argv.slice(2);
 process.exitCode =
-  argv[0] === "server"
-    ? await serverCommand(argv.slice(1), {
-        out,
-        err,
-        listen: async (fetch, host, port) => {
-          if (serving) {
-            const { exporters, projects } = serving;
-            void exporters
-              .start(await projects.names())
-              .catch((error: unknown) =>
-                err(
-                  `lodge: starting exports failed: ${error instanceof Error ? error.message : String(error)}\n`,
-                ),
-              );
-          }
-          await listen(fetch, host, port);
-        },
-        open: async (data) => {
-          const database = await openDatabase(data);
-          const accounts = new SqliteAccounts(database, clock);
-          const inner = new SqliteProjects(database, clock);
-          const targets = new SqliteExportTargets(database, clock);
-          const artefacts = new SqliteArtefacts(database, clock);
-          const exporters = new Exporters({
-            clock,
-            targets,
-            storeFor: (project) => inner.storeFor(project, agent("exporter")),
-            write: exportStore,
-            failed: (project, error) => err(exportFailedLine(project, error)),
-          });
-          const projects = exportingProjects(inner, (project) => {
-            void exporters
-              .written(project)
-              .catch((error: unknown) => err(exportFailedLine(project, error)));
-          });
-          serving = { exporters, projects };
-          return {
-            options: {
-              moving: {
-                targets,
-                exporters,
-                read: async (repository, rev, settingsRev) => {
-                  const copy = await readStore(repository, rev, settingsRev);
-                  try {
-                    return {
-                      ...copy,
-                      settings: copy.settings === null ? {} : zeroTwoCoreTable(copy.settings),
-                    };
-                  } catch (error) {
-                    if (error instanceof CliError) throw new LodgeError(error.message);
-                    throw error;
-                  }
-                },
-              },
-              accounts,
-              projects,
-              runs: new SqliteRuns(database, clock),
-              startItems: new SqliteStartItems(database, clock),
-              tasks: tasksCheckingArtefacts(database, clock, artefacts),
-              artefacts,
-              lodgeFor: lodgesOver(projects, clock, ids),
-              clock,
-              random,
-              version: pkg.version,
-              log: err,
-            },
-          };
-        },
-      })
-    : await run(argv, {
-        cwd: argv[0] === "hook" ? (hookCwd() ?? "") : process.cwd(),
+  argv[0] === "runner"
+    ? await runnerCommand(argv.slice(1), {
         env: process.env,
+        home: homedir(),
         fetch,
-        out,
-        err,
         version: pkg.version,
-        writeBytes,
-        terminal: process.stdout.isTTY === true,
-        hook: () =>
-          runHook(
-            () => Bun.stdin.text(),
-            out,
-            (edited) => hookContextFor(edited, { repoRootOf, isFolder }),
-            resolvePath,
-            hookCwd(),
-            {
-              env: process.env,
-              transcripts: (path) => readTranscripts(path, homedir()),
-              send: hookSender({ fetch, version: pkg.version, env: process.env }),
-            },
-          ),
-      });
+        out: (line) => out(`${line}\n`),
+        err: (line) => err(`${line}\n`),
+        folderSettings,
+        readCode: async () => {
+          if (process.stdin.isTTY) err("machine code from the lodge page: ");
+          for await (const line of console) return line;
+          return "";
+        },
+        which: (name) => Bun.which(name),
+      })
+    : argv[0] === "server"
+      ? await serverCommand(argv.slice(1), {
+          out,
+          err,
+          listen: async (fetch, host, port) => {
+            if (serving) {
+              const { exporters, projects } = serving;
+              void exporters
+                .start(await projects.names())
+                .catch((error: unknown) =>
+                  err(
+                    `lodge: starting exports failed: ${error instanceof Error ? error.message : String(error)}\n`,
+                  ),
+                );
+            }
+            await listen(fetch, host, port);
+          },
+          open: async (data) => {
+            const database = await openDatabase(data);
+            const accounts = new SqliteAccounts(database, clock);
+            const inner = new SqliteProjects(database, clock);
+            const targets = new SqliteExportTargets(database, clock);
+            const artefacts = new SqliteArtefacts(database, clock);
+            const exporters = new Exporters({
+              clock,
+              targets,
+              storeFor: (project) => inner.storeFor(project, agent("exporter")),
+              write: exportStore,
+              failed: (project, error) => err(exportFailedLine(project, error)),
+            });
+            const projects = exportingProjects(inner, (project) => {
+              void exporters
+                .written(project)
+                .catch((error: unknown) => err(exportFailedLine(project, error)));
+            });
+            serving = { exporters, projects };
+            return {
+              options: {
+                moving: {
+                  targets,
+                  exporters,
+                  read: async (repository, rev, settingsRev) => {
+                    const copy = await readStore(repository, rev, settingsRev);
+                    try {
+                      return {
+                        ...copy,
+                        settings: copy.settings === null ? {} : zeroTwoCoreTable(copy.settings),
+                      };
+                    } catch (error) {
+                      if (error instanceof CliError) throw new LodgeError(error.message);
+                      throw error;
+                    }
+                  },
+                },
+                accounts,
+                projects,
+                runs: new SqliteRuns(database, clock),
+                startItems: new SqliteStartItems(database, clock),
+                tasks: tasksCheckingArtefacts(database, clock, artefacts),
+                artefacts,
+                lodgeFor: lodgesOver(projects, clock, ids),
+                clock,
+                random,
+                version: pkg.version,
+                log: err,
+              },
+            };
+          },
+        })
+      : await run(argv, {
+          cwd: argv[0] === "hook" ? (hookCwd() ?? "") : process.cwd(),
+          env: process.env,
+          fetch,
+          out,
+          err,
+          version: pkg.version,
+          writeBytes,
+          terminal: process.stdout.isTTY === true,
+          hook: () =>
+            runHook(
+              () => Bun.stdin.text(),
+              out,
+              (edited) => hookContextFor(edited, { repoRootOf, isFolder }),
+              resolvePath,
+              hookCwd(),
+              {
+                env: process.env,
+                transcripts: (path) => readTranscripts(path, homedir()),
+                send: hookSender({ fetch, version: pkg.version, env: process.env }),
+              },
+            ),
+        });
 
 function hookCwd(): string | null {
   try {

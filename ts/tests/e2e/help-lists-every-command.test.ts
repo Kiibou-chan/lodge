@@ -1,7 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { join } from "node:path";
 import { version } from "../../package.json";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
+
+afterAll(cleanupProjects);
 
 const COMMANDS = [
   "hook",

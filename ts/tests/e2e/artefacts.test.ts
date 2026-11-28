@@ -1,9 +1,11 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_ARTEFACT_BYTES } from "#app";
-import { type Project, project } from "./project.ts";
+import { cleanupProjects, type Project, project } from "./project.ts";
 import { seed } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 const EVERY_BYTE = Uint8Array.from({ length: 1024 }, (_, i) => (i * 31 + 7) % 256);
 const ID = "a-[0-9a-z]{6}";

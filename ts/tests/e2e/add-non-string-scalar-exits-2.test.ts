@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { project } from "./project.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects, project } from "./project.ts";
 import { document, initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("add_non_string_scalar_exits_2", async () => {
   const p = await project();

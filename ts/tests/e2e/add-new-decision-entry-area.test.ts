@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { splitLines } from "#core";
-import { project } from "./project.ts";
+import { cleanupProjects, project } from "./project.ts";
 import { areaText, decisionText, entryText, firstDecision, initialise, seed } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 test("add_new_decision_entry_area", async () => {
   const p = await project();

@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { splitLines } from "#core";
-import { type Project, project } from "./project.ts";
+import { cleanupProjects, type Project, project } from "./project.ts";
 import { areaText, decisionText, entryText, firstDecision, initialise } from "./support.ts";
+
+afterAll(cleanupProjects);
 
 const LOG = "step one\r\nstep two: café\n";
 async function drafts(p: Project, ...extra: string[]) {

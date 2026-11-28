@@ -1,5 +1,7 @@
-import { expect, test } from "bun:test";
-import { project } from "./project.ts";
+import { afterAll, expect, test } from "bun:test";
+import { cleanupProjects, project } from "./project.ts";
+
+afterAll(cleanupProjects);
 
 const refusal = (url: string) =>
   `lodge: the waiting list across projects is on the server's page at ${url}/, for the signed-in person\n`;
