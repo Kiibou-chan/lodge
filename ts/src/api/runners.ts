@@ -1,4 +1,5 @@
 import {
+  ALLOW_ALL,
   briefText,
   coreSettings,
   type Dispatch,
@@ -82,6 +83,7 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
         { placements, tasks: options.tasks, starts, online: (who) => hub.online(who) },
         project,
       ),
+    steps: { gate: ALLOW_ALL, workflow: options.workflow ?? null, facts: options.facts ?? null },
     runs: {
       startRun: (project, ...rest) => runsOf(project).startRun(project, ...rest),
       endRun: (project, ...rest) => runsOf(project).endRun(project, ...rest),

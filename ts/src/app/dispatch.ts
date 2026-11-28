@@ -9,6 +9,7 @@ import {
   type Task,
 } from "#core";
 import {
+  type Begin,
   begin,
   checkedRequest,
   checkedSeen,
@@ -16,16 +17,20 @@ import {
   overLimit,
   refused,
 } from "./dispatch-launch.ts";
-import type { Dispatch, DispatchDeps, LaunchAnswer } from "./dispatch-model.ts";
+import type { Dispatch, DispatchDeps, LaunchAnswer, LaunchRequest } from "./dispatch-model.ts";
 import { endTree } from "./dispatch-tree.ts";
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Placement } from "./placements.ts";
 import { type Actor, agent } from "./ports.ts";
 import { openItemFor, type StartWaitReason } from "./start-items.ts";
+import type { StartVerdict } from "./start-rules.ts";
+import { gated, placing, type StepFor, stepOf } from "./step-runs.ts";
+import type { StepStart } from "./workflow-ports.ts";
 
 export type { Dispatch, LaunchAnswer } from "./dispatch-model.ts";
 
 const EXITS_KEPT = 4096;
+type Allowed = Extract<StartVerdict, { kind: "allowed" }>;
 
 // A reason from a runner, rebuilt field by field: an agent's text cleaned to one bounded line, null
 // when blank, and a runner code only from the set.
@@ -82,29 +87,70 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
       exits.delete(old);
     }
   }
-  async function decide(
+  // Step 4's rule, the chain's limit, and for a step run its gate, in that order: the verdict and
+  // the start the gate allowed, or the refusal.
+  async function allowed(
     project: string,
     asker: Actor,
     task: Task,
     kind: AgentKind,
-    subject: string | null,
-  ): Promise<LaunchAnswer> {
-    const verdict = await deps.rules(project)(asker, task, kind);
+    run: StepFor | null,
+    accepting: string | null,
+  ): Promise<LaunchAnswer | { readonly verdict: Allowed; readonly start: StepStart | null }> {
+    const verdict = await deps.rules(project)(asker, task, kind, run?.only ?? null);
     if (verdict.kind === "refused") return verdict;
-    const limit = await overLimit(deps, project, verdict, null);
+    const limit = await overLimit(deps, project, verdict, accepting);
     if (limit) return limit;
+    if (run === null) return { verdict, start: null };
+    const start = await gated(
+      deps.steps,
+      deps.placements,
+      { project, actor: asker, task },
+      run,
+      verdict,
+    );
+    return typeof start === "string" ? refused(start) : { verdict, start };
+  }
+  async function started(
+    b: Omit<Begin, "place" | "stamp">,
+    task: Task,
+    run: StepFor | null,
+  ): Promise<LaunchAnswer> {
+    const show = async (id: string) => (await deps.tasks(b.project).show(id)).task;
+    const placed = await placing(deps.steps, b.project, task, run, show);
+    return begin(deps, { ...b, ...placed }, exitOf);
+  }
+  async function decide(
+    project: string,
+    asker: Actor,
+    task: Task,
+    request: LaunchRequest,
+  ): Promise<LaunchAnswer> {
+    const { agent: kind, subject, step = null } = request;
+    const run = step === null ? null : await stepOf(deps.steps, project, task, step, kind);
+    if (typeof run === "string") return refused(run);
+    const allow = await allowed(project, asker, task, kind, run, null);
+    if ("kind" in allow) return allow;
+    const { verdict, start } = allow;
     const { starter, root } = verdict;
     const wait = async (reason: StartWaitReason): Promise<LaunchAnswer> => {
       if (subject !== null)
         return refused(`a start that waits keeps no subject; launch it on ${task.id} instead`);
-      const request = { task: task.id, agent: kind, starter, root, reason };
-      return { kind: "waiting", item: await deps.items.wait(project, request), reason };
+      const named = { step: run?.step ?? null, role: run?.role ?? null };
+      const item = { task: task.id, agent: kind, starter, root, reason, ...named };
+      return { kind: "waiting", item: await deps.items.wait(project, item), reason };
     };
     if (verdict.machine === null) return wait("no-runner");
     if (verdict.hold) return wait("held");
-    const machine = verdict.machine;
+    const { machine, flag } = verdict;
     const b = { project, actor: asker, task: task.id, agent: kind, subject, verdict, machine };
-    return begin(deps, { ...b, flag: verdict.flag }, exitOf);
+    return started({ ...b, flag, start }, task, run);
+  }
+  // The actor a launch asks as: a session as its run, whose role a step run holds.
+  async function askerOf(actor: Actor, project: string): Promise<Actor> {
+    if (actor.kind !== "agent" || actor.session === null) return actor;
+    const run = await deps.runs.runOf(project, actor.session.id);
+    return run === null ? actor : agent(run.role, actor.session);
   }
   async function rootOf(actor: Actor, project: string, task: string): Promise<string> {
     if (actor.kind === "person" || actor.session === null) return task;
@@ -121,7 +167,7 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
       return inChain(project, root, async () => {
         const task = await launchable(deps, project, request.task, request.seen);
         if (!("id" in task)) return task;
-        return decide(project, actor, task, request.agent, request.subject);
+        return decide(project, await askerOf(actor, project), task, request);
       });
     },
     async acceptStart(actor, project, id, seen) {
@@ -145,31 +191,25 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
           }
           asker = agent(run.role, { id: item.starter, task: run.task });
         }
-        const verdict = await deps.rules(project)(asker, task, item.agent);
-        if (verdict.kind === "refused") return verdict;
-        const limit = await overLimit(deps, project, verdict, id);
-        if (limit) return limit;
+        const run =
+          item.step === null
+            ? null
+            : await stepOf(deps.steps, project, task, item.step, item.agent);
+        if (typeof run === "string") return refused(run);
+        if (run !== null && run.role !== item.role)
+          return refused(`step ${run.step} is now acted by ${run.role}; dismiss this start`);
+        const allow = await allowed(project, asker, task, item.agent, run, id);
+        if ("kind" in allow) return allow;
+        const { verdict, start } = allow;
         if (verdict.machine === null)
           return refused(
             `no runner of ${item.person}'s with ${item.agent} is online; start one, then launch again`,
           );
         if (!(await deps.items.close(project, id, "launched", actor)))
           throw new NotFound(`no open start item ${id} in project ${project}`);
-        const machine = verdict.machine;
-        return begin(
-          deps,
-          {
-            project,
-            actor: asker,
-            task: task.id,
-            agent: item.agent,
-            subject: null,
-            verdict,
-            machine,
-            flag: false,
-          },
-          exitOf,
-        );
+        const { machine } = verdict;
+        const b = { project, actor: asker, task: task.id, agent: item.agent, subject: null };
+        return started({ ...b, verdict, machine, flag: false, start }, task, run);
       });
     },
     async stop(actor, project, session) {

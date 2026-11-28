@@ -7,6 +7,7 @@ import type { SessionReply } from "./run-model.ts";
 import type { HubEvents, RunnerHub } from "./runner-hub.ts";
 import type { StartItems, StartWaitReason } from "./start-items.ts";
 import type { MayStart } from "./start-rules.ts";
+import type { StepRunDeps } from "./step-runs.ts";
 import type { ProjectTasks } from "./tasks.ts";
 
 export interface LaunchRequest {
@@ -17,6 +18,8 @@ export interface LaunchRequest {
   readonly subject: string | null;
   // The last event of the task the person read; null from a session.
   readonly seen: number | null;
+  // The workflow step a step run is launched for; null or absent for a plain launch.
+  readonly step?: string | null;
 }
 export type LaunchAnswer =
   | {
@@ -57,6 +60,7 @@ export interface DispatchDeps {
   readonly placements: Placements;
   readonly items: StartItems;
   readonly rules: (project: string) => MayStart;
+  readonly steps: StepRunDeps;
   readonly runs: { readonly startRun: StartRun; readonly endRun: EndRun; readonly runOf: RunOf };
   readonly brief: (project: string, task: string) => Promise<string>;
   readonly tasks: (project: string) => Pick<ProjectTasks, "show">;

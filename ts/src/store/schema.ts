@@ -73,6 +73,8 @@ interface StartItemsTable {
   person: string;
   at: string;
   state: string;
+  step: string | null;
+  role: string | null;
 }
 interface AccountRow {
   id: string;
@@ -172,6 +174,9 @@ create table starts_settings(project text primary key, value text not null, seq 
   task text not null, agent text not null, starter text not null, root text not null,
   session text, reason text, person text not null, at text not null, state text not null, primary key(project, id));`,
   "create table server_values(id text primary key, body blob not null, seq integer not null);",
+  // Migration 13 is the workflow store's; the merge of step 5's store puts it here.
+  "select 1;",
+  "alter table start_items add column step text; alter table start_items add column role text;",
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

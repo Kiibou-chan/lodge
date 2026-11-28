@@ -13,6 +13,7 @@ import {
   type RunStart,
   type Runs,
   runRefusal,
+  stampedChange,
   stampOf,
   taskError,
 } from "#app";
@@ -54,12 +55,14 @@ export class SqliteRuns implements Runs {
     actor: Actor,
     at: string,
     change: RunStart | RunChange,
+    before?: Run,
   ): Promise<Run> {
+    const body = before && change.change !== "started" ? stampedChange(before, change) : change;
     await appendEvents(tx, project, actorText(actor), at, [
       {
         kind: runEventKind(change),
         path: null,
-        body: json(eventBody(actor, change)),
+        body: json(eventBody(actor, body)),
         message: null,
       },
     ]);
@@ -97,7 +100,7 @@ export class SqliteRuns implements Runs {
       if (refusal) throw taskError(refusal);
       if (before && change.change === "heartbeat" && !heartbeatDue(before, change.epochMs))
         return before;
-      const run = await this.record(tx, project, actor, at, change);
+      const run = await this.record(tx, project, actor, at, change, before);
       if (change.change === "ended") await revokeTokenIn(tx, at, run.token);
       return run;
     });

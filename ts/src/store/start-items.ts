@@ -31,6 +31,8 @@ function item(row: Selectable<Tables["start_items"]>): StartItem {
     reason: row.reason === "no-runner" || row.reason === "held" ? row.reason : null,
     person: row.person,
     at: row.at,
+    step: row.step,
+    role: row.role,
   };
 }
 export class SqliteStartItems implements StartItems {
@@ -60,8 +62,7 @@ export class SqliteStartItems implements StartItems {
     });
   }
   wait(project: string, start: StartRequest): Promise<string> {
-    const { task, agent, starter, root, reason } = start;
-    return this.opened(project, WAITING, { task, agent, starter, root, session: null, reason });
+    return this.opened(project, WAITING, { ...start, session: null });
   }
   flag(
     project: string,
@@ -70,8 +71,10 @@ export class SqliteStartItems implements StartItems {
     starter: string,
     root: string,
     session: string,
+    step: Pick<StartFields, "step" | "role"> = {},
   ): Promise<string> {
-    return this.opened(project, FLAGGED, { task, agent, starter, root, session, reason: null });
+    const fields = { task, agent, starter, root, session, reason: null, ...step };
+    return this.opened(project, FLAGGED, fields);
   }
   async close(project: string, id: string, how: StartClose, by?: Actor): Promise<boolean> {
     if (!/^[1-9][0-9]{0,15}$/u.test(id)) return false;

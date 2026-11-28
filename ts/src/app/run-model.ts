@@ -19,9 +19,26 @@ export type SessionReport =
       readonly usage: Usage | "unknown";
     }
   | ({ readonly kind: "reply" } & SessionReply);
+// A to-do item; commit and into name the commit it produced and the branch it is to reach.
 export interface RunStep {
   readonly text: string;
   readonly state: string;
+  readonly commit?: string;
+  readonly into?: string;
+}
+// A step run's place, fixed at its start: the role of the step's acts, the step and entry it was
+// started for, and the tip of the task's branch then; every field null for a plain run.
+export interface RunPlace {
+  readonly role: string | null;
+  readonly step: string | null;
+  readonly entry: number | null;
+  readonly tip: string | null;
+}
+// The step and entry a run's events are credited to: a step run's own, or the task's at a plain
+// run's start; null when the task had no step then.
+export interface RunStamp {
+  readonly step: string;
+  readonly entry: number;
 }
 // The usage last reported for one Claude Code session of the run.
 interface RunUsage {
@@ -47,6 +64,9 @@ export interface Run {
   readonly ended: { readonly by: string; readonly at: string } | null;
   // Why it ended, as its runner reported: the agent's own words or a runner code; null for none.
   readonly endReason: EndReason | null;
+  // Null for a plain run.
+  readonly place: RunPlace | null;
+  readonly stamp: RunStamp | null;
 }
 export interface RunStart {
   readonly change: "started";
@@ -54,6 +74,8 @@ export interface RunStart {
   readonly task: string;
   readonly agent: string;
   readonly token: string;
+  readonly place?: RunPlace | null;
+  readonly stamp?: RunStamp | null;
 }
 export type RunChange =
   | { readonly change: "steps"; readonly id: string; readonly steps: readonly RunStep[] }
@@ -75,6 +97,8 @@ const HEARTBEAT_MS = 60_000;
 const MAX_STEPS = 200;
 const MAX_MODELS = 50;
 const UNPRINTABLE = /[\p{Cc}\p{Zl}\p{Zp}]/u;
+const COMMIT = /^[0-9a-f]{7,64}$/u;
+const BRANCH = /^[A-Za-z0-9._/-]{1,200}$/u;
 
 function refused(kind: TaskRefusal["kind"], message: string): TaskRefusal {
   return { kind, message };
@@ -105,12 +129,18 @@ function reportRefusal(change: RunChange): TaskRefusal | null {
     case "steps":
       if (change.steps.length > MAX_STEPS)
         return refused("usage", `a session reports at most ${MAX_STEPS} steps`);
-      return change.steps.every((step) => line(step.text, 300) && line(step.state, 40))
+      if (!change.steps.every((step) => line(step.text, 300) && line(step.state, 40)))
+        return refused(
+          "usage",
+          "a step is one line of at most 300 characters with a state of one line of at most 40",
+        );
+      return change.steps.every(
+        (step) =>
+          (step.commit === undefined || COMMIT.test(step.commit)) &&
+          (step.into === undefined || BRANCH.test(step.into)),
+      )
         ? null
-        : refused(
-            "usage",
-            "a step is one line of at most 300 characters with a state of one line of at most 40",
-          );
+        : refused("usage", "a step's commit is a hexadecimal commit ID and its into a branch name");
     case "status":
       return line(change.status, 80)
         ? null
@@ -178,6 +208,8 @@ export function changedRun(
       usage: [],
       ended: null,
       endReason: null,
+      place: change.place ?? null,
+      stamp: change.stamp ?? null,
     };
   }
   if (!before) throw new Error(`no session named ${change.id}`);
@@ -203,4 +235,11 @@ export function changedRun(
         endReason: endReasonOf(change.reason ?? null),
       };
   }
+}
+// A report's event body: the change, stamped with the step and entry of the run's start.
+export function stampedChange(
+  run: Pick<Run, "stamp">,
+  change: RunChange,
+): RunChange & { readonly step: string | null; readonly entry: number | null } {
+  return { ...change, step: run.stamp?.step ?? null, entry: run.stamp?.entry ?? null };
 }

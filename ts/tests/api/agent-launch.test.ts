@@ -147,3 +147,18 @@ test("without_runners_a_launch_answers_what_to_do", async () => {
   expect(await failure(w.asPerson("machines-online"))).toMatchObject({ status: 404 });
   await w.database.close();
 });
+test("a_launch_names_its_step_and_a_project_without_a_workflow_refuses_it", async () => {
+  const { w, asSession } = await launched();
+  const refused = { kind: "refused", why: "this project follows no workflow" };
+  expect(await result(asSession({ agent: "claude-code", step: "review" }))).toEqual(refused);
+  const read = await result<{ seen: number }>(
+    w.call("launch-read", { project: "work", task: w.task }),
+  );
+  const asPerson = { project: "work", task: w.task, agent: "codex", seen: read.seen };
+  expect(await result(w.call("session-launch", { ...asPerson, step: "review" }))).toEqual(refused);
+  expect(await failure(asSession({ agent: "claude-code", step: 3 }))).toMatchObject({
+    status: 400,
+  });
+  expect(w.received.filter((m) => m.type === "start")).toHaveLength(1);
+  await w.database.close();
+});

@@ -38,15 +38,25 @@ const REPORTS: readonly string[] = [
 export function isSessionOperation(operation: string): boolean {
   return Object.hasOwn(SESSION_FIELDS, operation);
 }
+const STEP_KEYS = ["text", "state", "commit", "into"];
 function steps(args: Args): readonly RunStep[] {
   const value = args.body["steps"];
+  const optional = (v: unknown) => v === undefined || typeof v === "string";
   const step = (s: unknown) =>
     isObject(s) &&
-    Object.keys(s).every((key) => key === "text" || key === "state") &&
+    Object.keys(s).every((key) => STEP_KEYS.includes(key)) &&
     typeof s["text"] === "string" &&
-    typeof s["state"] === "string";
-  if (!Array.isArray(value) || !value.every(step)) args.fail("steps", "a list of { text, state }");
-  return (value as RunStep[]).map(({ text, state }) => ({ text, state }));
+    typeof s["state"] === "string" &&
+    optional(s["commit"]) &&
+    optional(s["into"]);
+  if (!Array.isArray(value) || !value.every(step))
+    args.fail("steps", "a list of { text, state, commit?, into? }");
+  return (value as RunStep[]).map(({ text, state, commit, into }) => ({
+    text,
+    state,
+    ...(commit === undefined ? {} : { commit }),
+    ...(into === undefined ? {} : { into }),
+  }));
 }
 const COUNTS = ["input", "output", "cacheRead", "cacheWrite"] as const;
 function usage(args: Args): Usage | "unknown" {
@@ -147,6 +157,7 @@ export async function sessionOperation(
     options.clock,
     project,
     actor,
+    options.workflow?.positions ?? null,
   );
   if (args.operation === "session-start")
     return runs.start(
