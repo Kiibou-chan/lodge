@@ -1,5 +1,5 @@
 import { isAbsolute, normalize } from "node:path";
-import { oneLine, PROJECT_NAME } from "#core";
+import { cloudSetup, isLoopbackHost, oneLine, PROJECT_NAME } from "#core";
 import { configPath, type RunnerConfig, RunnerError } from "./config.ts";
 import { readConfig, writeConfig } from "./config-file.ts";
 import type { RunnerIo } from "./io.ts";
@@ -16,6 +16,8 @@ const HELP = [
   "                                   on standard input",
   "  add-project <project> <folder>   let sessions of a project run in a folder",
   "  list                             show the server, machine, projects, and agents",
+  "  cloud-setup                      show what to set in a Claude Code cloud environment so its",
+  "                                   sessions reach this server",
   "  serve                            connect to the server and run its sessions until SIGINT",
   "                                   or SIGTERM, which end every session first",
 ];
@@ -23,6 +25,7 @@ const USAGES: Readonly<Record<string, string>> = {
   register: "register <server-url>",
   "add-project": "add-project <project> <folder>",
   list: "list",
+  "cloud-setup": "cloud-setup",
   serve: "serve",
 };
 
@@ -84,6 +87,15 @@ function list(config: RunnerConfig, io: RunnerIo): void {
       `agent ${kind}: mode ${agent.mode || "none"}, runs ${oneLine(agent.executable.join(" "))}`,
     );
 }
+function printCloudSetup(config: RunnerConfig, io: RunnerIo): void {
+  const { hostname, port } = new URL(config.server);
+  const { steps, notes } = cloudSetup(hostname, port);
+  for (const [i, step] of steps.entries()) io.out(`${i + 1}. ${step}`);
+  io.out("");
+  for (const note of notes) io.out(note);
+  if (isLoopbackHost(hostname))
+    io.err(`${hostname} is this machine; a cloud session reaches lodge only by a public name`);
+}
 async function verb(name: string, args: readonly string[], io: RunnerIo): Promise<void> {
   const path = configPath(io.env, io.home);
   if (name === "register") {
@@ -99,7 +111,8 @@ async function verb(name: string, args: readonly string[], io: RunnerIo): Promis
   } else if (name === "add-project") {
     const [project = "", folder = ""] = args;
     await addProject(path, project, folder, io);
-  } else list(readConfig(path), io);
+  } else if (name === "cloud-setup") printCloudSetup(readConfig(path), io);
+  else list(readConfig(path), io);
 }
 export async function runnerCommand(argv: readonly string[], io: RunnerIo): Promise<number> {
   if (argv.some((a) => a === "--help" || a === "-h")) {

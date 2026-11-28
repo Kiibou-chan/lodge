@@ -1,3 +1,12 @@
+const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
+const LOOPBACK_HTTP = new RegExp(
+  `^http://(?:${LOOPBACK.map((h) => h.replace(/[.[\]]/gu, "\\$&")).join("|")})(?::[0-9]+)?/?$`,
+  "u",
+);
+// Whether a URL's host name, as URL.hostname gives it, names this machine.
+export function isLoopbackHost(hostname: string): boolean {
+  return LOOPBACK.includes(hostname);
+}
 // A lodge server's URL: https, or http on this machine, with no user, path, query, or fragment.
 // Answers its origin, so one server written two ways answers one text, or null.
 export function serverUrl(url: string): string | null {
@@ -12,10 +21,9 @@ export function serverUrl(url: string): string | null {
   if (
     !(
       parsed.protocol === "https:" ||
-      (parsed.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))
+      (parsed.protocol === "http:" && isLoopbackHost(parsed.hostname))
     ) ||
-    (parsed.protocol === "http:" &&
-      !/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?\/?$/u.test(url)) ||
+    (parsed.protocol === "http:" && !LOOPBACK_HTTP.test(url)) ||
     parsed.username ||
     parsed.password ||
     parsed.pathname !== "/" ||

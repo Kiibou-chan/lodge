@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { cloudSetup } from "#core";
 import { readConfig, runnerCommand, writeConfig } from "#runner";
 import { cleanup, harness, scratch, TOKEN } from "./runner-io.ts";
 
@@ -35,7 +36,13 @@ test("help_lists_the_verbs", async () => {
     expect(await runnerCommand(argv, h.io)).toBe(0);
     const text = h.lines.join("\n");
     expect(text.startsWith("out: usage: lodge runner <verb>")).toBe(true);
-    for (const verb of ["register <server-url>", "add-project <project> <folder>", "list", "serve"])
+    for (const verb of [
+      "register <server-url>",
+      "add-project <project> <folder>",
+      "list",
+      "cloud-setup",
+      "serve",
+    ])
       expect(h.lines.some((line) => line.startsWith(`out:   ${verb} `))).toBe(true);
   }
 });
@@ -169,4 +176,61 @@ test("config_lives_under_the_home_config_without_xdg", async () => {
   mkdirSync(join(h.home, ".config"));
   expect(await runnerCommand(["register", SERVER], io)).toBe(0);
   expect(readConfig(join(h.home, ".config", "lodge", "runner.json")).machine).toBe("m-abc234");
+});
+function setupLines(hostname: string, port: string): string[] {
+  const { steps, notes } = cloudSetup(hostname, port);
+  return [
+    ...steps.map((step, i) => `out: ${i + 1}. ${step}`),
+    "out: ",
+    ...notes.map((n) => `out: ${n}`),
+  ];
+}
+test("cloud_setup_prints_numbered_steps_then_notes_for_this_server_and_no_secret", async () => {
+  const h = registeredHarness();
+  expect(await runnerCommand(["cloud-setup"], h.io)).toBe(0);
+  expect(h.lines).toEqual(setupLines("lodge.example.org", ""));
+  const text = h.lines.join("\n");
+  for (const secret of [TOKEN, "lodgem_"]) expect(text).not.toContain(secret);
+  expect(text).not.toMatch(/—/u);
+});
+test("cloud_setup_names_the_host_without_its_port_in_the_allowed_domains_step", async () => {
+  const h = registeredHarness();
+  writeConfig(h.config, { ...readConfig(h.config), server: "https://lodge.example.org:8443" });
+  expect(await runnerCommand(["cloud-setup"], h.io)).toBe(0);
+  expect(h.lines).toEqual(setupLines("lodge.example.org", "8443"));
+  expect(h.lines.join("\n")).toContain("add lodge.example.org to the allowed domains");
+  expect(h.lines.join("\n")).toContain("port 8443");
+});
+test("cloud_setup_warns_when_the_server_is_on_this_machine", async () => {
+  const h = registeredHarness();
+  writeConfig(h.config, { ...readConfig(h.config), server: "http://localhost:8080" });
+  expect(await runnerCommand(["cloud-setup"], h.io)).toBe(0);
+  expect(h.lines.slice(0, -1)).toEqual(setupLines("localhost", "8080"));
+  expect(h.lines.at(-1)).toBe(
+    "err: localhost is this machine; a cloud session reaches lodge only by a public name",
+  );
+});
+test("cloud_setup_takes_no_argument_and_without_a_config_says_to_register", async () => {
+  const extra = registeredHarness();
+  expect(await runnerCommand(["cloud-setup", "x"], extra.io)).toBe(2);
+  expect(extra.lines).toEqual(["err: usage: lodge runner cloud-setup"]);
+  const h = harness();
+  expect(await runnerCommand(["cloud-setup"], h.io)).toBe(2);
+  expect(h.lines[0]).toStartWith("err: lodge runner cloud-setup: no runner config at");
+});
+test("cloud_setup_steps_cover_what_the_cloud_session_needs_and_notes_say_the_rest", () => {
+  const { steps, notes } = cloudSetup("lodge.example.org", "");
+  const text = steps.join("\n");
+  for (const part of [
+    "lodge on its PATH",
+    "lodge hook settings",
+    ".lodge.toml",
+    "allowed domains",
+    "network secret",
+    "not yet checked",
+  ])
+    expect(text).toContain(part);
+  expect(notes.join("\n")).toContain("Claude Code session ID");
+  expect(notes.join("\n")).toContain("lodge sets none of this itself");
+  expect(cloudSetup("lodge.example.org", "").notes).toHaveLength(2);
 });

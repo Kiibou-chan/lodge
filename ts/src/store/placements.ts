@@ -79,7 +79,21 @@ export class SqlitePlacements implements Placements {
     });
   }
   async started(project: string, session: string, mode: string, cloud: string | null) {
-    await this.changed(project, STARTED, { session, mode, cloud });
+    await this.append(project, STARTED, { session, mode, cloud }, async (tx) => {
+      if (!(await stored(tx, project, session)))
+        throw new NotFound(`no placement for session ${session}`);
+      if (cloud === null) return;
+      const rows = await select(tx)
+        .where("project", "=", project)
+        .where("cloud", "=", cloud)
+        .where("session", "!=", session)
+        .execute();
+      const [holder] = await live(tx, rows);
+      if (holder)
+        throw new Conflict(
+          `cloud session ${cloud} is already the cloud ID of session ${holder.placement.session}`,
+        );
+    });
   }
   async relayedUpTo(project: string, session: string, upTo: number) {
     await this.changed(project, RELAYED, { session, upTo });

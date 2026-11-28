@@ -52,9 +52,19 @@ export function hasHidden(text: string): boolean {
 export function oneLine(text: string): string {
   return splitLines(text).join(" ").replace(/\t/gu, " ").replace(HIDDEN, "");
 }
-// Supplied text that may hold several lines, a cleaned string per line.
+// Supplied text that may hold several lines, a cleaned string per line; tabs are kept.
 export function suppliedLines(text: string): string[] {
-  return splitLines(rstrip(text)).map(oneLine);
+  return splitLines(rstrip(text)).map((line) =>
+    line.replace(HIDDEN, (ch) => (ch === "\t" ? ch : "")),
+  );
+}
+const REPLY_LIMIT = 256 * 1024;
+// A session's reply as its thread holds it: lodge's sentence in place of one over 256 KiB.
+export function replyBody(text: string): string {
+  const size = new TextEncoder().encode(text).length;
+  return size > REPLY_LIMIT
+    ? `lodge left out a reply of ${size} bytes, since a reply holds at most 256 KiB.`
+    : text;
 }
 const DIGIT_RANGES = [
   [0xb2, 0xb3],

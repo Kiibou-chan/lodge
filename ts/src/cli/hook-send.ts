@@ -17,6 +17,7 @@ const OPERATIONS: Readonly<Record<SessionReport["kind"], string>> = {
   status: "session-status",
   usage: "session-usage",
   end: "session-end",
+  reply: "session-reply",
 };
 export const HOOK_EVENTS: readonly string[] = ["post-tool-use", "stop", "session-end"];
 export const HOOK_SETTINGS = `${JSON.stringify(

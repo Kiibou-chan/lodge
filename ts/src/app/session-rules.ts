@@ -17,3 +17,13 @@ export function ownTask(
 export function mayRecordSession(actor: Actor, _task: Task, _agent: string): boolean {
   return actor.kind === "person" || actor.session === null;
 }
+// Whether actor may report on a session lodge placed as placement, null for one recorded by hand:
+// a project token only on a live cloud placement, since every cloud session of an environment
+// holds that token and shows only its session ID, while a local session has a token of its own.
+export function mayReportOn(
+  actor: Actor,
+  placement: { readonly kind: string; readonly live: boolean } | null,
+): boolean {
+  if (actor.kind === "person" || actor.session !== null || placement === null) return true;
+  return placement.kind === "cloud" && placement.live;
+}

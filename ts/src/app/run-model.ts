@@ -8,17 +8,25 @@ export interface TokenCounts {
 }
 // Token counts by model name.
 export type Usage = Readonly<Record<string, TokenCounts>>;
-// What a Claude Code hook reports on a session; the token travels beside it, never in it.
+// A cloud session's reply: its hook has no lodge session, so lodge finds the session by the cloud
+// ID it read at start, taken to be Claude Code's own session ID there.
+export interface SessionReply {
+  readonly claudeSession: string;
+  readonly text: string;
+}
+// What a Claude Code hook reports on a session; the token travels beside it, never in it. Usage
+// from a cloud session names no session, and lodge finds it by claudeSession.
 export type SessionReport =
   | { readonly kind: "heartbeat"; readonly session: string }
   | { readonly kind: "end"; readonly session: string; readonly claudeSession: string | null }
   | { readonly kind: "status"; readonly session: string; readonly status: "stopped" }
   | {
       readonly kind: "usage";
-      readonly session: string;
+      readonly session: string | null;
       readonly claudeSession: string | null;
       readonly usage: Usage | "unknown";
-    };
+    }
+  | ({ readonly kind: "reply" } & SessionReply);
 export interface RunStep {
   readonly text: string;
   readonly state: string;

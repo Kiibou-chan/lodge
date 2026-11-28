@@ -1,10 +1,11 @@
 import {
   type AgentKind,
   type EndReason,
-  encodeUtf8,
   isRunnerEnd,
   oneLine,
   REASON_LIMIT,
+  replyBody,
+  suppliedLines,
   type Task,
 } from "#core";
 import {
@@ -24,7 +25,6 @@ import { openItemFor, type StartWaitReason } from "./start-items.ts";
 
 export type { Dispatch, LaunchAnswer } from "./dispatch-model.ts";
 
-const REPLY_LIMIT = 256 * 1024;
 const EXITS_KEPT = 4096;
 
 // A reason from a runner, rebuilt field by field: an agent's text cleaned to one bounded line, null
@@ -36,6 +36,13 @@ function cleanedReason(reason: EndReason | null): EndReason | null {
   return text === "" ? null : { by: "agent", text };
 }
 export function dispatcher(deps: DispatchDeps): Dispatch {
+  // A session's reply, cleaned and bounded, written in its thread as the session; blank writes none.
+  async function writeReply(project: string, placement: Placement, text: string): Promise<void> {
+    const cleaned = suppliedLines(text).join("\n");
+    if (cleaned.trim() === "") return;
+    const own = agent(null, { id: placement.session, task: placement.task });
+    await deps.write(project, own, placement.thread, null, placement.session, replyBody(cleaned));
+  }
   const chains = new Map<string, Promise<unknown>>();
   // Runs work after every earlier work of the same project and root task has settled.
   function inChain<T>(project: string, root: string, work: () => Promise<T>): Promise<T> {
@@ -198,15 +205,14 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
     },
     async reply(machine, session, text) {
       const found = await deps.placements.onMachine(machine, session);
-      if (found === null || text.trim() === "" || exits.has(`${found.project}\n${session}`)) return;
-      const { project, placement } = found;
-      const size = encodeUtf8(text).length;
-      const body =
-        size > REPLY_LIMIT
-          ? `lodge left out a reply of ${size} bytes, since a reply holds at most 256 KiB.`
-          : text;
-      const own = agent(null, { id: session, task: placement.task });
-      await deps.write(project, own, placement.thread, null, session, body);
+      if (found === null || exits.has(`${found.project}\n${session}`)) return;
+      await writeReply(found.project, found.placement, text);
+    },
+    async cloudReply(project, { claudeSession, text }) {
+      const placement = await deps.placements.ofCloud(project, claudeSession);
+      if (placement === null) return null;
+      await writeReply(project, placement, text);
+      return { session: placement.session, machine: placement.machine };
     },
     async relayed(machine, session, upTo) {
       if (!Number.isSafeInteger(upTo) || upTo < 0)

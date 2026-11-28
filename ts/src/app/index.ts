@@ -69,7 +69,7 @@ export type {
 } from "./runner-hub.ts";
 export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
 export type { SessionMessages } from "./session-questions.ts";
-export { mayRecordSession, ownTask } from "./session-rules.ts";
+export { mayRecordSession, mayReportOn, ownTask } from "./session-rules.ts";
 export {
   answerStart,
   type StartClose,

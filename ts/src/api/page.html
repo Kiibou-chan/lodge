@@ -51,6 +51,15 @@
       </form>
       <p>On the machine, run lodge runner register with this server's address and the code; it works once, for 15 minutes.</p>
       <output id="code"></output>
+      <p>For sessions in a Claude Code cloud environment:</p>
+      <ol>
+        <li>Install lodge in the cloud environment's setup, so the cloud machine has lodge on its PATH; the session's hooks run lodge hook stop.</li>
+        <li>Commit the hook settings that lodge hook settings prints to the repository's .claude/settings.json, and a .lodge.toml naming this server and the project.</li>
+        <li>In the cloud environment's settings, add this server's public name to the allowed domains.</li>
+        <li>Add a project token, issued on the lodge page under Agent tokens, as the environment's network secret for this server's public name, sent as the header Authorization: Bearer and the token; that a network secret reaches lodge in this form is not yet checked.</li>
+      </ol>
+      <p>lodge tells the cloud sessions apart by their Claude Code session ID, which it read when it started each one.</p>
+      <p>lodge sets none of this itself.</p>
       <h2>Held for approval</h2>
       <div id="held"></div>
     </section>

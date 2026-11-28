@@ -113,3 +113,10 @@ test("supplied_lines_split_at_every_line_break_and_clean_each_line", () => {
   ]);
   expect(suppliedLines("")).toEqual([]);
 });
+test("supplied_lines_keep_tabs_and_drop_the_other_hidden_characters", () => {
+  expect(suppliedLines("func f() {\n\treturn\u001b[31m\u202e\u200b\n}")).toEqual([
+    "func f() {",
+    "\treturn[31m",
+    "}",
+  ]);
+});

@@ -116,6 +116,12 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
       await dispatch.reply(machine, session, text);
       await relay.answered(machine, session);
     },
+    // A cloud reply ends the session's turn as a reply frame does, so a declined follow-up goes again.
+    cloudReply: async (project, reply) => {
+      const replied = await dispatch.cloudReply(project, reply);
+      if (replied !== null) await relay.answered(replied.machine, replied.session);
+      return replied;
+    },
     welcomed: (machine) => relay.resend(machine),
   };
   const runners: Runners = {
