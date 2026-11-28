@@ -44,17 +44,17 @@ test("schema_is_created_once", async () => {
   const second = await open(file);
   expect(
     (await sql<{ user_version: number }>`pragma user_version`.execute(second.db)).rows,
-  ).toEqual([{ user_version: 11 }]);
+  ).toEqual([{ user_version: 12 }]);
   expect(await second.db.selectFrom("events").selectAll().execute()).toHaveLength(1);
 });
 test("newer_schema_is_refused", async () => {
   const file = path();
   const raw = new Database(file, { create: true });
-  raw.exec("pragma user_version=12");
+  raw.exec("pragma user_version=13");
   raw.close();
   await expect(openDatabase(file)).rejects.toThrow(LodgeError);
   await expect(openDatabase(file)).rejects.toThrow(
-    `the database at ${file} has schema 12, newer than this lodge's 11`,
+    `the database at ${file} has schema 13, newer than this lodge's 12`,
   );
 });
 test.each(["insert or replace", "replace"])("events_refuse_%s", async (statement) => {
@@ -204,7 +204,7 @@ create table members(project text not null, person text not null, role text not 
   const database = await open(file);
   expect(
     (await sql<{ user_version: number }>`pragma user_version`.execute(database.db)).rows,
-  ).toEqual([{ user_version: 11 }]);
+  ).toEqual([{ user_version: 12 }]);
   expect(await database.db.selectFrom("held").selectAll().execute()).toEqual([]);
   for (const table of [
     "setup",
@@ -217,6 +217,7 @@ create table members(project text not null, person text not null, role text not 
     "placements",
     "starts_settings",
     "start_items",
+    "server_values",
   ] as const)
     expect(await database.db.selectFrom(table).selectAll().execute()).toEqual([]);
   const projects = new SqliteProjects(database, new FixedClock());
@@ -247,7 +248,7 @@ test("migration_8_names_no_session_for_the_messages_written_before_it", async ()
   await first.close();
   const raw = new Database(file);
   raw.exec(
-    "alter table work_threads drop column writers; drop table machine_codes; drop table machines; drop table placements; drop table starts_settings; drop table start_items; pragma user_version=7",
+    "alter table work_threads drop column writers; drop table machine_codes; drop table machines; drop table placements; drop table starts_settings; drop table start_items; drop table server_values; pragma user_version=7",
   );
   raw.close();
   const database = await open(file);

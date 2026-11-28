@@ -10,7 +10,13 @@ export async function applyAccountEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
 ): Promise<boolean> {
-  const body = JSON.parse(decodeUtf8(row.body)) as { id?: string; hash?: string; counter?: number };
+  const body = JSON.parse(decodeUtf8(row.body)) as {
+    id?: string;
+    hash?: string;
+    counter?: number;
+    machine?: string;
+    when?: string;
+  };
   const tables = {
     "server-set-up": "setup",
     "setup-code-issued": "setup_codes",
@@ -19,6 +25,7 @@ export async function applyAccountEvent(
     "token-issued": "tokens",
     "machine-code-issued": "machine_codes",
     "machine-registered": "machines",
+    "handshake-secret-drawn": "server_values",
   } as const;
   if (row.kind in tables) {
     const table = tables[row.kind as keyof typeof tables];
@@ -65,6 +72,22 @@ export async function applyAccountEvent(
       await tx
         .updateTable(table)
         .set({ body: json(updated) })
+        .where("id", "=", id)
+        .execute();
+      return true;
+    }
+    case "machine-link-replaced": {
+      const id = String(body.machine);
+      const old = await tx
+        .selectFrom("machines")
+        .select("body")
+        .where("id", "=", id)
+        .executeTakeFirst();
+      if (!old) throw new NotFound(`no machine under ID ${id}`);
+      const value = JSON.parse(decodeUtf8(old.body)) as Record<string, unknown>;
+      await tx
+        .updateTable("machines")
+        .set({ body: json({ ...value, linkReplaced: body.when }) })
         .where("id", "=", id)
         .execute();
       return true;

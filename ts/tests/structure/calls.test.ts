@@ -183,6 +183,14 @@ test.each([
     `src/${pkg}/a.ts:1: sockets outside api`,
   ]);
 });
+test.each(["Bun.serve(x)", "Bun.listen(x)", "Bun.connect(x)"])(
+  "server_socket_outside_api_serve %p",
+  (code) => {
+    expect(callViolations(plant({ "src/api/a.ts": code }))).toEqual([
+      "src/api/a.ts:1: server socket outside api/serve.ts",
+    ]);
+  },
+);
 test("clock_port_call_is_not_a_clock_read", () => {
   expect(callViolations(plant({ "src/app/a.ts": "clock.now()" }))).toEqual([]);
 });
@@ -204,7 +212,8 @@ test("confined_calls_are_allowed_where_ruled", () => {
           Bun.file(x).delete();`,
         "src/cli/a.ts": 'Bun.file(x); openSync("p", "r"); fetch(x);',
         "src/hook/a.ts": "fetch(x);",
-        "src/api/a.ts": "Bun.serve(x); fetch(x);",
+        "src/api/a.ts": "fetch(x);",
+        "src/api/serve.ts": "Bun.serve(x);",
       }),
     ),
   ).toEqual([]);

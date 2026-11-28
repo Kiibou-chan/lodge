@@ -92,3 +92,77 @@ test("unexpected_error_is_internal_without_detail", async () => {
   expect(w.logs.join("")).not.toContain(w.issued.secret);
   await w.database.close();
 });
+
+const RUNNER_HEADERS = { "Lodge-Machine": "m-3m8qk2", "Lodge-Nonce": "A".repeat(43) };
+test("the_runner_path_upgrades_a_get_before_get_is_refused", async () => {
+  const w = await world();
+  const fetch = handler(w.options);
+  const upgrades: unknown[] = [];
+  const request = new Request("https://lodge.test/api/v1/runner", {
+    headers: { ...RUNNER_HEADERS, Cookie: "lodge_session=x" },
+  });
+  const answer = await fetch(request, (r, data) => {
+    upgrades.push([r, data]);
+    return true;
+  });
+  expect(answer).toBeUndefined();
+  expect(upgrades).toEqual([[request, { machine: "m-3m8qk2", nonce: "A".repeat(43) }]]);
+  await w.database.close();
+});
+test("the_runner_path_answers_401_without_a_body_for_a_missing_or_malformed_header", async () => {
+  const w = await world();
+  const upgrade = () => {
+    throw new Error("not upgraded");
+  };
+  for (const headers of [{}, { ...RUNNER_HEADERS, "Lodge-Nonce": "short" }]) {
+    const r = await handler(w.options)(
+      new Request("https://lodge.test/api/v1/runner", { headers }),
+      upgrade,
+    );
+    expect(r?.status).toBe(401);
+    expect(await r?.text()).toBe("");
+    expect(r?.headers.get("Cache-Control")).toBe("no-store");
+  }
+  await w.database.close();
+});
+test("the_runner_path_refuses_a_request_that_is_not_a_websocket", async () => {
+  const w = await world();
+  const r = await handler(w.options)(
+    new Request("https://lodge.test/api/v1/runner", { headers: RUNNER_HEADERS }),
+    () => false,
+  );
+  expect(r?.status).toBe(400);
+  expect(await r?.json()).toMatchObject({ error: { message: "open a WebSocket to this path" } });
+  await w.database.close();
+});
+test("every_other_get_is_still_refused_and_the_runner_path_needs_sockets", async () => {
+  const w = await world();
+  const upgrade = () => true;
+  for (const [path, headers] of [
+    ["/api/v1/search", RUNNER_HEADERS],
+    ["/api/v1/runner/x", RUNNER_HEADERS],
+    ["/api/v1/runners", RUNNER_HEADERS],
+  ] as const) {
+    const r = await handler(w.options)(
+      new Request(`https://lodge.test${path}`, { headers }),
+      upgrade,
+    );
+    expect(r?.status).toBe(400);
+    expect(await r?.json()).toMatchObject({ error: { message: "use POST" } });
+  }
+  const without = await handler(w.options)(
+    new Request("https://lodge.test/api/v1/runner", { headers: RUNNER_HEADERS }),
+  );
+  expect(without.status).toBe(400);
+  expect(await without.json()).toMatchObject({ error: { message: "use POST" } });
+  const post = await handler(w.options)(
+    new Request("https://lodge.test/api/v1/runner", {
+      method: "POST",
+      headers: { ...RUNNER_HEADERS, "Content-Type": "application/json" },
+      body: "{}",
+    }),
+    upgrade,
+  );
+  expect(post?.status).toBe(401);
+  await w.database.close();
+});

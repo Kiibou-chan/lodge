@@ -1,5 +1,7 @@
 export { handler } from "./http.ts";
 export { type ApiOptions, lodgesOver, type Moving } from "./options.ts";
+export { type Hub, runnerHub } from "./runner-hub.ts";
+export { runnerSocket, runnerUpgrade, type SocketData } from "./runner-socket.ts";
 export { listen, withoutYamlLogging } from "./serve.ts";
 export {
   issueSetupCode,

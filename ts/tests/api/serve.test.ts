@@ -1,5 +1,6 @@
 import { expect, mock, spyOn, test } from "bun:test";
 import { listen } from "#api";
+import { FRAME_LIMIT, type Link } from "#core";
 
 test.each(["SIGINT", "SIGTERM"] as const)(
   "%s starts graceful shutdown and a repeated signal forces it",
@@ -70,6 +71,144 @@ test("a rejected graceful stop removes both signal handlers and preserves the er
   } finally {
     stopped.resolve();
     await outcome;
+    serve.mockRestore();
+  }
+});
+
+function captured(serve: ReturnType<typeof spyOn<typeof Bun, "serve">>) {
+  return serve.mock.calls[0]?.[0] as unknown as {
+    fetch: (request: Request, server: unknown) => Promise<Response | undefined>;
+    websocket: {
+      maxPayloadLength: number;
+      backpressureLimit: number;
+      closeOnBackpressureLimit: boolean;
+      open(ws: unknown): void;
+      message(ws: unknown, message: string | Buffer): void;
+      close(ws: unknown, code: number, reason: string): void;
+    };
+  };
+}
+
+test("without_socket_handlers_bun_serve_gets_no_websocket_option", async () => {
+  const stop = mock(() => Promise.resolve());
+  const serve = spyOn(Bun, "serve").mockReturnValue({ stop } as unknown as ReturnType<
+    typeof Bun.serve
+  >);
+  const listening = listen(async () => new Response("ok"), "127.0.0.1", 8787, undefined);
+  try {
+    expect(Object.keys(captured(serve))).not.toContain("websocket");
+  } finally {
+    process.emit("SIGTERM");
+    await listening;
+    serve.mockRestore();
+  }
+});
+
+test("socket_handlers_reach_bun_serve_and_a_bun_socket_becomes_a_link", async () => {
+  const stop = mock(() => Promise.resolve());
+  const serve = spyOn(Bun, "serve").mockReturnValue({ stop } as unknown as ReturnType<
+    typeof Bun.serve
+  >);
+  const heard: unknown[] = [];
+  let link: Link | null = null;
+  const data = { machine: "m-3m8qk2", nonce: "n" };
+  const upgrades: unknown[] = [];
+  const listening = listen(
+    async (request, upgrade) => {
+      if (upgrade?.(request, data)) return undefined;
+      return new Response("no");
+    },
+    "127.0.0.1",
+    8787,
+    {
+      opened: (d, l) => {
+        heard.push(["open", d]);
+        link = l;
+      },
+      message: (d, text) => heard.push(["message", d, text]),
+      close: (d, code, reason) => heard.push(["close", d, code, reason]),
+    },
+  );
+  try {
+    const options = captured(serve);
+    expect(options.websocket.maxPayloadLength).toBe(FRAME_LIMIT);
+    expect(options.websocket.closeOnBackpressureLimit).toBe(true);
+    expect(options.websocket.backpressureLimit).toBe(4 * FRAME_LIMIT);
+    const request = new Request("http://lodge.test/api/v1/runner");
+    const server = {
+      upgrade: (r: Request, o: { data: unknown }) => {
+        upgrades.push([r, o]);
+        return true;
+      },
+    };
+    expect(await options.fetch(request, server)).toBeUndefined();
+    expect(upgrades).toEqual([[request, { data }]]);
+    const statuses = [7, -1, 0];
+    const closes: unknown[] = [];
+    const ws = {
+      data,
+      send: mock((_text: string) => statuses.shift()),
+      close: mock((code: number, reason: string) => closes.push([code, reason])),
+    };
+    options.websocket.open(ws);
+    expect(heard).toEqual([["open", data]]);
+    const l = link as Link | null;
+    expect([l?.send("a"), l?.send("b"), l?.send("c")]).toEqual([true, true, false]);
+    expect(ws.send.mock.calls).toEqual([["a"], ["b"], ["c"]]);
+    l?.close(4002, "why");
+    expect(closes).toEqual([[4002, "why"]]);
+    options.websocket.message(ws, "frame");
+    options.websocket.message(ws, Buffer.from("binary"));
+    expect(closes.at(-1)).toEqual([4002, "send text frames; update the runner"]);
+    options.websocket.close(ws, 1000, "bye");
+    expect(heard.slice(1)).toEqual([
+      ["message", data, "frame"],
+      ["close", data, 1000, "bye"],
+    ]);
+  } finally {
+    process.emit("SIGTERM");
+    await listening;
+    serve.mockRestore();
+  }
+});
+
+test("with_socket_handlers_the_first_signal_closes_open_runner_links_then_stops_at_once", async () => {
+  const order: unknown[] = [];
+  const stop = mock((force?: boolean) => {
+    order.push(["stop", force]);
+    return Promise.resolve();
+  });
+  const serve = spyOn(Bun, "serve").mockReturnValue({ stop } as unknown as ReturnType<
+    typeof Bun.serve
+  >);
+  const before = [process.listenerCount("SIGINT"), process.listenerCount("SIGTERM")] as const;
+  const listening = listen(async () => new Response("no"), "127.0.0.1", 8787, {
+    opened: () => {},
+    message: () => {},
+    close: () => {},
+  });
+  const socket = (name: string) => ({
+    data: { name },
+    send: () => 1,
+    close: (code: number, reason: string) => order.push([name, code, reason]),
+  });
+  try {
+    const { websocket } = captured(serve);
+    const [open, gone] = [socket("open"), socket("gone")];
+    websocket.open(open);
+    websocket.open(gone);
+    websocket.close(gone, 1006, "");
+    process.emit("SIGTERM");
+    await listening;
+    expect(order).toEqual([
+      ["open", 1001, "the server is stopping; reconnect"],
+      ["stop", true],
+    ]);
+    expect(process.listenerCount("SIGINT")).toBe(before[0]);
+    expect(process.listenerCount("SIGTERM")).toBe(before[1]);
+  } finally {
+    if (process.listenerCount("SIGTERM") > before[1]) process.emit("SIGTERM");
+    await listening;
     serve.mockRestore();
   }
 });

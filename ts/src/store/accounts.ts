@@ -67,7 +67,8 @@ type AccountTable =
   | "sessions"
   | "tokens"
   | "machine_codes"
-  | "machines";
+  | "machines"
+  | "server_values";
 type StoredMachine = Machine & MachineKeys;
 function split(stored: StoredMachine): { machine: Machine; keys: MachineKeys } {
   const { server, check, ...machine } = stored;
@@ -246,6 +247,36 @@ export class SqliteAccounts implements Accounts {
       if (!row || (JSON.parse(decodeUtf8(row.body)) as Machine).revoked !== null) return false;
       await this.append(tx, "machine-revoked", { id });
       return true;
+    });
+  }
+  async noteLinkReplaced(id: string): Promise<boolean> {
+    return this.database.db.transaction().execute(async (tx) => {
+      await this.lock(tx, "machines");
+      const row = await tx
+        .selectFrom("machines")
+        .select("body")
+        .where("id", "=", id)
+        .executeTakeFirst();
+      if (!row || (JSON.parse(decodeUtf8(row.body)) as Machine).revoked !== null) return false;
+      await this.append(tx, "machine-link-replaced", {
+        machine: id,
+        when: stampOf(this.clock.now()),
+      });
+      return true;
+    });
+  }
+  async handshakeSecret(draw: () => string): Promise<string> {
+    return this.database.db.transaction().execute(async (tx) => {
+      await this.lock(tx, "server_values");
+      const row = await tx
+        .selectFrom("server_values")
+        .select("body")
+        .where("id", "=", "handshake")
+        .executeTakeFirst();
+      if (row) return (JSON.parse(decodeUtf8(row.body)) as { secret: string }).secret;
+      const secret = draw();
+      await this.append(tx, "handshake-secret-drawn", { id: "handshake", secret });
+      return secret;
     });
   }
   async machines(): Promise<readonly Machine[]> {
