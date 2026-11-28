@@ -19,6 +19,8 @@ export interface TestServer {
   handEdit(project: string, files: Readonly<Record<string, string>>): Promise<void>;
   stored(project: string, path: string): Promise<string | null>;
   paths(project: string): Promise<readonly string[]>;
+  // A task under id in project, the project made first when it does not exist.
+  task(project: string, id: string, title: string): Promise<void>;
 }
 export async function testServer(): Promise<TestServer> {
   let at = START.epochMs,
@@ -49,10 +51,11 @@ export async function testServer(): Promise<TestServer> {
   const origin = "https://lodge.test";
   await accounts.setUp({ origin, person: "author", at: "2026-10-29T09:30:00+01:00" });
   let random = 0;
+  const tasks = new SqliteTasks(database, clock);
   const options: ApiOptions = {
     accounts,
     projects,
-    tasks: new SqliteTasks(database, clock),
+    tasks,
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
     random: (n) => new Uint8Array(n).fill(++random),
@@ -107,6 +110,20 @@ export async function testServer(): Promise<TestServer> {
       if (path.startsWith("lodge/attachments/"))
         return (await s.attachmentTexts()).get(path) ?? null;
       return (await s.trees())[0].files.get(path) ?? null;
+    },
+    async task(project, id, title) {
+      if (!(await projects.names()).includes(project)) await projects.create(project, "author");
+      await tasks.change(project, agent("hand"), {
+        change: "created",
+        id,
+        title,
+        text: "",
+        kind: "task",
+        parent: null,
+        assignee: null,
+        step: "",
+        builtFrom: null,
+      });
     },
     async paths(project) {
       const s = store(project);

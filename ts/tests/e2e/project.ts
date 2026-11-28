@@ -81,6 +81,9 @@ export class Project {
   handEdit(files: Readonly<Record<string, string>>) {
     return this.server.handEdit("work", files);
   }
+  task(id: string, title: string, inProject = "work") {
+    return this.server.task(inProject, id, title);
+  }
   approve(seq: number) {
     return this.server.approve("work", seq);
   }
