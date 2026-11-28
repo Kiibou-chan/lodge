@@ -2,6 +2,7 @@ import { Raises, type Task, type TaskChange, TaskKind, type TaskRefusal } from "
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Lodge } from "./lodge.ts";
 import type { Actor, IdSource } from "./ports.ts";
+import { ownTask } from "./session-rules.ts";
 import { mintUnused } from "./writes.ts";
 
 export interface Tasks {
@@ -9,6 +10,8 @@ export interface Tasks {
   tasks(project: string): Promise<readonly Task[]>;
   // Refuse the change with taskError, or record it as actor and answer the task after it.
   change(project: string, actor: Actor, change: TaskChange): Promise<Task>;
+  // The session that created the task, or null when no session did or there is no such task.
+  creator(project: string, id: string): Promise<string | null>;
 }
 interface NewTask {
   readonly title: string;
@@ -39,7 +42,19 @@ export class ProjectTasks {
     private readonly project: string,
     private readonly actor: Actor,
   ) {}
-  private record(change: TaskChange): Promise<Task> {
+  private async record(change: TaskChange): Promise<Task> {
+    const session = this.actor.kind === "agent" ? this.actor.session : null;
+    if (session !== null) {
+      const created = change.change === "created";
+      const task = created
+        ? change
+        : (await this.port.tasks(this.project)).find((t) => t.id === change.id);
+      const creator = created ? session.id : await this.port.creator(this.project, change.id);
+      if (task && !ownTask(this.actor, task, creator))
+        throw new Forbidden(
+          `a session token writes only to its task ${session.task} and the tasks under it`,
+        );
+    }
     return this.port.change(this.project, this.actor, change);
   }
   async create(fields: NewTask): Promise<Task> {

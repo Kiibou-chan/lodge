@@ -27,17 +27,23 @@ test("an_agent_creates_and_moves_a_task", async () => {
     by: "agent",
   });
   expect(plan.id).toMatch(/^k-[0-9a-z]{6}$/u);
+  const artefact = async (name: string) => {
+    const r = await call(w, "artefact-add", { task: plan.id, name, bytes: "" });
+    return (r.answer["result"] as { artefact: { id: string } }).artefact.id;
+  };
+  const mock = await artefact("a.html"),
+    second = await artefact("b.html");
   const child = await created(w, {
     title: "Draw the form",
     parent: plan.id,
     assignee: "ada",
     step: "mock",
-    builtFrom: "a-000001",
+    builtFrom: mock,
   });
   for (const [operation, body, field, value] of [
     ["task-assign", { assignee: null }, "assignee", null],
     ["task-step", { step: "build" }, "step", "build"],
-    ["task-built-from", { builtFrom: "a-000002" }, "builtFrom", "a-000002"],
+    ["task-built-from", { builtFrom: second }, "builtFrom", second],
     ["task-done", {}, "state", "done"],
   ] as const) {
     const r = await call(w, operation, { id: child.id, ...body });

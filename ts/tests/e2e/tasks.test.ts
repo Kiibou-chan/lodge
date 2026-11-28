@@ -46,7 +46,7 @@ test("task_show_prints_the_task_its_text_and_its_tasks", async () => {
   expect(r.code).toBe(0);
   expect(r.out).toMatch(
     new RegExp(
-      `^${plan} · open · plan · nobody · Build the page\\ncreated by agent at \\S+\\n\\nOne form\\.\\n\\ntasks:\\n  ${child} · open · task · nobody · Draw the form\\n$`,
+      `^${plan} · open · plan · nobody · Build the page\\ncreated by agent at \\S+\\n\\n  One form\\.\\n\\ntasks:\\n  ${child} · open · task · nobody · Draw the form\\n$`,
       "u",
     ),
   );
@@ -84,8 +84,10 @@ test("task_step_shows_who_set_it_and_when", async () => {
 test("task_built_from_sets_and_clears_the_artefact", async () => {
   const p = await ready();
   const task = await made(p, "Draw");
-  expect((await p.run("task", "built-from", task, "a-000001")).code).toBe(0);
-  expect((await p.run("task", "show", task)).out).toContain("\nbuilt from a-000001\n");
+  const page = p.draft("page.html", "<p>Draw</p>\n");
+  const id = (await p.run("artefact", "add", task, page)).out.split(" ")[1] ?? "";
+  expect((await p.run("task", "built-from", task, id)).code).toBe(0);
+  expect((await p.run("task", "show", task)).out).toContain(`\nbuilt from ${id}\n`);
   expect((await p.run("task", "built-from", task, "--none")).code).toBe(0);
   expect((await p.run("task", "show", task)).out).not.toContain("built from");
   const bad = await p.run("task", "built-from", task, "d-000001");

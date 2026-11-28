@@ -17,6 +17,9 @@ export function checkLabel(label: string): void {
       "label must be 1 to 80 characters without control characters or line breaks",
     );
 }
+export function newSecret(options: ApiOptions): string {
+  return `lodge_${Buffer.from(options.random(32)).toString("base64url")}`;
+}
 export async function issueToken(
   options: ApiOptions,
   project: string,
@@ -28,7 +31,7 @@ export async function issueToken(
   if (role !== null && !PROJECT_NAME.pattern.test(role))
     throw new ApiError("usage", "role must be a project name");
   checkLabel(label);
-  const secret = `lodge_${Buffer.from(options.random(32)).toString("base64url")}`;
+  const secret = newSecret(options);
   const token: AgentToken = {
     id: tokenId(options.random(6)),
     project,
@@ -36,6 +39,8 @@ export async function issueToken(
     role,
     issued: stampOf(options.clock.now()),
     revoked: null,
+    session: null,
+    mintedBy: null,
   };
   await options.accounts.issueToken(token, hashSecret(secret));
   return { token, secret };

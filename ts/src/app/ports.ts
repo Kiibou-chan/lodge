@@ -52,6 +52,8 @@ export interface WorkThreadRow {
   readonly seq: number;
   // Per message, the sequence number of the event that added it.
   readonly cursors: readonly number[];
+  // Per message, the session that wrote it, or null.
+  readonly writers: readonly (string | null)[];
   // The session that opened the thread, and the options its question offered.
   readonly session: string | null;
   readonly options: readonly string[] | null;
@@ -63,7 +65,8 @@ export interface WorkThreadWrite {
   readonly text: string;
   // How many messages text holds.
   readonly messages: number;
-  // Kept from the write that opens the thread; later writes leave them.
+  // The session writing the new messages; the thread keeps the opening write's session and
+  // options as its own, and later writes leave them.
   readonly session?: string | null;
   readonly options?: readonly string[] | null;
 }
@@ -86,8 +89,8 @@ export interface Store {
     message: string,
     approves?: number | null,
   ): Promise<PublishOutcome>;
-  // The work item of this project under id with its title, or null; tasks only for now.
-  workItem(id: string): Promise<{ id: string; title: string } | null>;
+  // The work item of this project under id, or null: a task, a session, or an artefact.
+  workItem(id: string): Promise<WorkItem | null>;
   // The threads about work items of this project, by ID, or only those about one work item;
   // these threads are not in the tree.
   workThreads(about?: string): Promise<readonly WorkThreadRow[]>;
@@ -103,14 +106,29 @@ export interface Store {
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
 }
+// A task, a session, or an artefact. A task's parent is its parent task, its creator the
+// session that created it, and its step its own; an artefact's parent is its task; a session has
+// none of these, and only a task has a step.
+export interface WorkItem {
+  readonly id: string;
+  readonly title: string;
+  readonly parent: string | null;
+  readonly creator: string | null;
+  readonly step: string | null;
+}
+// The agent session a session token belongs to, and the task it works on.
+export interface SessionRef {
+  readonly id: string;
+  readonly task: string;
+}
 export type Actor =
   | { readonly kind: "person"; readonly name: string }
-  | { readonly kind: "agent"; readonly role: string | null };
+  | { readonly kind: "agent"; readonly role: string | null; readonly session: SessionRef | null };
 export function person(name: string): Actor {
   return { kind: "person", name };
 }
-export function agent(role: string | null = null): Actor {
-  return { kind: "agent", role };
+export function agent(role: string | null = null, session: SessionRef | null = null): Actor {
+  return { kind: "agent", role, session };
 }
 export function actorText(actor: Actor): string {
   const text =

@@ -142,6 +142,7 @@ test("waiting_across_items_carry_enough_to_answer", async () => {
     question: "Keep transcripts for a year",
     options: [],
     about: { id: NARROWING.id, title: "Keep transcripts for a year" },
+    task: null,
     by: "coordinator",
     at: at(1),
     answers: [
@@ -152,9 +153,11 @@ test("waiting_across_items_carry_enough_to_answer", async () => {
     project: "beta",
     kind: WaitingKind.THREAD,
     thread: ASKED.id,
+    session: null,
     question: "Whole or summarised?",
     options: [],
     about: { id: ENTRY.id, title: "Transcripts are kept" },
+    task: null,
     by: "coordinator",
     at: at(3),
     answers: [
@@ -172,6 +175,7 @@ test("waiting_across_items_carry_enough_to_answer", async () => {
     question: "Delete old transcripts",
     options: [],
     about: null,
+    task: null,
     by: "agent builder",
     at: "2026-10-29T09:30:00+01:00",
     answers: [

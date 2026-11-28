@@ -3,6 +3,12 @@ import { ApiError } from "./errors.ts";
 import type { ApiOptions } from "./options.ts";
 import { sessionActor } from "./session.ts";
 import { hashSecret } from "./tokens.ts";
+
+const projectTokens = new WeakMap<Actor, string>();
+// The ID of the project token the agent actor authenticated with; null for any other actor.
+export function projectTokenOf(actor: Actor): string | null {
+  return projectTokens.get(actor) ?? null;
+}
 export async function authenticate(
   options: ApiOptions,
   request: Request,
@@ -25,5 +31,7 @@ export async function authenticate(
     throw new ApiError("unauthorised", "the agent token is not known or was revoked");
   if (project !== null && token.project !== project)
     throw new ApiError("forbidden", `this agent token is for project ${token.project}`);
-  return agent(token.role);
+  const actor = agent(token.role, token.session);
+  if (token.session === null) projectTokens.set(actor, token.id);
+  return actor;
 }

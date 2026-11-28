@@ -1,4 +1,4 @@
-import { type Actor, type Lodge, ProjectTasks, reopenTask } from "#app";
+import { type Actor, type Lodge, ProjectTasks, reopenTask, taskBrief } from "#app";
 import { TaskKind } from "#core";
 import type { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
@@ -13,6 +13,7 @@ export const TASK_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "task-built-from": ["id", "builtFrom"],
   "task-done": ["id"],
   "task-reopen": ["id", "reason", "where", "when"],
+  brief: ["task"],
 };
 export function isTaskOperation(operation: string): boolean {
   return Object.hasOwn(TASK_FIELDS, operation);
@@ -31,6 +32,18 @@ export async function taskOperation(
     actor,
   );
   switch (args.operation) {
+    case "brief":
+      return taskBrief(
+        {
+          tasks: options.tasks,
+          runs: options.runs,
+          artefacts: options.artefacts,
+          store: options.projects.storeFor(project, actor),
+        },
+        project,
+        actor,
+        args.string("task"),
+      );
     case "task-new":
       return tasks.create({
         title: args.string("title"),

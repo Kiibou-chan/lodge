@@ -1,9 +1,17 @@
 import type { Selectable, Transaction } from "kysely";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import { applyAccountEvent } from "./account-events.ts";
+import { ARTEFACT_UPLOADED, applyArtefactEvent } from "./artefact-events.ts";
+import { applyRunEvent, RUN_EVENTS } from "./run-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 import { applyTaskEvent, TASK_EVENTS } from "./task-events.ts";
-import { applyWorkThreadEvent, WORK_APPROVED, WORK_THREAD } from "./work-thread-events.ts";
+import {
+  applyWorkThreadEvent,
+  WORK_APPROVED,
+  WORK_DECLINED,
+  WORK_HELD,
+  WORK_THREAD,
+} from "./work-thread-events.ts";
 
 interface NewEvent {
   readonly kind: string;
@@ -45,8 +53,29 @@ type Apply = (tx: Transaction<Tables>, row: Selectable<Tables["events"]>) => Pro
 const WORK_ITEM_EVENTS: ReadonlyMap<string, Apply> = new Map([
   ...Object.values(TASK_EVENTS).map((kind): [string, Apply] => [kind, applyTaskEvent]),
   [WORK_THREAD, applyWorkThreadEvent],
+  [WORK_HELD, insertHeld],
   [WORK_APPROVED, (tx, row) => settleHold(tx, row, "approved")],
+  [WORK_DECLINED, (tx, row) => settleHold(tx, row, "declined")],
+  ...RUN_EVENTS.map((kind): [string, Apply] => [kind, applyRunEvent]),
+  [ARTEFACT_UPLOADED, applyArtefactEvent],
 ]);
+async function insertHeld(
+  tx: Transaction<Tables>,
+  row: Selectable<Tables["events"]>,
+): Promise<void> {
+  const { person } = JSON.parse(decodeUtf8(row.body)) as { person: string };
+  await tx
+    .insertInto("held")
+    .values({
+      seq: row.seq,
+      project: row.project,
+      person,
+      at: row.at,
+      body: row.body,
+      state: "open",
+    })
+    .execute();
+}
 async function settleHold(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
@@ -103,14 +132,9 @@ async function applyEvent(
         .onConflict((c) => c.columns(["project", "path"]).doUpdateSet({ body: row.body, seq }))
         .execute();
       break;
-    case "held": {
-      const { person } = JSON.parse(decodeUtf8(row.body)) as { person: string };
-      await tx
-        .insertInto("held")
-        .values({ seq, project, person, at: row.at, body: row.body, state: "open" })
-        .execute();
+    case "held":
+      await insertHeld(tx, row);
       break;
-    }
     case "approved":
     case "declined":
       await settleHold(tx, row, row.kind);
@@ -140,6 +164,8 @@ export async function rebuild(database: LodgeDatabase): Promise<void> {
     await tx.deleteFrom("members").execute();
     await tx.deleteFrom("tasks").execute();
     await tx.deleteFrom("work_threads").execute();
+    await tx.deleteFrom("runs").execute();
+    await tx.deleteFrom("artefacts").execute();
     const events = await tx.selectFrom("events").selectAll().orderBy("seq", "asc").execute();
     for (const event of events) await applyEvent(tx, event);
   });

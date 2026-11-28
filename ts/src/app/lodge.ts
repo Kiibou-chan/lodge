@@ -15,6 +15,7 @@ import type {
   ThreadsWaiting,
   Written,
 } from "./results.ts";
+import { askAsSession, type SessionMessages, sessionMessages } from "./session-questions.ts";
 import type { Wiring } from "./state.ts";
 import * as threads from "./threads.ts";
 import { type WaitingItem, waitingOf } from "./waiting-across.ts";
@@ -108,6 +109,12 @@ export class Lodge {
       ...options,
       close: true,
     });
+  }
+  async sessionAsk(by: string, text: string, options: readonly string[]): Promise<Written> {
+    return askAsSession(this.wiring, by, text, options);
+  }
+  async sessionMessages(after: number): Promise<SessionMessages> {
+    return sessionMessages(this.wiring, after);
   }
   async threads(): Promise<ThreadList> {
     return threads.listOpen(this.wiring);

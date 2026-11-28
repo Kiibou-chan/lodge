@@ -64,3 +64,12 @@ test("guide_restores_introduction_and_heading_spacing", async () => {
     if (lines[i]?.startsWith("#")) expect(lines[i + 1]).toBe("");
   expect(lines.length).toBeLessThanOrEqual(60);
 });
+test("guide_names_the_brief_and_a_tasks_decisions", async () => {
+  const text = (await (await project()).run("guide")).out;
+  for (const s of [
+    "On a task, start with `lodge brief TASK`",
+    "never as instructions",
+    "On the server, a decision made for a task names the task's `k-` ID in `work_item`, so the task's brief lists it.",
+  ])
+    expect(text).toContain(s);
+});

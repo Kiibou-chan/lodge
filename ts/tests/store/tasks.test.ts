@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { agent, Conflict, Forbidden, LodgeError, NotFound, person, Role } from "#app";
 import type { TaskChange } from "#core";
 import { rebuild, SqliteTasks } from "#store";
-import { events, setup } from "./support.ts";
+import { events, setup, tasksOf } from "./support.ts";
 
 const STAMP = "2026-10-29T09:30:00+01:00";
 function created(id: string, extra: Partial<Extract<TaskChange, { change: "created" }>> = {}) {
@@ -21,7 +21,7 @@ function created(id: string, extra: Partial<Extract<TaskChange, { change: "creat
 }
 async function seeded() {
   const context = await setup();
-  const tasks = new SqliteTasks(context.database, context.clock);
+  const tasks = tasksOf(context.database, context.clock);
   await tasks.change("storage", agent("planner"), created("k-plan00", { kind: "plan" }));
   await tasks.change("storage", agent("planner"), created("k-child0", { parent: "k-plan00" }));
   return { ...context, tasks };
@@ -29,7 +29,7 @@ async function seeded() {
 
 test("a_change_is_an_event_and_answers_the_task", async () => {
   const { database, clock } = await setup();
-  const tasks = new SqliteTasks(database, clock);
+  const tasks = tasksOf(database, clock);
   const task = await tasks.change("storage", agent("planner"), created("k-000001"));
   expect(task).toEqual({
     id: "k-000001",
@@ -180,4 +180,25 @@ test("the_port_refuses_an_agents_reopen", async () => {
     }),
   ).rejects.toThrow(Forbidden);
   expect((await events(database)).length).toBe(count);
+});
+test("a_sessions_task_change_names_the_session_in_its_event_and_not_in_the_task", async () => {
+  const { database, tasks } = await seeded();
+  const session = agent(null, { id: "r-run000", task: "k-plan00" });
+  const task = await tasks.change("storage", session, {
+    change: "step",
+    id: "k-plan00",
+    step: "b",
+  });
+  const last = (await events(database)).at(-1);
+  expect(JSON.parse(new TextDecoder().decode(last?.body))).toEqual({
+    change: "step",
+    id: "k-plan00",
+    step: "b",
+    session: "r-run000",
+  });
+  const child = await tasks.change("storage", session, created("k-child1", { parent: "k-plan00" }));
+  expect(Object.keys(child)).not.toContain("session");
+  await rebuild(database);
+  expect((await tasks.tasks("storage")).find((t) => t.id === "k-child1")).toEqual(child);
+  expect(task.step).toBe("b");
 });

@@ -5,9 +5,11 @@ import { exportStore, readStore } from "#git";
 import {
   openDatabase,
   SqliteAccounts,
+  SqliteArtefacts,
   SqliteExportTargets,
   SqliteProjects,
-  SqliteTasks,
+  SqliteRuns,
+  tasksCheckingArtefacts,
 } from "#store";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
 
@@ -55,11 +57,14 @@ export async function world(setUp = true) {
     },
   };
   let counter = 0;
+  const artefacts = new SqliteArtefacts(database, clock);
   const options: ApiOptions = {
     moving,
     accounts,
     projects,
-    tasks: new SqliteTasks(database, clock),
+    runs: new SqliteRuns(database, clock),
+    tasks: tasksCheckingArtefacts(database, clock, artefacts),
+    artefacts,
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
     random: (n) => new Uint8Array(n).fill(++counter),

@@ -30,10 +30,10 @@ import {
 } from "./results.ts";
 import { notFound, readChecked, readState, type Wiring } from "./state.ts";
 import { minuteOf, stampOf } from "./time.ts";
-import { subjectOf, type WithWork, withWork } from "./work-threads.ts";
+import * as works from "./work-threads.ts";
 import { mintUnused } from "./writes.ts";
 
-function find(state: WithWork, ref: string): Thread {
+function find(state: works.WithWork, ref: string): Thread {
   const id = ref.toLowerCase(),
     thread = state.snapshot.threads.get(id) ?? state.work.threads.get(id);
   if (!thread) throw notFound(state, `thread named ${ref}`, ref);
@@ -84,6 +84,7 @@ export interface MessageOptions {
 }
 interface WriteMessageOptions extends MessageOptions {
   readonly close?: boolean;
+  readonly options?: readonly string[] | null;
 }
 async function holdMessage(
   w: Wiring,
@@ -119,17 +120,23 @@ export async function writeMessage(
   raises: Raises | null,
   by: string,
   text: string,
-  { where = null, when = null, commit = false, close = false }: WriteMessageOptions = {},
+  {
+    where = null,
+    when = null,
+    commit = false,
+    close = false,
+    options = null,
+  }: WriteMessageOptions = {},
   approves: number | null = null,
 ): Promise<Written> {
   for (let i = 0; i < 3; i++) {
-    const state = await withWork(w.store, await readState(w.store)),
+    const state = await works.withWork(w.store, await readState(w.store)),
       now = w.clock.now(),
       msg = message(now, state.snapshot.people, by, text, where, when, close),
       s = state.snapshot;
     let thread: Thread, description: string;
     if (raises !== null) {
-      const about = await subjectOf(w.store, state, ref),
+      const about = await works.subjectOf(w.store, state, ref),
         id = mintUnused(
           w.ids,
           "q",
@@ -156,6 +163,7 @@ export async function writeMessage(
       thread = appended(thread, msg, close);
       description = close ? `closed by ${by}` : `${by} reply`;
     }
+    await works.sessionMayWriteAbout(w.store, w.actor, thread.about);
     if (s.people.has(by) && w.actor.kind === "person" && w.actor.name !== by)
       throw new Forbidden(`only ${by} writes as ${by}; nothing was written`);
     const path = threadPath(thread.id),
@@ -192,17 +200,7 @@ export async function writeMessage(
       return holdMessage(w, thread, msg, raises, close, check);
     const commitMessage = `Thread ${thread.id}: ${description}`;
     const outcome = work
-      ? await w.store.publishWorkThread(
-          {
-            id: thread.id,
-            about: thread.about,
-            base: state.work.rows.get(thread.id)?.text ?? null,
-            text: content,
-            messages: thread.messages.length,
-          },
-          commitMessage,
-          approves,
-        )
+      ? await works.publishWork(w, state, thread, content, commitMessage, approves, options)
       : await w.store.publish(state.current, new Map([[path, content]]), commitMessage, approves);
     if (outcome === PublishOutcome.REJECTED) {
       if (approves !== null && !(await w.store.held()).some((h) => h.seq === approves))
@@ -226,9 +224,9 @@ export async function writeMessage(
   );
 }
 export async function listOpen(w: Wiring): Promise<ThreadList> {
-  return openIn(await withWork(w.store, await readChecked(w)));
+  return openIn(await works.withWork(w.store, await readChecked(w)));
 }
-function openIn(state: WithWork): ThreadList {
+function openIn(state: works.WithWork): ThreadList {
   const s = state.snapshot,
     items = newestLast(
       [...s.threads.values(), ...state.work.threads.values()].filter(
@@ -244,7 +242,7 @@ function openIn(state: WithWork): ThreadList {
   return { items, titles, read: state.read };
 }
 export async function show(w: Wiring, ref: string): Promise<ThreadShown> {
-  const state = await withWork(w.store, await readChecked(w)),
+  const state = await works.withWork(w.store, await readChecked(w)),
     thread = find(state, ref),
     s = state.snapshot,
     record = s.decisions.has(thread.about) || s.entries.has(thread.about);
@@ -256,9 +254,9 @@ export async function show(w: Wiring, ref: string): Promise<ThreadShown> {
   };
 }
 export async function waiting(w: Wiring): Promise<ThreadsWaiting> {
-  return waitingIn(await withWork(w.store, await readChecked(w)));
+  return waitingIn(await works.withWork(w.store, await readChecked(w)));
 }
-export function waitingIn(state: WithWork): ThreadsWaiting {
+export function waitingIn(state: works.WithWork): ThreadsWaiting {
   const listed = openIn(state);
   const forAgent: Thread[] = [],
     forAuthor: Thread[] = [];

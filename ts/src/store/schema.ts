@@ -44,6 +44,21 @@ interface WorkThreadsTable {
   cursors: string;
   session: string | null;
   options: string | null;
+  writers: string;
+}
+interface ArtefactsTable {
+  project: string;
+  id: string;
+  version: number;
+  task: string;
+  name: string;
+  kind: string;
+  media_type: string;
+  size: number;
+  sha256: string;
+  actor: string;
+  at: string;
+  seq: number;
 }
 interface AccountRow {
   id: string;
@@ -64,8 +79,16 @@ export interface Tables {
   heads: HeadsTable;
   files: FilesTable;
   members: MembersTable;
-  tasks: { project: string; id: string; created: number; body: Uint8Array };
+  tasks: {
+    project: string;
+    id: string;
+    created: number;
+    body: Uint8Array;
+    session: string | null;
+  };
   work_threads: WorkThreadsTable;
+  runs: { project: string; id: string; task: string; created: number; body: Uint8Array };
+  artefacts: ArtefactsTable;
 }
 export interface LodgeDatabase {
   readonly db: Kysely<Tables>;
@@ -103,6 +126,15 @@ insert into project_settings(id, body, seq)
   `create table work_threads(project text not null, id text not null, about text not null,
   body blob not null, seq integer not null, cursors text not null, session text, options text,
   primary key(project, id));`,
+  `create table runs(project text not null, id text not null, task text not null,
+    created integer not null, body blob not null, primary key(project, id));
+alter table tasks add column session text;`,
+  `create table artefacts(project text not null, id text not null, version integer not null,
+  task text not null, name text not null, kind text not null, media_type text not null,
+  size integer not null, sha256 text not null, actor text not null, at text not null,
+  seq integer not null, primary key(project, id, version));`,
+  `alter table work_threads add column writers text not null default '[]';
+  update work_threads set writers = (select json_group_array(null) from json_each(cursors));`,
   `create table machine_codes(id text primary key, body blob not null, seq integer not null);
 create table machines(id text primary key, body blob not null, seq integer not null);`,
 ];

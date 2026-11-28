@@ -55,7 +55,7 @@ export async function readTree(tx: Transaction<Tables>, project: string): Promis
 export async function openHold(tx: Transaction<Tables>, project: string, seq: number) {
   return tx
     .selectFrom("held")
-    .select("seq")
+    .select(["seq", "body"])
     .where("seq", "=", seq)
     .where("project", "=", project)
     .where("state", "=", "open")

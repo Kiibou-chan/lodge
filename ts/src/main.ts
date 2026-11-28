@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { listen, lodgesOver, serverCommand, withoutYamlLogging } from "#api";
 import {
   agent,
@@ -8,15 +9,17 @@ import {
   LodgeError,
   type Projects,
 } from "#app";
-import { CliError, hookContextFor, run, zeroTwoCoreTable } from "#cli";
-import { exportStore, isFolder, readStore, repoRootOf, resolvePath } from "#git";
+import { CliError, hookContextFor, hookSender, readTranscripts, run, zeroTwoCoreTable } from "#cli";
+import { exportStore, isFolder, readStore, repoRootOf, resolvePath, writeBytes } from "#git";
 import { run as runHook } from "#hook";
 import {
   openDatabase,
   SqliteAccounts,
+  SqliteArtefacts,
   SqliteExportTargets,
   SqliteProjects,
-  SqliteTasks,
+  SqliteRuns,
+  tasksCheckingArtefacts,
 } from "#store";
 import pkg from "../package.json" with { type: "json" };
 
@@ -59,6 +62,7 @@ process.exitCode =
           const accounts = new SqliteAccounts(database, clock);
           const inner = new SqliteProjects(database, clock);
           const targets = new SqliteExportTargets(database, clock);
+          const artefacts = new SqliteArtefacts(database, clock);
           const exporters = new Exporters({
             clock,
             targets,
@@ -92,7 +96,9 @@ process.exitCode =
               },
               accounts,
               projects,
-              tasks: new SqliteTasks(database, clock),
+              runs: new SqliteRuns(database, clock),
+              tasks: tasksCheckingArtefacts(database, clock, artefacts),
+              artefacts,
               lodgeFor: lodgesOver(projects, clock, ids),
               clock,
               random,
@@ -109,6 +115,8 @@ process.exitCode =
         out,
         err,
         version: pkg.version,
+        writeBytes,
+        terminal: process.stdout.isTTY === true,
         hook: () =>
           runHook(
             () => Bun.stdin.text(),
@@ -116,6 +124,11 @@ process.exitCode =
             (edited) => hookContextFor(edited, { repoRootOf, isFolder }),
             resolvePath,
             hookCwd(),
+            {
+              env: process.env,
+              transcripts: (path) => readTranscripts(path, homedir()),
+              send: hookSender({ fetch, version: pkg.version, env: process.env }),
+            },
           ),
       });
 

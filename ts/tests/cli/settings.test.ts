@@ -184,3 +184,8 @@ test("unknown_names_remain_one_sentence", () => {
     expect((error as Error).message).toMatch(/^\.lodge\.toml: [^\r\n]+$/);
   }
 });
+test("a_settings_file_that_is_no_regular_file_is_refused_without_reading", () => {
+  const dir = root();
+  expect(Bun.spawnSync(["mkfifo", join(dir, ".lodge.toml")]).exitCode).toBe(0);
+  expect(() => readSettings(dir)).toThrow(".lodge.toml: cannot be read: Not a regular file");
+});

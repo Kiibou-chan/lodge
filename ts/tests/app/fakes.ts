@@ -17,6 +17,7 @@ import {
   PublishOutcome,
   type Store,
   stampOf,
+  type WorkItem,
   type WorkThreadRow,
   type WorkThreadWrite,
 } from "#app";
@@ -65,10 +66,10 @@ export class MemoryStore implements Store {
   askedFor: string[] = [];
   workThreadTexts = new Map<string, string>();
   workPublishes: [string, string, string][] = [];
-  async workItem(id: string): Promise<{ id: string; title: string } | null> {
+  async workItem(id: string): Promise<WorkItem | null> {
     this.askedFor.push(id);
     const title = this.workItems.get(id);
-    return title === undefined ? null : { id, title };
+    return title === undefined ? null : { id, title, parent: null, creator: null, step: null };
   }
   workAbout = new Map<string, string>();
   async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {
@@ -80,6 +81,7 @@ export class MemoryStore implements Store {
         text,
         seq: 0,
         cursors: [],
+        writers: [],
         session: null,
         options: null,
       }))

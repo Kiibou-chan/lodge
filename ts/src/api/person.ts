@@ -2,6 +2,7 @@ import { type Actor, AddOutcome, coreSettings, presentHeld, waitingAcross } from
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { isMachineOperation, machineOperation } from "./machines.ts";
+import { settingsFor } from "./membership.ts";
 import { exportTargetOperation, importOperation } from "./moving.ts";
 import type { ApiOptions } from "./options.ts";
 import { issueToken } from "./tokens.ts";
@@ -41,6 +42,7 @@ export async function personOperation(
   if (operation === "export-target") return exportTargetOperation(options, actor.name, body);
   switch (operation) {
     case "token-issue":
+      await settingsFor(options, args.string("project"), actor);
       return {
         result: await issueToken(
           options,
@@ -74,7 +76,7 @@ export async function personOperation(
       };
   }
   const project = args.string("project"),
-    settings = await options.projects.settings(project);
+    settings = await settingsFor(options, project, actor);
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
   if (operation === "confirm") {

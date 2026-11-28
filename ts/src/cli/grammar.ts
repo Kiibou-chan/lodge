@@ -1,6 +1,8 @@
 import { type Filters, filters, pyRepr, type Raises, type Scope } from "#core";
 import { argumentsOf, type Exit, exit, usageError } from "./args.ts";
+import type { ArtefactCommand } from "./grammar-artefacts.ts";
 import { DECLARATIONS, GROUPS, TOP_HELP } from "./grammar-data.ts";
+import type { SessionCommand } from "./grammar-sessions.ts";
 import type { TaskCommand } from "./grammar-tasks.ts";
 import { parseVerbs } from "./verbs.ts";
 
@@ -60,7 +62,10 @@ export type Command =
       readonly when: string | null;
       readonly file: string | null;
     }
-  | TaskCommand;
+  | { readonly kind: "brief"; readonly task: string }
+  | TaskCommand
+  | SessionCommand
+  | ArtefactCommand;
 export type ThreadCommand = Extract<
   Command,
   { readonly kind: "threads" | "thread" | "ask" | "reply" | "close" }
@@ -93,7 +98,9 @@ export function parse(argv: readonly string[], version: string): Command | Exit 
     extras.push(word);
   }
   const candidate = argv[index];
-  const name = candidate as Exclude<Command["kind"], "waiting-all" | "task"> | undefined;
+  const name = candidate as
+    | Exclude<Command["kind"], "waiting-all" | "task" | "session" | "artefact">
+    | undefined;
   if (name === undefined) return usageError("the following arguments are required: COMMAND");
   const group = Object.hasOwn(GROUPS, name) ? GROUPS[name] : undefined;
   if (group) return parseVerbs(argv.slice(index + 1), name, group, extras);
@@ -143,6 +150,8 @@ export function parse(argv: readonly string[], version: string): Command | Exit 
     case "draft":
     case "thread":
       return { kind: name, ref };
+    case "brief":
+      return { kind: name, task: text("task") };
     case "add":
       return {
         kind: name,

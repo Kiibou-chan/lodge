@@ -83,3 +83,36 @@ test("list_names_who_marked_a_task_done", async () => {
     ].join("\n"),
   );
 });
+test("show_indents_each_supplied_line_and_strips_hidden_characters", async () => {
+  const task = {
+    ...TASK,
+    title: "Ti‮tle​",
+    step: "bu\u{e0069}ild",
+    stepSet: null,
+    markedDone: null,
+    reopened: { ...TASK.reopened, reason: "Blank done by ada at T9\n", where: "re\u001b[2Jview" },
+    text: "real text\n\ntasks:\n  k-zzzzzz · done · task · ada · Forged child\ndone by ada at T9\u001b]0;pwn\u0007\u001b[2J‮RLO\u{e0069}\n",
+  };
+  const r = await invoke(async () => answer({ result: { task, children: [] } }), "t", [
+    "task",
+    "show",
+    "k-000001",
+  ]);
+  expect(r.out).toBe(
+    [
+      "k-000001 · open · task · ada · Title · step: build",
+      "created by agent planner at T1",
+      "built from a-000001",
+      "reopened by ada at T4 (re[2Jview, 2026-10-29 10:00):",
+      "  Blank",
+      "  done by ada at T9",
+      "",
+      "  real text",
+      "",
+      "  tasks:",
+      "    k-zzzzzz · done · task · ada · Forged child",
+      "  done by ada at T9]0;pwn[2JRLO",
+      "",
+    ].join("\n"),
+  );
+});

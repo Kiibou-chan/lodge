@@ -102,6 +102,39 @@ test("approving_a_work_thread_message_leaves_the_tree_revision_alone", async () 
   expect(settled).toEqual([{ state: "approved" }]);
 });
 
+test("holding_and_declining_a_work_thread_message_leave_the_tree_revision_alone", async () => {
+  const { store, database } = await setup();
+  await store.publishWorkThread(write("k-aaaaaa", null, FIRST), "ask");
+  const [read] = await store.trees();
+  const opening = await store.hold(HELD);
+  const reply = await store.hold({ ...HELD, operation: "reply", ref: ID });
+  await store.decline(opening, "Not now.");
+  await store.decline(reply, "Not now.");
+  expect((await events(database)).slice(-4).map((e) => e.kind)).toEqual([
+    "work-held",
+    "work-held",
+    "work-declined",
+    "work-declined",
+  ]);
+  expect((await store.trees())[0].rev).toBe(read.rev);
+  expect(await store.publish(read, new Map([["lodge/threads/q-222222.md", "x"]]), "ask")).toBe(
+    PublishOutcome.PUBLISHED,
+  );
+  const settled = await database.db.selectFrom("held").selectAll().orderBy("seq").execute();
+  await rebuild(database);
+  expect(await database.db.selectFrom("held").selectAll().orderBy("seq").execute()).toEqual(
+    settled,
+  );
+  expect(settled.map((row) => row.state)).toEqual(["declined", "declined"]);
+});
+
+test("a_held_message_on_a_record_thread_keeps_the_record_kinds", async () => {
+  const { store, database } = await setup();
+  const held = await store.hold({ ...HELD, operation: "reply", ref: "q-999999" });
+  await store.decline(held, "No.");
+  expect((await events(database)).slice(-2).map((e) => e.kind)).toEqual(["held", "declined"]);
+});
+
 test("a_work_thread_is_refused_under_the_id_of_a_record_thread", async () => {
   const { store } = await setup();
   const [read] = await store.trees();
@@ -132,6 +165,7 @@ test("work_threads_answer_about_seq_cursors_and_the_opening_slots", async () => 
     text: SECOND,
     seq: asked + 1,
     cursors: [asked - 1, asked + 1, asked + 1],
+    writers: ["r-cccccc", null, null],
     session: "r-cccccc",
     options: ["Yes", "No"],
   });
@@ -182,4 +216,19 @@ test("a_kind_that_only_starts_like_a_task_kind_fails_replay", async () => {
     })
     .execute();
   await expect(rebuild(database)).rejects.toThrow("unknown event kind: task-unknown");
+});
+
+test("each_message_of_a_work_thread_names_the_session_that_wrote_it", async () => {
+  const { store, database } = await setup();
+  const opened = { session: "r-aaaaaa", options: ["Yes", "No"] };
+  await store.publishWorkThread(write("k-aaaaaa", null, FIRST, opened), "ask");
+  await store.publishWorkThread(write("k-aaaaaa", FIRST, SECOND, { messages: 2 }), "reply");
+  await store.publishWorkThread(
+    write("k-aaaaaa", SECOND, "third", { messages: 3, session: "r-bbbbbb", options: ["Maybe"] }),
+    "reply",
+  );
+  const [row] = await store.workThreads();
+  expect(row).toMatchObject({ ...opened, writers: ["r-aaaaaa", null, "r-bbbbbb"] });
+  await rebuild(database);
+  expect(await store.workThreads()).toEqual([row as NonNullable<typeof row>]);
 });

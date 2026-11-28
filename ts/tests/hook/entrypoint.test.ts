@@ -94,3 +94,39 @@ test("main_preserves_cwd_errors_for_non_hook_commands", () => {
   expect(result.stdout.toString()).toBe("");
   expect(result.stderr.toString()).toContain("working folder unavailable");
 });
+test.each(["post-tool-use", "stop", "session-end"])(
+  "main_reports_silently_where_no_server_is_named %s",
+  (name) => {
+    const p = hookProject();
+    p.initialise();
+    const event = {
+      hook_event_name: {
+        "post-tool-use": "PostToolUse",
+        stop: "Stop",
+        "session-end": "SessionEnd",
+      }[name],
+      cwd: p.root,
+      session_id: "claude-made-up-1",
+      transcript_path: join(p.root, "made-up.jsonl"),
+      reason: "other",
+    };
+    const result = Bun.spawnSync([process.execPath, main, "hook", name], {
+      cwd: p.root,
+      env: {
+        ...process.env,
+        LODGE_SESSION: "r-abc123",
+        LODGE_TOKEN: "made-up-token",
+        LODGE_SERVER: "",
+        CLAUDE_PROJECT_DIR: p.root,
+      },
+      stdin: Buffer.from(JSON.stringify(event)),
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect([result.exitCode, result.stdout.toString(), result.stderr.toString()]).toEqual([
+      0,
+      "",
+      "",
+    ]);
+  },
+);
