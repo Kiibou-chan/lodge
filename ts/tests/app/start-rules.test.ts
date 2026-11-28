@@ -137,10 +137,10 @@ test("a_session_on_another_task_on_its_parent_or_at_depth_2_is_refused", async (
   expect(await start(w, task(GRANDCHILD, CHILD), "claude-code")).toMatchObject({
     kind: "refused",
   });
-  const child = agent("builder", { id: "r-child0", task: CHILD });
+  const child = agent("builder", { id: "r-k1d000", task: CHILD });
   await w.placements.place(
     "work",
-    placement({ session: "r-child0", task: CHILD, parent: SESSION, starter: SESSION, depth: 1 }),
+    placement({ session: "r-k1d000", task: CHILD, parent: SESSION, starter: SESSION, depth: 1 }),
   );
   expect(await start(w, task(ROOT, null), "claude-code", child)).toMatchObject({
     kind: "refused",
@@ -148,13 +148,13 @@ test("a_session_on_another_task_on_its_parent_or_at_depth_2_is_refused", async (
   expect(await start(w, task(GRANDCHILD, CHILD), "claude-code", child)).toMatchObject({
     kind: "allowed",
     depth: 2,
-    parent: "r-child0",
+    parent: "r-k1d000",
     root: ROOT,
   });
   const grand = agent("builder", { id: "r-grand0", task: GRANDCHILD });
   await w.placements.place(
     "work",
-    placement({ session: "r-grand0", task: GRANDCHILD, parent: "r-child0", depth: 2 }),
+    placement({ session: "r-grand0", task: GRANDCHILD, parent: "r-k1d000", depth: 2 }),
   );
   expect(await start(w, task(GRANDCHILD, CHILD), "claude-code", grand)).toEqual({
     kind: "refused",

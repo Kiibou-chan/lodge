@@ -23,6 +23,8 @@ export {
 } from "./artefacts.ts";
 export { type Brief, taskBrief } from "./brief.ts";
 export { briefText } from "./brief-text.ts";
+export { type Dispatch, dispatcher, type LaunchAnswer } from "./dispatch.ts";
+export { launchRuns } from "./dispatch-runs.ts";
 export * from "./errors.ts";
 export {
   type ExportOutcome,
@@ -74,6 +76,7 @@ export {
   type StartItem,
   type StartItems,
   type StartRequest,
+  type StartWaitReason,
   startFields,
 } from "./start-items.ts";
 export * from "./start-rules.ts";

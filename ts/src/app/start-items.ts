@@ -73,6 +73,20 @@ export interface StartItems {
   byStarter(project: string, starter: string): Promise<readonly StartItem[]>;
 }
 const ANSWERS = { dismissed: "start", confirmed: "started" } as const;
+// The open item id when actor is the person it is for; Forbidden for anyone else, NotFound for
+// no open item of that ID.
+export async function openItemFor(
+  starts: StartItems,
+  project: string,
+  actor: Actor,
+  id: string,
+): Promise<StartItem> {
+  if (actor.kind !== "person") throw new Forbidden("only the signed-in person answers a start");
+  const item = (await starts.open(project)).find((i) => i.id === id);
+  if (!item) throw new NotFound(`no open start item ${id} in project ${project}`);
+  if (item.person !== actor.name) throw new Forbidden(`only ${item.person} answers this start`);
+  return item;
+}
 // The person closes a start item that is for them: dismissing a start, confirming a started one.
 export async function answerStart(
   starts: StartItems,
@@ -81,10 +95,7 @@ export async function answerStart(
   id: string,
   how: keyof typeof ANSWERS,
 ): Promise<void> {
-  if (actor.kind !== "person") throw new Forbidden("only the signed-in person answers a start");
-  const item = (await starts.open(project)).find((i) => i.id === id);
-  if (!item) throw new NotFound(`no open start item ${id} in project ${project}`);
-  if (item.person !== actor.name) throw new Forbidden(`only ${item.person} answers this start`);
+  const item = await openItemFor(starts, project, actor, id);
   if (item.kind !== ANSWERS[how])
     throw new Conflict(
       how === "dismissed"

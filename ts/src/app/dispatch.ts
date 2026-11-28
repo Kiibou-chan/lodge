@@ -1,0 +1,184 @@
+import { type AgentKind, encodeUtf8, type Task } from "#core";
+import {
+  begin,
+  checkedRequest,
+  checkedSeen,
+  launchable,
+  overLimit,
+  refused,
+} from "./dispatch-launch.ts";
+import type { Dispatch, DispatchDeps, LaunchAnswer } from "./dispatch-model.ts";
+import { endTree } from "./dispatch-tree.ts";
+import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
+import { type Actor, agent } from "./ports.ts";
+import { openItemFor, type StartWaitReason } from "./start-items.ts";
+
+export type { Dispatch, LaunchAnswer } from "./dispatch-model.ts";
+
+const REPLY_LIMIT = 256 * 1024;
+
+export function dispatcher(deps: DispatchDeps): Dispatch {
+  const chains = new Map<string, Promise<unknown>>();
+  // Runs work after every earlier work of the same project and root task has settled.
+  function inChain<T>(project: string, root: string, work: () => Promise<T>): Promise<T> {
+    const key = `${project}\n${root}`;
+    const next = (chains.get(key) ?? Promise.resolve()).then(work, work);
+    const settled = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    chains.set(key, settled);
+    void settled.then(() => {
+      if (chains.get(key) === settled) chains.delete(key);
+    });
+    return next;
+  }
+  const tree = { ...deps, endRun: deps.runs.endRun };
+  async function decide(
+    project: string,
+    asker: Actor,
+    task: Task,
+    kind: AgentKind,
+    subject: string | null,
+  ): Promise<LaunchAnswer> {
+    const verdict = await deps.rules(project)(asker, task, kind);
+    if (verdict.kind === "refused") return verdict;
+    const limit = await overLimit(deps, project, verdict, null);
+    if (limit) return limit;
+    const { starter, root } = verdict;
+    const wait = async (reason: StartWaitReason): Promise<LaunchAnswer> => {
+      const request = { task: task.id, agent: kind, starter, root, reason };
+      return { kind: "waiting", item: await deps.items.wait(project, request), reason };
+    };
+    if (verdict.machine === null) return wait("no-runner");
+    if (verdict.hold) return wait("held");
+    const machine = verdict.machine;
+    const answer = await begin(deps, {
+      project,
+      actor: asker,
+      task: task.id,
+      agent: kind,
+      subject,
+      verdict,
+      machine,
+    });
+    if (answer.kind === "started" && verdict.flag)
+      await deps.items.flag(project, task.id, kind, starter, root, answer.session);
+    return answer;
+  }
+  async function rootOf(actor: Actor, project: string, task: string): Promise<string> {
+    if (actor.kind === "person" || actor.session === null) return task;
+    return (await deps.placements.ofSession(project, actor.session.id))?.root ?? task;
+  }
+  async function placedOn(machine: string, session: string) {
+    return (await deps.placements.liveOn(machine)).find((l) => l.placement.session === session);
+  }
+  return {
+    async launch(actor, given) {
+      const request = checkedRequest(actor, given);
+      const { project } = request;
+      const root = await rootOf(actor, project, request.task);
+      return inChain(project, root, async () => {
+        const task = await launchable(deps, project, request.task, request.seen);
+        if (!("id" in task)) return task;
+        return decide(project, actor, task, request.agent, request.subject);
+      });
+    },
+    async acceptStart(actor, project, id, seen) {
+      checkedSeen(actor, seen);
+      const first = await openItemFor(deps.items, project, actor, id);
+      if (first.kind !== "start")
+        throw new Conflict(`${id} has started; confirm it or stop its session`);
+      return inChain(project, first.root, async () => {
+        const item = await openItemFor(deps.items, project, actor, id);
+        const task = await launchable(deps, project, item.task, seen);
+        if (!("id" in task)) return task;
+        if (task.assignee !== item.person)
+          return refused(`${task.id} is now assigned to ${task.assignee}; dismiss this start`);
+        let asker = actor;
+        if (item.starter !== "person") {
+          const run = await deps.runs.runOf(project, item.starter);
+          const placed = await deps.placements.ofSession(project, item.starter);
+          if (run === null || run.ended || !placed?.live) {
+            await deps.items.close(project, id, "ended", actor);
+            return refused(`session ${item.starter}, which asked for this start, has ended`);
+          }
+          asker = agent(run.role, { id: item.starter, task: run.task });
+        }
+        const verdict = await deps.rules(project)(asker, task, item.agent);
+        if (verdict.kind === "refused") return verdict;
+        const limit = await overLimit(deps, project, verdict, id);
+        if (limit) return limit;
+        if (verdict.machine === null)
+          return refused(
+            `no runner of ${item.person}'s with ${item.agent} is online; start one, then launch again`,
+          );
+        if (!(await deps.items.close(project, id, "launched", actor)))
+          throw new NotFound(`no open start item ${id} in project ${project}`);
+        const machine = verdict.machine;
+        return begin(deps, {
+          project,
+          actor: asker,
+          task: task.id,
+          agent: item.agent,
+          subject: null,
+          verdict,
+          machine,
+        });
+      });
+    },
+    async stop(actor, project, session) {
+      if (actor.kind === "agent" && actor.session === null)
+        throw new Forbidden("a project token stops no session");
+      const named = await deps.placements.ofSession(project, session);
+      if (named === null) throw new NotFound(`no session named ${session} in project ${project}`);
+      if (actor.kind === "agent" && actor.session !== null) {
+        const below = await deps.placements.below(project, actor.session.id);
+        if (!below.some((p) => p.session === session))
+          throw new Forbidden(`session ${actor.session.id} stops only the sessions below it`);
+      }
+      if (!named.live) throw new Conflict(`session ${session} has ended`);
+      return endTree(tree, project, named, actor, "stopped", true);
+    },
+    async welcome(machine, live) {
+      const kept: string[] = [];
+      for (const { project, placement } of await deps.placements.liveOn(machine)) {
+        if (placement.kind === "cloud") continue;
+        if (live.includes(placement.session)) kept.push(placement.session);
+        else if ((await deps.placements.ofSession(project, placement.session))?.live)
+          await endTree(tree, project, placement, null, "ended", false);
+      }
+      return kept;
+    },
+    async placedOn(machine, session) {
+      return (await placedOn(machine, session)) !== undefined;
+    },
+    async reply(machine, session, text) {
+      const found = await placedOn(machine, session);
+      if (found === undefined || text.trim() === "") return;
+      const { project, placement } = found;
+      const size = encodeUtf8(text).length;
+      const body =
+        size > REPLY_LIMIT
+          ? `lodge left out a reply of ${size} bytes, since a reply holds at most 256 KiB.`
+          : text;
+      const own = agent(null, { id: session, task: placement.task });
+      await deps.write(project, own, placement.thread, null, session, body);
+    },
+    async relayed(machine, session, upTo) {
+      if (!Number.isSafeInteger(upTo) || upTo < 0)
+        throw new LodgeError("a relayed position is a whole number");
+      const found =
+        (await placedOn(machine, session)) ??
+        (await deps.placements.liveCloud()).find((l) => l.placement.session === session);
+      if (found && upTo > found.placement.relayed)
+        await deps.placements.relayedUpTo(found.project, session, upTo);
+    },
+    async exited(machine, session) {
+      const found = await placedOn(machine, session);
+      if (found && found.placement.kind !== "cloud")
+        await endTree(tree, found.project, found.placement, null, "ended", false);
+    },
+    async lost() {},
+  };
+}

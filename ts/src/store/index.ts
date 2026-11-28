@@ -2,6 +2,7 @@ export { SqliteAccounts } from "./accounts.ts";
 export { SqliteArtefacts, tasksCheckingArtefacts } from "./artefacts.ts";
 export { rebuild } from "./events.ts";
 export { SqliteExportTargets } from "./export-targets.ts";
+export { lastEventOf } from "./last-event.ts";
 export { SqlitePlacements } from "./placements.ts";
 export { SqliteProjects } from "./projects.ts";
 export { SqliteRuns } from "./runs.ts";
