@@ -26,10 +26,20 @@ export class Project {
     return this.runIn(this.root, ...argv);
   }
   async runIn(cwd: string, ...argv: string[]): Promise<Result> {
+    return this.runWithIn(cwd, { LODGE_TOKEN: this.server.token }, argv);
+  }
+  async runWith(env: Readonly<Record<string, string>>, ...argv: string[]): Promise<Result> {
+    return this.runWithIn(this.root, env, argv);
+  }
+  private async runWithIn(
+    cwd: string,
+    env: Readonly<Record<string, string>>,
+    argv: readonly string[],
+  ): Promise<Result> {
     if (this.binary) {
       const child = Bun.spawn([this.binary, ...argv], {
         cwd,
-        env: { PATH: process.env["PATH"], LODGE_TOKEN: this.server.token },
+        env: { PATH: process.env["PATH"], ...env },
         stdout: "pipe",
         stderr: "pipe",
       });
@@ -44,7 +54,7 @@ export class Project {
       err = "";
     const code = await run(argv, {
       cwd,
-      env: { LODGE_TOKEN: this.server.token },
+      env,
       fetch: this.unreachable
         ? async () => {
             throw new TypeError("Unable to connect");
@@ -80,6 +90,9 @@ export class Project {
   }
   handEdit(files: Readonly<Record<string, string>>) {
     return this.server.handEdit("work", files);
+  }
+  startSession(task: string, agent: string) {
+    return this.server.startSession("work", task, agent);
   }
   task(id: string, title: string, inProject = "work") {
     return this.server.task(inProject, id, title);

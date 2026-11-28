@@ -24,6 +24,7 @@ import {
   readLines,
   shownText,
 } from "./output.ts";
+import { runSession } from "./sessions.ts";
 import { readSettings, repositoryRoot, serverOf, tokenOf } from "./settings.ts";
 import { runTask } from "./tasks.ts";
 import { waitingText } from "./thread-output.ts";
@@ -149,6 +150,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         );
       case "task":
         return await runTask(command, call, io.out, (name) => resolve(io.cwd, name));
+      case "session":
+        return await runSession(command, call, io.out, (name) => resolve(io.cwd, name), io.env);
       default: {
         const resolved =
           "file" in command && command.file !== null
