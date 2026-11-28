@@ -1,16 +1,28 @@
+// Every case but one spawns: the spawner is the one place a real process, its pipes, and its group live.
 import { expect, test } from "bun:test";
+import type { Timers } from "#core";
 import { bunSpawner, type Child, userMessage } from "#runner";
-import { agentWorld, alive, FAKE_CLAUDE, gone } from "./agent-world.ts";
-import { FakeTimers } from "./fake-timers.ts";
+import { agentWorld, alive, FAKE_CLAUDE } from "./agent-world.ts";
+import { FakeTimers, REAL_TIMERS } from "./fake-timers.ts";
 
 const world = agentWorld();
 
-function spawner(timers = new FakeTimers()): {
+function spawner(
+  timers: Timers = new FakeTimers(),
+  options: Partial<Parameters<typeof bunSpawner>[2]> = {},
+): {
   spawn: ReturnType<typeof bunSpawner>;
   log: string[];
 } {
   const log: string[] = [];
-  return { spawn: bunSpawner(timers, (line) => log.push(line)), log };
+  const spawn = bunSpawner(timers, (line) => log.push(line), {
+    isFolder: () => true,
+    ...options,
+  });
+  return { spawn, log };
+}
+async function until(lines: AsyncIterator<string>, type: string): Promise<void> {
+  while (JSON.parse(await next(lines)).type !== type);
 }
 async function next(lines: AsyncIterator<string>): Promise<string> {
   const step = await lines.next();
@@ -90,7 +102,8 @@ test("write_after_exit_is_ignored_and_logged_by_kind", async () => {
   expect(log.join("\n")).not.toContain("a message body");
 });
 test("stop_ends_the_child_and_its_group", async () => {
-  const { spawn } = spawner();
+  // Real timers: a dying grandchild stays a zombie until the next real poll finds it gone.
+  const { spawn } = spawner(REAL_TIMERS);
   const child = spawn.pipe([...FAKE_CLAUDE, "-p"], world.folder(), world.env({ grandchild: true }));
   const lines = child.lines()[Symbol.asyncIterator]();
   child.write(userMessage("one"));
@@ -99,7 +112,7 @@ test("stop_ends_the_child_and_its_group", async () => {
   expect(alive(grandchild)).toBe(true);
   await child.stop();
   expect(await child.exited).toBeNull();
-  expect(await gone(grandchild)).toBe(true);
+  expect(alive(grandchild)).toBe(false);
 });
 test("stop_kills_the_group_after_ten_seconds_on_the_timer", async () => {
   const timers = new FakeTimers();
@@ -109,29 +122,83 @@ test("stop_kills_the_group_after_ten_seconds_on_the_timer", async () => {
   child.write(userMessage("one"));
   await next(lines);
   const pid = world.record().pid;
-  let stopped = false;
-  const stopping = child.stop().then(() => {
-    stopped = true;
-  });
-  for (let i = 0; i < 100 && !world.record().term; i += 1) await Bun.sleep(10);
-  expect(world.record().term).toBe(true);
+  const stopping = child.stop();
+  await until(lines, "term");
   timers.advance(9_999);
-  await Bun.sleep(50);
-  expect(stopped).toBe(false);
   expect(alive(pid)).toBe(true);
+  expect(log).not.toContain("killed after 10 s");
   timers.advance(1);
   await stopping;
-  expect(await gone(pid)).toBe(true);
+  expect(alive(pid)).toBe(false);
   expect(log).toContain("killed after 10 s");
 });
-test("stop_after_exit_does_nothing", async () => {
-  const timers = new FakeTimers();
-  const { spawn } = spawner(timers);
-  const child = spawn.pipe([...FAKE_CLAUDE, "-p"], world.folder(), world.env());
+test("natural_exit_ends_the_rest_of_the_group", async () => {
+  const { spawn } = spawner();
+  const child = spawn.pipe([...FAKE_CLAUDE, "-p"], world.folder(), world.env({ grandchild: true }));
+  child.write(userMessage("one"));
   child.endInput();
-  await child.exited;
-  await child.stop();
-  expect(timers.count).toBe(0);
+  // The grandchild holds standard output, so the lines end only once it is gone.
+  expect(await all(child)).toHaveLength(2);
+  expect(await child.exited).toBe(0);
+  expect(alive(world.record().grandchild ?? 0)).toBe(false);
+});
+test("stop_after_exit_kills_what_is_left_of_the_group_after_ten_seconds", async () => {
+  const timers = new FakeTimers();
+  const { spawn, log } = spawner(timers);
+  const child = spawn.pipe(
+    [...FAKE_CLAUDE, "-p"],
+    world.folder(),
+    world.env({ grandchildIgnoresTerm: true }),
+  );
+  const lines = child.lines()[Symbol.asyncIterator]();
+  await until(lines, "grandchild");
+  child.endInput();
+  expect(await child.exited).toBe(0);
+  const grandchild = world.record().grandchild ?? 0;
+  const stopping = child.stop();
+  timers.advance(9_999);
+  expect(alive(grandchild)).toBe(true);
+  timers.advance(1);
+  await stopping;
+  expect(log).toContain("killed after 10 s");
+  expect((await lines.next()).done).toBe(true);
+  expect(alive(grandchild)).toBe(false);
+});
+test("a_failed_kill_is_logged_and_not_thrown", async () => {
+  const timers = new FakeTimers();
+  const { spawn, log } = spawner(timers, {
+    kill: (pid, name) => {
+      if (name === "SIGKILL") throw Object.assign(new Error("not permitted"), { code: "EPERM" });
+      process.kill(pid, name);
+    },
+  });
+  const child = spawn.pipe([...FAKE_CLAUDE, "-p"], world.folder(), world.env({ ignoreTerm: true }));
+  const lines = child.lines()[Symbol.asyncIterator]();
+  child.write(userMessage("one"));
+  await next(lines);
+  void child.stop();
+  await until(lines, "term");
+  expect(() => timers.advance(10_000)).not.toThrow();
+  expect(log).toContain("signal failed: EPERM");
+});
+test("a_line_over_the_limit_ends_the_session_with_a_named_reason", async () => {
+  const { spawn, log } = spawner(new FakeTimers(), { lineLimit: 64 * 1024 });
+  const child = spawn.pipe(
+    [...FAKE_CLAUDE, "-p"],
+    world.folder(),
+    world.env({ bigReply: 300 * 1024 }),
+  );
+  child.write(userMessage("big"));
+  expect(await all(child)).toEqual([]);
+  expect(await child.exited).toBeNull();
+  expect(log).toContain("output line over the limit; session ended");
+});
+test("a_missing_folder_is_refused_as_a_missing_folder", () => {
+  const { spawn } = spawner(new FakeTimers(), { isFolder: () => false });
+  for (const start of [spawn.pipe, spawn.terminal])
+    expect(() => start([...FAKE_CLAUDE, "-p"], "/srv/example/missing", {})).toThrow(
+      "the session's folder does not exist",
+    );
 });
 test("a_cloud_start_without_a_terminal_fails", async () => {
   const { spawn } = spawner();

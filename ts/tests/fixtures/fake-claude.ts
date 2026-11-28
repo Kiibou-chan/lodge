@@ -1,14 +1,15 @@
 // Stands in for the claude executable in tests, run as [process.execPath, this file].
+// Never mix `process.stdout` and `Bun.stdout` in one fake: mixed, a write stalls at 64 KiB;
+// `process.stdout.write` with a callback alone is safe.
 import { writeFileSync } from "node:fs";
 
 interface Script {
   readonly replies?: readonly string[];
-  readonly delayMs?: number;
-  readonly split?: boolean;
   readonly bigReply?: number;
   readonly halfLineExit?: boolean;
   readonly ignoreTerm?: boolean;
   readonly grandchild?: boolean;
+  readonly grandchildIgnoresTerm?: boolean;
 }
 const env = process.env;
 const args = process.argv.slice(2);
@@ -22,16 +23,12 @@ const record = {
   pid: process.pid,
   tty: process.stdout.isTTY === true,
   inputs: [] as string[],
-  busy: 0,
   term: false,
   grandchild: null as number | null,
 };
 function save(): void {
   const path = env["FAKE_AGENT_RECORD"];
   if (path) writeFileSync(path, JSON.stringify(record));
-}
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, Math.min(ms, 1000)));
 }
 function out(text: string): Promise<void> {
   return new Promise((resolve, reject) =>
@@ -57,21 +54,23 @@ if (script.ignoreTerm)
   process.on("SIGTERM", () => {
     record.term = true;
     save();
+    void out(`${JSON.stringify({ type: "term" })}\n`);
   });
-if (script.grandchild) {
-  const child = Bun.spawn([process.execPath, "-e", "setTimeout(() => {}, 3000)"], {
-    stdio: ["ignore", "ignore", "ignore"],
-  });
+// The grandchild shares the fake's standard output, so that output ends only once it is gone.
+const GRANDCHILD = "setTimeout(() => {}, 30000)";
+const STUBBORN = `process.on("SIGTERM", () => {}); console.log('{"type":"grandchild"}'); ${GRANDCHILD}`;
+if (script.grandchild || script.grandchildIgnoresTerm) {
+  const child = Bun.spawn(
+    [process.execPath, "-e", script.grandchildIgnoresTerm ? STUBBORN : GRANDCHILD],
+    { stdio: ["ignore", "inherit", "ignore"] },
+  );
   child.unref();
   record.grandchild = child.pid;
 }
 save();
 
-let busy = false;
 let turns = 0;
 async function turn(line: string): Promise<void> {
-  busy = true;
-  await sleep(script.delayMs ?? 0);
   const reply = script.bigReply
     ? "x".repeat(script.bigReply)
     : (script.replies?.[turns] ?? `reply ${turns + 1}`);
@@ -83,13 +82,7 @@ async function turn(line: string): Promise<void> {
     await out('{"type":"result","res');
     process.exit(0);
   }
-  const result = `${JSON.stringify({ type: "result", subtype: "success", result: reply })}\n`;
-  if (script.split) {
-    await out(result.slice(0, 10));
-    await sleep(50);
-    await out(result.slice(10));
-  } else await out(result);
-  busy = false;
+  await out(`${JSON.stringify({ type: "result", subtype: "success", result: reply })}\n`);
   JSON.parse(line);
 }
 let chain = Promise.resolve();
@@ -100,7 +93,6 @@ for await (const chunk of Bun.stdin.stream()) {
   rest = parts.pop() ?? "";
   for (const line of parts) {
     record.inputs.push(line);
-    if (busy) record.busy += 1;
     save();
     chain = chain.then(() => turn(line));
   }

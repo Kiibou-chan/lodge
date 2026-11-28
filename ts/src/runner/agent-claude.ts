@@ -11,13 +11,30 @@ export const DENIED_WRITES: readonly string[] = [
   ".codex/**",
   ".mcp.json",
 ];
-const PLAIN_ABSOLUTE = /^(?:\/[^/\p{Cc}()*?[\]\\]+)+\/*$/u;
+const ABSOLUTE = /^(?:\/[^/]+)+\/*$/u;
 const DOTS = /\/\.{1,2}(?:\/|$)/u;
+const UNCARRIED: readonly (readonly [RegExp, string])[] = [
+  [/[\t\p{Z}]/u, "white space"],
+  [/\p{Cc}/u, "a control character"],
+  [/,/u, "a comma"],
+  [/[{}]/u, "a brace"],
+  [/[[\]]/u, "a bracket"],
+  [/[()]/u, "a parenthesis"],
+  [/\*/u, "an asterisk"],
+  [/\?/u, "a question mark"],
+  [/['"`]/u, "a quote"],
+  [/\\/u, "a backslash"],
+];
 
-// The planner's `//` form until K3 settles it.
+// The planner's `//` form until K3 settles it; K3 also settles which characters a rule can carry.
 export function absoluteRule(path: string): string {
-  if (!PLAIN_ABSOLUTE.test(path) || DOTS.test(path))
-    throw new Error("a path in a permission rule must be absolute and plain");
+  for (const [pattern, name] of UNCARRIED)
+    if (pattern.test(path))
+      throw new Error(
+        `a permission rule cannot carry a folder path holding ${name}; rename the folder or check the rule by hand`,
+      );
+  if (!ABSOLUTE.test(path) || DOTS.test(path))
+    throw new Error("a permission rule needs an absolute folder path without . or .. parts");
   return `/${path.replace(/\/+$/u, "")}`;
 }
 export function deniedTools(configFolder: string, claudeFolder: string): readonly string[] {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { plain, splitLines } from "#runner";
+import { LINE_LIMIT, LineTooLong, plain, splitLines } from "#runner";
 
 test("lines_split_on_newline_and_crlf", () => {
   const split = splitLines();
@@ -37,4 +37,24 @@ test("a_terminal_line_ending_with_two_returns_loses_both", () => {
 });
 test("a_return_inside_a_line_stays", () => {
   expect(splitLines()("50%\r100%\n")).toEqual(["50%\r100%"]);
+});
+test("a_long_line_in_many_chunks_arrives_whole", () => {
+  const split = splitLines();
+  const chunk = "x".repeat(64 * 1024);
+  for (let i = 0; i < 64; i += 1) expect(split(chunk)).toEqual([]);
+  expect(split("\n")).toEqual([chunk.repeat(64)]);
+});
+test("a_line_over_the_limit_is_refused_by_name", () => {
+  const split = splitLines(16);
+  expect(split("0123456789")).toEqual([]);
+  expect(() => split("0123456789")).toThrow(new LineTooLong(16));
+});
+test("a_line_at_the_limit_passes", () => {
+  const split = splitLines(16);
+  expect(split("0123456789")).toEqual([]);
+  expect(split("012345\nab")).toEqual(["0123456789012345"]);
+  expect(split("c\n")).toEqual(["abc"]);
+});
+test("the_default_limit_is_8_mib", () => {
+  expect(LINE_LIMIT).toBe(8 * 1024 * 1024);
 });

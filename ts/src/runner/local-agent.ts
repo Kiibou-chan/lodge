@@ -37,6 +37,8 @@ export class Refused extends Error {
   }
 }
 // The runner's own LODGE_ variables never reach a session.
+// Each would point the session's git or Claude Code at the runner's own state.
+const RUNNER_ONLY = new Set(["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CLAUDECODE"]);
 export function sessionEnv(
   base: Readonly<Record<string, string | undefined>>,
   session: string,
@@ -44,7 +46,8 @@ export function sessionEnv(
 ): Readonly<Record<string, string>> {
   const env: Record<string, string> = {};
   for (const [name, value] of Object.entries(base))
-    if (value !== undefined && !name.startsWith("LODGE_")) env[name] = value;
+    if (value !== undefined && !name.startsWith("LODGE_") && !RUNNER_ONLY.has(name))
+      env[name] = value;
   env["LODGE_SESSION"] = session;
   env["LODGE_TOKEN"] = token;
   return env;

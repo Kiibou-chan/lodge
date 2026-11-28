@@ -55,12 +55,56 @@ test("absolute_rule_is_the_path_behind_two_slashes", () => {
   expect(absoluteRule("/srv/example/config")).toBe("//srv/example/config");
   expect(absoluteRule("/srv/example/config/")).toBe("//srv/example/config");
 });
-test.each(["srv/example", "", "./x", "~/x", "/srv/../etc", "/srv/x)", "/srv/x\n"])(
-  "absolute_rule_refuses_a_path_that_is_not_plain_and_absolute %p",
+test.each(["srv/example", "", "./x", "~/x", "/srv/../etc", "/srv/./x", "/"])(
+  "absolute_rule_refuses_a_path_that_is_not_absolute %p",
   (path) => {
-    expect(() => absoluteRule(path)).toThrow("absolute");
+    expect(() => absoluteRule(path)).toThrow(
+      "a permission rule needs an absolute folder path without . or .. parts",
+    );
   },
 );
+test.each([
+  ["/srv/My Config/lodge", "white space"],
+  ["/srv/ x ", "white space"],
+  ["/srv/a\tb", "white space"],
+  [`/srv/a${String.fromCharCode(0x2028)}b`, "white space"],
+  [`/srv/a${String.fromCharCode(0xa0)}b`, "white space"],
+  ["/srv/a,b", "a comma"],
+  ["/srv/{a}", "a brace"],
+  ["/srv/a}", "a brace"],
+  ["/srv/[a]", "a bracket"],
+  ["/srv/x)", "a parenthesis"],
+  ["/srv/(x", "a parenthesis"],
+  ["/srv/*", "an asterisk"],
+  ["/srv/a?", "a question mark"],
+  ["/srv/a'b", "a quote"],
+  ['/srv/a"b', "a quote"],
+  ["/srv/a`b", "a quote"],
+  ["/srv/a\\b", "a backslash"],
+  ["/srv/x\n", "a control character"],
+  [`/srv/x${String.fromCharCode(0x7f)}`, "a control character"],
+])("absolute_rule_refuses_a_path_holding_a_character_it_cannot_carry %p", (path, name) => {
+  expect(() => absoluteRule(path)).toThrow(
+    `a permission rule cannot carry a folder path holding ${name}; rename the folder or check the rule by hand`,
+  );
+});
+test("absolute_rule_names_no_path_in_its_refusal", () => {
+  expect(() => absoluteRule("/srv/secretname,x")).not.toThrow("secretname");
+});
+test("session_env_drops_what_points_git_or_claude_code_at_the_runners_own_state", () => {
+  const env = sessionEnv(
+    {
+      PATH: "/usr/bin",
+      GIT_DIR: "/srv/example/runner/.git",
+      GIT_WORK_TREE: "/srv/example/runner",
+      GIT_INDEX_FILE: "/srv/example/runner/.git/index",
+      CLAUDECODE: "1",
+    },
+    "r-aaaaaa",
+    "lodge_sessiontoken",
+  );
+  expect(Object.keys(env).sort()).toEqual(["LODGE_SESSION", "LODGE_TOKEN", "PATH"]);
+});
 test("session_env_replaces_the_runners_own_lodge_variables", () => {
   const env = sessionEnv(
     {

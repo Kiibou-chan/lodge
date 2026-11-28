@@ -1,8 +1,10 @@
 import type { Timers } from "#core";
-import { splitLines } from "./lines.ts";
+import { LINE_LIMIT, LineTooLong, splitLines } from "./lines.ts";
 import { Queue } from "./queue.ts";
 
 const KILL_AFTER = 10_000;
+// How often an ending group is checked; a reused group ID is a risk only inside one interval.
+const GROUP_POLL = 100;
 // How long a terminal may still deliver output after its child exits.
 const TERMINAL_DRAIN = 1_000;
 
@@ -12,8 +14,10 @@ export interface Child {
   endInput(): void;
   // Standard output by line; a last line without newline at exit is dropped.
   lines(): AsyncIterable<string>;
+  // Resolves once the main process exits, by then any rest of its group has had SIGTERM.
   readonly exited: Promise<number | null>;
-  // SIGTERM to the group, SIGKILL after 10 s on the injected timer.
+  // SIGTERM to the group, SIGKILL after 10 s on the injected timer; resolves once the group is
+  // empty or has had SIGKILL, and the main process has exited.
   stop(): Promise<void>;
 }
 export interface Spawner {
@@ -21,14 +25,33 @@ export interface Spawner {
   // Closes the terminal when the child exits or stops.
   terminal(argv: readonly string[], cwd: string, env: Readonly<Record<string, string>>): Child;
 }
+type Kill = (pid: number, signal: "SIGTERM" | "SIGKILL" | 0) => void;
 
 class Output {
   private readonly queue = new Queue<string>();
-  private readonly split = splitLines();
+  private readonly split: (chunk: string) => readonly string[];
   private readonly decoder = new TextDecoder();
+  private over = false;
+  // Ends the child once a line is over the limit.
+  overflow = (): void => {};
+  constructor(
+    limit: number,
+    private readonly log: (line: string) => void,
+  ) {
+    this.split = splitLines(limit);
+  }
   push(bytes: Uint8Array): void {
-    for (const line of this.split(this.decoder.decode(bytes, { stream: true })))
-      this.queue.push(line);
+    if (this.over) return;
+    try {
+      for (const line of this.split(this.decoder.decode(bytes, { stream: true })))
+        this.queue.push(line);
+    } catch (error) {
+      if (!(error instanceof LineTooLong)) throw error;
+      this.over = true;
+      this.log("output line over the limit; session ended");
+      this.queue.end();
+      this.overflow();
+    }
   }
   end(): void {
     this.queue.end();
@@ -37,11 +60,20 @@ class Output {
     return this.queue.read();
   }
 }
-function signal(pid: number, name: "SIGTERM" | "SIGKILL"): void {
+// To the whole group; false once the group is empty or the signal failed.
+function signal(
+  kill: Kill,
+  log: (line: string) => void,
+  pid: number,
+  name: "SIGTERM" | "SIGKILL" | 0,
+): boolean {
   try {
-    process.kill(-pid, name);
+    kill(-pid, name);
+    return true;
   } catch (error) {
-    if ((error as { code?: unknown }).code !== "ESRCH") throw error;
+    const code = (error as { code?: unknown }).code;
+    if (code !== "ESRCH") log(`signal failed: ${typeof code === "string" ? code : "unknown"}`);
+    return false;
   }
 }
 interface Process {
@@ -49,19 +81,49 @@ interface Process {
   readonly exited: Promise<unknown>;
   readonly exitCode: number | null;
 }
+interface Settings {
+  readonly timers: Timers;
+  readonly log: (line: string) => void;
+  readonly kill: Kill;
+}
 function child(
   proc: Process,
   output: Output,
-  timers: Timers,
-  log: (line: string) => void,
+  { timers, log, kill }: Settings,
   input: { write(line: string): void; end(): void } | null,
 ): Child {
   let done = false;
   let inputEnded = false;
+  let ending: Promise<void> | null = null;
+  let emptied = (): void => {};
+  const send = (name: "SIGTERM" | "SIGKILL" | 0): boolean => signal(kill, log, proc.pid, name);
+  const end = (): Promise<void> => {
+    ending ??= new Promise<void>((resolve) => {
+      if (!send("SIGTERM")) return resolve();
+      let waited = 0;
+      const cancel = timers.every(GROUP_POLL, () => {
+        waited += GROUP_POLL;
+        if (!send(0)) emptied();
+        else if (waited >= KILL_AFTER) {
+          log("killed after 10 s");
+          send("SIGKILL");
+          emptied();
+        }
+      });
+      emptied = () => {
+        cancel();
+        resolve();
+      };
+    });
+    return ending;
+  };
   const exited = proc.exited.then(() => {
     done = true;
+    if (!ending) void end();
+    else if (!send(0)) emptied();
     return proc.exitCode;
   });
+  output.overflow = () => void end();
   return {
     write(line) {
       if (!input) log("terminal input ignored");
@@ -77,21 +139,34 @@ function child(
     lines: () => output.lines(),
     exited,
     async stop() {
-      if (done) return;
-      signal(proc.pid, "SIGTERM");
-      const cancel = timers.after(KILL_AFTER, () => {
-        log("killed after 10 s");
-        signal(proc.pid, "SIGKILL");
-      });
+      await end();
       await exited;
-      cancel();
-      signal(proc.pid, "SIGKILL");
     },
   };
 }
-export function bunSpawner(timers: Timers, log: (line: string) => void): Spawner {
+export function bunSpawner(
+  timers: Timers,
+  log: (line: string) => void,
+  options: {
+    // Posix spawn reports a missing folder and a missing executable alike, so it is asked first.
+    readonly isFolder: (path: string) => boolean;
+    readonly lineLimit?: number;
+    readonly kill?: Kill;
+  },
+): Spawner {
+  const settings: Settings = {
+    timers,
+    log,
+    kill: options.kill ?? ((pid, name) => void process.kill(pid, name)),
+  };
+  const limit = options.lineLimit ?? LINE_LIMIT;
+  const folder = (cwd: string): void => {
+    if (!options.isFolder(cwd))
+      throw new Error("the session's folder does not exist or is not a folder");
+  };
   return {
     pipe(argv, cwd, env) {
+      folder(cwd);
       const proc = Bun.spawn({
         cmd: [...argv],
         cwd,
@@ -101,7 +176,7 @@ export function bunSpawner(timers: Timers, log: (line: string) => void): Spawner
         stderr: "ignore",
         detached: true,
       });
-      const output = new Output();
+      const output = new Output(limit, log);
       void (async () => {
         try {
           for await (const bytes of proc.stdout) output.push(bytes);
@@ -112,7 +187,7 @@ export function bunSpawner(timers: Timers, log: (line: string) => void): Spawner
         }
       })();
       const stdin = proc.stdin;
-      return child(proc, output, timers, log, {
+      return child(proc, output, settings, {
         write(line) {
           try {
             stdin.write(`${line}\n`);
@@ -131,7 +206,8 @@ export function bunSpawner(timers: Timers, log: (line: string) => void): Spawner
       });
     },
     terminal(argv, cwd, env) {
-      const output = new Output();
+      folder(cwd);
+      const output = new Output(limit, log);
       let closed = false;
       const close = (): void => {
         if (closed) return;
@@ -149,7 +225,7 @@ export function bunSpawner(timers: Timers, log: (line: string) => void): Spawner
         },
       });
       void proc.exited.then(() => timers.after(TERMINAL_DRAIN, close));
-      return child(proc, output, timers, log, null);
+      return child(proc, output, settings, null);
     },
   };
 }

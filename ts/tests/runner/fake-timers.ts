@@ -34,3 +34,13 @@ export class FakeTimers implements Timers {
     return () => this.pending.delete(entry);
   }
 }
+export const REAL_TIMERS: Timers = {
+  after(ms, run) {
+    const id = setTimeout(run, ms);
+    return () => clearTimeout(id);
+  },
+  every(ms, run) {
+    const id = setInterval(run, ms);
+    return () => clearInterval(id);
+  },
+};

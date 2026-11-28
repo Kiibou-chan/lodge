@@ -3,12 +3,32 @@ const BEL = "\u0007";
 // A terminal turns \r\n into \r\r\n.
 const RETURNS = /\r+$/u;
 
-export function splitLines(): (chunk: string) => readonly string[] {
-  let rest = "";
+export const LINE_LIMIT = 8 * 1024 * 1024;
+export class LineTooLong extends Error {
+  constructor(readonly limit: number) {
+    super(`a line over ${limit} characters`);
+    this.name = "LineTooLong";
+  }
+}
+// Linear in the input: only the new chunk is searched, the pending line kept in parts.
+export function splitLines(limit = LINE_LIMIT): (chunk: string) => readonly string[] {
+  let parts: string[] = [];
+  let pending = 0;
   return (chunk) => {
-    const parts = (rest + chunk).split("\n");
-    rest = parts.pop() ?? "";
-    return parts.map((line) => line.replace(RETURNS, ""));
+    const lines: string[] = [];
+    let from = 0;
+    for (let at = chunk.indexOf("\n"); at >= 0; at = chunk.indexOf("\n", from)) {
+      if (pending + at - from > limit) throw new LineTooLong(limit);
+      parts.push(chunk.slice(from, at));
+      lines.push(parts.join("").replace(RETURNS, ""));
+      parts = [];
+      pending = 0;
+      from = at + 1;
+    }
+    pending += chunk.length - from;
+    if (pending > limit) throw new LineTooLong(limit);
+    if (from < chunk.length) parts.push(chunk.slice(from));
+    return lines;
   };
 }
 // The index after the CSI sequence whose parameters start at `at`: its final byte is 0x40 to 0x7e.

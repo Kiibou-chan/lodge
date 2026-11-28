@@ -12,7 +12,6 @@ export interface Recorded {
   readonly pid: number;
   readonly tty: boolean;
   readonly inputs: readonly string[];
-  readonly busy: number;
   readonly term: boolean;
   readonly grandchild: number | null;
 }
@@ -41,15 +40,12 @@ export function agentWorld(): {
     }),
   };
 }
+// A zombie counts as gone.
 export function alive(pid: number): boolean {
   try {
-    process.kill(pid, 0);
-    return true;
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    return stat.slice(stat.lastIndexOf(")") + 2, stat.lastIndexOf(")") + 3) !== "Z";
   } catch {
     return false;
   }
-}
-export async function gone(pid: number): Promise<boolean> {
-  for (let i = 0; i < 100 && alive(pid); i += 1) await Bun.sleep(10);
-  return !alive(pid);
 }

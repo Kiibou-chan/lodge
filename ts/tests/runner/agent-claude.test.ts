@@ -7,54 +7,53 @@ import {
   lodgeLine,
   userMessage,
 } from "#runner";
-import { agentWorld, FAKE_CLAUDE, gone } from "./agent-world.ts";
+import { agentWorld, alive, FAKE_CLAUDE } from "./agent-world.ts";
 import { FakeTimers } from "./fake-timers.ts";
+import { MemoryChild, recordingSpawner } from "./memory-child.ts";
 
 const world = agentWorld();
 const TOKEN = "lodge_k7q2v9x4m3n8p5r6t1w0y2z4a6b8c0";
 const BRIEF = "A synthetic brief about the widget catalogue, written for the fake agent.";
 const PROMPT = `${lodgeLine("r-aaaaaa", "k-aaaaaa", "start")}\n${BRIEF}`;
+const START: LocalStart = {
+  executable: ["/opt/example/claude"],
+  folder: "/srv/example/work",
+  prompt: PROMPT,
+  session: "r-aaaaaa",
+  token: TOKEN,
+  mode: "default",
+  configFolder: "/srv/example/config/lodge",
+  claudeFolder: "/srv/example/home/.claude",
+};
+const RUNNER_ENV = { PATH: "/usr/bin", LODGE_TOKEN: "the runner's own" };
 
-function launch(script: object = {}): {
+function inMemory(): ReturnType<typeof recordingSpawner> & {
+  child: MemoryChild;
   session: AgentSession;
-  log: string[];
-  timers: FakeTimers;
 } {
-  const log: string[] = [];
-  const timers = new FakeTimers();
-  const start: LocalStart = {
-    executable: FAKE_CLAUDE,
-    folder: world.folder(),
-    prompt: PROMPT,
-    session: "r-aaaaaa",
-    token: TOKEN,
-    mode: "default",
-    configFolder: "/srv/example/config/lodge",
-    claudeFolder: "/srv/example/home/.claude",
-  };
-  const env = { ...world.env(script), FAKE_AGENT_TOKEN: TOKEN, LODGE_TOKEN: "the runner's own" };
-  const spawner = bunSpawner(timers, (line) => log.push(line));
-  return { session: LOCAL_AGENTS["claude-code"](spawner, start, env), log, timers };
+  const child = new MemoryChild();
+  const recording = recordingSpawner(child);
+  const session = LOCAL_AGENTS["claude-code"](recording.spawner, START, RUNNER_ENV);
+  return { ...recording, child, session };
+}
+function result(text: string): string {
+  return JSON.stringify({ type: "result", subtype: "success", result: text });
 }
 async function take(session: AgentSession, count: number): Promise<string[]> {
   const seen: string[] = [];
-  if (count === 0) return seen;
   for await (const reply of session.replies()) {
     seen.push(reply);
     if (seen.length === count) break;
   }
   return seen;
 }
-async function finish(session: AgentSession): Promise<void> {
-  await session.stop();
-  await session.exited;
-}
 
-test("claude_code_is_started_with_exactly_the_fixed_arguments", async () => {
-  const { session } = launch();
-  await take(session, 1);
-  await finish(session);
-  expect(world.record().argv).toEqual([
+test("claude_code_is_started_with_exactly_the_fixed_arguments", () => {
+  const { spawned } = inMemory();
+  expect(spawned).toHaveLength(1);
+  expect(spawned[0]?.cwd).toBe("/srv/example/work");
+  expect(spawned[0]?.argv).toEqual([
+    "/opt/example/claude",
     "-p",
     "--input-format",
     "stream-json",
@@ -81,62 +80,88 @@ test("claude_code_is_started_with_exactly_the_fixed_arguments", async () => {
     "Write(//srv/example/home/.claude/**)",
   ]);
 });
-test("the_token_is_in_the_environment_and_in_no_argument_or_log_line", async () => {
-  const { session, log } = launch();
-  await take(session, 1);
-  await session.say("a message from the owner");
-  await take(session, 1);
-  await finish(session);
-  const record = world.record();
-  expect(record.token).toBe(true);
-  expect(record.session).toBe("r-aaaaaa");
-  expect(record.env).toContain("LODGE_TOKEN");
-  const outside = JSON.stringify([record.argv, log]);
-  for (const secret of [TOKEN, BRIEF, "a message from the owner"])
-    expect(outside).not.toContain(secret);
+test("the_token_is_in_the_environment_and_in_no_argument", () => {
+  const { spawned } = inMemory();
+  expect(spawned[0]?.env).toMatchObject({
+    PATH: "/usr/bin",
+    LODGE_SESSION: "r-aaaaaa",
+    LODGE_TOKEN: TOKEN,
+  });
+  const argv = JSON.stringify(spawned[0]?.argv);
+  for (const secret of [TOKEN, BRIEF]) expect(argv).not.toContain(secret);
 });
-test("the_prompt_is_the_first_line_of_standard_input", async () => {
-  const { session } = launch();
-  expect(await take(session, 1)).toEqual(["reply 1"]);
-  await finish(session);
-  expect(world.record().inputs[0]).toBe(userMessage(PROMPT));
+test("the_prompt_is_the_first_line_of_standard_input", () => {
+  const { child } = inMemory();
+  expect(child.written).toEqual([userMessage(PROMPT)]);
 });
 test("two_messages_during_one_turn_are_answered_in_order", async () => {
-  const { session } = launch({ delayMs: 200, replies: ["to the brief", "to one", "to two"] });
+  const { child, session } = inMemory();
   await session.say("one");
   await session.say("two");
-  expect(await take(session, 3)).toEqual(["to the brief", "to one", "to two"]);
-  await finish(session);
-  const record = world.record();
-  expect(record.inputs).toEqual([userMessage(PROMPT), userMessage("one"), userMessage("two")]);
-  expect(record.busy).toBe(0);
+  expect(child.written).toEqual([userMessage(PROMPT)]);
+  const replies = take(session, 3);
+  child.emit(JSON.stringify({ type: "assistant" }));
+  child.emit(result("to the brief"));
+  await Promise.resolve();
+  child.emit(result("to one"));
+  child.emit(result("to two"));
+  expect(await replies).toEqual(["to the brief", "to one", "to two"]);
+  expect(child.written).toEqual([userMessage(PROMPT), userMessage("one"), userMessage("two")]);
 });
-test("a_reply_split_across_two_chunks_arrives_whole", async () => {
-  const { session } = launch({ split: true, replies: ["split in two"] });
-  expect(await take(session, 1)).toEqual(["split in two"]);
-  await finish(session);
+test("a_message_after_the_turn_is_sent_at_once", async () => {
+  const { child, session } = inMemory();
+  const replies = take(session, 1);
+  child.emit(result("to the brief"));
+  expect(await replies).toEqual(["to the brief"]);
+  await session.say("one");
+  expect(child.written).toEqual([userMessage(PROMPT), userMessage("one")]);
 });
 test("replies_end_when_the_agent_exits", async () => {
-  const { session } = launch({ halfLineExit: true });
+  const { child, session } = inMemory();
+  child.exit(0);
   expect(await take(session, 5)).toEqual([]);
   expect(await session.exited).toBe(0);
 });
-test("a_message_after_exit_is_ignored", async () => {
-  const { session, log } = launch({ halfLineExit: true });
+test("a_message_after_exit_goes_to_the_child_which_ignores_it", async () => {
+  const { child, session } = inMemory();
+  child.exit(0);
   await session.exited;
   await session.say("too late");
-  expect(log).toContain("write after exit ignored");
+  expect(child.late).toEqual([userMessage("too late")]);
 });
+test("stop_ends_input_and_stops_the_child", async () => {
+  const { child, session } = inMemory();
+  await session.stop();
+  expect(child.inputEnded).toBe(true);
+  expect(child.stopped).toBe(true);
+  expect(await session.exited).toBeNull();
+});
+// One real process: the plan's Done case is a whole session through the real spawner and the fake.
 test("a_session_runs_a_prompt_and_two_messages_and_leaves_no_child", async () => {
-  const { session } = launch({ replies: ["first", "second", "third"] });
+  const log: string[] = [];
+  const spawner = bunSpawner(new FakeTimers(), (line) => log.push(line), { isFolder: () => true });
+  const start = { ...START, executable: FAKE_CLAUDE, folder: world.folder() };
+  const env = { ...world.env({ replies: ["first", "second", "third"] }), FAKE_AGENT_TOKEN: TOKEN };
+  const session = LOCAL_AGENTS["claude-code"](spawner, start, env);
   const replies = session.replies()[Symbol.asyncIterator]();
   expect((await replies.next()).value).toBe("first");
   await session.say("one");
   expect((await replies.next()).value).toBe("second");
-  await session.say("two");
+  await session.say("a message from the owner");
   expect((await replies.next()).value).toBe("third");
-  const pid = world.record().pid;
-  await finish(session);
-  expect(await gone(pid)).toBe(true);
+  const record = world.record();
+  await session.stop();
+  expect(await session.exited).toBeNull();
+  expect(alive(record.pid)).toBe(false);
   expect((await replies.next()).done).toBe(true);
+  expect(record.token).toBe(true);
+  expect(record.session).toBe("r-aaaaaa");
+  expect(record.inputs).toEqual([
+    userMessage(PROMPT),
+    userMessage("one"),
+    userMessage("a message from the owner"),
+  ]);
+  const outside = JSON.stringify([record.argv, log]);
+  for (const secret of [TOKEN, BRIEF, "a message from the owner"])
+    expect(outside).not.toContain(secret);
 });

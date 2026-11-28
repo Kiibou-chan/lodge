@@ -1,6 +1,6 @@
 export { absoluteRule, DENIED_WRITES, deniedTools } from "./agent-claude.ts";
 export { LOCAL_AGENTS } from "./agents.ts";
-export { plain, splitLines } from "./lines.ts";
+export { LINE_LIMIT, LineTooLong, plain, splitLines } from "./lines.ts";
 export {
   type AgentSession,
   type LocalStart,
