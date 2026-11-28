@@ -12,7 +12,8 @@ export function ownTask(
   const { id, task: own } = actor.session;
   return task.id === own || (task.parent === own && creator === id);
 }
-// Whether actor may start a session of agent on task: a person or a project token, not a session.
-export function mayStart(actor: Actor, _task: Task, _agent: string): boolean {
+// Whether actor may record a session of agent on task started by hand: a person or a project
+// token, not a session; launches are startRules.
+export function mayRecordSession(actor: Actor, _task: Task, _agent: string): boolean {
   return actor.kind === "person" || actor.session === null;
 }

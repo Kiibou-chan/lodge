@@ -50,6 +50,7 @@ export {
   machineKeysFor,
   registerMachine,
 } from "./machines.ts";
+export { chainOf, type Placement, type Placements } from "./placements.ts";
 export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
 export * from "./results.ts";
@@ -57,7 +58,6 @@ export * from "./run-model.ts";
 export type {
   /** @public */
   HubEvents,
-  /** @public */
   OnlineMachine,
   /** @public */
   RunnerHub,
@@ -66,7 +66,8 @@ export type {
 } from "./runner-hub.ts";
 export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
 export type { SessionMessages } from "./session-questions.ts";
-export { mayStart, ownTask } from "./session-rules.ts";
+export { mayRecordSession, ownTask } from "./session-rules.ts";
+export * from "./start-rules.ts";
 export {
   ProjectTasks,
   reopenTask,

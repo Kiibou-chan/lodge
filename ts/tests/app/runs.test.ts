@@ -8,7 +8,7 @@ import {
   Forbidden,
   heartbeatDue,
   LodgeError,
-  mayStart,
+  mayRecordSession,
   NotFound,
   ownTask,
   ProjectRuns,
@@ -74,11 +74,11 @@ test("own_task_is_the_sessions_task_and_the_children_it_created_for_a_session_an
   expect(ownTask(agent(), task("k-222222", null), null)).toBe(true);
   expect(ownTask(person("ada"), task("k-222222", null), null)).toBe(true);
 });
-test("may_start_answers_a_person_and_a_project_token_and_not_a_session", () => {
+test("may_record_session_answers_a_person_and_a_project_token_and_not_a_session", () => {
   const task = { id: "k-111111", parent: null } as Task;
-  expect(mayStart(person("ada"), task, "claude-code")).toBe(true);
-  expect(mayStart(agent(), task, "claude-code")).toBe(true);
-  expect(mayStart(agent("planner", SESSION), task, "codex")).toBe(false);
+  expect(mayRecordSession(person("ada"), task, "claude-code")).toBe(true);
+  expect(mayRecordSession(agent(), task, "claude-code")).toBe(true);
+  expect(mayRecordSession(agent("planner", SESSION), task, "codex")).toBe(false);
 });
 test("a_heartbeat_is_due_a_minute_after_the_last", () => {
   const run = { heartbeatMs: null } as never;

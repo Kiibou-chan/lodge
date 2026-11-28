@@ -2,7 +2,7 @@ import type { AgentToken } from "./accounts.ts";
 import { Conflict, Forbidden, NotFound } from "./errors.ts";
 import type { Actor, Clock, IdSource } from "./ports.ts";
 import type { Run, RunChange, RunStart, RunStep, Usage } from "./run-model.ts";
-import { mayStart } from "./session-rules.ts";
+import { mayRecordSession } from "./session-rules.ts";
 import type { Tasks } from "./tasks.ts";
 import { mintUnused } from "./writes.ts";
 
@@ -43,7 +43,7 @@ export class ProjectRuns {
     const found = (await this.tasks.tasks(this.project)).find((t) => t.id === task);
     if (!found) throw new NotFound(`no task named ${task}`);
     if (found.state === "done") throw new Conflict(`${task} is done; reopen it first`);
-    if (!mayStart(this.actor, found, agent))
+    if (!mayRecordSession(this.actor, found, agent))
       throw new Forbidden("a session token may not start a session");
     const taken = new Set((await this.port.runs(this.project)).map((run) => run.id));
     const id = mintUnused(this.ids, "r", taken);

@@ -24,7 +24,7 @@ import type { LodgeDatabase, Tables } from "./schema.ts";
 import { taskRow } from "./task-events.ts";
 import { eventBody } from "./tasks.ts";
 
-async function hasProject(tx: Transaction<Tables>, project: string): Promise<boolean> {
+export async function hasProject(tx: Transaction<Tables>, project: string): Promise<boolean> {
   const head = await tx
     .selectFrom("heads")
     .select("project")
