@@ -95,9 +95,9 @@ export function parse(argv: readonly string[], version: string): Command | Exit 
   const candidate = argv[index];
   const name = candidate as Exclude<Command["kind"], "waiting-all" | "task"> | undefined;
   if (name === undefined) return usageError("the following arguments are required: COMMAND");
-  const group = GROUPS[name];
+  const group = Object.hasOwn(GROUPS, name) ? GROUPS[name] : undefined;
   if (group) return parseVerbs(argv.slice(index + 1), name, group, extras);
-  const decl = DECLARATIONS[name];
+  const decl = Object.hasOwn(DECLARATIONS, name) ? DECLARATIONS[name] : undefined;
   if (!decl)
     return usageError(
       `argument COMMAND: invalid choice: ${pyRepr(name)} (choose from ${[...Object.keys(DECLARATIONS), ...Object.keys(GROUPS)].join(", ")})`,

@@ -95,6 +95,10 @@ test.each([
     ["task", "nosuch"],
     "lodge task: error: argument VERB: invalid choice: 'nosuch' (choose from new, show, list, assign, step, built-from, done, reopen)",
   ],
+  [
+    ["task", "constructor"],
+    "lodge task: error: argument VERB: invalid choice: 'constructor' (choose from new, show, list, assign, step, built-from, done, reopen)",
+  ],
   [["task", "show"], "lodge task show: error: the following arguments are required: TASK"],
   [
     ["task", "new", "x", "--kind", "epic"],
@@ -111,4 +115,13 @@ test.each([
   const result = parse([...argv], "test");
   expect(result).toMatchObject({ kind: "exit", code: 2, out: "" });
   expect(result.kind === "exit" && result.err.trimEnd().split("\n").at(-1)).toBe(message);
+});
+test("a_name_off_the_object_prototype_is_an_invalid_command", () => {
+  for (const name of ["constructor", "toString", "__proto__"]) {
+    const result = parse([name, "x"], "test");
+    expect(result).toMatchObject({ kind: "exit", code: 2, out: "" });
+    expect(result.kind === "exit" && result.err).toContain(
+      `lodge: error: argument COMMAND: invalid choice: '${name}' (choose from `,
+    );
+  }
 });

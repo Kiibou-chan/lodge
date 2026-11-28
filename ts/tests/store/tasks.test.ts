@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { agent, Conflict, LodgeError, NotFound, person, Role } from "#app";
+import { agent, Conflict, Forbidden, LodgeError, NotFound, person, Role } from "#app";
 import type { TaskChange } from "#core";
 import { rebuild, SqliteTasks } from "#store";
 import { events, setup } from "./support.ts";
@@ -136,4 +136,48 @@ test("rebuild_replays_tasks", async () => {
   await rebuild(database);
   expect(await rows()).toEqual(before);
   expect((await tasks.tasks("storage")).map((t) => t.state)).toEqual(["open", "open"]);
+});
+test("an_artefact_a_task_is_built_from_must_exist_in_the_project", async () => {
+  const { database, clock } = await setup();
+  const asked: string[][] = [];
+  const known = new Set(["a-000001"]);
+  const tasks = new SqliteTasks(database, clock, async (project, id) => {
+    asked.push([project, id]);
+    return known.has(id);
+  });
+  const count = (await events(database)).length;
+  await expect(
+    tasks.change("storage", agent(), created("k-000001", { builtFrom: "a-222222" })),
+  ).rejects.toThrow(new NotFound("no artefact named a-222222"));
+  expect((await events(database)).length).toBe(count);
+  await tasks.change("storage", agent(), created("k-000001", { builtFrom: "a-000001" }));
+  await expect(
+    tasks.change("storage", agent(), {
+      change: "built-from",
+      id: "k-000001",
+      builtFrom: "a-222222",
+    }),
+  ).rejects.toThrow(new NotFound("no artefact named a-222222"));
+  await tasks.change("storage", agent(), { change: "built-from", id: "k-000001", builtFrom: null });
+  await tasks.change("storage", agent(), created("k-000002"));
+  expect(asked).toEqual([
+    ["storage", "a-222222"],
+    ["storage", "a-000001"],
+    ["storage", "a-222222"],
+  ]);
+});
+test("the_port_refuses_an_agents_reopen", async () => {
+  const { database, tasks } = await seeded();
+  await tasks.change("storage", agent(), { change: "done", id: "k-child0" });
+  const count = (await events(database)).length;
+  await expect(
+    tasks.change("storage", agent(), {
+      change: "reopened",
+      id: "k-child0",
+      reason: "Why.",
+      where: "chat",
+      when: null,
+    }),
+  ).rejects.toThrow(Forbidden);
+  expect((await events(database)).length).toBe(count);
 });

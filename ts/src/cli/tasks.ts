@@ -6,7 +6,9 @@ import type { TaskCommand } from "./grammar-tasks.ts";
 
 function taskLine(task: Task): string {
   const step = task.step ? ` · step: ${task.step}` : "";
-  return `${task.id} · ${task.state} · ${task.kind} · ${task.assignee ?? "nobody"} · ${task.title}${step}`;
+  const state =
+    task.state === "done" && task.markedDone ? `done by ${task.markedDone.by}` : task.state;
+  return `${task.id} · ${state} · ${task.kind} · ${task.assignee ?? "nobody"} · ${task.title}${step}`;
 }
 // Every mark names who made it and when, as the server recorded the actor.
 function shownText({ task, children }: TaskShown): string {

@@ -65,3 +65,21 @@ test("reopen_sends_the_reason_with_where_and_when", async () => {
     when: null,
   });
 });
+test("list_names_who_marked_a_task_done", async () => {
+  const plan = { ...TASK, id: "k-plan00", kind: "plan", parent: null, state: "done", step: "" };
+  const child = { ...TASK, state: "done", reopened: null };
+  const open = { ...TASK, id: "k-000002", markedDone: null, reopened: null };
+  const r = await invoke(
+    async () => answer({ result: { items: [{ task: plan, children: [child, open] }] } }),
+    "t",
+    ["task", "list"],
+  );
+  expect(r.out).toBe(
+    [
+      "k-plan00 · done by agent builder · plan · ada · Draw the form",
+      "  k-000001 · done by agent builder · task · ada · Draw the form · step: build",
+      "  k-000002 · open · task · ada · Draw the form · step: build",
+      "",
+    ].join("\n"),
+  );
+});

@@ -21,7 +21,12 @@ export class MemoryTasks implements Tasks {
   }
   async change(project: string, actor: Actor, change: TaskChange): Promise<Task> {
     const tasks = this.of(project);
-    const refusal = taskRefusal(tasks, this.people.get(project) ?? new Set(), change);
+    const refusal = taskRefusal(
+      tasks,
+      this.people.get(project) ?? new Set(),
+      change,
+      actor.kind === "person",
+    );
     if (refusal) throw taskError(refusal);
     const task = changedTask(
       tasks.get(change.id),

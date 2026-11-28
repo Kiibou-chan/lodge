@@ -1,6 +1,6 @@
 import type { Transaction } from "kysely";
 import { type Actor, actorText, type Clock, NotFound, stampOf, type Tasks, taskError } from "#app";
-import { decodeUtf8, type Task, type TaskChange, taskRefusal } from "#core";
+import { decodeUtf8, isWorkItemId, type Task, type TaskChange, taskRefusal } from "#core";
 import { appendEvents, json } from "./events.ts";
 import { touchHead } from "./read-tree.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
@@ -19,6 +19,8 @@ export class SqliteTasks implements Tasks {
   constructor(
     private readonly database: LodgeDatabase,
     private readonly clock: Clock,
+    private readonly artefactExists: (project: string, id: string) => Promise<boolean> = async () =>
+      true,
   ) {}
   async tasks(project: string): Promise<readonly Task[]> {
     return this.database.db.transaction().execute(async (tx) => {
@@ -33,6 +35,14 @@ export class SqliteTasks implements Tasks {
   }
   async change(project: string, actor: Actor, change: TaskChange): Promise<Task> {
     const by = actorText(actor);
+    const artefact =
+      change.change === "created" || change.change === "built-from" ? change.builtFrom : null;
+    if (
+      artefact !== null &&
+      isWorkItemId("a", artefact) &&
+      !(await this.artefactExists(project, artefact))
+    )
+      throw new NotFound(`no artefact named ${artefact}`);
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, project))) throw new NotFound(`no project named ${project}`);
       const tasks = new Map((await projectTasks(tx, project)).map((task) => [task.id, task]));
@@ -41,7 +51,12 @@ export class SqliteTasks implements Tasks {
         .select("person")
         .where("project", "=", project)
         .execute();
-      const refusal = taskRefusal(tasks, new Set(members.map((m) => m.person)), change);
+      const refusal = taskRefusal(
+        tasks,
+        new Set(members.map((m) => m.person)),
+        change,
+        actor.kind === "person",
+      );
       if (refusal) throw taskError(refusal);
       await appendEvents(tx, project, by, stampOf(this.clock.now()), [
         { kind: TASK_EVENTS[change.change], path: null, body: json(change), message: null },

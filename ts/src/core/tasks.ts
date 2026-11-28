@@ -54,7 +54,7 @@ export type TaskChange =
       readonly when: string | null;
     };
 export interface TaskRefusal {
-  readonly kind: "usage" | "not-found" | "conflict";
+  readonly kind: "usage" | "not-found" | "conflict" | "forbidden";
   readonly message: string;
 }
 const ONE_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/u;
@@ -104,12 +104,19 @@ function createdRefusal(
     return refusal("conflict", `${parent.id} is done; reopen it first`);
   return null;
 }
+// byPerson: the change comes from a person, not an agent.
 export function taskRefusal(
   tasks: ReadonlyMap<string, Task>,
   people: ReadonlySet<string>,
   change: TaskChange,
+  byPerson: boolean,
 ): TaskRefusal | null {
   if (change.change === "created") return createdRefusal(tasks, people, change);
+  if (change.change === "reopened" && !byPerson)
+    return refusal(
+      "forbidden",
+      "only a person sends a task back; an agent token cannot reopen a task",
+    );
   const task = tasks.get(change.id);
   if (!task) return refusal("not-found", `no task named ${change.id}`);
   const done = task.state === TaskState.DONE;
@@ -137,6 +144,10 @@ export function taskRefusal(
         return refusal("usage", "sending a task back needs a reason");
       if (change.where.trim() === "")
         return refusal("usage", "sending a task back needs where, the place of the words");
+      if (ONE_LINE.test(change.where))
+        return refusal("usage", "sending a task back needs where on one line");
+      if (change.when !== null && ONE_LINE.test(change.when))
+        return refusal("usage", "sending a task back needs when on one line");
       const parent = task.parent === null ? undefined : tasks.get(task.parent);
       return parent?.state === TaskState.DONE
         ? refusal("conflict", `its plan ${parent.id} is done; reopen the plan first`)

@@ -1,5 +1,4 @@
-import type { Declaration } from "./args.ts";
-import type { VerbGroup } from "./verbs.ts";
+import { flag, option, positional, type VerbGroup, verb } from "./verbs.ts";
 
 export type TaskCommand = { readonly kind: "task" } & (
   | {
@@ -25,40 +24,12 @@ export type TaskCommand = { readonly kind: "task" } & (
       readonly when: string | null;
     }
 );
-type Action = Declaration["actions"][number];
-function positional(name: string, metavar: string, required = true): Action {
-  return { name, options: [], metavar, nargs: null, required, choices: null, default: null };
-}
-function option(name: string, metavar: string, choices: readonly string[] | null = null): Action {
-  const flag = `--${name.replaceAll("_", "-")}`;
-  return { name, options: [flag], metavar, nargs: null, required: false, choices, default: null };
-}
-function flag(name: string): Action {
-  return {
-    name,
-    options: [`--${name}`],
-    metavar: "",
-    nargs: 0,
-    required: false,
-    choices: null,
-    default: false,
-  };
-}
-function verb(
-  usage: string,
-  summary: string,
-  actions: readonly Action[],
-  lines: readonly string[],
-): Declaration & { readonly summary: string } {
-  const head = `usage: lodge task ${usage}\n`;
-  const help = `${head}\n${summary}\n\noptions:\n  -h, --help            show this help message and exit\n${lines.map((l) => `  ${l}\n`).join("")}`;
-  return { usage: head, help, summary, actions };
-}
 const TASK = "TASK                  the task's ID, k- and six characters";
 export const TASKS: VerbGroup<TaskCommand> = {
   summary: "tasks of the project: plans and the tasks inside them, one level deep",
   verbs: {
     new: verb(
+      "task",
       "new [-h] [--kind {plan,task}] [--parent PLAN] [--assignee PERSON] [--step STEP] [--built-from ARTEFACT] [--text FILE] TITLE",
       "create a task, or a plan with --kind plan",
       [
@@ -81,13 +52,15 @@ export const TASKS: VerbGroup<TaskCommand> = {
       ],
     ),
     show: verb(
+      "task",
       "show [-h] TASK",
       "show one task, and the tasks of a plan",
       [positional("id", "TASK")],
       [TASK],
     ),
-    list: verb("list [-h]", "list the tasks, each plan with its tasks", [], []),
+    list: verb("task", "list [-h]", "list the tasks, each plan with its tasks", [], []),
     assign: verb(
+      "task",
       "assign [-h] [--nobody] TASK [PERSON]",
       "assign a task to a person of the project, or to nobody",
       [positional("id", "TASK"), positional("person", "PERSON", false), flag("nobody")],
@@ -98,19 +71,22 @@ export const TASKS: VerbGroup<TaskCommand> = {
       ],
     ),
     step: verb(
+      "task",
       "step [-h] TASK STEP",
       "set where a task stands",
       [positional("id", "TASK"), positional("step", "STEP")],
       [TASK, "STEP                  one line of free text"],
     ),
     "built-from": verb(
+      "task",
       "built-from [-h] [--none] TASK [ARTEFACT]",
       "set the artefact a task is built from, or none",
       [positional("id", "TASK"), positional("artefact", "ARTEFACT", false), flag("none")],
       [TASK, "ARTEFACT              a- and six characters", "--none                clear it"],
     ),
-    done: verb("done [-h] TASK", "mark a task done", [positional("id", "TASK")], [TASK]),
+    done: verb("task", "done [-h] TASK", "mark a task done", [positional("id", "TASK")], [TASK]),
     reopen: verb(
+      "task",
       "reopen [-h] [--where WHERE] [--when WHEN] TASK FILE",
       "send a done task back, with the reason in FILE; a person's act",
       [

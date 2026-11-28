@@ -1,6 +1,41 @@
 import { pyRepr } from "#core";
 import { argumentsOf, type Declaration, type Exit, exit, usageError } from "./args.ts";
 
+type Action = Declaration["actions"][number];
+export function positional(name: string, metavar: string, required = true): Action {
+  return { name, options: [], metavar, nargs: null, required, choices: null, default: null };
+}
+export function option(
+  name: string,
+  metavar: string,
+  choices: readonly string[] | null = null,
+): Action {
+  const flag = `--${name.replaceAll("_", "-")}`;
+  return { name, options: [flag], metavar, nargs: null, required: false, choices, default: null };
+}
+export function flag(name: string): Action {
+  return {
+    name,
+    options: [`--${name}`],
+    metavar: "",
+    nargs: 0,
+    required: false,
+    choices: null,
+    default: false,
+  };
+}
+// A verb's declaration under `lodge <group>`, its help made from the given option lines.
+export function verb(
+  group: string,
+  usage: string,
+  summary: string,
+  actions: readonly Action[],
+  lines: readonly string[],
+): Declaration & { readonly summary: string } {
+  const head = `usage: lodge ${group} ${usage}\n`;
+  const help = `${head}\n${summary}\n\noptions:\n  -h, --help            show this help message and exit\n${lines.map((l) => `  ${l}\n`).join("")}`;
+  return { usage: head, help, summary, actions };
+}
 // A command with verbs, such as `lodge task new`: each verb has its own declaration, and command
 // turns a verb's parsed values into the command or a usage error.
 export interface VerbGroup<C> {
@@ -26,7 +61,7 @@ export function parseVerbs<C>(
   if (first === "-h" || first === "--help") return exit(0, groupHelp(name, group));
   if (first === undefined || first.startsWith("-"))
     return usageError("the following arguments are required: VERB", name, usage);
-  const decl = group.verbs[first];
+  const decl = Object.hasOwn(group.verbs, first) ? group.verbs[first] : undefined;
   if (!decl)
     return usageError(
       `argument VERB: invalid choice: ${pyRepr(first)} (choose from ${Object.keys(group.verbs).join(", ")})`,

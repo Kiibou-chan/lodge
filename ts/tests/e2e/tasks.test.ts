@@ -101,7 +101,7 @@ test("task_done_marks_it_and_a_plan_waits_for_its_tasks", async () => {
   const waiting = await p.run("task", "done", plan);
   expect([waiting.code, waiting.err]).toEqual([1, `lodge: ${plan} has open children: ${child}\n`]);
   expect((await p.run("task", "done", child)).out).toBe(
-    `${child} · done · task · nobody · Child\n`,
+    `${child} · done by agent · task · nobody · Child\n`,
   );
   expect((await p.run("task", "show", child)).out).toMatch(/\ndone by agent at \S+\n/u);
 });
@@ -122,5 +122,5 @@ test("task_reopen_from_an_agent_token_is_refused_in_one_sentence", async () => {
     "",
     "lodge: only a person sends a task back; an agent token cannot reopen a task\n",
   ]);
-  expect((await p.run("task", "show", task)).out).toContain(" · done · ");
+  expect((await p.run("task", "show", task)).out).toContain(" · done by agent · ");
 });

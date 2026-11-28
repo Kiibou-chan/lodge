@@ -20,7 +20,7 @@ function created(id: string, extra: Partial<Extract<TaskChange, { change: "creat
 function tasks(...changes: readonly TaskChange[]): Map<string, Task> {
   const map = new Map<string, Task>();
   for (const change of changes) {
-    expect(taskRefusal(map, PEOPLE, change)).toBeNull();
+    expect(taskRefusal(map, PEOPLE, change, true)).toBeNull();
     map.set(change.id, changedTask(map.get(change.id), change, AT, "agent"));
   }
   return map;
@@ -83,19 +83,19 @@ test.each([
   [created("k-000001", { parent: "k-nosuch" }), "not-found", "no task named k-nosuch"],
   [created("k-000001", { parent: "k-plan00", kind: "plan" }), "usage", "a plan has no parent"],
 ] as const)("refused_creations %#", (change, kind, words) => {
-  const refusal = taskRefusal(tasks(PLAN), PEOPLE, change);
+  const refusal = taskRefusal(tasks(PLAN), PEOPLE, change, true);
   expect(refusal?.kind).toBe(kind);
   expect(refusal?.message).toContain(words);
 });
 test("an_id_is_taken_once", () => {
-  expect(taskRefusal(tasks(PLAN), PEOPLE, PLAN)).toEqual({
+  expect(taskRefusal(tasks(PLAN), PEOPLE, PLAN, true)).toEqual({
     kind: "conflict",
     message: "a task already exists under ID k-plan00",
   });
 });
 test("only_a_plan_has_children_and_children_are_one_level_deep", () => {
   const state = tasks(PLAN, CHILD);
-  expect(taskRefusal(state, PEOPLE, created("k-000002", { parent: "k-child0" }))).toEqual({
+  expect(taskRefusal(state, PEOPLE, created("k-000002", { parent: "k-child0" }), true)).toEqual({
     kind: "usage",
     message: "k-child0 is a task, not a plan; only a plan has children, one level deep",
   });
@@ -103,7 +103,7 @@ test("only_a_plan_has_children_and_children_are_one_level_deep", () => {
 });
 test("a_plan_waits_until_every_child_is_done", () => {
   const state = tasks(PLAN, CHILD, created("k-child1", { parent: "k-plan00" }));
-  expect(taskRefusal(state, PEOPLE, { change: "done", id: "k-plan00" })).toEqual({
+  expect(taskRefusal(state, PEOPLE, { change: "done", id: "k-plan00" }, true)).toEqual({
     kind: "conflict",
     message: "k-plan00 has open children: k-child0, k-child1",
   });
@@ -122,17 +122,22 @@ test("a_done_plan_takes_no_open_child", () => {
     { change: "done", id: "k-child0" },
     { change: "done", id: "k-plan00" },
   );
-  expect(taskRefusal(state, PEOPLE, created("k-000002", { parent: "k-plan00" }))?.message).toBe(
-    "k-plan00 is done; reopen it first",
-  );
   expect(
-    taskRefusal(state, PEOPLE, {
-      change: "reopened",
-      id: "k-child0",
-      reason: "Again.",
-      where: "chat",
-      when: null,
-    })?.message,
+    taskRefusal(state, PEOPLE, created("k-000002", { parent: "k-plan00" }), true)?.message,
+  ).toBe("k-plan00 is done; reopen it first");
+  expect(
+    taskRefusal(
+      state,
+      PEOPLE,
+      {
+        change: "reopened",
+        id: "k-child0",
+        reason: "Again.",
+        where: "chat",
+        when: null,
+      },
+      true,
+    )?.message,
   ).toBe("its plan k-plan00 is done; reopen the plan first");
 });
 test.each([
@@ -140,28 +145,38 @@ test.each([
   [{ change: "step", id: "k-000001", step: "more" }, "k-000001 is done; reopen it first"],
 ] as const)("a_done_task_refuses %#", (change, message) => {
   const state = tasks(created("k-000001"), { change: "done", id: "k-000001" });
-  expect(taskRefusal(state, PEOPLE, change)).toEqual({ kind: "conflict", message });
+  expect(taskRefusal(state, PEOPLE, change, true)).toEqual({ kind: "conflict", message });
 });
 test("reopening_needs_a_done_task_and_a_reason", () => {
   const state = tasks(created("k-000001"));
   expect(
-    taskRefusal(state, PEOPLE, {
-      change: "reopened",
-      id: "k-000001",
-      reason: "Why.",
-      where: "chat",
-      when: null,
-    }),
+    taskRefusal(
+      state,
+      PEOPLE,
+      {
+        change: "reopened",
+        id: "k-000001",
+        reason: "Why.",
+        where: "chat",
+        when: null,
+      },
+      true,
+    ),
   ).toEqual({ kind: "conflict", message: "k-000001 is open" });
   const done = tasks(created("k-000001"), { change: "done", id: "k-000001" });
   expect(
-    taskRefusal(done, PEOPLE, {
-      change: "reopened",
-      id: "k-000001",
-      reason: "  ",
-      where: "chat",
-      when: null,
-    })?.kind,
+    taskRefusal(
+      done,
+      PEOPLE,
+      {
+        change: "reopened",
+        id: "k-000001",
+        reason: "  ",
+        where: "chat",
+        when: null,
+      },
+      true,
+    )?.kind,
   ).toBe("usage");
 });
 test("changes_to_a_missing_task_are_not_found", () => {
@@ -171,7 +186,7 @@ test("changes_to_a_missing_task_are_not_found", () => {
     { change: "done", id: "k-000009" },
     { change: "reopened", id: "k-000009", reason: "x", where: "chat", when: null },
   ] as const)
-    expect(taskRefusal(new Map(), PEOPLE, change)).toEqual({
+    expect(taskRefusal(new Map(), PEOPLE, change, true)).toEqual({
       kind: "not-found",
       message: "no task named k-000009",
     });
@@ -179,9 +194,38 @@ test("changes_to_a_missing_task_are_not_found", () => {
 test("assigning_checks_the_person_and_nobody_is_allowed", () => {
   const state = tasks(created("k-000001"));
   expect(
-    taskRefusal(state, PEOPLE, { change: "assigned", id: "k-000001", assignee: "bo" })?.kind,
+    taskRefusal(state, PEOPLE, { change: "assigned", id: "k-000001", assignee: "bo" }, true)?.kind,
   ).toBe("usage");
   expect(
-    taskRefusal(state, PEOPLE, { change: "assigned", id: "k-000001", assignee: null }),
+    taskRefusal(state, PEOPLE, { change: "assigned", id: "k-000001", assignee: null }, true),
   ).toBeNull();
+});
+test("only_a_person_sends_a_task_back_whatever_the_port", () => {
+  const done = tasks(created("k-000001"), { change: "done", id: "k-000001" });
+  const change = {
+    change: "reopened",
+    id: "k-000001",
+    reason: "Why.",
+    where: "chat",
+    when: null,
+  } as const;
+  expect(taskRefusal(done, PEOPLE, change, false)).toEqual({
+    kind: "forbidden",
+    message: "only a person sends a task back; an agent token cannot reopen a task",
+  });
+  expect(taskRefusal(done, PEOPLE, change, true)).toBeNull();
+});
+test.each([
+  [{ where: "chat\nroom", when: null }, "sending a task back needs where on one line"],
+  [{ where: "chat", when: "10:00\n11:00" }, "sending a task back needs when on one line"],
+] as const)("a_reopens_where_and_when_are_one_line %#", (said, message) => {
+  const done = tasks(created("k-000001"), { change: "done", id: "k-000001" });
+  expect(
+    taskRefusal(
+      done,
+      PEOPLE,
+      { change: "reopened", id: "k-000001", reason: "Why.", ...said },
+      true,
+    ),
+  ).toEqual({ kind: "usage", message });
 });
