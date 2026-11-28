@@ -25,6 +25,7 @@ export {
   sessionEnv,
 } from "./local-agent.ts";
 export { endLine, refusalLine, startLine } from "./log.ts";
+export { serveRunner } from "./serve.ts";
 export { Sessions } from "./sessions.ts";
 export { bunSpawner, type Child, ERROR_TAIL, type Spawner } from "./spawn.ts";
 export { streamEvent, userMessage } from "./stream-json.ts";

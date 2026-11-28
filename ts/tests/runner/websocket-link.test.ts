@@ -84,9 +84,9 @@ test("a_url_other_than_a_runner_url_is_refused_before_any_socket", () => {
     "wss://user:secret@lodge.example.org/api/v1/runner",
     "ws://10.0.0.1/api/v1/runner",
   ])
-    expect(() =>
-      websocketLink(url, MACHINE, NONCE, { message() {}, closed() {} }),
-    ).toThrow(RunnerError);
+    expect(() => websocketLink(url, MACHINE, NONCE, { message() {}, closed() {} })).toThrow(
+      RunnerError,
+    );
   expect(Recording.made).toEqual([]);
 });
 test("text_frames_reach_the_events_and_send_waits_for_the_open_socket", () => {
@@ -121,7 +121,9 @@ test("a_close_from_this_end_is_reported_with_this_ends_code", () => {
   socket.open();
   link.close(CLOSE.serverProof, "the server's proof is wrong");
   link.close(1000, "again");
-  expect(socket.closes).toEqual([{ code: CLOSE.serverProof, reason: "the server's proof is wrong" }]);
+  expect(socket.closes).toEqual([
+    { code: CLOSE.serverProof, reason: "the server's proof is wrong" },
+  ]);
   expect(link.send("after")).toBe(false);
   socket.ended(1005, "");
   expect(heard).toEqual([`closed ${CLOSE.serverProof} the server's proof is wrong`]);

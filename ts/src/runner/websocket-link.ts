@@ -16,7 +16,9 @@ export function runnerUrl(server: string): string {
 function checked(url: string): string {
   const server = url.endsWith(PATH) ? url.slice(0, -PATH.length).replace(/^ws/u, "http") : "";
   if (!/^wss?:/u.test(url) || serverUrl(server) === null || runnerUrl(server) !== url)
-    throw new RunnerError(`${oneLine(url)} is not a runner URL; use wss://, or ws:// to this machine`);
+    throw new RunnerError(
+      `${oneLine(url)} is not a runner URL; use wss://, or ws:// to this machine`,
+    );
   return url;
 }
 // The one module that opens a client socket. The token never travels: the machine and the nonce
