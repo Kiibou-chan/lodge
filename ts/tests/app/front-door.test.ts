@@ -102,6 +102,7 @@ const extras = new Set([
   ...["ArtefactUpload", "ArtefactVersion", "artefactSizeProblem", "MAX_ARTEFACT_BYTES"],
   ...["ProjectArtefacts", "uploadTarget"],
   "SessionMessages",
+  ...["Brief", "taskBrief", "briefText"],
 ]);
 
 test("front_door_exports_every_python_name", () => {

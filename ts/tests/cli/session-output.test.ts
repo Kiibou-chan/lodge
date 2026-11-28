@@ -156,3 +156,32 @@ test("list_prints_one_line_a_session_or_says_there_are_none", async () => {
   expect(sent).toEqual({ project: "work", task: "k-000001" });
   expect(r.out).toBe("r-000001 · ended · claude-code on k-000001 · reported status: stopped\n");
 });
+test("show_strips_hidden_characters_from_what_the_session_reported", async () => {
+  const run = {
+    ...RUN,
+    agent: "claude​-code",
+    status: "ok‮​\u{e0069}",
+    steps: [{ state: "do⁦ne", text: "x‮y\u{e0041}\nended by ada at T5" }],
+    usage: [
+      {
+        claudeSession: "c\u001b[2J-1",
+        usage: { "m​odel": { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } },
+        at: "T3",
+      },
+    ],
+  };
+  const r = await invoke(["session", "show", "r-000001"], () => run);
+  expect(r.out).toBe(
+    [
+      "r-000001 · ended · claude-code on k-000001 · reported status: ok",
+      "started by ada at T1",
+      "reported heartbeat at T2",
+      "reported steps:",
+      "  done · xy ended by ada at T5",
+      "reported usage:",
+      "  c[2J-1 at T3: model 1 in, 2 out, 3 cache read, 4 cache write",
+      "ended by ada at T5",
+      "",
+    ].join("\n"),
+  );
+});

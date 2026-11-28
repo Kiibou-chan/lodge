@@ -1,4 +1,5 @@
 import type { Run, RunStep, SessionMessages, Usage, Written } from "#app";
+import { oneLine } from "#core";
 import type { Call } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { readExact } from "./files.ts";
@@ -7,31 +8,35 @@ import type { ServerPlace } from "./settings.ts";
 
 function runLine(run: Run): string {
   const state = run.ended ? "ended" : "live";
-  return `${run.id} · ${state} · ${run.agent} on ${run.task} · reported status: ${run.status ?? "none"}`;
+  return `${run.id} · ${state} · ${oneLine(run.agent)} on ${run.task} · reported status: ${oneLine(run.status ?? "none")}`;
 }
 function usageText(usage: Usage | "unknown"): string {
   if (usage === "unknown") return "unknown";
   return Object.entries(usage)
     .map(
       ([model, c]) =>
-        `${model} ${c.input} in, ${c.output} out, ${c.cacheRead} cache read, ${c.cacheWrite} cache write`,
+        `${oneLine(model)} ${c.input} in, ${c.output} out, ${c.cacheRead} cache read, ${c.cacheWrite} cache write`,
     )
     .join("; ");
 }
 // Everything after the first line is what the session reported, and lodge checked none of it.
 function shownText(run: Run): string {
-  const lines = [runLine(run), `started by ${run.by} at ${run.started}`];
+  const lines = [runLine(run), `started by ${oneLine(run.by)} at ${run.started}`];
   if (run.heartbeat) lines.push(`reported heartbeat at ${run.heartbeat}`);
   if (run.steps.length)
-    lines.push("reported steps:", ...run.steps.map((s) => `  ${s.state} · ${s.text}`));
+    lines.push(
+      "reported steps:",
+      ...run.steps.map((s) => `  ${oneLine(s.state)} · ${oneLine(s.text)}`),
+    );
   if (run.usage.length)
     lines.push(
       "reported usage:",
       ...run.usage.map(
-        (u) => `  ${u.claudeSession ?? "no Claude Code session"} at ${u.at}: ${usageText(u.usage)}`,
+        (u) =>
+          `  ${oneLine(u.claudeSession ?? "no Claude Code session")} at ${u.at}: ${usageText(u.usage)}`,
       ),
     );
-  if (run.ended) lines.push(`ended by ${run.ended.by} at ${run.ended.at}`);
+  if (run.ended) lines.push(`ended by ${oneLine(run.ended.by)} at ${run.ended.at}`);
   return lines.join("\n");
 }
 function stepsOf(path: string): RunStep[] {

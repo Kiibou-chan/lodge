@@ -78,7 +78,7 @@ test("a_new_version_keeps_its_kind", async () => {
 });
 test("names_follow_the_attachment_name_rules", async () => {
   const { task, artefacts } = await setup();
-  const held = "holds a control, format, or separator character";
+  const held = "holds a control, format, separator, or variation character";
   for (const [name, message] of [
     ["", "'' is not a plain file name"],
     ["..", "'..' is not a plain file name"],
@@ -90,6 +90,8 @@ test("names_follow_the_attachment_name_rules", async () => {
     ["a\u2066b\u2069.html", `'a\\u2066b\\u2069.html' ${held}`],
     ["page\u200b.html", `'page\\u200b.html' ${held}`],
     ["a\ud800.html", `'a\\ud800.html' ${held}`],
+    ["page\ufe0f.html", `'page\ufe0f.html' ${held}`],
+    ["a\u{e0100}.html", `'a\u{e0100}.html' ${held}`],
     ["x".repeat(256), "a file name is at most 255 bytes in UTF-8; this one has 256"],
     ["é".repeat(128), "a file name is at most 255 bytes in UTF-8; this one has 256"],
   ] as const)

@@ -46,7 +46,7 @@ test("task_show_prints_the_task_its_text_and_its_tasks", async () => {
   expect(r.code).toBe(0);
   expect(r.out).toMatch(
     new RegExp(
-      `^${plan} · open · plan · nobody · Build the page\\ncreated by agent at \\S+\\n\\nOne form\\.\\n\\ntasks:\\n  ${child} · open · task · nobody · Draw the form\\n$`,
+      `^${plan} · open · plan · nobody · Build the page\\ncreated by agent at \\S+\\n\\n  One form\\.\\n\\ntasks:\\n  ${child} · open · task · nobody · Draw the form\\n$`,
       "u",
     ),
   );

@@ -1,35 +1,41 @@
 import type { TaskListed, TaskShown } from "#app";
-import type { Task } from "#core";
+import { oneLine, suppliedLines, type Task } from "#core";
 import type { Call } from "./client.ts";
 import { readExact } from "./files.ts";
 import type { TaskCommand } from "./grammar-tasks.ts";
 
 function taskLine(task: Task): string {
-  const step = task.step ? ` · step: ${task.step}` : "";
+  const step = task.step ? ` · step: ${oneLine(task.step)}` : "";
   const state =
-    task.state === "done" && task.markedDone ? `done by ${task.markedDone.by}` : task.state;
-  return `${task.id} · ${state} · ${task.kind} · ${task.assignee ?? "nobody"} · ${task.title}${step}`;
+    task.state === "done" && task.markedDone
+      ? `done by ${oneLine(task.markedDone.by)}`
+      : task.state;
+  return `${task.id} · ${state} · ${task.kind} · ${oneLine(task.assignee ?? "nobody")} · ${oneLine(task.title)}${step}`;
+}
+// Each supplied line indented, so none can pass for one of the lines lodge writes.
+function indented(text: string): string[] {
+  return suppliedLines(text).map((line) => (line ? `  ${line}` : ""));
 }
 // Every mark names who made it and when, as the server recorded the actor.
 function shownText({ task, children }: TaskShown): string {
-  const lines = [taskLine(task), `created by ${task.by} at ${task.created}`];
+  const lines = [taskLine(task), `created by ${oneLine(task.by)} at ${task.created}`];
   if (task.stepSet)
-    lines.push(`step: ${task.step}, set by ${task.stepSet.by} at ${task.stepSet.at}`);
-  if (task.builtFrom) lines.push(`built from ${task.builtFrom}`);
-  if (task.markedDone) lines.push(`done by ${task.markedDone.by} at ${task.markedDone.at}`);
+    lines.push(
+      `step: ${oneLine(task.step)}, set by ${oneLine(task.stepSet.by)} at ${task.stepSet.at}`,
+    );
+  if (task.builtFrom) lines.push(`built from ${oneLine(task.builtFrom)}`);
+  if (task.markedDone)
+    lines.push(`done by ${oneLine(task.markedDone.by)} at ${task.markedDone.at}`);
   const back = task.reopened;
   if (back) {
-    const said = back.when === null ? back.where : `${back.where}, ${back.when}`;
-    lines.push(`reopened by ${back.by} at ${back.at} (${said}):`);
+    const said = oneLine(back.when === null ? back.where : `${back.where}, ${back.when}`);
     lines.push(
-      ...back.reason
-        .replace(/\n+$/u, "")
-        .split("\n")
-        .map((line) => `  ${line}`),
+      `reopened by ${oneLine(back.by)} at ${back.at} (${said}):`,
+      ...indented(back.reason),
     );
   }
-  const text = task.text.replace(/\n+$/u, "");
-  if (text) lines.push("", text);
+  const text = indented(task.text);
+  if (text.length) lines.push("", ...text);
   if (children.length) lines.push("", "tasks:", ...children.map((t) => `  ${taskLine(t)}`));
   return lines.join("\n");
 }

@@ -221,6 +221,18 @@ test("an_option_loses_every_control_format_and_variation_character", async () =>
   await w.database.close();
 });
 
+test("an_option_on_several_lines_is_one_line_through_the_one_cleaner", async () => {
+  const { w, session } = await ready();
+  const options = ["One\ntwo", "Tab\there", "Up\u2028date", "End\u2029"];
+  await ok(w, "session-ask", ask({ options }), session.token);
+  const row = await w.database.db
+    .selectFrom("work_threads")
+    .select("options")
+    .executeTakeFirstOrThrow();
+  expect(row.options).toBe(JSON.stringify(["One two", "Tab here", "Up date", "End"]));
+  await w.database.close();
+});
+
 test("a_cursor_taken_before_an_approval_delivers_the_approved_reply_once", async () => {
   const { w, session } = await ready();
   const thread = ((await ok(w, "session-ask", ask(), session.token))["ids"] as string[])[0];

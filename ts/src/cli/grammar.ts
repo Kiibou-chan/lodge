@@ -62,6 +62,7 @@ export type Command =
       readonly when: string | null;
       readonly file: string | null;
     }
+  | { readonly kind: "brief"; readonly task: string }
   | TaskCommand
   | SessionCommand
   | ArtefactCommand;
@@ -149,6 +150,8 @@ export function parse(argv: readonly string[], version: string): Command | Exit 
     case "draft":
     case "thread":
       return { kind: name, ref };
+    case "brief":
+      return { kind: name, task: text("task") };
     case "add":
       return {
         kind: name,

@@ -1,4 +1,4 @@
-import { byCodePoint, parseWorkThreads, Raises, type ThreadState } from "#core";
+import { byCodePoint, oneLine, parseWorkThreads, Raises, type ThreadState } from "#core";
 import { Forbidden, LodgeError } from "./errors.ts";
 import type { SessionRef } from "./ports.ts";
 import type { Written } from "./results.ts";
@@ -7,19 +7,12 @@ import { writeMessage } from "./threads.ts";
 
 const MAX_OPTIONS = 10;
 const MAX_OPTION_LENGTH = 200;
-const UNSHOWN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Variation_Selector}]/gu;
-
-// Text without control, format, line and paragraph separator, and variation characters.
-function shown(text: string): string {
-  return text.replace(UNSHOWN, "");
-}
-
-// A question's options, each passed through shown and trimmed; refused when there are
+// A question's options, each made one line by oneLine and trimmed; refused when there are
 // too many, when one is empty or too long, or when two are the same.
 function questionOptions(options: readonly string[]): readonly string[] {
   if (options.length > MAX_OPTIONS)
     throw new LodgeError(`a question offers at most ${MAX_OPTIONS} options`);
-  const cleaned = options.map((option) => shown(option).trim());
+  const cleaned = options.map((option) => oneLine(option).trim());
   const seen = new Set<string>();
   for (const option of cleaned) {
     if (!option) throw new LodgeError("an option must not be empty");

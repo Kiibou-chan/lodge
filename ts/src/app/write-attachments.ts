@@ -1,4 +1,4 @@
-import { byCodePoint, type Decision, type Draft, pyRepr } from "#core";
+import { byCodePoint, type Decision, type Draft, hasHidden, pyRepr } from "#core";
 import { LodgeError } from "./errors.ts";
 
 const MOST_NAME_BYTES = 255;
@@ -6,8 +6,8 @@ const MOST_NAME_BYTES = 255;
 export function plainNameProblem(name: string): string | null {
   if (["", ".", "..", ".git"].includes(name) || [...name].some((c) => "/\\\0".includes(c)))
     return `${pyRepr(name)} is not a plain file name`;
-  if (!name.isWellFormed() || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name))
-    return `${pyRepr(name)} holds a control, format, or separator character`;
+  if (!name.isWellFormed() || hasHidden(name))
+    return `${pyRepr(name)} holds a control, format, separator, or variation character`;
   const size = new TextEncoder().encode(name).length;
   return size > MOST_NAME_BYTES
     ? `a file name is at most ${MOST_NAME_BYTES} bytes in UTF-8; this one has ${size}`
