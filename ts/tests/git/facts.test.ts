@@ -114,7 +114,7 @@ test("a_name_git_would_misread_is_refused_before_git_reads_the_repository", asyn
     [facts.commitOn(NO_REPOSITORY, SHA, "-b", "main", null), "branch"],
     [facts.commitOn(NO_REPOSITORY, SHA, "b", "--output=x", null), "branch"],
     [facts.commitOn(NO_REPOSITORY, SHA, "b..c", "main", null), "branch"],
-    [facts.commitOn(NO_REPOSITORY, SHA, "b.lock", "main", null), "b.lock"],
+    [facts.commitOn(NO_REPOSITORY, SHA, "b.lock", "main", null), "ending in .lock"],
     [facts.commitOn(NO_REPOSITORY, SHA, "b", "main", "HEAD"), "full hash"],
     [facts.commitOn(NO_REPOSITORY, "--all", "b", "main", null), "full hash"],
     [facts.pushed(NO_REPOSITORY, "-o", "b", SHA), "remote"],
