@@ -11,6 +11,7 @@ import {
   type Held,
   type HeldDraft,
   type IdSource,
+  LodgeError,
   type Machine,
   type MachineAccounts,
   type MachineKeys,
@@ -124,9 +125,13 @@ export class MemoryStore implements Store {
     } as const;
     const effect = stamp.effect === undefined ? {} : { effect: stamp.effect };
     this.holds.set(stamp.seq, { ...found, ...effect, state: after[stamp.event] });
-    this.rev += 1;
+    const at = stampOf(START);
+    if (stamp.event === "act-applied") this.applied.set(stamp.seq, at);
+    else this.settled.set(stamp.seq, { at, by: stamp.by });
     return "done";
   }
+  private applied = new Map<number, string>();
+  private settled = new Map<number, { readonly at: string; readonly by: ActStamp["by"] }>();
   async actHistory(): Promise<readonly ActHistory[]> {
     return [...this.holds.values()].flatMap((h) =>
       h.kind === "act"
@@ -137,15 +142,16 @@ export class MemoryStore implements Store {
               person: h.person,
               state: h.state,
               held: h.at,
-              applied: null,
-              settled: null,
+              applied: this.applied.get(h.seq) ?? null,
+              settled: this.settled.get(h.seq) ?? null,
             },
           ]
         : [],
     );
   }
   async decline(seq: number, reason: string): Promise<void> {
-    if (this.holds.get(seq)?.kind === "act") throw new Error(`${seq} is an act`);
+    if (this.holds.get(seq)?.kind === "act")
+      throw new LodgeError(`${seq} is an act, settled by its own events; nothing was written`);
     if (!this.holds.delete(seq)) throw new NotFound(`nothing is held under number ${seq}`);
     this.declined.push([seq, reason]);
     this.rev += 1;

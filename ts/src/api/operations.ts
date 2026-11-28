@@ -104,7 +104,7 @@ export async function operate(
   if (isSessionOperation(args.operation))
     return sessionOperation(options, args, project, actor, lodge);
   if (isArtefactOperation(args.operation)) return artefactOperation(options, args, project, actor);
-  if (isActOperation(args.operation)) return actOperation(options, args, project, lodge);
+  if (isActOperation(args.operation)) return actOperation(options, args, project, actor, lodge);
   if (args.operation === "session-launch") return launchOperation(options, args, project, actor);
   const message = () => ({ where: args.nullable("where"), when: args.nullable("when") });
   switch (args.operation) {

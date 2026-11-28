@@ -44,7 +44,7 @@ async function head(context: Awaited<ReturnType<typeof heldAct>>) {
     .rev;
 }
 function stamp(seq: number, event: ActStamp["event"], from: ActStamp["from"]): ActStamp {
-  return { seq, event, from };
+  return { seq, event, from, by: event === "act-applied" ? "agent" : "person" };
 }
 
 test("act_held_replays_as_an_open_row", async () => {
@@ -86,6 +86,7 @@ test("a_mark_is_written_by_the_stores_actor_with_its_reason_and_replays", async 
   expect(JSON.parse(new TextDecoder().decode(last?.body))).toEqual({
     held: context.seq,
     from: "open",
+    by: "person",
     reason: "not now",
   });
   await rebuild(context.database);

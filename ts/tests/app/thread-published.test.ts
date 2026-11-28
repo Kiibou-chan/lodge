@@ -36,7 +36,7 @@ test("a_held_message_reports_nothing_until_its_approval_publishes_it", async () 
   await coordinator.reply(id, "ada", "Written as ada by an agent.", { where: "chat" });
   expect(published).toEqual([]);
   const seq = required((await store.held())[0]).seq;
-  await ada.approve(seq);
+  await ada.approve(seq, {});
   expect(published).toEqual([id]);
 });
 test("a_record_thread_and_a_failed_write_report_nothing", async () => {

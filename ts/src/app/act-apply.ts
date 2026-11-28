@@ -1,8 +1,8 @@
 import type { ActStamp } from "./act-model.ts";
-import type { ActHandlers } from "./acts.ts";
 import { LodgeError } from "./errors.ts";
 import type { Held } from "./ports.ts";
 import type { Wiring } from "./state.ts";
+import type { ActHandlers } from "./workflow-ports.ts";
 
 export type HeldActRow = Extract<Held, { readonly kind: "act" }>;
 const NO_HANDLER = "nothing handles this act yet; nothing was written";
@@ -21,13 +21,14 @@ export async function approveAct(
   handlers: ActHandlers,
   h: HeldActRow,
 ): Promise<"done" | "already"> {
+  const by = w.actor.kind;
   if (h.state === "flagged")
-    return w.store.mark({ seq: h.seq, event: "act-approved", from: "flagged" }, null);
+    return w.store.mark({ seq: h.seq, event: "act-approved", from: "flagged", by }, null);
   const handler = handlers[h.act];
   if (handler === undefined) throw new LodgeError(NO_HANDLER);
   const problems = await handler.check(h.project, w.actor, h.payload);
   if (problems.length) throw new LodgeError(`${problems.join("; ")}; nothing was written`);
-  const stamp: ActStamp = { seq: h.seq, event: "act-approved", from: "open" };
+  const stamp: ActStamp = { seq: h.seq, event: "act-approved", from: "open", by };
   return (await handler.apply(h.project, w.actor, h.payload, stamp)) === "already"
     ? "already"
     : "done";
@@ -39,12 +40,13 @@ export async function declineAct(
   h: HeldActRow,
   reason: string,
 ): Promise<"done" | "already"> {
+  const by = w.actor.kind;
   if (h.state === "open")
-    return w.store.mark({ seq: h.seq, event: "act-declined", from: "open" }, reason);
+    return w.store.mark({ seq: h.seq, event: "act-declined", from: "open", by }, reason);
   const locked = await reversibility(handlers, h);
   if (locked !== null) throw new LodgeError(`no longer reversible: ${locked}`);
   const handler = handlers[h.act];
   if (handler === undefined || h.effect === undefined) throw new LodgeError(NO_HANDLER);
-  const stamp: ActStamp = { seq: h.seq, event: "act-reversed", from: "flagged" };
+  const stamp: ActStamp = { seq: h.seq, event: "act-reversed", from: "flagged", by };
   return handler.reverse(h.project, w.actor, h.effect, reason, stamp);
 }

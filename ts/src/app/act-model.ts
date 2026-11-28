@@ -8,15 +8,17 @@ export interface ActEffect {
   readonly after: unknown;
 }
 // One moment of an act: the write appends event when the row is at from, and nothing otherwise;
-// an apply's stamp carries the effect, stored on the row in the same write.
+// an apply's stamp carries the effect, stored on the row in the same write; by is the kind of
+// actor whose moment it is.
 export interface ActStamp {
   readonly seq: number;
   readonly event: "act-applied" | "act-approved" | "act-declined" | "act-reversed";
   readonly from: "open" | "flagged";
+  readonly by: "person" | "agent";
   readonly effect?: ActEffect;
 }
 // An act an agent does in a person's name, with her words and where and when she said them; by
-// is the agent's actor text.
+// is the agent's actor text with the session or project token it acted through.
 export interface HeldAct {
   readonly kind: "act";
   readonly project: string;
@@ -29,7 +31,8 @@ export interface HeldAct {
   readonly when: string | null;
   readonly payload: unknown;
 }
-// One act's moments: held, applied (flagged) when at once, and settled with who settled it.
+// One act's moments: held, applied (flagged) when at once, and settled with the kind of actor
+// that settled it; a moment stored without one reads as an agent's.
 export interface ActHistory {
   readonly seq: number;
   readonly act: ActKind;
@@ -37,5 +40,5 @@ export interface ActHistory {
   readonly state: HeldState;
   readonly held: string;
   readonly applied: string | null;
-  readonly settled: { readonly at: string; readonly by: string } | null;
+  readonly settled: { readonly at: string; readonly by: ActStamp["by"] } | null;
 }

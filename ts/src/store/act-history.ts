@@ -1,4 +1,4 @@
-import type { ActHistory, HeldAct, HeldState } from "#app";
+import type { ActHistory, ActStamp, HeldAct, HeldState } from "#app";
 import { decodeUtf8 } from "#core";
 import type { LodgeDatabase } from "./schema.ts";
 
@@ -16,17 +16,17 @@ export async function actHistoryOf(
     .execute();
   const events = await database.db
     .selectFrom("events")
-    .select(["kind", "body", "at", "actor"])
+    .select(["kind", "body", "at"])
     .where("project", "=", project)
     .where("kind", "in", ["act-applied", ...SETTLED])
     .orderBy("seq", "asc")
     .execute();
   const applied = new Map<number, string>(),
-    settled = new Map<number, { readonly at: string; readonly by: string }>();
+    settled = new Map<number, { readonly at: string; readonly by: ActStamp["by"] }>();
   for (const event of events) {
-    const { held } = JSON.parse(decodeUtf8(event.body)) as { held: number };
+    const { held, by } = JSON.parse(decodeUtf8(event.body)) as { held: number; by?: unknown };
     if (event.kind === "act-applied") applied.set(held, event.at);
-    else settled.set(held, { at: event.at, by: event.actor });
+    else settled.set(held, { at: event.at, by: by === "person" ? "person" : "agent" });
   }
   return rows.flatMap((row) => {
     const body = JSON.parse(decodeUtf8(row.body)) as { kind: string };

@@ -1,46 +1,10 @@
 import { expect, test } from "bun:test";
-import {
-  type ActRequest,
-  agent,
-  type Lodge,
-  NotFound,
-  person,
-  rulesChange,
-  WaitingKind,
-} from "#app";
-import { MemorySettings, MovingHandler } from "./act-fakes.ts";
-import { CountingIds, FixedClock, MemoryStore } from "./fakes.ts";
-import { raises, wired } from "./support.ts";
+import { type ActRequest, agent, NotFound, person, WaitingKind } from "#app";
+import { actRequest, actSetup, BUILDER, OTHER, OWN } from "./act-fakes.ts";
+import { raises } from "./support.ts";
 
-const OWN = "k-aaaaaa";
-const OTHER = "k-bbbbbb";
-const BUILDER = agent("builder", { id: "r-aaaaaa", task: OWN });
-function setup(actor = BUILDER) {
-  const store = new MemoryStore([], { people: new Set(["ada"]) });
-  store.workItems.set(OWN, "Build the page");
-  store.workItems.set(OTHER, "Write the guide");
-  const clock = new FixedClock(),
-    ids = new CountingIds();
-  const go = new MovingHandler(() => store);
-  const settings = new MemorySettings(store);
-  const as = (who = actor): Lodge => wired(store, clock, ids, who);
-  const handlers = { go, "rules-change": rulesChange(settings) };
-  const ports = { handlers, settings, members: new Set(["ada"]) };
-  return { store, go, settings, as, ports, ada: as(person("ada")) };
-}
-function request(over: Partial<ActRequest> = {}): ActRequest {
-  return {
-    project: "work",
-    act: "go",
-    person: "ada",
-    task: OWN,
-    words: "Go on with the review.",
-    where: "chat",
-    when: null,
-    payload: { to: "review" },
-    ...over,
-  };
-}
+const setup = actSetup;
+const request = actRequest;
 
 test("a_flagged_act_is_current_at_once_and_reversed_on_decline", async () => {
   const { go, as, ports, ada } = setup();
@@ -104,6 +68,7 @@ test("a_second_apply_of_one_relayed_act_writes_nothing", async () => {
       seq: seq as number,
       event: "act-applied",
       from: "open",
+      by: "agent",
     },
   );
   expect(again).toBe("already");
@@ -171,12 +136,17 @@ test("a_flagged_row_stays_in_her_list", async () => {
     kind: WaitingKind.HELD,
     held: 1,
     state: "flagged",
-    by: "agent builder",
-    question: "go for ada: Go on with the review.",
+    by: "agent builder (session r-aaaaaa)",
+    question: "go for ada, done and not yet confirmed: Go on with the review.",
     about: { id: OWN, title: "Build the page" },
   });
   const [held] = await ada.held();
-  expect(held).toMatchObject({ kind: "act", by: "agent builder", person: "ada", state: "flagged" });
+  expect(held).toMatchObject({
+    kind: "act",
+    by: "agent builder (session r-aaaaaa)",
+    person: "ada",
+    state: "flagged",
+  });
   expect(await ada.approve(1, ports.handlers)).toEqual({ kind: "act", seq: 1, state: "approved" });
   expect(await ada.waitingFor("work", "ada")).toEqual([]);
 });

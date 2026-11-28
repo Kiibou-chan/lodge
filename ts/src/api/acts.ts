@@ -2,6 +2,7 @@ import {
   type ActHandler,
   type ActHandlers,
   type Actor,
+  actScope,
   type Lodge,
   rulesChange,
   setRules,
@@ -9,6 +10,7 @@ import {
 } from "#app";
 import { ActKind } from "#core";
 import { Args } from "./args.ts";
+import { projectTokenOf } from "./auth.ts";
 import { ApiError } from "./errors.ts";
 import { settingsFor } from "./membership.ts";
 import type { ApiOptions } from "./options.ts";
@@ -20,12 +22,21 @@ export const ACT_HANDLERS: Partial<
 > = {
   "rules-change": (stores) => rulesChange(stores.settings),
 };
+// The registered handlers over options' workflow stores, with options' own; each must act on the
+// scope its kind does.
 export function actHandlers(options: ApiOptions): ActHandlers {
   const stores = options.workflow;
   if (stores === undefined) return {};
-  return Object.fromEntries(
-    Object.entries(ACT_HANDLERS).map(([kind, make]) => [kind, make(stores)]),
-  );
+  const handlers: ActHandlers = {
+    ...Object.fromEntries(Object.entries(ACT_HANDLERS).map(([kind, make]) => [kind, make(stores)])),
+    ...options.acts,
+  };
+  for (const [kind, handler] of Object.entries(handlers)) {
+    const scope = actScope(kind as ActKind);
+    if (scope !== null && handler.scope !== scope)
+      throw new Error(`${kind} acts on the ${scope}, but its handler on the ${handler.scope}`);
+  }
+  return handlers;
 }
 export const ACT_FIELDS: Readonly<Record<string, readonly string[]>> = {
   relay: ["act", "person", "task", "words", "where", "when", "payload"],
@@ -38,6 +49,7 @@ export async function actOperation(
   options: ApiOptions,
   args: Args,
   project: string,
+  actor: Actor,
   lodge: Lodge,
 ): Promise<unknown> {
   if (args.operation === "held-counts") return lodge.heldCounts();
@@ -45,6 +57,7 @@ export async function actOperation(
     handlers: actHandlers(options),
     settings: options.workflow?.settings ?? { acts: async () => ({}) },
     members: await options.projects.members(project),
+    token: projectTokenOf(actor),
   };
   return lodge.relay(ports, {
     project,

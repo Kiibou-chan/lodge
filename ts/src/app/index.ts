@@ -10,7 +10,8 @@ export type {
 export { reversibility } from "./act-apply.ts";
 export type { ActEffect, ActHistory, ActStamp, HeldAct, HeldState } from "./act-model.ts";
 export { rulesChange, setRules } from "./act-rules.ts";
-export type { ActHandlers, ActRequest, HeldCount } from "./acts.ts";
+export type { ActRequest, HeldCount } from "./acts.ts";
+export { actScope } from "./acts.ts";
 export {
   type Artefact,
   type ArtefactAdded,

@@ -1,11 +1,11 @@
 import { cleanText } from "#core";
 import { approveAct, declineAct } from "./act-apply.ts";
-import type { ActHandlers } from "./acts.ts";
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Held, HeldAdd } from "./ports.ts";
 import type { Approved } from "./results.ts";
 import type { Wiring } from "./state.ts";
 import { writeMessage } from "./threads.ts";
+import type { ActHandlers } from "./workflow-ports.ts";
 import { add } from "./writes.ts";
 
 export async function held(w: Wiring): Promise<readonly Held[]> {
@@ -26,11 +26,7 @@ async function authorised<K extends Held["kind"] = Held["kind"]>(
   return found;
 }
 const SETTLED = "the act was settled meanwhile; nothing was written";
-export async function approve(
-  w: Wiring,
-  seq: number,
-  handlers: ActHandlers = {},
-): Promise<Approved> {
+export async function approve(w: Wiring, seq: number, handlers: ActHandlers): Promise<Approved> {
   const initial = await authorised(w, seq);
   if (initial.kind === "act") {
     if ((await approveAct(w, handlers, initial)) === "already") throw new Conflict(SETTLED);
@@ -69,7 +65,7 @@ export async function decline(
   w: Wiring,
   seq: number,
   reason: string,
-  handlers: ActHandlers = {},
+  handlers: ActHandlers,
 ): Promise<void> {
   const found = await authorised(w, seq);
   reason = cleanText(reason);

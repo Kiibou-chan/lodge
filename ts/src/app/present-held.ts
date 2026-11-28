@@ -51,6 +51,7 @@ type PresentedHeld =
       readonly where: string;
       readonly when: string | null;
       readonly state: HeldState;
+      readonly status: string;
       // The applied effect; for an act not yet applied, before is null and after its payload.
       readonly before: unknown;
       readonly after: unknown;
@@ -90,6 +91,11 @@ function heldDraft(name: string, text: string, at: string): PresentedDraft {
       return { name, text, kind: record.kind, title: record.title, intro: record.intro };
   }
 }
+// A held act's state in words: an open act is not applied, a flagged one is done.
+function actStatus(state: HeldState, person: string): string {
+  if (state === "open") return `held and not applied until ${person} approves`;
+  return state === "flagged" ? "done and not yet confirmed" : state;
+}
 export function presentHeld(h: Held, reversible: string | null = null): PresentedHeld {
   const common = { seq: h.seq, at: h.at, by: h.by };
   if (h.kind === "act")
@@ -104,6 +110,7 @@ export function presentHeld(h: Held, reversible: string | null = null): Presente
       where: h.where,
       when: h.when,
       state: h.state,
+      status: actStatus(h.state, h.person),
       before: h.effect?.before ?? null,
       after: h.effect ? h.effect.after : h.payload,
       reversible,

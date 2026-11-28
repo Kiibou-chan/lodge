@@ -21,7 +21,13 @@ async function seeded(state: "open" | "flagged") {
   const seq = await store.hold(act);
   if (state === "flagged")
     await store.mark(
-      { seq, event: "act-applied", from: "open", effect: { before: "build", after: "review" } },
+      {
+        seq,
+        event: "act-applied",
+        from: "open",
+        by: "agent",
+        effect: { before: "build", after: "review" },
+      },
       null,
     );
   return { w, seq };
@@ -42,7 +48,7 @@ test("page_confirms_a_flagged_act_and_offers_no_reverse_once_it_is_not_reversibl
   const { w } = await seeded("flagged");
   const { byId, sent } = await page(w);
   const held = byId("held");
-  expect(held.lines()).toContain("State: flagged");
+  expect(held.lines()).toContain("Status: done and not yet confirmed");
   expect(held.lines()).toContain('Before: "build"');
   expect(held.lines()).toContain("No longer reversible: nothing handles this act yet");
   expect(held.find("Reverse")).toBeUndefined();

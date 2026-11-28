@@ -98,7 +98,7 @@ function hold(parent, project, item) {
       detail(entry, key, item[key]);
     }
   } else if (item.kind === "act") {
-    for (const key of ["Act", "Person", "Task", "Words", "Where", "When", "State"])
+    for (const key of ["Act", "Person", "Task", "Words", "Where", "When", "Status"])
       detail(entry, key, item[key.toLowerCase()]);
     detail(entry, "Before", item.before === null ? null : JSON.stringify(item.before));
     detail(entry, "After", JSON.stringify(item.after));

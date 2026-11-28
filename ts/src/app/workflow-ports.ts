@@ -1,4 +1,5 @@
 import type {
+  ActKind,
   ClaimCheck,
   Outcome,
   ProcessSettings,
@@ -67,9 +68,11 @@ export interface Settings {
     stamp: ActStamp | null,
   ): Promise<ProcessSettings | "already">;
   acts(project: string): Promise<StoredActRules>;
+  // read: the rules the write was made from; a Conflict, writing nothing, when they have moved.
   setActs(
     project: string,
     writer: Writer,
+    read: StoredActRules,
     rules: StoredActRules,
     stamp: ActStamp | null,
   ): Promise<StoredActRules | "already">;
@@ -123,6 +126,7 @@ export interface ActHandler {
     stamp: ActStamp,
   ): Promise<"done" | "already">;
 }
+export type ActHandlers = Partial<Readonly<Record<ActKind, ActHandler>>>;
 export interface WorkflowStores {
   readonly workflows: Workflows;
   readonly positions: Positions;

@@ -1,4 +1,5 @@
 import { byCodePoint, isDay, isStamp, orderInstant } from "#core";
+import { reversibility } from "./act-apply.ts";
 import { contextOf, heldItem, titled } from "./held-items.ts";
 import type { Projects, Store } from "./ports.ts";
 import { readChecked, type Wiring } from "./state.ts";
@@ -61,7 +62,11 @@ export async function waitingOf(
   const state = await withWork(w.store, await readChecked(w));
   const held = (await w.store.held()).filter((h) => h.person === person);
   return [
-    ...(await Promise.all(held.map((h) => heldItem(w.store, state, project, h)))),
+    ...(await Promise.all(
+      held.map(async (h) =>
+        heldItem(w.store, state, project, h, await reversibility(w.acts ?? {}, h)),
+      ),
+    )),
     ...confirmItems(state, project, person),
     ...(await threadItems(w.store, state, project)),
   ];

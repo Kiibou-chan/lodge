@@ -32,10 +32,12 @@ export async function setRules(
   if (actor.kind !== "person") throw new LodgeError("only a person sets the act rules directly");
   const checked = actRules(rules);
   if (Array.isArray(checked)) throw new LodgeError(`${checked.join("; ")}; nothing was written`);
+  const read = await settings.acts(project);
   const written = await settings.setActs(
     project,
     actor,
-    { ...(await settings.acts(project)), ...(checked as StoredActRules) },
+    read,
+    { ...read, ...(checked as StoredActRules) },
     null,
   );
   if (written === "already") throw new Error("a write with no stamp answered already");
@@ -43,12 +45,12 @@ export async function setRules(
 }
 // The rules-change act: always held, so applied only as the person who approves it.
 export function rulesChange(settings: Settings): ActHandler {
-  const rulesOf = (payload: unknown) =>
-    actRules(
-      payload !== null && typeof payload === "object"
-        ? (payload as { rules?: unknown }).rules
-        : null,
-    );
+  const rulesOf = (payload: unknown) => {
+    if (payload === null || typeof payload !== "object") return actRules(null);
+    const other = Object.keys(payload).filter((key) => key !== "rules");
+    if (other.length) return [`payload: only rules is read, not ${other.join(", ")}`];
+    return actRules((payload as { rules?: unknown }).rules);
+  };
   return {
     scope: "project",
     async check(_project, _actor, payload) {
@@ -60,10 +62,16 @@ export function rulesChange(settings: Settings): ActHandler {
       if (Array.isArray(checked)) throw new LodgeError(checked.join("; "));
       const before = await settings.acts(project);
       const effect: ActEffect = { before, after: { ...before, ...(checked as StoredActRules) } };
-      const written = await settings.setActs(project, actor, effect.after as StoredActRules, {
-        ...stamp,
-        effect,
-      });
+      const written = await settings.setActs(
+        project,
+        actor,
+        before,
+        effect.after as StoredActRules,
+        {
+          ...stamp,
+          effect,
+        },
+      );
       return written === "already" ? "already" : effect;
     },
     async reversible() {

@@ -29,6 +29,7 @@ const stamp = (seq: number, event: ActStamp["event"], from: ActStamp["from"]): A
   seq,
   event,
   from,
+  by: event === "act-applied" ? "agent" : "person",
 });
 
 test("a_relayed_go_and_its_confirm_leave_the_head_alone", async () => {
@@ -86,7 +87,10 @@ test("held_counts_keep_a_held_wait_and_a_flagged_confirm_apart", async () => {
   await clock.sleep(300);
   await store.mark(stamp(confirmed, "act-approved", "flagged"), null);
   const failed = await agentStore.hold(ACT);
-  await agentStore.mark(stamp(failed, "act-declined", "open"), "could not apply: moved");
+  await agentStore.mark(
+    { ...stamp(failed, "act-declined", "open"), by: "agent" },
+    "could not apply: moved",
+  );
   await agentStore.hold(ACT);
   const lodge = new Lodge(store, clock, new CountingIds(), coreSettings({}), person("author"));
   expect(await lodge.heldCounts()).toEqual([

@@ -86,11 +86,13 @@ export async function personOperation(
           options.projects,
           async (project) =>
             withStarts(
-              options.lodgeFor(
-                project,
-                coreSettings((await options.projects.settings(project)) ?? {}),
-                actor,
-              ),
+              options
+                .lodgeFor(
+                  project,
+                  coreSettings((await options.projects.settings(project)) ?? {}),
+                  actor,
+                )
+                .acting(actHandlers(options)),
               options.startItems,
               options.tasks,
             ),

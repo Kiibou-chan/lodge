@@ -21,7 +21,7 @@ test("a_relayed_message_lands_with_its_approval", async () => {
     approves.push(seq);
     return publish(base, writes, message, seq);
   };
-  await wired(store, clock, ids, person("author")).approve(relay.held as number);
+  await wired(store, clock, ids, person("author")).approve(relay.held as number, {});
   expect(approves).toEqual([relay.held]);
   const landed = (await events(database)).slice(before.length);
   expect(landed.map((e) => e.kind)).toEqual(["file", "approved"]);

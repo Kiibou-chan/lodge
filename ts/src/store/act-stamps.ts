@@ -23,6 +23,7 @@ export async function stampAct(
   const body = json({
     held: stamp.seq,
     from: stamp.from,
+    by: stamp.by,
     reason,
     ...(stamp.effect === undefined ? {} : { effect: stamp.effect }),
   });

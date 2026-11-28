@@ -48,8 +48,10 @@ export async function heldItem(
   state: WithWork,
   project: string,
   h: Held,
+  reversible: string | null,
 ): Promise<WaitingItem> {
   const fields = { project, seq: h.seq };
+  const decline = { operation: "decline", fields, needs: ["reason"] };
   const common = {
     project,
     by: h.by,
@@ -59,7 +61,7 @@ export async function heldItem(
     state: h.state,
     answers: [
       { operation: "approve", fields, needs: [] },
-      { operation: "decline", fields, needs: ["reason"] },
+      ...(reversible === null ? [decline] : []),
     ],
   };
   if (h.kind === "message")
@@ -75,7 +77,7 @@ export async function heldItem(
       ...(presented.task === null
         ? { about: null, task: null, options: [] }
         : await workContext(store, state, presented.task)),
-      question: `${presented.act} for ${presented.person}: ${presented.words}`,
+      question: `${presented.act} for ${presented.person}, ${presented.status}: ${presented.words}`,
     };
   const titles =
     presented.kind === "add" ? presented.drafts.map((d) => ("title" in d ? d.title : d.name)) : [];

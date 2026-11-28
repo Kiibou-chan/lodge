@@ -1,5 +1,6 @@
 import {
   type Accounts,
+  type ActHandlers,
   type Actor,
   type Artefacts,
   type Clock,
@@ -53,6 +54,8 @@ export interface ApiOptions {
   readonly runners?: Runners;
   // Workflow stores and the git facts behind claims; absent, the project runs without workflows.
   readonly workflow?: WorkflowStores;
+  // Act handlers beside the registered ones, over the same workflow stores.
+  readonly acts?: ActHandlers;
   readonly facts?: GitFacts;
 }
 export function lodgesOver(

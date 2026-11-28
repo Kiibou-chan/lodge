@@ -1,21 +1,24 @@
 import { expect, test } from "bun:test";
 import { handler } from "#api";
-import { person, type WorkflowStores } from "#app";
-import { MemorySettings } from "../app/act-fakes.ts";
+import { type ActHandlers, person, type WorkflowStores } from "#app";
+import { MemorySettings, MovingHandler } from "../app/act-fakes.ts";
 import { SESSION_COOKIE, world } from "./world.ts";
 
+type World = Awaited<ReturnType<typeof world>>;
+
 // The act rules are the only workflow store an act reads before B1.
-async function served(withWorkflow = true) {
+async function served(withWorkflow = true, acts: (w: World) => ActHandlers = () => ({})) {
   const w = await world();
   const settings = new MemorySettings(w.options.projects.storeFor("work", person("ada")));
   const options = withWorkflow
-    ? { ...w.options, workflow: { settings } as unknown as WorkflowStores }
+    ? { ...w.options, workflow: { settings } as unknown as WorkflowStores, acts: acts(w) }
     : w.options;
   const fetch = handler(options);
   await w.asPerson("projects");
   const call = async (r: Request) => JSON.parse(await (await fetch(r)).text());
   return {
     settings,
+    issued: w.issued,
     asAgent: (operation: string, b: Record<string, unknown>) =>
       call(w.request(operation, { project: "work", ...b })),
     asPerson: (operation: string, b: Record<string, unknown>) => {
@@ -37,12 +40,18 @@ const RULES_CHANGE = {
 };
 
 test("a_relayed_rules_change_waits_until_she_approves_it", async () => {
-  const { settings, asAgent, asPerson } = await served();
+  const { settings, issued, asAgent, asPerson } = await served();
   const relayed = (await asAgent("relay", RULES_CHANGE)).result;
   expect(relayed).toEqual({ seq: expect.any(Number), state: "open", problems: [] });
   expect(settings.writes).toEqual([]);
   expect((await asPerson("held", {})).result).toMatchObject([
-    { kind: "act", act: "rules-change", by: "agent", state: "open", reversible: null },
+    {
+      kind: "act",
+      act: "rules-change",
+      by: `agent (token ${issued.token.id})`,
+      state: "open",
+      reversible: null,
+    },
   ]);
   expect((await asPerson("approve", { seq: relayed.seq })).result).toEqual({
     kind: "act",
@@ -91,5 +100,53 @@ test("a_relay_with_no_workflow_stores_is_handled_by_nothing", async () => {
     seq: null,
     state: null,
     problems: ["nothing handles this act yet"],
+  });
+});
+let go: MovingHandler;
+const moving = (w: World) => {
+  go = new MovingHandler(() => w.options.projects.storeFor("work", person("ada")));
+  return { go };
+};
+test("an_act_relayed_at_once_is_reversed_by_her_decline", async () => {
+  const { issued, asAgent, asPerson } = await served(true, moving);
+  const task = (await asAgent("task-new", { title: "Build the page" })).result.id;
+  const relayed = (
+    await asAgent("relay", { ...RULES_CHANGE, act: "go", task, payload: { to: "review" } })
+  ).result;
+  expect(relayed).toEqual({ seq: expect.any(Number), state: "flagged", problems: [] });
+  expect(go.position).toBe("review");
+  expect((await asPerson("held", {})).result).toMatchObject([
+    { act: "go", by: `agent (token ${issued.token.id})`, state: "flagged", reversible: null },
+  ]);
+  expect(await asPerson("decline", { seq: relayed.seq, reason: "Not yet." })).toEqual({
+    result: null,
+  });
+  expect(go.position).toBe("build");
+  expect(go.reversed).toEqual([[person("ada"), "Not yet."]]);
+  expect((await asPerson("held", {})).result).toEqual([]);
+});
+test("relay_refuses_a_person_who_is_not_a_member", async () => {
+  const { asAgent } = await served();
+  expect((await asAgent("relay", { ...RULES_CHANGE, person: "bo" })).result.problems).toEqual([
+    "bo is not a member of project work",
+  ]);
+});
+test("rules_set_refuses_an_unknown_field_and_a_server_without_rules", async () => {
+  const { asPerson } = await served();
+  expect((await asPerson("rules-set", { rules: { go: "hold" }, also: 1 })).error.kind).toBe(
+    "usage",
+  );
+  const bare = await served(false);
+  expect(await bare.asPerson("rules-set", { rules: { go: "hold" } })).toEqual({
+    error: { kind: "usage", message: "this server keeps no act rules; nothing was written" },
+  });
+});
+test("a_handler_whose_scope_disagrees_with_its_kind_is_refused", async () => {
+  const { asAgent } = await served(true, (w) => ({
+    "rules-change": new MovingHandler(() => w.options.projects.storeFor("work", person("ada"))),
+  }));
+  expect((await asAgent("relay", RULES_CHANGE)).error).toEqual({
+    kind: "internal",
+    message: expect.any(String),
   });
 });
