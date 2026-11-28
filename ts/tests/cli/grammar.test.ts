@@ -133,6 +133,15 @@ test("draft_help_says_decisions_are_immutable", () =>
   expect(parse(["draft", "-h"], "test")).toMatchObject({
     out: expect.stringMatching(/a\s+decision is immutable/u),
   }));
+test("ask_help_says_it_takes_a_record_or_a_work_item", () => {
+  const line = "open a thread on a record or work item: a doubt or a question";
+  expect(parse(["ask", "-h"], "test")).toMatchObject({
+    out: expect.stringContaining(`\n${line}\n`),
+  });
+  expect(parse(["--help"], "test")).toMatchObject({
+    out: expect.stringContaining(`\n    ask       ${line}\n`),
+  });
+});
 
 test.each([
   [["hook"], ""],

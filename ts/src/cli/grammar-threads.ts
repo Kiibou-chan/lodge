@@ -1,4 +1,4 @@
-// Thread help and declarations follow lodge 0.2 at COLUMNS=80.
+// Thread help and declarations follow lodge 0.2 at COLUMNS=80, except that ask also takes a work item.
 import type { Declaration } from "./args.ts";
 export const THREADS: Readonly<Record<string, Declaration>> = {
   threads: {
@@ -24,7 +24,7 @@ export const THREADS: Readonly<Record<string, Declaration>> = {
   ask: {
     usage:
       "usage: lodge ask [-h] --kind {doubt,question} --by BY [--where WHERE]\n                 [--when WHEN]\n                 ref FILE\n",
-    help: "usage: lodge ask [-h] --kind {doubt,question} --by BY [--where WHERE]\n                 [--when WHEN]\n                 ref FILE\n\nopen a thread on a record: a doubt or a question\n\npositional arguments:\n  ref\n  FILE\n\noptions:\n  -h, --help            show this help message and exit\n  --kind {doubt,question}\n  --by BY               the role writing the message\n  --where WHERE         for --by author: where the words were said\n  --when WHEN           for --by author: when the words were said\n",
+    help: "usage: lodge ask [-h] --kind {doubt,question} --by BY [--where WHERE]\n                 [--when WHEN]\n                 ref FILE\n\nopen a thread on a record or work item: a doubt or a question\n\npositional arguments:\n  ref\n  FILE\n\noptions:\n  -h, --help            show this help message and exit\n  --kind {doubt,question}\n  --by BY               the role writing the message\n  --where WHERE         for --by author: where the words were said\n  --when WHEN           for --by author: when the words were said\n",
     actions: [
       {
         name: "ref",
