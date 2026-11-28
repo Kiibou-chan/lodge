@@ -4,6 +4,8 @@ import { configPath, type RunnerConfig, RunnerError } from "./config.ts";
 import { readConfig, writeConfig } from "./config-file.ts";
 import type { RunnerIo } from "./io.ts";
 import { register } from "./register.ts";
+import { serveRunner } from "./serve.ts";
+import { websocketLink } from "./websocket-link.ts";
 
 const HELP = [
   "usage: lodge runner <verb>",
@@ -14,11 +16,14 @@ const HELP = [
   "                                   on standard input",
   "  add-project <project> <folder>   let sessions of a project run in a folder",
   "  list                             show the server, machine, projects, and agents",
+  "  serve                            connect to the server and run its sessions until SIGINT",
+  "                                   or SIGTERM, which end every session first",
 ];
 const USAGES: Readonly<Record<string, string>> = {
   register: "register <server-url>",
   "add-project": "add-project <project> <folder>",
   list: "list",
+  serve: "serve",
 };
 
 function folderOf(text: string): string {
@@ -117,6 +122,7 @@ export async function runnerCommand(argv: readonly string[], io: RunnerIo): Prom
     io.err(`usage: lodge runner ${usage}`);
     return 2;
   }
+  if (name === "serve") return serveRunner(io, websocketLink);
   try {
     await verb(name, args, io);
     return 0;

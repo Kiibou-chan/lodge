@@ -35,8 +35,13 @@ test("help_lists_the_verbs", async () => {
     expect(await runnerCommand(argv, h.io)).toBe(0);
     const text = h.lines.join("\n");
     expect(text.startsWith("out: usage: lodge runner <verb>")).toBe(true);
-    for (const verb of ["register <server-url>", "add-project <project> <folder>", "list"])
-      expect(text).toContain(verb);
+    for (const verb of [
+      "register <server-url>",
+      "add-project <project> <folder>",
+      "list",
+      "serve",
+    ])
+      expect(h.lines.some((line) => line.startsWith(`out:   ${verb} `))).toBe(true);
   }
 });
 test("no_verb_or_an_unknown_verb_is_a_usage_error", async () => {
@@ -45,6 +50,16 @@ test("no_verb_or_an_unknown_verb_is_a_usage_error", async () => {
     expect(await runnerCommand(argv, h.io)).toBe(2);
     expect(h.lines[0]).toBe("err: usage: lodge runner <verb>; see lodge runner --help");
   }
+});
+test("serve_takes_no_argument_and_without_a_config_says_to_register", async () => {
+  const extra = harness();
+  expect(await runnerCommand(["serve", "now"], extra.io)).toBe(2);
+  expect(extra.lines).toEqual(["err: usage: lodge runner serve"]);
+  const h = harness();
+  expect(await runnerCommand(["serve"], h.io)).toBe(2);
+  expect(h.lines).toEqual([
+    `err: lodge runner serve: no runner config at ${h.config}; register this machine with lodge runner register <server-url>`,
+  ]);
 });
 test("add_project_maps_a_folder_and_says_it_runs_unattended", async () => {
   const h = registeredHarness();
