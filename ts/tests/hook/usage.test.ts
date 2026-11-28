@@ -101,3 +101,54 @@ test("usage_keeps_any_model_name_as_its_own_key", () => {
   expect(Object.keys(totals)).toEqual(["__proto__"]);
   expect(Object.getPrototypeOf(totals)).toBe(Object.prototype);
 });
+
+test("usage_strips_a_model_name_to_printable_characters_and_caps_its_length", () => {
+  const text = [
+    assistant("msg_f1", "model\u0000-\u001b[31mlarge ​", counts(1, 0, 0, 0)),
+    assistant("msg_f2", `${"m".repeat(99)}\u{1f600}tail`, counts(2, 0, 0, 0)),
+    assistant("msg_f3", "x".repeat(500), counts(3, 0, 0, 0)),
+    assistant("msg_f4", "\u0000\u0007 ", counts(4, 0, 0, 0)),
+  ].join("\n");
+  const totals = totalUsage(text);
+  expect(Object.keys(totals)).toEqual(["model-[31mlarge", "m".repeat(99), "x".repeat(100)]);
+  for (const model of Object.keys(totals)) {
+    expect(model.length).toBeLessThanOrEqual(100);
+    expect(model).not.toMatch(/[\p{C}\p{Zl}\p{Zp}]/u);
+  }
+});
+
+test("usage_skips_the_synthetic_model_of_local_messages", () => {
+  const text = [
+    assistant("msg_g1", "<synthetic>", counts(0, 0, 0, 0)),
+    assistant("msg_g2", "model-large", counts(1, 1, 1, 1)),
+  ].join("\n");
+  expect(Object.keys(totalUsage(text))).toEqual(["model-large"]);
+});
+
+test("usage_names_at_most_fifty_models_the_first_seen", () => {
+  const lines = Array.from({ length: 60 }, (_, i) =>
+    assistant(`msg_h${i}`, `model-${i}`, counts(1, 0, 0, 0)),
+  );
+  const models = Object.keys(totalUsage(lines.join("\n")));
+  expect(models).toHaveLength(50);
+  expect(models.at(-1)).toBe("model-49");
+});
+
+test("usage_of_a_repeated_id_under_two_models_keeps_the_last_line", () => {
+  const text = [
+    assistant("msg_i1", "model-large", counts(1, 1, 1, 1)),
+    assistant("msg_i1", "model-small", counts(2, 2, 2, 2)),
+  ].join("\n");
+  expect(totalUsage(text)).toEqual({
+    "model-small": { input: 2, output: 2, cacheRead: 2, cacheWrite: 2 },
+  });
+});
+
+test("usage_keeps_each_total_a_safe_integer", () => {
+  const big = Number.MAX_SAFE_INTEGER;
+  const text = [
+    assistant("msg_j1", "model-large", counts(big, 0, 0, 0)),
+    assistant("msg_j2", "model-large", counts(big, 0, 0, 0)),
+  ].join("\n");
+  expect(totalUsage(text)["model-large"]?.input).toBe(big);
+});

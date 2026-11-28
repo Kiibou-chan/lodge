@@ -49,7 +49,7 @@ test.each(["post-tool-use", "whenever", ""])(
   },
 );
 
-test("hook_dispatches_only_post_tool_use_before_settings_and_returns_the_port_code", async () => {
+test("hook_dispatches_only_its_events_before_settings_and_returns_the_port_code", async () => {
   let calls = 0;
   const output: string[] = [];
   const io = {
@@ -68,7 +68,8 @@ test("hook_dispatches_only_post_tool_use_before_settings_and_returns_the_port_co
   };
   expect(await run(["hook", "whenever"], io)).toBe(0);
   expect(calls).toBe(0);
-  expect(await run(["hook", "post-tool-use"], io)).toBe(7);
-  expect(calls).toBe(1);
+  for (const event of ["post-tool-use", "stop", "session-end"])
+    expect(await run(["hook", event], io)).toBe(7);
+  expect(calls).toBe(3);
   expect(output).toEqual([]);
 });

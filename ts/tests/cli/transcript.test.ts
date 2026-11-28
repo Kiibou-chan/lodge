@@ -55,3 +55,33 @@ test("transcript_is_null_for_a_named_pipe_rather_than_waiting_on_it", async () =
   if (made.exitCode !== 0) return;
   expect(await readTranscript(pipe, "/synthetic/home")).toBeNull();
 });
+
+test("transcript_is_null_unless_its_name_ends_in_jsonl", async () => {
+  const root = folder();
+  for (const name of ["notes.txt", "one.jsonl.bak", "jsonl", "settings.json"]) {
+    writeFileSync(join(root, name), LINE);
+    expect(await readTranscript(join(root, name), "/synthetic/home")).toBeNull();
+  }
+});
+
+test("transcript_is_null_above_its_size_bound", async () => {
+  const root = folder();
+  writeFileSync(join(root, "one.jsonl"), LINE);
+  expect(await readTranscript(join(root, "one.jsonl"), "/synthetic/home", LINE.length)).toBe(LINE);
+  expect(
+    await readTranscript(join(root, "one.jsonl"), "/synthetic/home", LINE.length - 1),
+  ).toBeNull();
+});
+
+test("transcript_follows_a_link_to_a_file", async () => {
+  const root = folder();
+  writeFileSync(join(root, "real.jsonl"), LINE);
+  symlinkSync(join(root, "real.jsonl"), join(root, "link.jsonl"));
+  expect(await readTranscript(join(root, "link.jsonl"), "/synthetic/home")).toBe(LINE);
+});
+
+test("transcript_is_null_for_a_bare_tilde", async () => {
+  const root = folder();
+  for (const path of ["~", "~/", "~.jsonl", "~other/one.jsonl"])
+    expect(await readTranscript(path, root)).toBeNull();
+});

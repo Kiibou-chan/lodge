@@ -13,6 +13,7 @@ import { CliError } from "./errors.ts";
 import { readDraft, readExact } from "./files.ts";
 import { parse } from "./grammar.ts";
 import guide from "./guide.md" with { type: "text" };
+import { HOOK_EVENTS, HOOK_SETTINGS } from "./hook-send.ts";
 import {
   addedLines,
   checkLines,
@@ -47,8 +48,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       io.err(command.err);
       return command.code;
     }
-    if (command.kind === "hook")
-      return command.event === "post-tool-use" && io.hook ? await io.hook() : 0;
+    if (command.kind === "hook") {
+      if (command.event === "settings") {
+        io.out(HOOK_SETTINGS);
+        return 0;
+      }
+      return HOOK_EVENTS.includes(command.event) && io.hook ? await io.hook() : 0;
+    }
     if (command.kind === "guide") {
       io.out(guide);
       return 0;

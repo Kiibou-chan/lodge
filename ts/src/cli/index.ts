@@ -4,6 +4,7 @@ export { CliError } from "./errors.ts";
 export { readDraft, readExact } from "./files.ts";
 export { type Command, parse } from "./grammar.ts";
 export { hookContextFor } from "./hook-context.ts";
+export { hookSender } from "./hook-send.ts";
 export {
   NO_SERVER,
   readSettings,

@@ -184,6 +184,39 @@ A glob is relative to the repository root, with no leading slash.
 In branch mode there is no record file in the working tree, so only the frozen globs apply.
 Edits made through `Bash` are not noticed in this version.
 
+### Sessions that report, on a lodge server
+
+With a lodge server, the same command also reports an agent session on its task.
+Print the settings block with `lodge hook settings` and put it in the project's `.claude/settings.json`, merged with any hooks already there:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      { "hooks": [{ "type": "command", "command": "lodge hook post-tool-use", "timeout": 10 }] }
+    ],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "lodge hook stop", "timeout": 10 }] }],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "lodge hook session-end", "timeout": 10 }] }
+    ]
+  }
+}
+```
+
+The PostToolUse entry has no matcher, so it runs after every tool call; it replaces the entry above, and the advice on hand edits stays the same.
+Start the session with `lodge session start TASK AGENT`, then set `LODGE_SESSION` to its ID, and `LODGE_TOKEN` to the token it prints, in the environment the agent runs in.
+Where a project token is already in `LODGE_TOKEN`, or a cloud environment adds it on the way to the server, only `LODGE_SESSION` is needed.
+
+- After each tool call the hook reports a heartbeat.
+- At each stop it reports the status `stopped` and the usage it totals from the session's transcript, by model.
+- When the session ends it reports the usage once more, since the transcript can miss the last turn at a stop, and then ends the session, which revokes its token.
+  After `/clear` or `/resume` Claude Code goes on in the same process, so the session is not ended then.
+
+A transcript that cannot be read, holds no usage, does not end in `.jsonl`, or is larger than 64 MiB is reported as unknown usage.
+Each report waits at most two seconds for the server.
+The hook never fails a session: it exits 0 and prints nothing about reporting, whether the server is unreachable, refuses the report, or `LODGE_SESSION` is not set.
+The `timeout` of 10 seconds lets the session-end report finish, since Claude Code otherwise gives SessionEnd hooks 1.5 seconds in all.
+
 ## Settings
 
 `.lodge.toml` at the repository root is optional.

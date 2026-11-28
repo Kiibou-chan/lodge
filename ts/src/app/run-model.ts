@@ -8,6 +8,16 @@ export interface TokenCounts {
 }
 // Token counts by model name.
 export type Usage = Readonly<Record<string, TokenCounts>>;
+// What a Claude Code hook reports on a session; the token travels beside it, never in it.
+export type SessionReport =
+  | { readonly kind: "heartbeat" | "end"; readonly session: string }
+  | { readonly kind: "status"; readonly session: string; readonly status: "stopped" }
+  | {
+      readonly kind: "usage";
+      readonly session: string;
+      readonly claudeSession: string | null;
+      readonly usage: Usage | "unknown";
+    };
 export interface RunStep {
   readonly text: string;
   readonly state: string;

@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { listen, lodgesOver, serverCommand, withoutYamlLogging } from "#api";
 import {
   agent,
@@ -8,7 +9,7 @@ import {
   LodgeError,
   type Projects,
 } from "#app";
-import { CliError, hookContextFor, run, zeroTwoCoreTable } from "#cli";
+import { CliError, hookContextFor, hookSender, readTranscript, run, zeroTwoCoreTable } from "#cli";
 import { exportStore, isFolder, readStore, repoRootOf, resolvePath } from "#git";
 import { run as runHook } from "#hook";
 import {
@@ -118,6 +119,11 @@ process.exitCode =
             (edited) => hookContextFor(edited, { repoRootOf, isFolder }),
             resolvePath,
             hookCwd(),
+            {
+              env: process.env,
+              transcript: (path) => readTranscript(path, homedir()),
+              send: hookSender({ fetch, version: pkg.version, cwd: hookCwd() }),
+            },
           ),
       });
 
