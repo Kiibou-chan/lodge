@@ -1,0 +1,153 @@
+import { expect, test } from "bun:test";
+import { type FromRunner, runnerKey } from "#core";
+import { lodgeLine, userMessage } from "#runner";
+import {
+  BRIEF,
+  CONFIG,
+  connect,
+  type FakeServer,
+  result,
+  SESSION_TOKEN,
+  settle,
+  start,
+  world,
+} from "./daemon-world.ts";
+
+async function running() {
+  const w = world();
+  const server = connect(w.runner);
+  await server.handshake();
+  server.send(start());
+  await settle();
+  const child = w.memory.children[0];
+  if (!child) throw new Error("nothing was spawned");
+  return { ...w, server, child };
+}
+const after = (server: FakeServer): FromRunner[] => server.got.slice(2);
+
+test("two_says_at_one_position_deliver_once_and_are_relayed_once", async () => {
+  const { server, child } = await running();
+  child.emit(result("first reply"));
+  await settle();
+  const say = {
+    type: "say",
+    session: "r-aaaaaa",
+    upTo: 7,
+    text: "Please go on.",
+    cloud: null,
+  } as const;
+  server.send(say);
+  server.send(say);
+  await settle();
+  expect(child.written).toEqual([
+    userMessage(`${lodgeLine("r-aaaaaa", "k-bbbbbb", "start")}\n${BRIEF}`),
+    userMessage(`${lodgeLine("r-aaaaaa", "k-bbbbbb", "message")}\nPlease go on.`),
+  ]);
+  expect(after(server)).toEqual([
+    { type: "reply", session: "r-aaaaaa", text: "first reply" },
+    { type: "relayed", session: "r-aaaaaa", upTo: 7 },
+  ]);
+});
+test("a_say_for_a_session_not_live_here_is_dropped", async () => {
+  const { server, child, logged } = await running();
+  server.send({ type: "say", session: "r-cccccc", upTo: 1, text: "Hello.", cloud: null });
+  await settle();
+  expect(child.written).toHaveLength(1);
+  expect(after(server)).toEqual([]);
+  expect(logged.some((line) => line.includes("Hello."))).toBe(false);
+});
+test("a_reply_written_just_before_exit_arrives_before_exited_and_exited_arrives_once", async () => {
+  const { server, child } = await running();
+  child.emit(result("last words"));
+  child.exit(0);
+  await settle();
+  expect(after(server)).toEqual([
+    { type: "reply", session: "r-aaaaaa", text: "last words" },
+    { type: "exited", session: "r-aaaaaa", code: 0 },
+  ]);
+  server.send({ type: "stop", session: "r-aaaaaa" });
+  await settle();
+  expect(after(server)).toHaveLength(2);
+});
+test("a_reply_over_256_kib_is_replaced_by_a_sentence_naming_its_size", async () => {
+  const { server, child } = await running();
+  child.emit(result("x".repeat(256 * 1024 + 1)));
+  await settle();
+  expect(after(server)).toEqual([
+    {
+      type: "reply",
+      session: "r-aaaaaa",
+      text: "lodge: the session's reply of 262145 bytes is over the 262144 a reply may carry, so it was not sent.",
+    },
+  ]);
+});
+test("an_ended_session_frees_its_folder_and_leaves_hello", async () => {
+  const { runner, server, child } = await running();
+  child.exit(0);
+  await settle();
+  const next = connect(runner);
+  await next.handshake();
+  expect(next.got[0]).toMatchObject({ type: "hello", live: [] });
+  next.send(start({ session: "r-cccccc" }));
+  await settle();
+  expect(next.got.at(-1)).toMatchObject({ type: "started", session: "r-cccccc" });
+  expect(server.closed).not.toBeNull();
+});
+test("a_stop_frame_stops_the_session", async () => {
+  const { server, child } = await running();
+  server.send({ type: "stop", session: "r-aaaaaa" });
+  await settle();
+  expect(child.stopped).toBe(true);
+  expect(after(server)).toEqual([{ type: "exited", session: "r-aaaaaa", code: null }]);
+});
+test("welcome_without_a_running_session_stops_it", async () => {
+  const { runner, child } = await running();
+  const next = connect(runner);
+  await next.handshake([]);
+  expect(child.stopped).toBe(true);
+});
+test("welcome_listing_a_running_session_keeps_it", async () => {
+  const { runner, child } = await running();
+  const next = connect(runner);
+  await next.handshake(["r-aaaaaa"]);
+  expect(child.stopped).toBe(false);
+});
+test("stop_all_leaves_no_child_and_reports_each_exit", async () => {
+  const w = world();
+  const server = connect(w.runner);
+  await server.handshake();
+  server.send(start({ session: "r-aaaaaa" }));
+  server.send(start({ session: "r-cccccc" }));
+  await settle();
+  await w.runner.stopAll();
+  expect(w.memory.children.map((c) => c.stopped)).toEqual([true, true]);
+  expect(server.got.filter((m) => m.type === "exited")).toHaveLength(2);
+  server.send(start({ session: "r-dddddd" }));
+  await settle();
+  expect(w.memory.children).toHaveLength(2);
+});
+test("the_log_of_a_full_run_holds_neither_token_runner_key_nor_brief", async () => {
+  const { server, child, logged, timers } = await running();
+  child.emit(result("a reply"));
+  server.send({ type: "say", session: "r-aaaaaa", upTo: 3, text: "A message body.", cloud: null });
+  server.send({ type: "ping" });
+  await settle();
+  child.exit(0);
+  await settle();
+  timers.advance(200_000);
+  expect(logged).toContain(
+    "start r-aaaaaa task k-bbbbbb project work agent claude-code mode default folder /srv/one starter person root k-bbbbbb depth 0",
+  );
+  expect(logged).toContain("end r-aaaaaa task k-bbbbbb exit 0");
+  for (const secret of [
+    SESSION_TOKEN,
+    CONFIG.token,
+    runnerKey(CONFIG.token),
+    BRIEF,
+    "A message body.",
+    "a reply",
+  ])
+    expect(logged.filter((line) => line.includes(secret))).toEqual([]);
+  for (const message of server.got.slice(1))
+    expect(JSON.stringify(message).includes(SESSION_TOKEN)).toBe(false);
+});
