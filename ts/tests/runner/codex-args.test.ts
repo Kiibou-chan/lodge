@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
+import { MODES } from "#core";
 import {
   CODEX_THREAD,
   codexAgent,
   codexArgs,
+  codexRuns,
   LOCAL_AGENTS,
   type LocalAgent,
   Refused,
@@ -70,6 +72,18 @@ test.each([
   expect(() => LOCAL_AGENTS.codex(refusing, { ...START, mode }, {})).toThrow(
     new Refused("mode-off"),
   );
+});
+test("the_daemon_offers_codex_in_exactly_the_modes_codex_args_passes", () => {
+  for (const mode of [...MODES.codex, "default", "__proto__"]) {
+    let passes = true;
+    try {
+      codexArgs(mode, null);
+    } catch {
+      passes = false;
+    }
+    expect(codexRuns(mode)).toBe(passes);
+  }
+  expect(codexRuns("read-only")).toBe(true);
 });
 test.each([
   `-${THREAD.slice(1)}`,

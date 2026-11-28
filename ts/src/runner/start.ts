@@ -9,6 +9,7 @@ import {
   type Start,
 } from "#core";
 import { deniedTools } from "./agent-claude.ts";
+import { codexRuns } from "./agent-codex.ts";
 import type { LOCAL_AGENTS } from "./agents.ts";
 import type { FolderSettings, RunnerConfig } from "./config.ts";
 import { configPath } from "./config.ts";
@@ -66,11 +67,6 @@ export type Launched =
   | { readonly kind: "refused"; readonly reason: Refusal };
 type Agent = { readonly executable: readonly string[]; readonly mode: string };
 
-// Codex `workspace-write` waits until the denied paths can be kept unwritable under it (call 15).
-const WITHHELD: Readonly<Partial<Record<AgentKind, readonly string[]>>> = {
-  codex: ["workspace-write"],
-};
-
 function home(env: DaemonDeps["env"]): string | null {
   const value = env["HOME"];
   return value !== undefined && isAbsolute(value) ? value : null;
@@ -106,7 +102,7 @@ export function enabledAgents(deps: DaemonDeps): Record<string, string> {
 function available(deps: DaemonDeps, kind: AgentKind): Agent | Refusal {
   if (!Object.hasOwn(MODES, kind) || !Object.hasOwn(deps.config.agents, kind)) return "agent-off";
   const agent = deps.config.agents[kind] as Agent;
-  if (Object.hasOwn(WITHHELD, kind) && WITHHELD[kind]?.includes(agent.mode)) return "mode-off";
+  if (kind === "codex" && !codexRuns(agent.mode)) return "mode-off";
   if (kind === "cloud") return deps.cloud === null ? "agent-off" : agent;
   if (!Object.hasOwn(deps.local, kind) || home(deps.env) === null) return "agent-off";
   if (kind === "claude-code" && ruleProblem(deps) !== null) return "agent-off";

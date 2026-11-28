@@ -1,5 +1,5 @@
 export { absoluteRule, DENIED_WRITES, deniedTools } from "./agent-claude.ts";
-export { CODEX_THREAD, codexAgent, codexArgs } from "./agent-codex.ts";
+export { CODEX_THREAD, codexAgent, codexArgs, codexRuns } from "./agent-codex.ts";
 export { LOCAL_AGENTS } from "./agents.ts";
 export { backoff } from "./backoff.ts";
 export { type RunnerIo, runnerCommand } from "./command.ts";

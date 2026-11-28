@@ -10,6 +10,10 @@ const SANDBOXES: ReadonlyMap<string, readonly string[]> = new Map([
   ["read-only", ["--sandbox", "read-only"]],
 ]);
 
+// Whether the runner starts Codex in this mode; the daemon asks it before offering Codex.
+export function codexRuns(mode: string): boolean {
+  return SANDBOXES.has(mode);
+}
 export function codexArgs(mode: string, thread: string | null): readonly string[] {
   const sandbox = SANDBOXES.get(mode);
   if (sandbox === undefined) throw new Refused("mode-off");
