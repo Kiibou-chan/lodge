@@ -58,6 +58,7 @@ export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
 export { relaying } from "./relay.ts";
 export * from "./results.ts";
+export type { ReviewFacts, StoredReview } from "./review-upload.ts";
 export * from "./run-model.ts";
 export type {
   /** @public */

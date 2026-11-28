@@ -21,6 +21,10 @@ function artefactLine({ id, kind, name, task, versions }: Artefact): string {
 function versionLine(v: ArtefactVersion): string {
   return `  version ${v.version} · ${v.size} bytes · ${oneLine(v.mediaType)} · by ${oneLine(v.by)} at ${v.at} · sha256 ${v.sha256}`;
 }
+function findingsLine({ findings }: NonNullable<ArtefactAdded["review"]>): string {
+  const count = (severity: string) => findings.filter((f) => f.severity === severity).length;
+  return `  findings: ${count("blocking")} blocking, ${count("important")} important, ${count("minor")} minor`;
+}
 export async function runArtefact(
   command: ArtefactCommand,
   call: Call,
@@ -33,14 +37,15 @@ export async function runArtefact(
   switch (command.verb) {
     case "add": {
       const bytes = await readBytes(local(command.file), MAX_ARTEFACT_BYTES);
-      const { artefact, version } = (await call("artefact-add", {
+      const { artefact, version, review } = (await call("artefact-add", {
         task: command.task,
         name: command.name ?? basename(command.file),
         kind: command.artefactKind,
         mediaType: command.mediaType,
         bytes: Buffer.from(bytes).toString("base64"),
       })) as ArtefactAdded;
-      print(`added ${artefactLine(artefact)}\n${versionLine(version)}`);
+      const lines = [`added ${artefactLine(artefact)}`, versionLine(version)];
+      print((review ? [...lines, findingsLine(review)] : lines).join("\n"));
       break;
     }
     case "list": {

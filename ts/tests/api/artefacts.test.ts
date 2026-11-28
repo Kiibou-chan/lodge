@@ -151,11 +151,14 @@ test("the_signed_in_person_uploads_and_reads_too", async () => {
     task: task.id,
     name: "notes.md",
     kind: "review",
-    bytes: base64(new TextEncoder().encode("Fine.\n")),
+    bytes: base64(new TextEncoder().encode("Fine.\n\nNo findings.\n")),
   });
   expect(r.status).toBe(200);
-  const answer = (await r.json()) as { result: { version: { by: string } } };
+  const answer = (await r.json()) as {
+    result: { version: { by: string }; review: { uploader: unknown; findings: unknown } };
+  };
   expect(answer.result.version.by).toBe("ada");
+  expect(answer.result.review).toMatchObject({ uploader: { person: "ada" }, findings: [] });
   await w.database.close();
 });
 test("no_get_route_serves_an_artefact", async () => {
@@ -213,5 +216,50 @@ test("another_project's_artefact_is_unreachable_by_id", async () => {
   const asPerson = await w.asPerson("artefact-get", { project: "work", id });
   expect(asPerson.status).toBe(404);
   expect((await ok(w, "artefact-list", {})).items).toEqual([]);
+  await w.database.close();
+});
+test("a_review_upload_answers_the_findings_lodge_read", async () => {
+  const w = await world();
+  const task = await ok(w, "task-new", { title: "Draw the page" });
+  const review = "## Blocking\n- The page is blank.\n## Minor\n- A nit.\n";
+  const added = await ok(w, "artefact-add", {
+    task: task.id,
+    name: "review.md",
+    kind: "review",
+    bytes: base64(new TextEncoder().encode(review)),
+  });
+  expect(added["review"]).toEqual({
+    findings: [
+      { severity: "blocking", text: "The page is blank." },
+      { severity: "minor", text: "A nit." },
+    ],
+    uploader: null,
+    step: null,
+    entry: null,
+  });
+  const mock = await ok(w, "artefact-add", { task: task.id, name: "m.html", bytes: "" });
+  expect(mock["review"]).toBeNull();
+  await w.database.close();
+});
+test("a_review_whose_findings_do_not_read_is_refused", async () => {
+  const w = await world();
+  const task = await ok(w, "task-new", { title: "Draw the page" });
+  const r = await call(w, "artefact-add", {
+    task: task.id,
+    name: "review.md",
+    kind: "review",
+    bytes: base64(new TextEncoder().encode("Looks fine.\n")),
+  });
+  expect([r.status, r.answer]).toEqual([
+    400,
+    {
+      error: {
+        kind: "usage",
+        message:
+          "the review was not stored, since its findings do not read:\nthe review lists no findings and does not say No findings.",
+      },
+    },
+  ]);
+  expect((await ok(w, "artefact-list", { task: task.id })).items).toEqual([]);
   await w.database.close();
 });

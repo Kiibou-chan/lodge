@@ -73,6 +73,7 @@ export async function world(
       kind,
       mediaType: "text/plain",
       bytes: bytes(n),
+      review: null,
     });
   await upload("a-aaaaaa", PLAN, tweak.name ?? "mock.html", "mock", 5);
   await upload("a-aaaaaa", PLAN, tweak.name ?? "mock.html", "mock", 12);

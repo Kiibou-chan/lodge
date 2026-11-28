@@ -51,6 +51,7 @@ function isAllowedExtra(symbol: ts.Symbol): boolean {
       [
         "cloud-setup.ts",
         "errors.ts",
+        "findings.ts",
         "text.ts",
         "stamps.ts",
         "tasks.ts",

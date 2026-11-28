@@ -6,6 +6,7 @@ import {
   actorText,
   Conflict,
   NotFound,
+  type StoredReview,
   uploadTarget,
 } from "#app";
 
@@ -13,6 +14,8 @@ export class MemoryArtefacts implements Artefacts {
   readonly uploads: { project: string; actor: string; upload: ArtefactUpload }[] = [];
   private readonly held = new Map<string, Artefact[]>();
   private readonly stored = new Map<string, Uint8Array>();
+  private readonly read: (StoredReview & { readonly project: string; readonly task: string })[] =
+    [];
   constructor(private readonly projects: readonly string[] = ["work"]) {}
   private of(project: string): Artefact[] {
     if (!this.projects.includes(project)) throw new NotFound(`no project named ${project}`);
@@ -45,10 +48,26 @@ export class MemoryArtefacts implements Artefacts {
     else artefacts.push(after);
     this.stored.set(`${project} ${id} ${version.version}`, upload.bytes.slice());
     this.uploads.push({ project, actor: actorText(actor), upload });
+    if (upload.review && kind === "review")
+      this.read.push({ project, task: upload.task, artefact: id, ...version, ...upload.review });
     return after;
   }
   async bytes(project: string, id: string, version: number): Promise<Uint8Array | null> {
     this.of(project);
     return this.stored.get(`${project} ${id} ${version}`) ?? null;
+  }
+  async reviews(project: string, task: string): Promise<readonly StoredReview[]> {
+    this.of(project);
+    return this.read
+      .filter((r) => r.project === project && r.task === task)
+      .map(({ artefact, version, seq, findings, uploader, step, entry }) => ({
+        artefact,
+        version,
+        seq,
+        findings,
+        uploader,
+        step,
+        entry,
+      }));
   }
 }

@@ -1,5 +1,5 @@
 import type { Kysely, Selectable, Transaction } from "kysely";
-import type { Artefact, ArtefactKind } from "#app";
+import type { Artefact, ArtefactKind, ReviewFacts, StoredReview } from "#app";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import type { Tables } from "./schema.ts";
 
@@ -11,6 +11,7 @@ interface UploadHeader {
   readonly kind: ArtefactKind;
   readonly mediaType: string;
   readonly sha256: string;
+  readonly review?: ReviewFacts;
 }
 // An upload event's body: the header's length in four bytes, big-endian, the header as JSON in
 // UTF-8, then the version's bytes as they came, held nowhere else.
@@ -109,6 +110,34 @@ export async function versionBytes(
     .where("artefacts.version", "=", version)
     .executeTakeFirst();
   return row ? unpacked(new Uint8Array(row.body)).bytes : null;
+}
+// The review versions on a task in upload order, each with what lodge read when it was uploaded.
+export async function taskReviews(
+  db: Kysely<Tables>,
+  project: string,
+  task: string,
+): Promise<StoredReview[]> {
+  const rows = await db
+    .selectFrom("artefacts")
+    .innerJoin("events", "events.seq", "artefacts.seq")
+    .select(["artefacts.id", "artefacts.version", "artefacts.seq", "events.body"])
+    .where("artefacts.project", "=", project)
+    .where("artefacts.task", "=", task)
+    .where("artefacts.kind", "=", "review")
+    .orderBy("artefacts.seq", "asc")
+    .execute();
+  return rows.map((row) => {
+    const read = unpacked(new Uint8Array(row.body)).header.review;
+    return {
+      artefact: row.id,
+      version: row.version,
+      seq: row.seq,
+      findings: read?.findings ?? null,
+      uploader: read?.uploader ?? null,
+      step: read?.step ?? null,
+      entry: read?.entry ?? null,
+    };
+  });
 }
 export async function artefactHead(
   db: Kysely<Tables>,

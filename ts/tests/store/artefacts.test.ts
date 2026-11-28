@@ -13,6 +13,7 @@ function upload(extra: Partial<ArtefactUpload> = {}): ArtefactUpload {
     kind: "mock",
     mediaType: "text/html",
     bytes: EVERY_BYTE,
+    review: null,
     ...extra,
   };
 }
@@ -176,4 +177,101 @@ test("the_store_names_an_artefact_as_a_work_item", async () => {
   expect(await store.workItem("a-000002")).toBeNull();
   const elsewhere = new SqliteStore(database, "other", "author", clock);
   expect(await elsewhere.workItem("a-000001")).toBeNull();
+});
+
+const FACTS = {
+  findings: [{ severity: "minor", text: "A nit." }],
+  uploader: { run: "r-000001" },
+  step: "review",
+  entry: 1,
+} as const;
+const REVIEW = new TextEncoder().encode("## Minor\n- A nit.\n");
+const reviewUpload = (extra: Partial<ArtefactUpload> = {}) =>
+  upload({
+    name: "review.md",
+    kind: "review",
+    mediaType: "text/markdown",
+    bytes: REVIEW,
+    review: FACTS,
+    ...extra,
+  });
+test("a_review_keeps_its_findings_uploader_and_position_through_rebuild", async () => {
+  const { database, artefacts } = await seeded();
+  const first = await artefacts.upload("storage", builder, reviewUpload());
+  await artefacts.upload("storage", builder, upload({ id: "a-000002" }));
+  const second = await artefacts.upload(
+    "storage",
+    builder,
+    reviewUpload({ review: { ...FACTS, findings: [], uploader: null } }),
+  );
+  const expected = [
+    { artefact: first.id, version: 1, seq: first.versions[0]?.seq, ...FACTS },
+    {
+      artefact: first.id,
+      version: 2,
+      seq: second.versions[1]?.seq,
+      ...FACTS,
+      findings: [],
+      uploader: null,
+    },
+  ];
+  expect(await artefacts.reviews("storage", "k-000001")).toEqual(expected as never);
+  expect(await artefacts.reviews("storage", "k-000002")).toEqual([]);
+  await rebuild(database);
+  expect(await artefacts.reviews("storage", "k-000001")).toEqual(expected as never);
+  expect(await artefacts.bytes("storage", first.id, 1)).toEqual(REVIEW);
+});
+test("a_review_upload_without_facts_is_a_conflict", async () => {
+  const { artefacts } = await seeded();
+  await expect(
+    artefacts.upload("storage", builder, reviewUpload({ review: null })),
+  ).rejects.toThrow(
+    new Conflict("review.md became a review while this upload was read; upload it again"),
+  );
+  await artefacts.upload("storage", builder, reviewUpload());
+  await expect(
+    artefacts.upload("storage", builder, reviewUpload({ kind: null, review: null })),
+  ).rejects.toThrow(Conflict);
+  expect((await artefacts.reviews("storage", "k-000001")).length).toBe(1);
+});
+test("a_review_stored_before_findings_were_read_has_none", async () => {
+  const { database, artefacts } = await seeded();
+  const header = new TextEncoder().encode(
+    JSON.stringify({
+      id: "a-000009",
+      task: "k-000001",
+      name: "old.md",
+      kind: "review",
+      mediaType: "text/markdown",
+      sha256: hex(REVIEW),
+    }),
+  );
+  const body = new Uint8Array(4 + header.length + REVIEW.length);
+  new DataView(body.buffer).setUint32(0, header.length);
+  body.set(header, 4);
+  body.set(REVIEW, 4 + header.length);
+  await database.db
+    .insertInto("events")
+    .values({
+      project: "storage",
+      at: STAMP,
+      actor: "agent",
+      kind: "artefact-uploaded",
+      path: null,
+      body,
+      message: null,
+    })
+    .execute();
+  await rebuild(database);
+  expect(await artefacts.reviews("storage", "k-000001")).toEqual([
+    {
+      artefact: "a-000009",
+      version: 1,
+      seq: expect.any(Number),
+      findings: null,
+      uploader: null,
+      step: null,
+      entry: null,
+    },
+  ] as never);
 });

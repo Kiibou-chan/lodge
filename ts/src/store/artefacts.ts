@@ -7,12 +7,14 @@ import {
   type Clock,
   Conflict,
   NotFound,
+  type StoredReview,
   stampOf,
   uploadTarget,
 } from "#app";
 import {
   ARTEFACT_UPLOADED,
   projectArtefacts,
+  taskReviews,
   uploadBody,
   versionBytes,
 } from "./artefact-events.ts";
@@ -47,8 +49,12 @@ export class SqliteArtefacts implements Artefacts {
       if (!existing && all.some((a) => a.id === upload.id))
         throw new Conflict(`an artefact already exists under ID ${upload.id}`);
       const { id, kind } = uploadTarget(existing, upload);
-      const { task, name, mediaType } = upload;
-      const body = uploadBody({ id, task, name, kind, mediaType, sha256 }, upload.bytes);
+      const { task, name, mediaType, review } = upload;
+      const header = { id, task, name, kind, mediaType, sha256 };
+      const body = uploadBody(
+        kind === "review" && review ? { ...header, review } : header,
+        upload.bytes,
+      );
       await appendEvents(tx, project, by, stampOf(this.clock.now()), [
         { kind: ARTEFACT_UPLOADED, path: null, body, message: null },
       ]);
@@ -59,6 +65,9 @@ export class SqliteArtefacts implements Artefacts {
   }
   async bytes(project: string, id: string, version: number): Promise<Uint8Array | null> {
     return versionBytes(this.database.db, project, id, version);
+  }
+  async reviews(project: string, task: string): Promise<readonly StoredReview[]> {
+    return taskReviews(this.database.db, project, task);
   }
   // Whether project holds an artefact under id; the check a task's built-from link asks.
   async exists(project: string, id: string): Promise<boolean> {

@@ -33,6 +33,7 @@ async function seeded() {
     kind: "mock",
     mediaType: "text/html",
     bytes: new Uint8Array([0, 255, 1]),
+    review: null,
   });
   const runs = new SqliteRuns(context.database, context.clock);
   await runs.start(
@@ -80,6 +81,7 @@ const MOVERS: Record<BriefPart, readonly [string, (c: Seeded) => Promise<unknown
         kind: "mock",
         mediaType: "text/html",
         bytes: new Uint8Array([2]),
+        review: null,
       }),
   ],
   decisions: [

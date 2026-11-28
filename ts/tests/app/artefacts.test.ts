@@ -2,10 +2,12 @@ import { expect, test } from "bun:test";
 import {
   type Actor,
   agent,
+  Conflict,
   Forbidden,
   LodgeError,
   MAX_ARTEFACT_BYTES,
   NotFound,
+  type Positions,
   ProjectArtefacts,
   ProjectTasks,
   person,
@@ -26,7 +28,7 @@ async function setup(actor: Actor = agent("builder")) {
   const task = await made.create({ title: "Draw the page" });
   const other = await made.create({ title: "Write the report" });
   const artefacts = (as: Actor = actor) => new ProjectArtefacts(port, tasks, ids, "work", as);
-  return { port, task, other, artefacts };
+  return { port, tasks, ids, task, other, artefacts };
 }
 const upload = (task: string, extra: Record<string, unknown> = {}) => ({
   task,
@@ -174,4 +176,96 @@ test("names_that_are_one_in_nfc_are_one_artefact", async () => {
   expect([second.artefact.id, second.version.version]).toEqual([first.artefact.id, 2]);
   const longest = await artefacts().add(upload(task.id, { name: "x".repeat(255) }));
   expect(longest.artefact.name.length).toBe(255);
+});
+
+const REVIEW = new TextEncoder().encode("# Review\n\n## Important\n\n- The button has no label.\n");
+const at = (step: string, entry: number): Pick<Positions, "of"> => ({
+  of: async (_project, task) => ({
+    task,
+    kind: "task",
+    step,
+    entry,
+    entries: { [step]: entry },
+    since: "2026-11-28T10:00:00+01:00",
+  }),
+});
+test("a_review_upload_stores_its_findings_and_uploader", async () => {
+  const { port, tasks, ids, task, artefacts } = await setup();
+  const reviewed = new ProjectArtefacts(
+    port,
+    tasks,
+    ids,
+    "work",
+    session(task.id),
+    at("review", 2),
+  );
+  const added = await reviewed.add(
+    upload(task.id, { name: "review.md", kind: "review", bytes: REVIEW }),
+  );
+  const facts = {
+    findings: [{ severity: "important", text: "The button has no label." }],
+    uploader: { run: "r-000001" },
+    step: "review",
+    entry: 2,
+  };
+  expect(added.review).toEqual(facts as never);
+  expect(await port.reviews("work", task.id)).toEqual([
+    { artefact: added.artefact.id, version: 1, seq: added.version.seq, ...facts } as never,
+  ]);
+  const byHer = await artefacts(person("ada")).add(
+    upload(task.id, { name: "review.md", kind: null, bytes: REVIEW }),
+  );
+  expect(byHer.review).toMatchObject({ uploader: { person: "ada" }, step: null, entry: null });
+});
+test("a_review_uploaded_with_a_project_token_has_no_uploader_run", async () => {
+  const { port, task, artefacts } = await setup(agent("reviewer"));
+  const added = await artefacts().add(
+    upload(task.id, { name: "r.md", kind: "review", bytes: REVIEW }),
+  );
+  expect(added.review?.uploader).toBeNull();
+  expect((await port.reviews("work", task.id)).map((r) => r.uploader)).toEqual([null]);
+});
+test("a_review_that_does_not_parse_is_refused_and_nothing_is_stored", async () => {
+  const { port, task, artefacts } = await setup();
+  const bytes = new TextEncoder().encode("## Important\nThe button has no label.\n");
+  await expect(
+    artefacts().add(upload(task.id, { name: "r.md", kind: "review", bytes })),
+  ).rejects.toThrow(
+    new LodgeError(
+      "the review was not stored, since its findings do not read:\nline 2: text under ## Important that is not a finding; a finding is a line starting - or a ### heading",
+    ),
+  );
+  expect(port.uploads).toEqual([]);
+});
+test("a_new_version_of_a_review_is_read_as_a_review_and_other_kinds_are_not", async () => {
+  const { port, task, artefacts } = await setup();
+  await artefacts().add(upload(task.id, { name: "r.md", kind: "review", bytes: REVIEW }));
+  await expect(
+    artefacts().add(upload(task.id, { name: "r.md", kind: null, bytes: BYTES })),
+  ).rejects.toThrow(
+    new LodgeError(
+      "the review was not stored, since its findings do not read:\nline 1: bytes that are not UTF-8\nline 3: bytes that are not UTF-8",
+    ),
+  );
+  const mock = await artefacts().add(
+    upload(task.id, { name: "m.html", kind: "mock", bytes: BYTES }),
+  );
+  expect(mock.review).toBeNull();
+  expect((await port.reviews("work", task.id)).map((r) => r.version)).toEqual([1]);
+});
+test("a_review_kind_the_store_finds_without_facts_is_a_conflict", async () => {
+  const { port, task, artefacts } = await setup();
+  await artefacts().add(upload(task.id, { name: "r.md", kind: "review", bytes: REVIEW }));
+  const raced = {
+    id: "a-zzzzzz",
+    task: task.id,
+    name: "r.md",
+    kind: null,
+    mediaType: "text/markdown",
+    bytes: REVIEW,
+    review: null,
+  };
+  await expect(port.upload("work", agent(), raced)).rejects.toThrow(
+    new Conflict("r.md became a review while this upload was read; upload it again"),
+  );
 });

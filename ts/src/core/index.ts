@@ -24,6 +24,7 @@ export {
   writeArea,
   writeRecord,
 } from "./fileformat.ts";
+export * from "./findings.ts";
 export * from "./ids.ts";
 export {
   Action,
