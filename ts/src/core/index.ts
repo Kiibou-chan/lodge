@@ -57,6 +57,7 @@ export {
 export {
   agentRoleProblem,
   isKeyName,
+  isLodgeName,
   isReservedRole,
   isStepName,
   PERSON_NAME,

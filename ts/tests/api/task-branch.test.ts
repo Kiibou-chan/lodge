@@ -43,3 +43,10 @@ test("task_branch_answers_no_project_for_a_project_she_is_not_in", async () => {
   expect((await r.text().then(JSON.parse)).error.kind).toBe("no-project");
   await w.database.close();
 });
+test("task_branch_on_an_unknown_task_answers_not_found", async () => {
+  const { w } = await withPlan();
+  const r = await w.call("task-branch", { project: "work", id: "k-zzzzzz", branch: "lodge/x" });
+  expect(r.status).toBe(404);
+  expect((await r.text().then(JSON.parse)).error.kind).toBe("not-found");
+  await w.database.close();
+});

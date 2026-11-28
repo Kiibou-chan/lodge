@@ -4,6 +4,7 @@ import {
   checkChange,
   checkResult,
   cleanText,
+  isLodgeName,
   level1,
   load,
   type Message,
@@ -166,6 +167,8 @@ export async function writeMessage(
     await works.sessionMayWriteAbout(w.store, w.actor, thread.about);
     if (s.people.has(by) && w.actor.kind === "person" && w.actor.name !== by)
       throw new Forbidden(`only ${by} writes as ${by}; nothing was written`);
+    if (w.actor.kind === "agent" && isLodgeName(by))
+      throw new Forbidden(`an agent never writes as ${by}; nothing was written`);
     const path = threadPath(thread.id),
       work = workItemKind(thread.about) !== null;
     let content: string;
