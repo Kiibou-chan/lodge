@@ -196,6 +196,17 @@ test("a_declined_say_is_sent_again_from_relayed_at_the_next_trigger", async () =
   await w.own.reply(w.thread, SESSION, "Done with the brief.");
   expect(w.hub.says.map((s) => s.text)).toEqual(["One.", "One."]);
 });
+test("a_cloud_say_declined_by_the_runner_it_went_through_is_sent_again_at_the_next_trigger", async () => {
+  const w = await relayWorld(LAPTOP, "cloud");
+  w.hub.machines = [machine(DESK, "ada", true)];
+  await w.reply("One.");
+  await w.relay.declined(DESK, SESSION);
+  await w.own.reply(w.thread, SESSION, "Busy.");
+  expect(w.hub.says.map((s) => [s.machine, s.text])).toEqual([
+    [DESK, "One."],
+    [DESK, "One."],
+  ]);
+});
 test("restart_sends_again_what_was_sent_before_the_runner_answered_the_start", async () => {
   const w = await relayWorld();
   await w.reply("Early.");

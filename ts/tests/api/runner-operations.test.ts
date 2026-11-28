@@ -76,6 +76,8 @@ test("sessions_lists_the_launched_session_and_session_stop_stops_it", async () =
         agent: "claude-code",
         machine: LAPTOP,
         thread,
+        // The fake runner's machine is not registered, so it is no one's.
+        mine: false,
         starter: "person",
         depth: 0,
         live: true,

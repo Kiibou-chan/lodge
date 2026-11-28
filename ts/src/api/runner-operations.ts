@@ -27,13 +27,14 @@ export function runnersOf(options: ApiOptions): Runners {
     );
   return options.runners;
 }
-function listed(run: Run, placement: Placement & { readonly live: boolean }) {
+function listed(run: Run, placement: Placement & { readonly live: boolean }, mine: boolean) {
   return {
     session: run.id,
     task: placement.task,
     agent: placement.kind,
     machine: placement.machine,
     thread: placement.thread,
+    mine,
     starter: placement.starter,
     depth: placement.depth,
     live: placement.live,
@@ -42,11 +43,15 @@ function listed(run: Run, placement: Placement & { readonly live: boolean }) {
 }
 // The project's starts setting, and the sessions lodge launched in it: the live ones first, then
 // the latest ended ones.
-async function sessions(options: ApiOptions, runners: Runners, project: string) {
+// `mine` marks a session on a machine of the person asking.
+async function sessions(options: ApiOptions, runners: Runners, project: string, who: string) {
+  const hers = new Set(
+    (await options.accounts.machines()).filter((m) => m.person === who).map((m) => m.id),
+  );
   const placed = [];
   for (const run of await options.runs.runs(project)) {
     const placement = await runners.placements.ofSession(project, run.id);
-    if (placement !== null) placed.push(listed(run, placement));
+    if (placement !== null) placed.push(listed(run, placement, hers.has(placement.machine)));
   }
   placed.reverse();
   return {
@@ -94,6 +99,6 @@ export async function runnerOperation(
       await runners.starts.set(project, args.choice("value", ["at-once", "held"]), actor);
       return answer(null);
     default:
-      return answer(await sessions(options, runners, project));
+      return answer(await sessions(options, runners, project, actor.name));
   }
 }

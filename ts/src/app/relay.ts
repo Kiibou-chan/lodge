@@ -27,6 +27,8 @@ export interface Relay {
   restart(project: string, session: string): Promise<void>;
   // The runner took no say at or past the declined one; the next trigger sends from `relayed`.
   declined(machine: string, session: string): Promise<void>;
+  // After each reply frame of the session, blank or not: the runner has finished a turn.
+  answered(machine: string, session: string): Promise<void>;
 }
 interface Chain {
   // The cursor of the last message sent; null to start from `relayed`.
@@ -122,6 +124,13 @@ export function relaying(deps: RelayDeps): Relay {
     chain.queue = chain.queue.then(run, run);
     return chain.queue;
   }
+  // The placement of session that machine runs or routes, local or cloud.
+  async function routed(machine: string, session: string) {
+    return (
+      (await deps.placements.onMachine(machine, session)) ??
+      (await deps.placements.liveCloud()).find((l) => l.placement.session === session)
+    );
+  }
   async function quietly(work: () => Promise<void>, session: string): Promise<void> {
     try {
       await work();
@@ -160,14 +169,18 @@ export function relaying(deps: RelayDeps): Relay {
     },
     async declined(machine, session) {
       await quietly(async () => {
-        const found =
-          (await deps.placements.onMachine(machine, session)) ??
-          (await deps.placements.liveCloud()).find((l) => l.placement.session === session);
+        const found = await routed(machine, session);
         const chain = found ? chains.get(`${found.project}\n${session}`) : undefined;
         if (chain)
           chain.queue = chain.queue.then(() => {
             chain.sent = null;
           });
+      }, session);
+    },
+    async answered(machine, session) {
+      await quietly(async () => {
+        const found = await routed(machine, session);
+        if (found) await trigger(found.project, session);
       }, session);
     },
   };

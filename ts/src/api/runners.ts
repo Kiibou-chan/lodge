@@ -112,6 +112,10 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
     acceptStart: async (actor, project, item, seen) =>
       restarted(project, await dispatch.acceptStart(actor, project, item, seen)),
     declined: (machine, session) => relay.declined(machine, session),
+    reply: async (machine, session, text) => {
+      await dispatch.reply(machine, session, text);
+      await relay.answered(machine, session);
+    },
     welcomed: (machine) => relay.resend(machine),
   };
   const runners: Runners = {

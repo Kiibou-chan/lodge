@@ -68,7 +68,8 @@ function replyForm(item, project, session) {
     action(async () => {
       await result(api.reply({ project, thread: session.thread, text: field.value }));
       field.value = "";
-      byId("status").textContent = `Your reply went to session ${session.session}.`;
+      byId("status").textContent =
+        `Your reply is in the thread of session ${session.session}; it reaches the session when its runner is connected.`;
     }),
   );
 }
@@ -85,7 +86,7 @@ function sessionLine(list, project, session) {
       if (!stopped.length)
         byId("status").textContent = `Session ${session.session} had already ended.`;
     });
-    replyForm(item, project, session);
+    if (session.mine) replyForm(item, project, session);
   } else element("p", "Ended", item);
   endedLine(item, session.whyEnded);
 }

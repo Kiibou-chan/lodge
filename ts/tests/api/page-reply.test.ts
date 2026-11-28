@@ -76,7 +76,9 @@ test("the_page_reply_reaches_the_session_and_its_answer_returns_to_the_thread", 
   expect(label.parent?.find("Send")?.type).toBe("submit");
   (label.children[0] as Node).value = "Use the second parser.";
   await label.parent?.fire("submit");
-  expect(byId("status").textContent).toBe(`Your reply went to session ${session}.`);
+  expect(byId("status").textContent).toBe(
+    `Your reply is in the thread of session ${session}; it reaches the session when its runner is connected.`,
+  );
   expect(sent.find(([op]) => op === "page-reply")?.[1]).toEqual({
     project: "work",
     thread,
@@ -115,6 +117,9 @@ test("page_reply_refuses_the_thread_of_a_session_on_another_person_s_machine", a
     message: `${thread} is not the thread of a live session of yours`,
   });
   expect(w.says()).toEqual([]);
+  const { byId } = await page(w);
+  expect(byId("sessions").lines()).toContain("Stop");
+  expect(byId("sessions").find("Reply")).toBeUndefined();
   await w.database.close();
 });
 test("page_reply_refuses_a_member_who_is_not_one_of_the_project_s_people", async () => {
@@ -191,7 +196,7 @@ test("a_reply_sent_before_the_runner_answered_the_start_is_sent_again_after_it",
   expect(w.says().map((m) => m.type === "say" && m.text)).toEqual(["Early.", "Early."]);
   await w.database.close();
 });
-test("a_reply_is_stored_cleaned_and_a_declined_one_is_sent_again_at_the_session_s_next_reply", async () => {
+test("a_reply_is_stored_cleaned_and_a_declined_one_is_sent_again_at_the_session_s_next_reply_frame_even_a_blank_one", async () => {
   const w = await replyWorld();
   await w.connect();
   const { session, thread } = await w.launched();
@@ -201,7 +206,7 @@ test("a_reply_is_stored_cleaned_and_a_declined_one_is_sent_again_at_the_session_
   if (said?.type !== "say") throw new Error("no say sent");
   w.send({ type: "declined", session, upTo: said.upTo });
   await flush();
-  w.send({ type: "reply", session, text: "Busy." });
+  w.send({ type: "reply", session, text: " " });
   await flush();
   expect(w.says().map((m) => m.type === "say" && m.text)).toEqual(["One.", "One."]);
   await w.database.close();
