@@ -38,6 +38,7 @@ export { PROJECT_NAME } from "./project-name.ts";
 export * from "./results.ts";
 export * from "./run-model.ts";
 export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
+export type { SessionMessages } from "./session-questions.ts";
 export { mayStart, ownTask } from "./session-rules.ts";
 export {
   ProjectTasks,

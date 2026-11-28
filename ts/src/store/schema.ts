@@ -44,6 +44,7 @@ interface WorkThreadsTable {
   cursors: string;
   session: string | null;
   options: string | null;
+  writers: string;
 }
 interface ArtefactsTable {
   project: string;
@@ -130,6 +131,7 @@ alter table tasks add column session text;`,
   task text not null, name text not null, kind text not null, media_type text not null,
   size integer not null, sha256 text not null, actor text not null, at text not null,
   seq integer not null, primary key(project, id, version));`,
+  "alter table work_threads add column writers text not null default '[]';",
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

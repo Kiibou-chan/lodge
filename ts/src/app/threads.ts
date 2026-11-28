@@ -90,6 +90,7 @@ export interface MessageOptions {
 }
 interface WriteMessageOptions extends MessageOptions {
   readonly close?: boolean;
+  readonly options?: readonly string[] | null;
 }
 async function holdMessage(
   w: Wiring,
@@ -125,7 +126,13 @@ export async function writeMessage(
   raises: Raises | null,
   by: string,
   text: string,
-  { where = null, when = null, commit = false, close = false }: WriteMessageOptions = {},
+  {
+    where = null,
+    when = null,
+    commit = false,
+    close = false,
+    options = null,
+  }: WriteMessageOptions = {},
   approves: number | null = null,
 ): Promise<Written> {
   for (let i = 0; i < 3; i++) {
@@ -199,7 +206,7 @@ export async function writeMessage(
       return holdMessage(w, thread, msg, raises, close, check);
     const commitMessage = `Thread ${thread.id}: ${description}`;
     const outcome = work
-      ? await publishWork(w, state, thread, content, commitMessage, approves)
+      ? await publishWork(w, state, thread, content, commitMessage, approves, options)
       : await w.store.publish(state.current, new Map([[path, content]]), commitMessage, approves);
     if (outcome === PublishOutcome.REJECTED) {
       if (approves !== null && !(await w.store.held()).some((h) => h.seq === approves))

@@ -52,6 +52,8 @@ export interface WorkThreadRow {
   readonly seq: number;
   // Per message, the sequence number of the event that added it.
   readonly cursors: readonly number[];
+  // Per message, the session that wrote it, or null.
+  readonly writers: readonly (string | null)[];
   // The session that opened the thread, and the options its question offered.
   readonly session: string | null;
   readonly options: readonly string[] | null;
@@ -63,7 +65,8 @@ export interface WorkThreadWrite {
   readonly text: string;
   // How many messages text holds.
   readonly messages: number;
-  // Kept from the write that opens the thread; later writes leave them.
+  // The session writing the new messages; the thread keeps the opening write's session and
+  // options as its own, and later writes leave them.
   readonly session?: string | null;
   readonly options?: readonly string[] | null;
 }
@@ -103,14 +106,15 @@ export interface Store {
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
 }
-// A task, a session, or an artefact. A task's parent is its parent task and its creator the
-// session that created it; an artefact's parent is its task and its creator null; a session has
-// neither.
+// A task, a session, or an artefact. A task's parent is its parent task, its creator the
+// session that created it, and its step its own; an artefact's parent is its task; a session has
+// none of these, and only a task has a step.
 export interface WorkItem {
   readonly id: string;
   readonly title: string;
   readonly parent: string | null;
   readonly creator: string | null;
+  readonly step: string | null;
 }
 // The agent session a session token belongs to, and the task it works on.
 export interface SessionRef {

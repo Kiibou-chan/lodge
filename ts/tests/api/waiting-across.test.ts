@@ -80,3 +80,70 @@ test("waiting_across_refuses_an_agent_token", async () => {
   });
   await w.database.close();
 });
+test("waiting_across_lists_work_item_threads_and_session_questions_of_the_persons_projects", async () => {
+  const w = await world();
+  await w.projects.create("elsewhere", "bea");
+  const elsewhere = await issueToken(w.options, "elsewhere", "test", null);
+  const call = async (project: string, op: string, b: Record<string, unknown>, secret: string) =>
+    (await body(w.fetch(w.request(op, { project, ...b }, secret)))).result;
+  const opened = async (project: string, secret: string) => {
+    const task = (await call(project, "task-new", { title: "Draw the form" }, secret)).id;
+    await call(project, "task-step", { id: task, step: "sketch" }, secret);
+    const session = await call(project, "session-start", { task, agent: "claude-code" }, secret);
+    const asked = await call(
+      project,
+      "session-ask",
+      { by: "planner", text: "One column or two?", options: ["One", "Two"] },
+      session.token,
+    );
+    return { task, session: session.session.id, thread: asked.ids[0] };
+  };
+  const mine = await opened("work", w.issued.secret);
+  const theirs = await opened("elsewhere", elsewhere.secret);
+  const plain = (
+    await call(
+      "work",
+      "ask",
+      { ref: mine.task, raises: "doubt", by: "builder", text: "Is it one page?" },
+      w.issued.secret,
+    )
+  ).ids[0];
+  const held = (
+    await call(
+      "work",
+      "reply",
+      { thread: mine.thread, by: "ada", where: "chat", text: "Two." },
+      w.issued.secret,
+    )
+  ).held;
+  const items: Record<string, unknown>[] = (await body(w.asPerson("waiting-across"))).result;
+  const task = { id: mine.task, title: "Draw the form", step: "sketch" };
+  const about = { id: mine.task, title: "Draw the form" };
+  expect(items.find((i) => i["thread"] === mine.thread)).toMatchObject({
+    project: "work",
+    kind: "thread",
+    question: "One column or two?",
+    options: ["One", "Two"],
+    about,
+    task,
+    session: mine.session,
+    by: "planner",
+  });
+  expect(items.find((i) => i["thread"] === plain)).toMatchObject({
+    question: "Is it one page?",
+    options: [],
+    about,
+    task,
+    session: null,
+  });
+  expect(items.find((i) => i["held"] === held)).toMatchObject({
+    kind: "held draft",
+    question: "Two.",
+    about,
+    task,
+    options: ["One", "Two"],
+  });
+  expect(theirs.thread).toMatch(/^q-/u);
+  expect(items.filter((i) => i["project"] === "elsewhere")).toEqual([]);
+  await w.database.close();
+});

@@ -49,14 +49,26 @@ export class SqliteStore implements Store {
           .where("project", "=", this.project)
           .where("id", "=", id)
           .executeTakeFirst();
-        return { id, title: task.title, parent: task.parent, creator: row?.session ?? null };
+        return {
+          id,
+          title: task.title,
+          parent: task.parent,
+          creator: row?.session ?? null,
+          step: task.step,
+        };
       }
       const run = await runRow(tx, this.project, id);
       if (run)
-        return { id, title: `${run.agent} session on ${run.task}`, parent: null, creator: null };
+        return {
+          id,
+          title: `${run.agent} session on ${run.task}`,
+          parent: null,
+          creator: null,
+          step: null,
+        };
       const artefact = await artefactHead(tx, this.project, id);
       if (!artefact) return null;
-      return { id, title: artefact.name, parent: artefact.task, creator: null };
+      return { id, title: artefact.name, parent: artefact.task, creator: null, step: null };
     });
   }
   async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {
@@ -72,6 +84,7 @@ export class SqliteStore implements Store {
       text: decodeUtf8(row.body),
       seq: row.seq,
       cursors: JSON.parse(row.cursors) as number[],
+      writers: JSON.parse(row.writers) as (string | null)[],
       session: row.session,
       options: row.options === null ? null : (JSON.parse(row.options) as string[]),
     }));

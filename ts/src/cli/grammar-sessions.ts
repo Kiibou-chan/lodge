@@ -12,6 +12,13 @@ export type SessionCommand = { readonly kind: "session" } & (
       readonly file: string | null;
     }
   | { readonly verb: "list"; readonly task: string | null }
+  | {
+      readonly verb: "ask";
+      readonly by: string;
+      readonly options: string | null;
+      readonly file: string;
+    }
+  | { readonly verb: "messages"; readonly after: number }
 );
 const SESSION =
   "--session SESSION     the session, r- and six characters; the default is LODGE_SESSION";
@@ -89,6 +96,24 @@ export const SESSIONS: VerbGroup<SessionCommand> = {
       [option("task", "TASK")],
       ["--task TASK           only the sessions on this task"],
     ),
+    ask: verb(
+      "session",
+      "ask [-h] --by BY [--options FILE] FILE",
+      "ask a question on the session's task, as the session; its token names the session",
+      [positional("file", "FILE"), option("by", "BY"), option("options", "FILE")],
+      [
+        "FILE                  the question",
+        "--by BY               the session's role, such as planner",
+        "--options FILE        the answers to choose from, one a line; at most 10",
+      ],
+    ),
+    messages: verb(
+      "session",
+      "messages [-h] [--after CURSOR]",
+      "print the answers to the session's questions; its token names the session",
+      [option("after", "CURSOR")],
+      ["--after CURSOR        only what came after CURSOR, the number the last call printed"],
+    ),
   },
   command(name, a) {
     const nullable = (key: string) => (a[key] ?? null) as string | null;
@@ -114,6 +139,22 @@ export const SESSIONS: VerbGroup<SessionCommand> = {
       }
       case "list":
         return { kind: "session", verb: name, task: nullable("task") };
+      case "ask": {
+        const by = nullable("by");
+        if (by === null) return "the following arguments are required: --by";
+        return {
+          kind: "session",
+          verb: name,
+          by,
+          options: nullable("options"),
+          file: text("file"),
+        };
+      }
+      case "messages": {
+        const after = nullable("after") ?? "0";
+        if (!/^\d{1,15}$/u.test(after)) return "argument --after: a whole number of at least 0";
+        return { kind: "session", verb: name, after: Number(after) };
+      }
       default:
         return { kind: "session", verb: name as "heartbeat" | "end" | "show", session };
     }

@@ -64,7 +64,7 @@ export class MemoryStore implements Store {
   async workItem(id: string): Promise<WorkItem | null> {
     this.askedFor.push(id);
     const title = this.workItems.get(id);
-    return title === undefined ? null : { id, title, parent: null, creator: null };
+    return title === undefined ? null : { id, title, parent: null, creator: null, step: null };
   }
   workAbout = new Map<string, string>();
   async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {
@@ -76,6 +76,7 @@ export class MemoryStore implements Store {
         text,
         seq: 0,
         cursors: [],
+        writers: [],
         session: null,
         options: null,
       }))

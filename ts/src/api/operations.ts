@@ -96,7 +96,8 @@ export async function operate(
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
   if (isTaskOperation(args.operation)) return taskOperation(options, args, project, actor, lodge);
-  if (isSessionOperation(args.operation)) return sessionOperation(options, args, project, actor);
+  if (isSessionOperation(args.operation))
+    return sessionOperation(options, args, project, actor, lodge);
   if (isArtefactOperation(args.operation)) return artefactOperation(options, args, project, actor);
   const message = () => ({ where: args.nullable("where"), when: args.nullable("when") });
   switch (args.operation) {

@@ -21,8 +21,6 @@ interface WorkThreads {
 export interface WithWork extends State {
   readonly work: WorkThreads;
 }
-// No work-item threads, for a reader that knows only record threads.
-export const NO_WORK: WorkThreads = { rows: new Map(), threads: new Map(), titles: new Map() };
 export async function withWork(store: Store, state: State): Promise<WithWork> {
   const rows = await store.workThreads(),
     { threads, problems } = parseWorkThreads(rows, state.snapshot.people),
@@ -65,7 +63,8 @@ export async function sessionMayWriteAbout(
     `session ${session.id} writes threads only about its task ${session.task}, the tasks it created under it, their artefacts, and itself`,
   );
 }
-// Write thread, its text content, as a work-item thread over the stored text state read.
+// Write thread, its text content, as a work-item thread over the stored text state read, its
+// new message written by the actor's session if any; options count only when it opens the thread.
 export function publishWork(
   w: Wiring,
   state: WithWork,
@@ -73,6 +72,7 @@ export function publishWork(
   content: string,
   message: string,
   approves: number | null,
+  options: readonly string[] | null,
 ): Promise<PublishOutcome> {
   return w.store.publishWorkThread(
     {
@@ -81,6 +81,8 @@ export function publishWork(
       base: state.work.rows.get(thread.id)?.text ?? null,
       text: content,
       messages: thread.messages.length,
+      session: w.actor.kind === "agent" ? (w.actor.session?.id ?? null) : null,
+      options,
     },
     message,
     approves,

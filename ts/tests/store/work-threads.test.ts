@@ -132,6 +132,7 @@ test("work_threads_answer_about_seq_cursors_and_the_opening_slots", async () => 
     text: SECOND,
     seq: asked + 1,
     cursors: [asked - 1, asked + 1, asked + 1],
+    writers: ["r-cccccc", null, null],
     session: "r-cccccc",
     options: ["Yes", "No"],
   });
@@ -182,4 +183,19 @@ test("a_kind_that_only_starts_like_a_task_kind_fails_replay", async () => {
     })
     .execute();
   await expect(rebuild(database)).rejects.toThrow("unknown event kind: task-unknown");
+});
+
+test("each_message_of_a_work_thread_names_the_session_that_wrote_it", async () => {
+  const { store, database } = await setup();
+  const opened = { session: "r-aaaaaa", options: ["Yes", "No"] };
+  await store.publishWorkThread(write("k-aaaaaa", null, FIRST, opened), "ask");
+  await store.publishWorkThread(write("k-aaaaaa", FIRST, SECOND, { messages: 2 }), "reply");
+  await store.publishWorkThread(
+    write("k-aaaaaa", SECOND, "third", { messages: 3, session: "r-bbbbbb", options: ["Maybe"] }),
+    "reply",
+  );
+  const [row] = await store.workThreads();
+  expect(row).toMatchObject({ ...opened, writers: ["r-aaaaaa", null, "r-bbbbbb"] });
+  await rebuild(database);
+  expect(await store.workThreads()).toEqual([row as NonNullable<typeof row>]);
 });
