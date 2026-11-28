@@ -77,7 +77,7 @@ test("sessions_lists_the_launched_session_and_session_stop_stops_it", async () =
         starter: "person",
         depth: 0,
         live: true,
-        endReason: null,
+        whyEnded: null,
       },
     ],
   });

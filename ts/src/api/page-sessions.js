@@ -48,10 +48,10 @@ async function machines() {
       });
   }
 }
-// The agent's words are shown as its own; a runner's code is shown as the code.
-function endedLine(item, reason) {
-  if (reason?.by === "agent") detail(item, "The agent's own words on why it ended", reason.text);
-  if (reason?.by === "runner") detail(item, "Ended by its runner", reason.code);
+// The server's one line on why the session ended, the agent's words quoted and labelled as theirs.
+function endedLine(item, why) {
+  if (typeof why === "string" && why !== "")
+    element("p", `${why.charAt(0).toUpperCase()}${why.slice(1)}`, item);
 }
 function sessionLine(list, project, session) {
   const item = element(
@@ -67,7 +67,7 @@ function sessionLine(list, project, session) {
         byId("status").textContent = `Session ${session.session} had already ended.`;
     });
   else element("p", "Ended", item);
-  endedLine(item, session.endReason);
+  endedLine(item, session.whyEnded);
 }
 async function projectSessions(list, project) {
   let answer;

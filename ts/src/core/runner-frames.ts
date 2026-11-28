@@ -1,4 +1,5 @@
 import type { AgentKind } from "./runner-modes.ts";
+import { oneLine } from "./text.ts";
 
 // Characters of the agent-written reason an `exited` frame carries.
 export const REASON_LIMIT = 2048;
@@ -19,25 +20,41 @@ export type EndReason =
 export function isRunnerEnd(value: unknown): value is RunnerEnd {
   return typeof value === "string" && Object.hasOwn(RUNNER_ENDS, value);
 }
+// Why a session ended, as one line: the agent's own words, cleaned, bounded, quoted, and labelled
+// as the agent's, or lodge's sentence for a runner code; null for none, or for anything else.
+export function endReasonLine(reason: unknown): string | null {
+  if (typeof reason !== "object" || reason === null) return null;
+  const { by, text, code } = reason as Record<string, unknown>;
+  if (by === "runner" && isRunnerEnd(code))
+    return `why it ended, in lodge's words: ${RUNNER_ENDS[code]}`;
+  if (by !== "agent" || typeof text !== "string") return null;
+  const words = Array.from(oneLine(text).trim()).slice(0, REASON_LIMIT).join("");
+  return words === "" ? null : `why it ended, in the agent's own words: ${JSON.stringify(words)}`;
+}
 export const FRAME_LIMIT = 2 * 1024 * 1024;
 export const BRIEF_LIMIT = 1024 * 1024;
 // UTF-8 bytes of the whole `--cloud=` argument.
 export const CLOUD_ARGUMENT_LIMIT = 120 * 1024;
 export const CLOUD_ID = /^session_[A-Za-z0-9]{1,64}$/u;
-export const REFUSALS = [
-  "malformed",
-  "unknown-project",
-  "folder-mismatch",
-  "agent-off",
-  "mode-off",
-  "depth",
-  "busy",
-  "limit",
-  "untrusted-folder",
-  "no-cloud-id",
-  "brief-too-long",
-] as const;
-export type Refusal = (typeof REFUSALS)[number];
+// Why a runner refused a start, by code, each with the one sentence every reader prints.
+export const REFUSALS = {
+  malformed: "the start did not keep to the runner's protocol",
+  "unknown-project": "the runner holds no folder for the project",
+  "folder-mismatch":
+    "no free folder of the project on the runner names this server and the project",
+  "agent-off": "the runner does not offer that agent, or could not start it",
+  "mode-off": "the runner does not offer that agent in that mode",
+  depth: "the chain of sessions is deeper than the runner takes",
+  busy: "every folder of the project on the runner is running a session",
+  limit: "the runner holds as many sessions as it takes",
+  "untrusted-folder": "the folder is not trusted for a cloud session",
+  "no-cloud-id": "the cloud session gave no session ID in time",
+  "brief-too-long": "the brief is over the runner's limit",
+} as const;
+export type Refusal = keyof typeof REFUSALS;
+export function isRefusal(value: unknown): value is Refusal {
+  return typeof value === "string" && Object.hasOwn(REFUSALS, value);
+}
 // The most sessions one runner reports or is told about.
 export const LIVE_LIMIT = 256;
 export interface Start {

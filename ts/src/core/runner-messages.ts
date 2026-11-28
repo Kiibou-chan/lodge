@@ -5,11 +5,11 @@ import {
   FRAME_LIMIT,
   type FrameProblem,
   type FromRunner,
+  isRefusal,
   isRunnerEnd,
   LIVE_LIMIT,
   type Parsed,
   REASON_LIMIT,
-  REFUSALS,
   type ToRunner,
 } from "./runner-frames.ts";
 import { type AgentKind, MAX_DEPTH, MODES } from "./runner-modes.ts";
@@ -138,8 +138,7 @@ const FROM_RUNNER: { readonly [type: string]: { readonly [field: string]: Check 
   },
   refused: {
     session,
-    reason: (v) =>
-      (REFUSALS as readonly unknown[]).includes(v) ? null : "must be a refusal reason",
+    reason: (v) => (isRefusal(v) ? null : "must be a refusal reason"),
   },
   reply: { session, text: (v) => (typeof v === "string" ? null : "must be a text") },
   relayed: { session, upTo: count },

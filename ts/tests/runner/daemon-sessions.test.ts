@@ -161,7 +161,7 @@ test("a_failed_session_ends_with_its_agents_reason_in_the_end_line_and_in_exited
   child.exit(1);
   await settle();
   expect(logged).toContain(
-    'end r-aaaaaa task k-bbbbbb exit 1, the agent\'s reason: "boom with [token]"',
+    'end r-aaaaaa task k-bbbbbb exit 1; why it ended, in the agent\'s own words: "boom with [token]"',
   );
   expect(server.got.at(-1)).toEqual({
     type: "exited",

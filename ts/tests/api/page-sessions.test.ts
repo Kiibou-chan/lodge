@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Run } from "#app";
+import { REASON_LIMIT } from "#core";
 import { click, type Node, page } from "./page-dom.ts";
 import { result, runnerWorld } from "./runner-world.ts";
 
@@ -54,16 +55,18 @@ test("page_shows_an_ended_session_s_reason_cleaned_and_as_the_agent_s_words", as
       (run): Run =>
         ({
           ...run,
-          endReason: { by: "agent", text: `Out of\u0007 credit\nretry ${"x".repeat(600)}` },
+          endReason: {
+            by: "agent",
+            text: `Out of\u0007 credit\nretry ${"x".repeat(REASON_LIMIT + 100)}`,
+          },
         }) as Run,
     );
   const { byId } = await page(w);
   const reason = byId("sessions")
     .lines()
-    .find((line) => line.startsWith("The agent's own words on why it ended: "));
-  expect(reason).toBe(
-    `The agent's own words on why it ended: ${`Out of credit retry ${"x".repeat(600)}`.slice(0, 500)}`,
-  );
+    .find((line) => line.startsWith("Why it ended, in the agent's own words: "));
+  const words = `Out of credit retry ${"x".repeat(REASON_LIMIT + 100)}`.slice(0, REASON_LIMIT);
+  expect(reason).toBe(`Why it ended, in the agent's own words: "${words}"`);
   await w.database.close();
 });
 test("page_launches_a_start_that_waited_for_a_runner_and_dismisses_another", async () => {

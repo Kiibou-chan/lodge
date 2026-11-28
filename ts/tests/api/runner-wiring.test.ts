@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Start } from "#core";
+import { RUNNER_ENDS, type Start } from "#core";
 import { flush, result, runnerWorld } from "./runner-world.ts";
 
 type Started = { kind: "started"; session: string };
@@ -87,5 +87,22 @@ test("a_start_the_runner_never_answered_is_torn_down_and_its_late_frames_dropped
   expect(await threadText(w, session)).toContain(
     `session ${session} never started: the runner did not answer its start`,
   );
+  await w.database.close();
+});
+test("an_exited_reason_reaches_the_sessions_list_through_the_one_printer", async () => {
+  const w = await runnerWorld();
+  await w.connect();
+  const first = await result<Started>(w.launch());
+  const second = await result<Started>(w.launch());
+  const exited = { type: "exited", code: 1 } as const;
+  w.send({ ...exited, session: first.session, reason: { by: "agent", text: "Out of credit" } });
+  w.send({ ...exited, session: second.session, reason: { by: "runner", code: "silent" } });
+  for (let i = 0; i < 5; i++) await flush();
+  const { sessions } = await result<{ sessions: { session: string; whyEnded: string }[] }>(
+    w.call("sessions", { project: "work" }),
+  );
+  const why = new Map(sessions.map((s) => [s.session, s.whyEnded]));
+  expect(why.get(first.session)).toBe('why it ended, in the agent\'s own words: "Out of credit"');
+  expect(why.get(second.session)).toBe(`why it ended, in lodge's words: ${RUNNER_ENDS.silent}`);
   await w.database.close();
 });

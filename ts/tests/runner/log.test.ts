@@ -37,12 +37,12 @@ test("an_end_line_names_the_session_task_and_exit", () => {
 });
 test("an_end_line_quotes_the_agents_reason_as_the_agents", () => {
   expect(endLine("r-aaaaaa", "k-bbbbbb", 1, { by: "agent", text: 'fatal: "x" [token]' })).toBe(
-    'end r-aaaaaa task k-bbbbbb exit 1, the agent\'s reason: "fatal: \\"x\\" [token]"',
+    'end r-aaaaaa task k-bbbbbb exit 1; why it ended, in the agent\'s own words: "fatal: \\"x\\" [token]"',
   );
 });
 test("an_end_line_gives_the_runners_reason_in_its_own_words_from_the_table", () => {
   expect(endLine("r-aaaaaa", "k-bbbbbb", 0, { by: "runner", code: "no-thread" })).toBe(
-    "end r-aaaaaa task k-bbbbbb exit 0, the runner's reason: Codex printed no thread ID",
+    "end r-aaaaaa task k-bbbbbb exit 0; why it ended, in lodge's words: Codex printed no thread ID",
   );
 });
 test("log_lines_never_hold_the_token_or_the_brief", () => {

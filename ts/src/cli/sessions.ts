@@ -1,5 +1,5 @@
 import type { Run, RunStep, SessionMessages, Usage, Written } from "#app";
-import { oneLine, suppliedLines } from "#core";
+import { endReasonLine, oneLine, suppliedLines } from "#core";
 import type { Call } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { readExact } from "./files.ts";
@@ -37,20 +37,9 @@ function shownText(run: Run): string {
       ),
     );
   if (run.ended) lines.push(`ended by ${oneLine(run.ended.by)} at ${run.ended.at}`);
-  const why = endReasonLine(run);
+  const why = endReasonLine(run.endReason);
   if (why) lines.push(why);
   return lines.join("\n");
-}
-// Why the run ended: the agent's own words, labelled as its own, or its runner's code. The field
-// is optional until runs carry it.
-function endReasonLine(run: Run): string | null {
-  const reason = (run as Run & { readonly endReason?: unknown }).endReason;
-  if (typeof reason !== "object" || reason === null) return null;
-  const { by, text, code } = reason as Record<string, unknown>;
-  if (by === "agent" && typeof text === "string")
-    return `the agent's own words on why it ended: ${oneLine(text)}`;
-  if (by === "runner" && typeof code === "string") return `ended by its runner: ${oneLine(code)}`;
-  return null;
 }
 function stepsOf(path: string): RunStep[] {
   const steps: RunStep[] = [];

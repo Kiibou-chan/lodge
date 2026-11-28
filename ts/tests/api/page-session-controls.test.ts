@@ -103,14 +103,14 @@ test("page_shows_a_runner_s_end_code_as_lodge_s_and_an_agent_s_text_as_the_agent
           ...run,
           endReason:
             run.id === first.session
-              ? { by: "runner", code: "spawn-failed" }
+              ? { by: "runner", code: "no-thread" }
               : { by: "agent", text: "Out of credit" },
         }) as Run,
     );
   const { byId } = await page(w);
   const lines = byId("sessions").lines();
-  expect(lines).toContain("Ended by its runner: spawn-failed");
-  expect(lines).toContain("The agent's own words on why it ended: Out of credit");
+  expect(lines).toContain("Why it ended, in lodge's words: Codex printed no thread ID");
+  expect(lines).toContain('Why it ended, in the agent\'s own words: "Out of credit"');
   await w.database.close();
 });
 test("page_shows_markup_in_a_brief_as_text", async () => {

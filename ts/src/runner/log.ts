@@ -1,4 +1,4 @@
-import { type EndReason, oneLine, type Refusal, RUNNER_ENDS, type Start } from "#core";
+import { type EndReason, endReasonLine, oneLine, type Refusal, type Start } from "#core";
 
 // Each line is built field by field from checked IDs and names, never from a brief or a token.
 function facts(start: Start): string {
@@ -14,8 +14,8 @@ export function refusalLine(session: string, reason: Refusal, start: Start | nul
   const line = `refused ${session} reason ${reason}`;
   return start === null ? line : `${line} ${facts(start)} ${chain(start)}`;
 }
-// The agent's reason, cleaned and bounded by `failureText`, is quoted as the agent's; the runner's
-// is its code's sentence.
+// Why it ended is printed by the one end-reason printer: the agent's words quoted as the agent's,
+// a runner code as lodge's sentence.
 export function endLine(
   session: string,
   task: string,
@@ -23,8 +23,6 @@ export function endLine(
   reason: EndReason | null = null,
 ): string {
   const line = `end ${session} task ${task} exit ${code ?? "signal"}`;
-  if (reason === null) return line;
-  return reason.by === "agent"
-    ? `${line}, the agent's reason: ${JSON.stringify(reason.text)}`
-    : `${line}, the runner's reason: ${RUNNER_ENDS[reason.code]}`;
+  const why = endReasonLine(reason);
+  return why === null ? line : `${line}; ${why}`;
 }

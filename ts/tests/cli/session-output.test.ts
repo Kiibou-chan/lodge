@@ -98,9 +98,13 @@ test("show_labels_what_the_session_reported", async () => {
 test.each([
   [
     { by: "agent", text: "Out of\u0007 credit\nretry" },
-    "the agent's own words on why it ended: Out of credit retry",
+    'why it ended, in the agent\'s own words: "Out of credit retry"',
   ],
-  [{ by: "runner", code: "spawn-failed" }, "ended by its runner: spawn-failed"],
+  [
+    { by: "runner", code: "no-thread" },
+    "why it ended, in lodge's words: Codex printed no thread ID",
+  ],
+  [{ by: "runner", code: "spawn-failed" }, undefined],
   [null, undefined],
 ])("show_prints_why_the_session_ended %#", async (endReason, line) => {
   const r = await invoke(["session", "show", "r-000001"], () => ({ ...RUN, endReason }));
