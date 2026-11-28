@@ -21,4 +21,12 @@ export { Lodge } from "./lodge.ts";
 export * from "./ports.ts";
 export { PROJECT_NAME } from "./project-name.ts";
 export * from "./results.ts";
+export {
+  type NewTask,
+  ProjectTasks,
+  type TaskListed,
+  type TaskShown,
+  type Tasks,
+  taskError,
+} from "./tasks.ts";
 export * from "./time.ts";

@@ -1,0 +1,83 @@
+import { type Task, type TaskChange, TaskKind, type TaskRefusal } from "#core";
+import { Conflict, LodgeError, NotFound } from "./errors.ts";
+import type { Actor, IdSource } from "./ports.ts";
+import { mintUnused } from "./writes.ts";
+
+export interface Tasks {
+  // Every task of the project in the order of creation; NotFound when there is no project.
+  tasks(project: string): Promise<readonly Task[]>;
+  // Refuse the change with taskError, or record it as actor and answer the task after it.
+  change(project: string, actor: Actor, change: TaskChange): Promise<Task>;
+}
+export interface NewTask {
+  readonly title: string;
+  readonly text?: string;
+  readonly kind?: TaskKind;
+  readonly parent?: string | null;
+  readonly assignee?: string | null;
+  readonly step?: string;
+  readonly builtFrom?: string | null;
+}
+export interface TaskShown {
+  readonly task: Task;
+  readonly children: readonly Task[];
+}
+export interface TaskListed {
+  readonly items: readonly TaskShown[];
+}
+export function taskError(refusal: TaskRefusal): LodgeError {
+  if (refusal.kind === "not-found") return new NotFound(refusal.message);
+  if (refusal.kind === "conflict") return new Conflict(refusal.message);
+  return new LodgeError(refusal.message);
+}
+export class ProjectTasks {
+  constructor(
+    private readonly port: Tasks,
+    private readonly ids: IdSource,
+    private readonly project: string,
+    private readonly actor: Actor,
+  ) {}
+  private record(change: TaskChange): Promise<Task> {
+    return this.port.change(this.project, this.actor, change);
+  }
+  async create(fields: NewTask): Promise<Task> {
+    const taken = new Set((await this.port.tasks(this.project)).map((task) => task.id));
+    return this.record({
+      change: "created",
+      id: mintUnused(this.ids, "k", taken),
+      title: fields.title,
+      text: fields.text ?? "",
+      kind: fields.kind ?? TaskKind.TASK,
+      parent: fields.parent ?? null,
+      assignee: fields.assignee ?? null,
+      step: fields.step ?? "",
+      builtFrom: fields.builtFrom ?? null,
+    });
+  }
+  async show(id: string): Promise<TaskShown> {
+    const tasks = await this.port.tasks(this.project);
+    const task = tasks.find((t) => t.id === id);
+    if (!task) throw new NotFound(`no task named ${id}`);
+    return { task, children: tasks.filter((t) => t.parent === id) };
+  }
+  async list(): Promise<TaskListed> {
+    const tasks = await this.port.tasks(this.project);
+    return {
+      items: tasks
+        .filter((task) => task.parent === null)
+        .map((task) => ({ task, children: tasks.filter((t) => t.parent === task.id) })),
+    };
+  }
+  assign(id: string, assignee: string | null): Promise<Task> {
+    return this.record({ change: "assigned", id, assignee });
+  }
+  step(id: string, step: string): Promise<Task> {
+    return this.record({ change: "step", id, step });
+  }
+  done(id: string): Promise<Task> {
+    return this.record({ change: "done", id });
+  }
+  reopen(id: string, reason: string): Promise<Task> {
+    return this.record({ change: "reopened", id, reason });
+  }
+}

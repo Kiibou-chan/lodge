@@ -70,6 +70,12 @@ const extras = new Set([
   "exportFailedLine",
   "Exporters",
   "exportingProjects",
+  "NewTask",
+  "ProjectTasks",
+  "TaskListed",
+  "Tasks",
+  "TaskShown",
+  "taskError",
 ]);
 
 test("front_door_exports_every_python_name", () => {
