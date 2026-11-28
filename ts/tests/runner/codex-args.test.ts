@@ -23,7 +23,7 @@ const START = {
   claudeFolder: "/srv/example/home/.claude",
 };
 const FIRST = ["exec", "--json", "--sandbox", "read-only", "-"];
-const LATER = ["exec", "resume", THREAD, "--json", "--sandbox", "read-only", "-"];
+const LATER = ["exec", "--json", "--sandbox", "read-only", "resume", THREAD, "-"];
 const WIDENING = [
   "danger-full-access",
   "workspace-write",

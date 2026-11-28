@@ -14,7 +14,7 @@ import {
   type ToRunner,
 } from "#core";
 import { type CloudOutcome, cloudStarts } from "./cloud-start.ts";
-import { bounded, malformedReason, type Refused, utf8 } from "./frames.ts";
+import { bounded, boundReason, malformedReason, type Refused, utf8 } from "./frames.ts";
 import { junkLog } from "./junk.ts";
 import { lodgeLine } from "./local-agent.ts";
 import { endLine, refusalLine, startLine } from "./log.ts";
@@ -114,7 +114,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     const reason = await Promise.race([told, null]);
     sessions.remove(session);
     log(endLine(session, task, code, reason));
-    send({ type: "exited", session, code });
+    send({ type: "exited", session, code, reason: boundReason(reason) });
   };
   // Defined apart from `start`, so the start frame and its token are not kept while a session runs.
   const began = (conn: Connection, live: LiveSession, mode: string): void => {

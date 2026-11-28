@@ -1,105 +1,37 @@
 import { PROJECT_NAME } from "./project-name.ts";
+import {
+  BRIEF_LIMIT,
+  CLOUD_ID,
+  FRAME_LIMIT,
+  type FrameProblem,
+  type FromRunner,
+  isRunnerEnd,
+  LIVE_LIMIT,
+  type Parsed,
+  REASON_LIMIT,
+  REFUSALS,
+  type ToRunner,
+} from "./runner-frames.ts";
 import { type AgentKind, MAX_DEPTH, MODES } from "./runner-modes.ts";
 import { isMachineId, isWorkItemId } from "./work-items.ts";
-
-export const FRAME_LIMIT = 2 * 1024 * 1024;
-export const BRIEF_LIMIT = 1024 * 1024;
-// UTF-8 bytes of the whole `--cloud=` argument.
-export const CLOUD_ARGUMENT_LIMIT = 120 * 1024;
-export const CLOUD_ID = /^session_[A-Za-z0-9]{1,64}$/u;
-const REFUSALS = [
-  "malformed",
-  "unknown-project",
-  "folder-mismatch",
-  "agent-off",
-  "mode-off",
-  "depth",
-  "busy",
-  "limit",
-  "untrusted-folder",
-  "no-cloud-id",
-  "brief-too-long",
-] as const;
-export type Refusal = (typeof REFUSALS)[number];
-// The most sessions one runner reports or is told about.
-const LIVE_LIMIT = 256;
-export interface Start {
-  readonly type: "start";
-  readonly session: string;
-  readonly project: string;
-  readonly task: string;
-  readonly agent: AgentKind;
-  readonly brief: string;
-  readonly token: string | null;
-  // The mode the runner reported for this kind; "" for cloud.
-  readonly mode: string;
-  // "person" or an r- ID.
-  readonly starter: string;
-  readonly root: string;
-  readonly depth: number;
-}
-export type ToRunner =
-  | { readonly type: "challenge"; readonly proof: string }
-  | { readonly type: "welcome"; readonly machine: string; readonly live: readonly string[] }
-  | Start
-  | {
-      readonly type: "say";
-      readonly session: string;
-      readonly upTo: number;
-      readonly text: string;
-      readonly cloud: string | null;
-    }
-  | { readonly type: "stop"; readonly session: string }
-  | { readonly type: "ping" };
-export type FromRunner =
-  | {
-      readonly type: "hello";
-      readonly version: string;
-      readonly live: readonly string[];
-      readonly agents: Readonly<Partial<Record<AgentKind, string>>>;
-      readonly key: string;
-    }
-  | {
-      readonly type: "started";
-      readonly session: string;
-      readonly mode: string;
-      readonly cloud: string | null;
-    }
-  | { readonly type: "refused"; readonly session: string; readonly reason: Refusal }
-  | { readonly type: "reply"; readonly session: string; readonly text: string }
-  | { readonly type: "relayed"; readonly session: string; readonly upTo: number }
-  // The say at `upTo` was not delivered, and none past it will be until it is sent again.
-  | { readonly type: "declined"; readonly session: string; readonly upTo: number }
-  | { readonly type: "exited"; readonly session: string; readonly code: number | null }
-  | { readonly type: "pong" };
-// Why a frame was refused, as a code; `why` is for people and never decides anything.
-type FrameProblem = "frame" | "type" | "unknown-field" | "missing" | "invalid" | "too-long";
-export type Parsed<T> =
-  | { readonly kind: "parsed"; readonly message: T }
-  | {
-      readonly kind: "refused";
-      readonly why: string;
-      readonly problem: FrameProblem;
-      // A known type, a field of its shape, and a well-formed r- ID; never a supplied name.
-      readonly type: string | null;
-      readonly field: string | null;
-      readonly session: string | null;
-    };
-/** @public */
-export interface Link {
-  // false: the link is closed or dropped the frame.
-  send(text: string): boolean;
-  close(code: number, reason: string): void;
-}
-/** @public */
-export interface LinkEvents {
-  message(text: string): void;
-  closed(code: number, reason: string): void;
-}
 
 type Fields = { readonly [field: string]: unknown };
 // A field's problem, or null when the value is good.
 type Check = (value: unknown, message: Fields) => string | null;
+// null, an agent's text within the limit, or a runner code of the set, with no other field.
+const endReason: Check = (v) => {
+  const r = (typeof v === "object" && v !== null && !Array.isArray(v) ? v : {}) as Fields;
+  const only = (field: string) => Object.keys(r).length === 2 && Object.hasOwn(r, field);
+  const text = r["text"];
+  return v === null ||
+    (r["by"] === "agent" &&
+      only("text") &&
+      typeof text === "string" &&
+      text.length <= REASON_LIMIT) ||
+    (r["by"] === "runner" && only("code") && isRunnerEnd(r["code"]))
+    ? null
+    : `must be null, an agent's text of at most ${REASON_LIMIT} characters, or a runner code`;
+};
 const HEX_KEY = /^[0-9a-f]{64}$/u;
 // Neither may begin with "-", so neither can read as a flag.
 const TOKEN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/u;
@@ -149,13 +81,13 @@ const START: { readonly [field: string]: Check } = {
         ? OVER_BRIEF
         : null,
   token: (v, m) =>
-    m["agent"] === "cloud"
+    m["agent"] !== "claude-code"
       ? v === null
         ? null
-        : "must be null for cloud"
+        : "must be null for any agent but Claude Code"
       : typeof v === "string" && TOKEN.test(v)
         ? null
-        : "must be a session token for a local agent",
+        : "must be a session token for Claude Code",
   mode: (v, m) => (modeOf(m["agent"] as AgentKind, v) ? null : "must be a mode of the agent"),
   starter: (v) =>
     v === "person" || (typeof v === "string" && isWorkItemId("r", v))
@@ -215,6 +147,7 @@ const FROM_RUNNER: { readonly [type: string]: { readonly [field: string]: Check 
   exited: {
     session,
     code: (v) => (v === null || Number.isInteger(v) ? null : "must be a whole number or null"),
+    reason: endReason,
   },
   pong: {},
 };

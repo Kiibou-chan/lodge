@@ -1,7 +1,7 @@
 import { modeRank } from "#core";
 import {
   type AgentSession,
-  failureText,
+  errorsReason,
   type LocalAgent,
   Refused,
   sessionEnv,
@@ -32,7 +32,8 @@ const UNCARRIED: readonly (readonly [RegExp, string])[] = [
   [/\\/u, "a backslash"],
 ];
 
-// The planner's `//` form until K3 settles it; K3 also settles which characters a rule can carry.
+// Claude Code reads `//path` as the absolute path and `/path` as a path below the project.
+// A space, a comma, or a brace inside the parentheses is matched literally; all are refused anyway.
 export function absoluteRule(path: string): string {
   for (const [pattern, name] of UNCARRIED)
     if (pattern.test(path))
@@ -43,18 +44,22 @@ export function absoluteRule(path: string): string {
     throw new Error("a permission rule needs an absolute folder path without . or .. parts");
   return `/${path.replace(/\/+$/u, "")}`;
 }
+// Claude Code checks files against Edit and Read rules only; an Edit rule also stops Write and a
+// shell copy or move into the path.
 export function deniedTools(configFolder: string, claudeFolder: string): readonly string[] {
   const config = `${absoluteRule(configFolder)}/**`;
   const claude = `${absoluteRule(claudeFolder)}/**`;
   return [
-    ...DENIED_WRITES.flatMap((path) => [`Edit(${path})`, `Write(${path})`]),
+    ...DENIED_WRITES.map((path) => `Edit(${path})`),
     `Edit(${config})`,
-    `Write(${config})`,
     `Read(${config})`,
     `Edit(${claude})`,
-    `Write(${claude})`,
   ];
 }
+const PERMISSION_MODE: Readonly<Record<string, string>> = {
+  default: "default",
+  acceptEdits: "acceptEdits",
+};
 function conversation(child: Child, prompt: string): AgentSession {
   const waiting: string[] = [];
   const replies = new Queue<string>();
@@ -93,7 +98,8 @@ function conversation(child: Child, prompt: string): AgentSession {
     async reason() {
       const code = await child.exited;
       if (stopped || code === 0) return null;
-      return failureText(await child.errors(), null);
+      if (child.cutOff()) return { by: "runner", code: "cut-off" };
+      return errorsReason(await child.errors());
     },
     async stop() {
       stopped = true;
@@ -103,7 +109,9 @@ function conversation(child: Child, prompt: string): AgentSession {
   };
 }
 export const claudeCode: LocalAgent = (spawner, start, env) => {
-  if (modeRank("claude-code", start.mode) === null) throw new Refused("mode-off");
+  if (start.token === null) throw new Refused("malformed");
+  if (modeRank("claude-code", start.mode) === null || !Object.hasOwn(PERMISSION_MODE, start.mode))
+    throw new Refused("mode-off");
   const argv = [
     ...start.executable,
     "-p",
@@ -113,7 +121,8 @@ export const claudeCode: LocalAgent = (spawner, start, env) => {
     "stream-json",
     "--verbose",
     "--permission-mode",
-    start.mode,
+    PERMISSION_MODE[start.mode] as string,
+    "--strict-mcp-config",
     "--disallowedTools",
     ...deniedTools(start.configFolder, start.claudeFolder),
   ];

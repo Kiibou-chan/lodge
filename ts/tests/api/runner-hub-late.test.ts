@@ -5,11 +5,11 @@ test("live_counts_only_the_sessions_the_link_knows", async () => {
   const w = world();
   const r = w.connect();
   await r.hello([S1]);
-  r.send({ type: "exited", session: S2, code: 0 });
+  r.send({ type: "exited", session: S2, code: 0, reason: null });
   await flush();
   expect(w.hub.online("ada")[0]?.live).toBe(1);
-  r.send({ type: "exited", session: S1, code: 0 });
-  r.send({ type: "exited", session: S1, code: 0 });
+  r.send({ type: "exited", session: S1, code: 0, reason: null });
+  r.send({ type: "exited", session: S1, code: 0, reason: null });
   await flush();
   expect(w.hub.online("ada")[0]?.live).toBe(0);
 });
@@ -22,7 +22,7 @@ test("an_exited_from_another_machine_keeps_the_last_say", async () => {
   await two.hello();
   w.events.placed.add(`${M1} ${S1}`);
   expect(w.hub.say(M1, S1, 2, "hi", null)).toBe(true);
-  two.send({ type: "exited", session: S1, code: 0 });
+  two.send({ type: "exited", session: S1, code: 0, reason: null });
   one.send({ type: "relayed", session: S1, upTo: 2 });
   await flush();
   expect(w.events.calls.filter((c) => c.startsWith("relayed"))).toEqual([`relayed ${M1} ${S1} 2`]);

@@ -98,6 +98,12 @@ test("a_held_start_mints_no_token_and_sends_nothing", async () => {
   expect(w.hub.starts).toEqual([]);
   expect(w.messages).toEqual([]);
 });
+test("a_codex_start_carries_no_token_and_the_one_its_run_holds_is_revoked_at_once", async () => {
+  const w = await dispatchWorld();
+  await w.dispatch.launch(ADA, request(ROOT, "codex"));
+  expect(w.hub.starts.map((s) => s.start)).toMatchObject([{ agent: "codex", token: null }]);
+  expect(w.revoked).toEqual(["t-000001"]);
+});
 test("a_local_start_carries_a_minted_token_and_a_cloud_start_none", async () => {
   const w = await dispatchWorld();
   const local = await w.dispatch.launch(ADA, request(ROOT, "claude-code"));

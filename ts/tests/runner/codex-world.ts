@@ -17,7 +17,7 @@ export const START: LocalStart = {
 };
 const RUNNER_ENV = { PATH: "/usr/bin", LODGE_TOKEN: "the runner's own" };
 export const FIRST = ["exec", "--json", "--sandbox", "read-only", "-"];
-export const LATER = ["exec", "resume", THREAD, "--json", "--sandbox", "read-only", "-"];
+export const LATER = ["exec", "--json", "--sandbox", "read-only", "resume", THREAD, "-"];
 let open: AgentSession[] = [];
 export async function stopOpen(): Promise<void> {
   for (const session of open) await session.stop();

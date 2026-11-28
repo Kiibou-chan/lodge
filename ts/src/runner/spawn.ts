@@ -25,6 +25,8 @@ export interface Child {
   // SIGTERM to the group, SIGKILL after 10 s on the injected timer; resolves once the group is
   // empty or has had SIGKILL, and the main process has exited.
   stop(): Promise<void>;
+  // Whether standard output was ended by a line over the limit.
+  cutOff(): boolean;
 }
 export interface Spawner {
   pipe(argv: readonly string[], cwd: string, env: Readonly<Record<string, string>>): Child;
@@ -59,6 +61,9 @@ class Output {
   private readonly split: (chunk: string) => readonly string[];
   private readonly decoder = new TextDecoder();
   private over = false;
+  get cutOff(): boolean {
+    return this.over;
+  }
   // Ends the child once a line is over the limit.
   overflow = (): void => {};
   constructor(
@@ -167,6 +172,7 @@ function child(
     lines: () => output.lines(),
     exited,
     errors: () => errors,
+    cutOff: () => output.cutOff,
     async stop() {
       await end();
       await exited;

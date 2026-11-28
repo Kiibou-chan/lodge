@@ -9,6 +9,10 @@ export class MemoryChild implements Child {
   // When set, standard output stays open after exit until `close()`, as when a grandchild holds it.
   linger = false;
   stderr = "";
+  // When set, standard error stays open after exit, as when a grandchild holds it.
+  errorsOpen = false;
+  // Standard output was ended by a line over the limit.
+  cut = false;
   readonly exited: Promise<number | null>;
   private settle: (code: number | null) => void = () => {};
   private readonly pending: string[] = [];
@@ -51,7 +55,11 @@ export class MemoryChild implements Child {
   }
   async errors(): Promise<string> {
     await this.exited;
+    if (this.errorsOpen) await new Promise(() => {});
     return this.stderr;
+  }
+  cutOff(): boolean {
+    return this.cut;
   }
   async stop(): Promise<void> {
     this.stopped = true;

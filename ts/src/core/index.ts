@@ -67,6 +67,7 @@ export {
   specView,
 } from "./render.ts";
 export * from "./runner-close.ts";
+export * from "./runner-frames.ts";
 export * from "./runner-messages.ts";
 export * from "./runner-modes.ts";
 export * from "./runner-proof.ts";

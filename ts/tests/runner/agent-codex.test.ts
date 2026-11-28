@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { bunSpawner, LOCAL_AGENTS } from "#runner";
 import { agentWorld, alive, FAKE_CODEX } from "./agent-world.ts";
 import {
@@ -15,6 +15,7 @@ import {
   settled,
   started,
   stopOpen,
+  THREAD,
   TOKEN,
   take,
   turn,
@@ -31,13 +32,11 @@ test("the_first_turn_runs_in_the_folder_with_the_executable_before_the_arguments
   expect(spawned[0]?.cwd).toBe("/srv/example/work");
   expect(spawned[0]?.argv).toEqual(["/opt/example/codex", ...FIRST]);
 });
-test("the_token_is_in_the_environment_and_in_no_argument_or_input", () => {
+// A read-only Codex turn has no network, and its commands' output, echoed raw on standard output,
+// would carry whatever its environment holds.
+test("no_session_token_reaches_a_codex_turn", () => {
   const { spawned, children } = inMemory();
-  expect(spawned[0]?.env).toMatchObject({
-    PATH: "/usr/bin",
-    LODGE_SESSION: "r-cccccc",
-    LODGE_TOKEN: TOKEN,
-  });
+  expect(spawned[0]?.env).toEqual({ PATH: "/usr/bin", LODGE_SESSION: "r-cccccc" });
   expect(JSON.stringify([spawned[0]?.argv, children[0]?.written])).not.toContain(TOKEN);
 });
 test("the_prompt_is_the_whole_standard_input_of_the_first_turn", () => {
@@ -105,6 +104,7 @@ test("a_fake_codex_session_runs_a_brief_and_one_follow_up", async () => {
   const log: string[] = [];
   const spawner = bunSpawner(new FakeTimers(), (line) => log.push(line), { isFolder: () => true });
   const start = { ...START, executable: FAKE_CODEX, folder: world.folder() };
+  mkdirSync(`${world.folder()}/.git`);
   const env = { ...world.env({ replies: ["first", "second"] }), FAKE_AGENT_TOKEN: TOKEN };
   const session = LOCAL_AGENTS.codex(spawner, start, env);
   opened(session);
@@ -126,11 +126,39 @@ test("a_fake_codex_session_runs_a_brief_and_one_follow_up", async () => {
   // Child.write ends each write with a newline.
   expect(turns.map((t) => t.input)).toEqual([`${PROMPT}\n`, "a message from the owner\n"]);
   for (const t of turns) {
-    expect(t.token).toBe(true);
+    expect(t.token).toBe(false);
     expect(t.session).toBe("r-cccccc");
     expect(alive(t.pid)).toBe(false);
   }
   const outside = JSON.stringify([turns.map((t) => t.argv), log]);
   for (const secret of [TOKEN, BRIEF, "a message from the owner"])
     expect(outside).not.toContain(secret);
+  for (const raw of ["thread.started", "agent_message", "On it."])
+    expect(log.join("\n")).not.toContain(raw);
+});
+// The fake parses as the real Codex does, so only a process shows the runner's form is accepted.
+test("a_folder_outside_a_git_repository_ends_the_session_with_codexs_own_sentence", async () => {
+  const spawner = bunSpawner(new FakeTimers(), () => {}, { isFolder: () => true });
+  const start = { ...START, executable: FAKE_CODEX, folder: world.folder() };
+  const session = opened(LOCAL_AGENTS.codex(spawner, start, world.env()));
+  expect(await session.exited).toBe(1);
+  expect(await session.reason()).toEqual({
+    by: "agent",
+    text: "Not inside a trusted directory and --skip-git-repo-check was not specified.",
+  });
+});
+// The fake is a script, so only running it shows what it prints for a list the real one refuses.
+test("the_fake_refuses_sandbox_after_resume_in_the_real_codexs_words_and_never_json", () => {
+  mkdirSync(`${world.folder()}/.git`);
+  const run = (...args: string[]) =>
+    Bun.spawnSync([...FAKE_CODEX, "exec", "resume", THREAD, ...args, "-"], {
+      cwd: world.folder(),
+      stdin: "ignore",
+    });
+  const late = run("--json", "--sandbox", "read-only");
+  expect([late.exitCode, late.stderr.toString()]).toEqual([
+    2,
+    "error: unexpected argument '--sandbox' found\n  tip: to pass '--sandbox' as a value, use '-- --sandbox'\nUsage: codex exec resume --json <SESSION_ID> [PROMPT]\n",
+  ]);
+  expect(run("--json").stderr.toString()).not.toContain("'--json'");
 });

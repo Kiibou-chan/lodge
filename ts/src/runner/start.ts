@@ -123,7 +123,7 @@ function local(
   start: Start,
   agent: Agent,
   folder: string,
-  token: string,
+  token: string | null,
 ): Launched {
   const kind = start.agent as "claude-code" | "codex";
   const homeFolder = home(deps.env) as string;
@@ -168,11 +168,11 @@ export async function launch(
   if (typeof agent === "string") return refused(agent);
   if (start.mode !== agent.mode) return refused("mode-off");
   const isLocal = start.agent !== "cloud";
-  if (isLocal && start.token === null) return refused("malformed");
+  if ((start.agent === "claude-code") !== (start.token !== null)) return refused("malformed");
   if (sessions.full) return refused("limit");
   const pick = await pickFolder(deps.config, start.project, (f) => sessions.busy(f), deps.folders);
   if (pick.kind === "refused") return refused(pick.reason);
   if (!current()) return null;
   if (!isLocal) return cloud(start, agent, pick.folder);
-  return local(deps, sessions, start, agent, pick.folder, start.token as string);
+  return local(deps, sessions, start, agent, pick.folder, start.token);
 }

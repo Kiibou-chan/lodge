@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
+import { RUNNER_ENDS } from "#core";
 import {
   absoluteRule,
   DENIED_WRITES,
   deniedTools,
   failureText,
+  LINE_LIMIT,
   LOCAL_AGENTS,
   lodgeLine,
   Refused,
@@ -33,24 +35,23 @@ const START = {
 test("denied_writes_are_the_paths_that_widen_the_next_session", () => {
   expect(DENIED_WRITES).toEqual([".claude/**", ".git/**", ".lodge.toml", ".codex/**", ".mcp.json"]);
 });
+// Claude Code 2.1.332 matches no file check against a Write(path) rule; an Edit(path) rule stops
+// Write, Edit, and a cp or mv into the path, and a Read(path) rule stops Read.
 test("denied_tools_cover_the_workspace_the_config_and_the_claude_folder", () => {
   expect(deniedTools("/srv/example/config/lodge", "/srv/example/home/.claude/")).toEqual([
     "Edit(.claude/**)",
-    "Write(.claude/**)",
     "Edit(.git/**)",
-    "Write(.git/**)",
     "Edit(.lodge.toml)",
-    "Write(.lodge.toml)",
     "Edit(.codex/**)",
-    "Write(.codex/**)",
     "Edit(.mcp.json)",
-    "Write(.mcp.json)",
     "Edit(//srv/example/config/lodge/**)",
-    "Write(//srv/example/config/lodge/**)",
     "Read(//srv/example/config/lodge/**)",
     "Edit(//srv/example/home/.claude/**)",
-    "Write(//srv/example/home/.claude/**)",
   ]);
+});
+test("no_denied_tool_is_a_write_rule_which_the_real_binary_ignores", () => {
+  for (const rule of deniedTools("/srv/example/config/lodge", "/srv/example/home/.claude"))
+    expect(rule).toMatch(/^(?:Edit|Read)\(/u);
 });
 test("absolute_rule_is_the_path_behind_two_slashes", () => {
   expect(absoluteRule("/srv/example/config")).toBe("//srv/example/config");
@@ -168,8 +169,9 @@ test("failure_text_without_the_token_still_hides_every_token_shape", () => {
   const raw = "LODGE_TOKEN=lodge_AbC-dE_fGhIjKlMnOp, machine lodgem_0a1b2c3d4e5f, parent null\n";
   expect(failureText(raw, null)).toBe("LODGE_TOKEN=[token], machine [token], parent null");
 });
-test("failure_text_names_an_empty_standard_error", () => {
-  expect(failureText(" \n", "lodge_sessiontoken")).toBe(
-    "the agent wrote nothing to standard error",
-  );
+test("failure_text_of_an_empty_standard_error_is_none", () => {
+  expect(failureText(" \n", "lodge_sessiontoken")).toBeNull();
+});
+test("the_cut_off_sentence_names_the_line_limit", () => {
+  expect(RUNNER_ENDS["cut-off"]).toContain(` ${LINE_LIMIT / 1024 / 1024} MiB`);
 });

@@ -204,6 +204,7 @@ test("a_line_over_the_limit_ends_the_session_with_a_named_reason", async () => {
   expect(await all(child)).toEqual([]);
   expect(await child.exited).toBeNull();
   expect(log).toContain("output line over the limit; session ended");
+  expect(child.cutOff()).toBe(true);
 });
 test("a_missing_folder_is_refused_as_a_missing_folder", () => {
   const { spawn } = spawner(new FakeTimers(), { isFolder: () => false });

@@ -46,7 +46,7 @@ test.each<[string, Partial<DaemonDeps>, Partial<Start>, Refusal]>([
   [
     "Codex in workspace-write",
     config({ agents: { codex: { executable: ["/opt/example/codex"], mode: "workspace-write" } } }),
-    { agent: "codex", mode: "workspace-write" },
+    { agent: "codex", mode: "workspace-write", token: null },
     "mode-off",
   ],
   ["a local start without HOME", { env: { PATH: "/usr/bin" } }, {}, "agent-off"],
@@ -61,7 +61,7 @@ test.each<[string, Partial<DaemonDeps>, Partial<Start>, Refusal]>([
         },
       },
     },
-    { agent: "codex", mode: "read-only" },
+    { agent: "codex", mode: "read-only", token: null },
     "mode-off",
   ],
   [

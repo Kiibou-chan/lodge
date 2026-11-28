@@ -1,4 +1,4 @@
-import type { Parsed, Refusal, ToRunner } from "#core";
+import { type EndReason, type Parsed, REASON_LIMIT, type Refusal, type ToRunner } from "#core";
 
 const REPLY_LIMIT = 256 * 1024;
 export type Refused = Extract<Parsed<ToRunner>, { kind: "refused" }>;
@@ -15,4 +15,10 @@ export function malformedReason(parsed: Refused): Refusal {
   if (parsed.field === "depth") return "depth";
   if (parsed.field === "brief" && parsed.problem === "too-long") return "brief-too-long";
   return "malformed";
+}
+// A reason as an `exited` frame carries it: an agent's text cut to the protocol's bound.
+export function boundReason(reason: EndReason | null): EndReason | null {
+  return reason?.by === "agent"
+    ? { by: "agent", text: reason.text.slice(0, REASON_LIMIT) }
+    : reason;
 }

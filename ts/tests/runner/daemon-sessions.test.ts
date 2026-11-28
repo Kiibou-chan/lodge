@@ -64,7 +64,7 @@ test("a_reply_written_just_before_exit_arrives_before_exited_and_exited_arrives_
   await settle();
   expect(after(server)).toEqual([
     { type: "reply", session: "r-aaaaaa", text: "last words" },
-    { type: "exited", session: "r-aaaaaa", code: 0 },
+    { type: "exited", session: "r-aaaaaa", code: 0, reason: null },
   ]);
   server.send({ type: "stop", session: "r-aaaaaa" });
   await settle();
@@ -99,7 +99,9 @@ test("a_stop_frame_stops_the_session", async () => {
   server.send({ type: "stop", session: "r-aaaaaa" });
   await settle();
   expect(child.stopped).toBe(true);
-  expect(after(server)).toEqual([{ type: "exited", session: "r-aaaaaa", code: null }]);
+  expect(after(server)).toEqual([
+    { type: "exited", session: "r-aaaaaa", code: null, reason: null },
+  ]);
 });
 test("welcome_without_a_running_session_stops_it", async () => {
   const { runner, child } = await running();
@@ -153,15 +155,20 @@ test("the_log_of_a_full_run_holds_neither_token_runner_key_nor_brief", async () 
     for (const secret of [SESSION_TOKEN, CONFIG.token, BRIEF])
       expect(JSON.stringify(message).includes(secret)).toBe(false);
 });
-test("a_failed_session_ends_with_its_agents_reason_in_the_end_line_only", async () => {
+test("a_failed_session_ends_with_its_agents_reason_in_the_end_line_and_in_exited", async () => {
   const { server, child, logged } = await running();
   child.stderr = `boom with ${SESSION_TOKEN}\n`;
   child.exit(1);
   await settle();
   expect(logged).toContain(
-    'end r-aaaaaa task k-bbbbbb exit 1, the agent\'s standard error: "boom with [token]"',
+    'end r-aaaaaa task k-bbbbbb exit 1, the agent\'s reason: "boom with [token]"',
   );
-  expect(server.got.at(-1)).toEqual({ type: "exited", session: "r-aaaaaa", code: 1 });
+  expect(server.got.at(-1)).toEqual({
+    type: "exited",
+    session: "r-aaaaaa",
+    code: 1,
+    reason: { by: "agent", text: "boom with [token]" },
+  });
 });
 test("a_reason_that_never_comes_holds_the_exit_back_no_longer_than_the_drain", async () => {
   const { server, child, logged, timers } = await running();
@@ -172,5 +179,5 @@ test("a_reason_that_never_comes_holds_the_exit_back_no_longer_than_the_drain", a
   timers.advance(1_000);
   await settle();
   expect(logged).toContain("end r-aaaaaa task k-bbbbbb exit 1");
-  expect(server.got.at(-1)).toEqual({ type: "exited", session: "r-aaaaaa", code: 1 });
+  expect(server.got.at(-1)).toEqual({ type: "exited", session: "r-aaaaaa", code: 1, reason: null });
 });

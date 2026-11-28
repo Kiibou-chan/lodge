@@ -48,12 +48,17 @@ test("reply_and_exited_reach_dispatch_for_a_session_no_longer_live_which_decides
   const r = w.connect();
   await r.hello();
   r.send({ type: "reply", session: S2, text: "the last answer" });
-  r.send({ type: "exited", session: S2, code: 0 });
+  r.send({
+    type: "exited",
+    session: S2,
+    code: 1,
+    reason: { by: "agent", text: "the agent's words" },
+  });
   await flush();
   expect(w.events.calls).toEqual([
     `welcome ${M1} []`,
     `reply ${M1} ${S2} the last answer`,
-    `exited ${M1} ${S2} 0`,
+    `exited ${M1} ${S2} 1 {"by":"agent","text":"the agent's words"}`,
   ]);
   expect(w.log).toEqual([]);
 });
@@ -115,11 +120,14 @@ test("frames_are_handled_in_order_one_at_a_time", async () => {
   const r = w.connect();
   await r.hello();
   for (let i = 0; i < 5; i++) r.send({ type: "reply", session: S1, text: `${i}` });
-  r.send({ type: "exited", session: S1, code: null });
+  r.send({ type: "exited", session: S1, code: null, reason: null });
   await flush();
   expect(
     w.events.calls.filter((c) => !c.startsWith("placedOn") && !c.startsWith("welcome")),
-  ).toEqual([...[0, 1, 2, 3, 4].map((i) => `reply ${M1} ${S1} ${i}`), `exited ${M1} ${S1} null`]);
+  ).toEqual([
+    ...[0, 1, 2, 3, 4].map((i) => `reply ${M1} ${S1} ${i}`),
+    `exited ${M1} ${S1} null null`,
+  ]);
 });
 
 test("a_runner_that_floods_frames_faster_than_they_are_handled_is_closed", async () => {

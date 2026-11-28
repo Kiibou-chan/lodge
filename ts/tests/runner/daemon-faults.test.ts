@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
-import { CLOSE, type FromRunner } from "#core";
+import { CLOSE, type FromRunner, REASON_LIMIT } from "#core";
 import { type AgentSession, LOCAL_AGENTS, type Spawner } from "#runner";
 import {
   BRIEF,
@@ -39,7 +39,9 @@ test("exited_is_sent_one_second_after_exit_when_standard_output_stays_open", asy
   expect(exits(server.got)).toEqual([]);
   w.timers.advance(1);
   await settle();
-  expect(exits(server.got)).toEqual([{ type: "exited", session: "r-aaaaaa", code: 0 }]);
+  expect(exits(server.got)).toEqual([
+    { type: "exited", session: "r-aaaaaa", code: 0, reason: null },
+  ]);
 });
 test("a_say_after_the_session_exited_is_neither_written_nor_relayed", async () => {
   const w = world();
@@ -109,12 +111,27 @@ test.each(["say", "stop", "exited"] as const)(
     await settle();
     server.send({ type: "stop", session: "r-aaaaaa" });
     await settle();
-    expect(exits(server.got)).toEqual([{ type: "exited", session: "r-aaaaaa", code: null }]);
+    expect(exits(server.got)).toEqual([
+      { type: "exited", session: "r-aaaaaa", code: null, reason: null },
+    ]);
     expect(logged.some((line) => line.includes("failed"))).toBe(true);
     server.send({ type: "ping" });
     expect(server.got.at(-1)).toEqual({ type: "pong" });
   },
 );
+test("a_reason_over_the_protocols_limit_is_cut_to_it_in_exited", async () => {
+  const long: AgentSession = {
+    say: async () => {},
+    replies: async function* () {},
+    exited: Promise.resolve(1),
+    reason: async () => ({ by: "agent", text: "x".repeat(REASON_LIMIT + 5) }),
+    stop: async () => {},
+  };
+  const { server } = await running({ local: { ...LOCAL_AGENTS, "claude-code": () => long } });
+  await settle();
+  const reason = { by: "agent" as const, text: "x".repeat(REASON_LIMIT) };
+  expect(exits(server.got)).toEqual([{ type: "exited", session: "r-aaaaaa", code: 1, reason }]);
+});
 test("a_newer_link_that_fails_its_proof_leaves_the_proven_one_and_ready_follows_welcome", async () => {
   const w = world();
   let ready = 0;

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { REASON_LIMIT } from "#core";
 import {
   COMPLETED,
   inMemory,
@@ -37,7 +38,7 @@ test("a_first_turn_without_a_thread_id_ends_the_session_after_its_reply", async 
   child.exit(0);
   expect(await replies).toEqual(["an answer"]);
   expect(await session.exited).toBeNull();
-  expect(await session.reason()).toBe("Codex printed no thread ID");
+  expect(await session.reason()).toEqual({ by: "runner", code: "no-thread" });
 });
 test("a_failed_turn_ends_the_session_with_its_exit_code", async () => {
   const { children, session } = inMemory();
@@ -102,7 +103,7 @@ test("an_error_reading_a_turn_stops_it_before_the_session_ends", async () => {
   const { session } = inMemory(0, [child]);
   expect(await session.exited).toBeNull();
   expect(child.stopped).toBe(true);
-  expect(await session.reason()).toBe("Codex's output could not be read");
+  expect(await session.reason()).toEqual({ by: "runner", code: "unreadable" });
 });
 test("a_later_thread_id_does_not_redirect_the_session", async () => {
   const other = "0199a213-81c0-7800-8aa1-000000000000";
@@ -129,23 +130,92 @@ test("a_failed_turn_gives_its_cleaned_standard_error_without_the_token_as_the_re
   child.emit(started());
   child.exit(1);
   expect(await session.exited).toBe(1);
-  expect(await session.reason()).toBe("fatal: not a git repository LODGE_TOKEN=[token]");
+  expect(await session.reason()).toEqual({
+    by: "agent",
+    text: "fatal: not a git repository LODGE_TOKEN=[token]",
+  });
 });
 test("a_malformed_thread_id_is_named_as_the_reason", async () => {
   const { children, session } = inMemory();
   (children[0] as MemoryChild).emit(started(`-${THREAD.slice(1)}`));
-  expect(await session.reason()).toBe("Codex printed a malformed thread ID");
+  expect(await session.reason()).toEqual({ by: "runner", code: "bad-thread" });
 });
 test("a_later_spawn_failure_is_named_as_the_reason", async () => {
   const { children, session } = inMemory(1);
   turn(children[0] as MemoryChild, "to the brief");
   await settled();
   await session.say("one");
-  expect(await session.reason()).toBe("a later turn could not be started");
+  expect(await session.reason()).toEqual({ by: "runner", code: "turn-unstarted" });
 });
 test("a_stopped_session_has_no_reason", async () => {
   const { children, session } = inMemory();
   (children[0] as MemoryChild).stderr = "something";
   await session.stop();
   expect(await session.reason()).toBeNull();
+});
+test("a_failed_turns_reason_is_its_message_on_standard_output_cleaned", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.stderr = "ERROR codex_models_manager: an unrelated line\n";
+  child.emit(started());
+  child.emit(JSON.stringify({ type: "turn.failed", error: { message: "older" } }));
+  const message = `\u001b[31mThe model\u001b[0m is not supported\nLODGE_TOKEN=${TOKEN}`;
+  child.emit(JSON.stringify({ type: "turn.failed", error: { message } }));
+  child.exit(1);
+  expect(await session.reason()).toEqual({
+    by: "agent",
+    text: "The model is not supported LODGE_TOKEN=[token]",
+  });
+});
+test("a_blank_failed_turn_message_falls_through_to_standard_error", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.stderr = "the error on standard error\n";
+  child.emit(started());
+  child.emit(JSON.stringify({ type: "turn.failed", error: { message: " \n" } }));
+  child.exit(1);
+  expect(await session.reason()).toEqual({ by: "agent", text: "the error on standard error" });
+});
+test("a_failed_turn_with_nothing_to_say_is_the_runners_silent_code", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.emit(started());
+  child.exit(1);
+  expect(await session.reason()).toEqual({ by: "runner", code: "silent" });
+});
+test("a_failed_turns_message_is_bounded", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.emit(started());
+  child.emit(JSON.stringify({ type: "turn.failed", error: { message: "x".repeat(100_000) } }));
+  child.exit(1);
+  const reason = await session.reason();
+  expect(reason?.by === "agent" && reason.text.length).toBe(REASON_LIMIT);
+});
+test("a_turn_ended_by_the_line_limit_says_so", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.emit(started());
+  child.cut = true;
+  child.exit(null);
+  expect(await session.reason()).toEqual({ by: "runner", code: "cut-off" });
+});
+test("the_exit_does_not_wait_for_a_standard_error_that_stays_open", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.errorsOpen = true;
+  child.emit(started());
+  child.exit(1);
+  expect(await session.exited).toBe(1);
+});
+test("a_standard_error_released_after_the_exit_still_gives_the_reason", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  let release: (text: string) => void = () => {};
+  child.errors = () => new Promise((resolve) => (release = resolve));
+  child.emit(started());
+  child.exit(1);
+  expect(await session.exited).toBe(1);
+  release("late words\n");
+  expect(await session.reason()).toEqual({ by: "agent", text: "late words" });
 });

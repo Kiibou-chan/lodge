@@ -95,7 +95,7 @@ export async function begin(deps: DispatchDeps, b: Begin): Promise<LaunchAnswer>
   if (b.agent === "cloud" && size > CLOUD_BRIEF_LIMIT)
     return refused(`the brief of ${b.task} is over ${CLOUD_BRIEF_LIMIT} bytes for a cloud session`);
   const { session, secret } = await deps.runs.startRun(b.project, b.task, b.agent, b.actor, {
-    token: b.agent !== "cloud",
+    token: b.agent === "claude-code",
   });
   let answer: StartAnswer | null;
   try {
