@@ -164,7 +164,7 @@ export function runnerHub(
         if (at.closed || !send(at, { type: "welcome", machine: id, live })) return;
         for (const session of live) at.live.add(session);
         at.welcomed = true;
-        return;
+        return events().welcomed?.(id);
       }
       case "started":
       case "refused":

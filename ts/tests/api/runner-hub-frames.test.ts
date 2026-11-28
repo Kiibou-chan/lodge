@@ -57,6 +57,7 @@ test("reply_and_exited_reach_dispatch_for_a_session_no_longer_live_which_decides
   await flush();
   expect(w.events.calls).toEqual([
     `welcome ${M1} []`,
+    `welcomed ${M1}`,
     `reply ${M1} ${S2} the last answer`,
     `exited ${M1} ${S2} 1 {"by":"agent","text":"the agent's words"}`,
   ]);

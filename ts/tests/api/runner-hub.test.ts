@@ -7,10 +7,24 @@ test("hello_is_answered_by_welcome_and_only_then_is_the_machine_online", async (
   const r = w.connect();
   expect(w.hub.online("ada")).toEqual([]);
   await r.hello([S1, S2]);
-  expect(w.events.calls).toEqual([`welcome ${M1} [${S1},${S2}]`]);
+  expect(w.events.calls).toEqual([`welcome ${M1} [${S1},${S2}]`, `welcomed ${M1}`]);
   expect(r.received).toEqual([{ type: "welcome", machine: M1, live: [S1] }]);
   expect(w.hub.online("ada").map((m) => [m.id, m.live])).toEqual([[M1, 1]]);
   expect(w.hub.online("bea")).toEqual([]);
+});
+
+test("once_welcomed_the_hub_reports_the_machine_and_a_say_from_that_report_is_sent", async () => {
+  const w = world();
+  const said: boolean[] = [];
+  w.events.onWelcomed = (m) => said.push(w.hub.say(m, S1, 3, "Resent.", null));
+  const r = w.connect();
+  await r.hello([S1]);
+  expect(w.events.calls).toEqual([`welcome ${M1} [${S1}]`, `welcomed ${M1}`]);
+  expect(said).toEqual([true]);
+  expect(r.received).toEqual([
+    { type: "welcome", machine: M1, live: [S1] },
+    { type: "say", session: S1, upTo: 3, text: "Resent.", cloud: null },
+  ]);
 });
 
 test("start_sends_the_frame_and_answers_the_runners_started", async () => {
