@@ -7,6 +7,9 @@ export type WorkItemKind = (typeof KINDS)[WorkItemPrefix];
 export function isWorkItemId(prefix: WorkItemPrefix, text: string): boolean {
   return text.startsWith(`${prefix}-`) && isId(`d-${text.slice(2)}`);
 }
+export function isMachineId(text: string): boolean {
+  return text.startsWith("m-") && isId(`d-${text.slice(2)}`);
+}
 export function workItemKind(id: string): WorkItemKind | null {
   const prefix = id[0] ?? "";
   if (!Object.hasOwn(KINDS, prefix)) return null;

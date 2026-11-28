@@ -156,9 +156,14 @@ export class SqliteAccounts implements Accounts {
   issueMachineCode(hash: string, label: string, expires: string): Promise<void> {
     return this.write("machine-code-issued", { hash, label, expires });
   }
-  async spendMachineCode(hash: string, now: string): Promise<{ readonly label: string } | null> {
+  async spendMachineCode(
+    hash: string,
+    now: string,
+    make: (label: string) => { readonly machine: Machine; readonly keys: MachineKeys },
+  ): Promise<Machine | null> {
     return this.database.db.transaction().execute(async (tx) => {
       await this.lock(tx, "machine_codes");
+      await this.lock(tx, "machines");
       const row = await tx
         .selectFrom("machine_codes")
         .selectAll()
@@ -171,18 +176,21 @@ export class SqliteAccounts implements Accounts {
         expires: string;
       };
       if (compareStamps(now, expires) >= 0) return null;
-      await this.append(tx, "machine-code-spent", { hash });
-      return { label };
-    });
-  }
-  addMachine(machine: Machine, keys: MachineKeys): Promise<void> {
-    const { id, person, label, registered, revoked } = machine;
-    return this.database.db.transaction().execute(async (tx) => {
-      await this.lock(tx, "machines");
+      const { machine, keys } = make(label);
+      const { id, person, registered, revoked } = machine;
       if (await tx.selectFrom("machines").select("id").where("id", "=", id).executeTakeFirst())
         throw new Conflict(`a machine already exists under ID ${id}`);
-      const stored: StoredMachine = { id, person, label, registered, revoked, ...keys };
+      await this.append(tx, "machine-code-spent", { hash });
+      const stored: StoredMachine = {
+        id,
+        person,
+        label: machine.label,
+        registered,
+        revoked,
+        ...keys,
+      };
       await this.append(tx, "machine-registered", stored);
+      return machine;
     });
   }
   async machineKeys(

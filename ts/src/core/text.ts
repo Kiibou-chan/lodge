@@ -144,3 +144,21 @@ export function decodeUtf8(bytes: Uint8Array): string {
   }
   return text;
 }
+const BASE32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+// Crockford base32, upper case, from the high bits of each byte first.
+export function base32(entropy: Uint8Array, length: number): string {
+  if (entropy.length * 8 < length * 5)
+    throw new ValueError(`${length} base32 characters need ${Math.ceil((length * 5) / 8)} bytes`);
+  let bits = 0,
+    value = 0,
+    text = "";
+  for (const byte of entropy) {
+    value = ((value << 8) | byte) & 0xffff;
+    bits += 8;
+    while (bits >= 5 && text.length < length) {
+      bits -= 5;
+      text += BASE32[(value >>> bits) & 31];
+    }
+  }
+  return text;
+}

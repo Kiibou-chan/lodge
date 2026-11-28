@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { fsImports, guardedCatch, unsafePattern } from "./guards.ts";
+import { CONFIG_MODULE, nameOnly, runnerRules, SPAWN_MODULE, SPAWNING } from "./runner-rules.ts";
 import { MAX_LINES, PACKAGES } from "./table.ts";
 
 function files(root: string, folder: string): string[] {
@@ -69,9 +70,6 @@ const writes = new Set(
     "truncate",
   ].flatMap((n) => [n, `${n}Sync`]),
 );
-const SPAWN_MODULE = "src/runner/spawn.ts";
-const CONFIG_MODULE = "src/runner/config-file.ts";
-const SHELL_LITERALS = new Set(["sh", "bash", "-c"]);
 export function callViolations(root: string): string[] {
   const found: string[] = [];
   for (const path of files(root, "src")) {
@@ -110,15 +108,7 @@ export function callViolations(root: string): string[] {
         report(node, "build check results through checkResult");
       if (ts.isIdentifier(node)) {
         const parent = node.parent;
-        const property =
-          ((ts.isPropertyAccessExpression(parent) ||
-            ts.isPropertyAssignment(parent) ||
-            ts.isPropertySignature(parent) ||
-            ts.isPropertyDeclaration(parent) ||
-            ts.isMethodDeclaration(parent) ||
-            ts.isMethodSignature(parent)) &&
-            parent.name === node) ||
-          (ts.isBindingElement(parent) && parent.propertyName === node);
+        const property = nameOnly(node);
         const reportedDate =
           ts.isPropertyAccessExpression(parent) &&
           parent.expression === node &&
@@ -129,14 +119,6 @@ export function callViolations(root: string): string[] {
           report(node, "core may not use Date");
         if (!property && ["eval", "Function"].includes(node.text)) report(node, "dynamic code");
       }
-      if (
-        path !== SPAWN_MODULE &&
-        ts.isPropertyAccessExpression(node) &&
-        node.getText(source) === "Bun.Terminal"
-      )
-        report(node, "pseudo-terminal outside runner/spawn.ts");
-      if (pkg === "runner" && ts.isStringLiteralLike(node) && SHELL_LITERALS.has(node.text))
-        report(node, "shell literal in runner");
       if (ts.isPropertyAccessExpression(node) && pure) {
         const name = node.getText(source);
         if (name === "Date.now" || name === "Math.random")
@@ -168,29 +150,10 @@ export function callViolations(root: string): string[] {
           ["now", "today", "utcnow"].includes(attr)
         )
           report(node, `core may not use ${name}`);
-        const spawning = ["Bun.spawn", "Bun.spawnSync", "Bun.$"].includes(name);
-        if (pkg !== "git" && path !== SPAWN_MODULE && spawning)
+        if (pkg !== "git" && path !== SPAWN_MODULE && SPAWNING.includes(name))
           report(node, "process spawning outside git");
-        if (
-          path !== SPAWN_MODULE &&
-          spawning &&
-          ts.isCallExpression(node) &&
-          node.arguments.some(
-            (a) =>
-              ts.isObjectLiteralExpression(a) &&
-              a.properties.some((p) => p.name?.getText(source) === "terminal"),
-          )
-        )
-          report(node, "pseudo-terminal outside runner/spawn.ts");
         if (pkg !== "git" && pkg !== "cli" && path !== CONFIG_MODULE && name === "Bun.file")
           report(node, "file reading outside git and cli");
-        if (
-          pkg === "runner" &&
-          path !== "src/runner/websocket-link.ts" &&
-          ts.isNewExpression(node) &&
-          name === "WebSocket"
-        )
-          report(node, "WebSocket outside runner/websocket-link.ts");
         if (
           pkg === "core" &&
           ts.isCallExpression(node) &&
@@ -237,6 +200,7 @@ export function callViolations(root: string): string[] {
         )
           report(node, "sockets outside api");
       }
+      runnerRules(node, path, pkg, source, report);
       ts.forEachChild(node, visit);
     }
     visit(source);

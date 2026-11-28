@@ -1,40 +1,19 @@
-import { mintId } from "#core";
+import { base32, keyCheck, mintId, runnerKey, serverKey } from "#core";
 import type { Accounts, Machine, MachineKeys } from "./accounts.ts";
 import type { Clock } from "./ports.ts";
 import { stampOf } from "./time.ts";
 
 // api's hashSecret: hex SHA-256 of the UTF-8 text.
 export type Hash = (text: string) => string;
-export type MachineAccounts = Pick<
-  Accounts,
-  "setup" | "issueMachineCode" | "spendMachineCode" | "addMachine"
->;
+export type MachineAccounts = Pick<Accounts, "setup" | "issueMachineCode" | "spendMachineCode">;
 type Random = (bytes: number) => Uint8Array;
-const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const CODE_LIFE_MS = 15 * 60 * 1000;
 
-function base32(entropy: Uint8Array, length: number): string {
-  let bits = 0,
-    value = 0,
-    text = "";
-  for (const byte of entropy) {
-    value = ((value << 8) | byte) & 0xffff;
-    bits += 8;
-    while (bits >= 5 && text.length < length) {
-      bits -= 5;
-      text += CODE_ALPHABET[(value >>> bits) & 31];
-    }
-  }
-  return text;
-}
 function codeHash(hash: Hash, code: string): string {
   return hash(code.toLowerCase().replace(/[-\s]/gu, ""));
 }
-export function machineKeysFor(hash: Hash, token: string): MachineKeys {
-  return {
-    server: hash(`lodge server key:${token}`),
-    check: hash(hash(`lodge runner key:${token}`)),
-  };
+export function machineKeysFor(token: string): MachineKeys {
+  return { server: serverKey(token), check: keyCheck(runnerKey(token)) };
 }
 export async function machineCode(
   accounts: MachineAccounts,
@@ -59,16 +38,16 @@ export async function registerMachine(
   const setup = await accounts.setup();
   if (setup === null) return null;
   const now = stampOf(clock.now());
-  const spent = await accounts.spendMachineCode(codeHash(hash, code), now);
-  if (spent === null) return null;
   const token = `lodgem_${base32(random(33), 52).toLowerCase()}`;
-  const machine: Machine = {
-    id: mintId("m", random(6)),
-    person: setup.person,
-    label: spent.label,
-    registered: now,
-    revoked: null,
-  };
-  await accounts.addMachine(machine, machineKeysFor(hash, token));
-  return { machine, token };
+  const machine = await accounts.spendMachineCode(codeHash(hash, code), now, (label) => ({
+    machine: {
+      id: mintId("m", random(6)),
+      person: setup.person,
+      label,
+      registered: now,
+      revoked: null,
+    },
+    keys: machineKeysFor(token),
+  }));
+  return machine === null ? null : { machine, token };
 }

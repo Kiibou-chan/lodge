@@ -2,6 +2,7 @@ import {
   type Clock,
   CommitOutcome,
   type Committed,
+  Conflict,
   committed,
   type Gate,
   gate,
@@ -219,13 +220,19 @@ export class MemoryMachines implements MachineAccounts {
   async issueMachineCode(hash: string, label: string, expires: string): Promise<void> {
     this.codes.push({ hash, label, expires });
   }
-  async spendMachineCode(hash: string, now: string): Promise<{ readonly label: string } | null> {
+  taken = new Set<string>();
+  async spendMachineCode(
+    hash: string,
+    now: string,
+    make: (label: string) => { readonly machine: Machine; readonly keys: MachineKeys },
+  ): Promise<Machine | null> {
     const newest = this.codes.at(-1);
     if (!newest || newest.hash !== hash || compareStamps(now, newest.expires) >= 0) return null;
+    const made = make(newest.label);
+    if (this.taken.has(made.machine.id))
+      throw new Conflict(`a machine already exists under ID ${made.machine.id}`);
     this.codes = [];
-    return { label: newest.label };
-  }
-  async addMachine(machine: Machine, keys: MachineKeys): Promise<void> {
-    this.added.push({ machine, keys });
+    this.added.push(made);
+    return made.machine;
   }
 }

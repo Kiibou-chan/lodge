@@ -1,26 +1,13 @@
-import { isId } from "./ids.ts";
 import { PROJECT_NAME } from "./project-name.ts";
 import { type AgentKind, MAX_DEPTH, MODES } from "./runner-modes.ts";
-import { isWorkItemId } from "./work-items.ts";
+import { isMachineId, isWorkItemId } from "./work-items.ts";
 
 export const FRAME_LIMIT = 2 * 1024 * 1024;
 export const BRIEF_LIMIT = 1024 * 1024;
 // UTF-8 bytes of the whole `--cloud=` argument.
 export const CLOUD_ARGUMENT_LIMIT = 120 * 1024;
 export const CLOUD_ID = /^session_[A-Za-z0-9]{1,64}$/u;
-export type Refusal =
-  | "malformed"
-  | "unknown-project"
-  | "folder-mismatch"
-  | "agent-off"
-  | "mode-off"
-  | "depth"
-  | "busy"
-  | "limit"
-  | "untrusted-folder"
-  | "no-cloud-id"
-  | "brief-too-long";
-const REFUSALS: readonly string[] = [
+const REFUSALS = [
   "malformed",
   "unknown-project",
   "folder-mismatch",
@@ -32,7 +19,10 @@ const REFUSALS: readonly string[] = [
   "untrusted-folder",
   "no-cloud-id",
   "brief-too-long",
-] satisfies readonly Refusal[];
+] as const;
+export type Refusal = (typeof REFUSALS)[number];
+// The most sessions one runner reports or is told about.
+const LIVE_LIMIT = 256;
 export interface Start {
   readonly type: "start";
   readonly session: string;
@@ -99,8 +89,9 @@ type Fields = { readonly [field: string]: unknown };
 // A field's problem, or null when the value is good.
 type Check = (value: unknown, message: Fields) => string | null;
 const HEX_KEY = /^[0-9a-f]{64}$/u;
-const TOKEN = /^[A-Za-z0-9_-]{1,256}$/u;
-const VERSION = /^[0-9A-Za-z.+-]{1,64}$/u;
+// Neither may begin with "-", so neither can read as a flag.
+const TOKEN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/u;
+const VERSION = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/u;
 
 function bytes(text: string): number {
   return new TextEncoder().encode(text).length;
@@ -126,9 +117,12 @@ const count: Check = (v) =>
 const cloud: Check = (v) =>
   v === null || (typeof v === "string" && CLOUD_ID.test(v)) ? null : "must be null or a cloud ID";
 const live: Check = (v) =>
-  Array.isArray(v) && v.every((s) => typeof s === "string" && isWorkItemId("r", s))
+  Array.isArray(v) &&
+  v.length <= LIVE_LIMIT &&
+  new Set(v).size === v.length &&
+  v.every((s) => typeof s === "string" && isWorkItemId("r", s))
     ? null
-    : "must be a list of r- IDs";
+    : `must be a list of at most ${LIVE_LIMIT} distinct r- IDs`;
 const START: { readonly [field: string]: Check } = {
   session,
   project: (v) =>
@@ -163,10 +157,7 @@ const START: { readonly [field: string]: Check } = {
 const TO_RUNNER: { readonly [type: string]: { readonly [field: string]: Check } } = {
   challenge: { proof: matching(HEX_KEY, "64 lowercase hex characters") },
   welcome: {
-    machine: (v) =>
-      typeof v === "string" && v.startsWith("m-") && isId(`d-${v.slice(2)}`)
-        ? null
-        : "must be an m- ID",
+    machine: (v) => (typeof v === "string" && isMachineId(v) ? null : "must be an m- ID"),
     live,
   },
   start: START,
@@ -202,7 +193,8 @@ const FROM_RUNNER: { readonly [type: string]: { readonly [field: string]: Check 
   },
   refused: {
     session,
-    reason: (v) => (REFUSALS.includes(v as string) ? null : "must be a refusal reason"),
+    reason: (v) =>
+      (REFUSALS as readonly unknown[]).includes(v) ? null : "must be a refusal reason",
   },
   reply: { session, text: (v) => (typeof v === "string" ? null : "must be a text") },
   relayed: { session, upTo: count },
@@ -223,7 +215,8 @@ function parse<T>(
   try {
     value = JSON.parse(text);
   } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
+    // Bun answers deep nesting without throwing; another engine may throw RangeError.
+    if (!(error instanceof Error)) throw error;
     return refused("frame: not JSON");
   }
   if (typeof value !== "object" || value === null || Array.isArray(value))

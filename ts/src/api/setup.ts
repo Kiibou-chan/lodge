@@ -1,4 +1,5 @@
 import { stampOf } from "#app";
+import { base32 } from "#core";
 import { handler } from "./http.ts";
 import type { ApiOptions } from "./options.ts";
 import { hashSecret } from "./tokens.ts";
@@ -16,19 +17,7 @@ export interface ServerIo {
   ) => Promise<void>;
 }
 export async function issueSetupCode(options: ApiOptions): Promise<string> {
-  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  const entropy = options.random(13);
-  let bits = 0,
-    value = 0,
-    code = "";
-  for (const byte of entropy) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5 && code.length < 20) {
-      bits -= 5;
-      code += alphabet[(value >>> bits) & 31];
-    }
-  }
+  const code = base32(options.random(13), 20);
   await options.accounts.issueSetupCode(
     hashSecret(code.toLowerCase()),
     stampOf({ ...options.clock.now(), epochMs: options.clock.now().epochMs + 900000 }),

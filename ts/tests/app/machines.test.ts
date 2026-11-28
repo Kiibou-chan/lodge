@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { machineCode, machineKeysFor, registerMachine } from "#app";
+import { Conflict, machineCode, machineKeysFor, registerMachine } from "#app";
 import { FixedClock, MemoryMachines } from "./fakes.ts";
 
 const sha = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
@@ -9,7 +9,7 @@ function counting() {
 }
 
 test("machine_keys_for_the_test_vector", () => {
-  expect(machineKeysFor(sha, "lodgem_testvector")).toEqual({
+  expect(machineKeysFor("lodgem_testvector")).toEqual({
     server: "1127704d04d363821f861ed6154be4a224b10d394b432f2598424ebcfffcf398",
     check: "5e6f3b47e903f0f65341039849765545a897c3f0c021768309389b91597700bf",
   });
@@ -39,7 +39,7 @@ test("registered_machine_keeps_no_form_of_the_token", async () => {
   expect(registered.machine.id).toMatch(/^m-[0-9a-z]{6}$/u);
   expect(registered.token).toMatch(/^lodgem_[0-9a-z]{52}$/u);
   expect(accounts.added).toEqual([
-    { machine: registered.machine, keys: machineKeysFor(sha, registered.token) },
+    { machine: registered.machine, keys: machineKeysFor(registered.token) },
   ]);
   const stored = JSON.stringify(accounts.added);
   expect(stored).not.toContain(registered.token);
@@ -61,4 +61,14 @@ test("machine_code_is_refused_before_setup", async () => {
   const { code } = await machineCode(accounts, clock, counting(), sha, "laptop");
   expect(await registerMachine(accounts, clock, counting(), sha, code)).toBeNull();
   expect(accounts.codes).toHaveLength(1);
+});
+test("machine_id_collision_keeps_the_code", async () => {
+  const accounts = new MemoryMachines();
+  const clock = new FixedClock();
+  const { code } = await machineCode(accounts, clock, counting(), sha, "laptop");
+  accounts.taken.add("m-111111");
+  const same = () => new Uint8Array(33).fill(1);
+  await expect(registerMachine(accounts, clock, same, sha, code)).rejects.toThrow(Conflict);
+  expect(accounts.codes).toHaveLength(1);
+  expect(await registerMachine(accounts, clock, counting(), sha, code)).not.toBeNull();
 });

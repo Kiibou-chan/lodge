@@ -23,34 +23,45 @@ const machine = {
   revoked: null,
 };
 const keys = { server: "a".repeat(64), check: "b".repeat(64) };
+type Accounts = Awaited<ReturnType<typeof fixture>>["accounts"];
+const make = (id: string) => (label: string) => ({ machine: { ...machine, id, label }, keys });
+function spend(accounts: Accounts, hash: string, now = before, id = machine.id) {
+  return accounts.spendMachineCode(hash, now, make(id));
+}
+async function add(accounts: Accounts, id = machine.id) {
+  await accounts.issueMachineCode(`code-${id}`, "laptop", expires);
+  return spend(accounts, `code-${id}`, before, id);
+}
 
 test("machine_code_works_once", async () => {
   const { accounts } = await fixture();
   await accounts.issueMachineCode("code", "laptop", expires);
-  expect(await accounts.spendMachineCode("code", before)).toEqual({ label: "laptop" });
-  expect(await accounts.spendMachineCode("code", before)).toBeNull();
+  expect(await spend(accounts, "code")).toEqual(machine);
+  expect(await spend(accounts, "code", before, "m-bbbbbb")).toBeNull();
+  expect(await accounts.machines()).toEqual([machine]);
 });
 test("machine_code_is_refused_from_its_expiry", async () => {
   const { accounts } = await fixture();
   await accounts.issueMachineCode("code", "laptop", expires);
-  expect(await accounts.spendMachineCode("code", expires)).toBeNull();
-  expect(await accounts.spendMachineCode("unknown", before)).toBeNull();
+  expect(await spend(accounts, "code", expires)).toBeNull();
+  expect(await spend(accounts, "unknown")).toBeNull();
+  expect(await accounts.machines()).toEqual([]);
 });
 test("newer_machine_code_supersedes_older", async () => {
   const { accounts, database } = await fixture();
   await accounts.issueMachineCode("old", "first", expires);
   await accounts.issueMachineCode("new", "second", expires);
-  expect(await accounts.spendMachineCode("old", before)).toBeNull();
-  expect(await accounts.spendMachineCode("new", before)).toEqual({ label: "second" });
+  expect(await spend(accounts, "old")).toBeNull();
+  expect(await spend(accounts, "new")).toEqual({ ...machine, label: "second" });
   for (let i = 0; i < 2; i++) {
-    expect(await accounts.spendMachineCode("old", before)).toBeNull();
+    expect(await spend(accounts, "old", before, "m-bbbbbb")).toBeNull();
     await rebuild(database);
   }
 });
 test("machine_keys_until_revoked", async () => {
   const { accounts } = await fixture();
   expect(await accounts.machineKeys(machine.id)).toBeNull();
-  await accounts.addMachine(machine, keys);
+  await add(accounts);
   expect(await accounts.machineKeys(machine.id)).toEqual({ machine, keys });
   expect(await accounts.machines()).toEqual([machine]);
   expect(await accounts.revokeMachine(machine.id)).toBe(true);
@@ -59,20 +70,26 @@ test("machine_keys_until_revoked", async () => {
   expect(await accounts.machineKeys(machine.id)).toBeNull();
   expect(await accounts.machines()).toEqual([{ ...machine, revoked: before }]);
 });
-test("duplicate_machine_id_is_a_conflict", async () => {
-  const { accounts } = await fixture();
-  await accounts.addMachine(machine, keys);
-  await expect(accounts.addMachine({ ...machine, label: "other" }, keys)).rejects.toThrow(Conflict);
+test("duplicate_machine_id_is_a_conflict_and_keeps_the_code", async () => {
+  const { accounts, database } = await fixture();
+  await add(accounts);
+  await accounts.issueMachineCode("code", "other", expires);
+  const events = await database.db.selectFrom("events").selectAll().execute();
+  await expect(spend(accounts, "code")).rejects.toThrow(Conflict);
+  expect(await database.db.selectFrom("events").selectAll().execute()).toEqual(events);
   expect(await accounts.machines()).toEqual([machine]);
+  expect(await spend(accounts, "code", before, "m-bbbbbb")).toEqual({
+    ...machine,
+    id: "m-bbbbbb",
+    label: "other",
+  });
 });
 test("machine_events_are_account_level_and_move_no_head", async () => {
   const { accounts, database, clock } = await fixture();
   await new SqliteProjects(database, clock).create("storage", "author", {});
   const heads = await database.db.selectFrom("heads").selectAll().execute();
   const count = (await database.db.selectFrom("events").selectAll().execute()).length;
-  await accounts.issueMachineCode("code", "laptop", expires);
-  await accounts.spendMachineCode("code", before);
-  await accounts.addMachine(machine, keys);
+  await add(accounts);
   await accounts.revokeMachine(machine.id);
   const events = (await database.db.selectFrom("events").selectAll().execute()).slice(count);
   expect(events.map((e) => e.kind)).toEqual([
@@ -86,12 +103,13 @@ test("machine_events_are_account_level_and_move_no_head", async () => {
 });
 test("rebuild_restores_machines_and_codes", async () => {
   const { accounts, database } = await fixture();
-  await accounts.issueMachineCode("code", "laptop", expires);
-  await accounts.addMachine(machine, keys);
-  await accounts.addMachine({ ...machine, id: "m-bbbbbb" }, keys);
+  await add(accounts);
+  await add(accounts, "m-bbbbbb");
   await accounts.revokeMachine("m-bbbbbb");
+  await accounts.issueMachineCode("code", "laptop", expires);
   for (const table of ["machine_codes", "machines"] as const) {
     const rows = await database.db.selectFrom(table).selectAll().execute();
+    expect(rows.length).toBeGreaterThan(0);
     await database.db
       .insertInto(table)
       .values({ id: "stale", body: new TextEncoder().encode("{}"), seq: 999 })
@@ -101,5 +119,5 @@ test("rebuild_restores_machines_and_codes", async () => {
   }
   expect(await accounts.machineKeys(machine.id)).toEqual({ machine, keys });
   expect(await accounts.machineKeys("m-bbbbbb")).toBeNull();
-  expect(await accounts.spendMachineCode("code", before)).toEqual({ label: "laptop" });
+  expect(await spend(accounts, "code", before, "m-cccccc")).not.toBeNull();
 });

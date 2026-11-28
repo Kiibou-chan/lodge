@@ -48,8 +48,14 @@ export interface Accounts {
   revokeToken(id: string): Promise<boolean>;
   tokens(): Promise<readonly AgentToken[]>;
   issueMachineCode(hash: string, label: string, expires: string): Promise<void>;
-  spendMachineCode(hash: string, now: string): Promise<{ readonly label: string } | null>;
-  addMachine(machine: Machine, keys: MachineKeys): Promise<void>;
+  // Spends the newest code and adds the machine `make` builds from its label, in one
+  // transaction; null when the code is wrong, superseded, spent, or expired, and a Conflict,
+  // with the code kept, when the machine's ID is taken.
+  spendMachineCode(
+    hash: string,
+    now: string,
+    make: (label: string) => { readonly machine: Machine; readonly keys: MachineKeys },
+  ): Promise<Machine | null>;
   // null when unknown or revoked.
   machineKeys(
     id: string,

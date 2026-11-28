@@ -66,7 +66,16 @@ test("machine_token_is_refused_on_every_operation", async () => {
   ];
   for (const [operation, body] of operations) {
     const response = await w.fetch(w.request(operation, body, token));
-    expect([operation, response.status]).toEqual([operation, 401]);
+    expect([operation, response.status, await response.json()]).toEqual([
+      operation,
+      401,
+      {
+        error: {
+          kind: "unauthorised",
+          message: "a machine token serves only the runner's link, not operations",
+        },
+      },
+    ]);
   }
   await w.database.close();
 });
@@ -94,9 +103,10 @@ test("revoked_machine_has_no_keys", async () => {
 test.each([
   ["machine-code", { label: "laptop" }],
   ["machines", {}],
-  ["machine-revoke", { machine: "m-aaaaaa" }],
-] as const)("person_only_%s_refuses_an_agent_token_and_another_origin", async (op, body) => {
-  const w = await world();
+  ["machine-revoke", { machine: "" }],
+] as const)("person_only_%s_refuses_an_agent_token_and_another_origin", async (op, given) => {
+  const { w, machine } = await registered();
+  const body = op === "machine-revoke" ? { machine: machine.id } : given;
   const agent = await w.fetch(w.request(op, body));
   expect(agent.status).toBe(403);
   expect(await agent.json()).toEqual({
@@ -107,7 +117,8 @@ test.each([
   request.headers.set("Cookie", SESSION_COOKIE);
   request.headers.set("Origin", "https://other.test");
   expect((await w.fetch(request)).status).toBe(403);
-  expect(await w.accounts.machines()).toEqual([]);
+  expect(await w.accounts.machines()).toEqual([machine]);
+  expect(await w.database.db.selectFrom("machine_codes").selectAll().execute()).toEqual([]);
   await w.database.close();
 });
 test.each([
@@ -123,5 +134,40 @@ test.each([
       ? await w.fetch(w.request(op, body, null))
       : await w.asPerson(op, body);
   expect(response.status).toBe(400);
+  await w.database.close();
+});
+test.each(["[]", '"code"', "null", "7"])("machine_register_refuses_a_body_%s", async (body) => {
+  const w = await world();
+  const response = await w.fetch(
+    new Request("https://lodge.test/api/v1/machine-register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    }),
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({
+    error: { kind: "usage", message: "the body is not a JSON object" },
+  });
+  await w.database.close();
+});
+test("registration_logs_no_code_token_or_key", async () => {
+  const w = await world();
+  const first = await result<{ code: string }>(w.asPerson("machine-code", { label: "laptop" }));
+  const register = (code: string) => w.fetch(w.request("machine-register", { code }, null));
+  const answer = await result<{ token: string }>(register(first.code));
+  await register(first.code);
+  await register("WRONG-WRONG-WRONG-WRONG");
+  const second = await result<{ code: string }>(w.asPerson("machine-code", { label: "desk" }));
+  await w.clock.sleep(900);
+  await register(second.code);
+  const secrets = [
+    first.code,
+    first.code.replaceAll("-", ""),
+    second.code,
+    answer.token,
+    hashSecret(`lodge runner key:${answer.token}`),
+  ];
+  for (const secret of secrets) expect(w.logs.join("\n")).not.toContain(secret);
   await w.database.close();
 });
