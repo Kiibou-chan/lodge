@@ -9,15 +9,16 @@ import {
   type Projects,
 } from "#app";
 import { CliError, hookContextFor, run, zeroTwoCoreTable } from "#cli";
-import { exportStore, isFolder, readStore, repoRootOf, resolvePath } from "#git";
+import { exportStore, isFolder, readStore, repoRootOf, resolvePath, writeBytes } from "#git";
 import { run as runHook } from "#hook";
 import {
   openDatabase,
   SqliteAccounts,
+  SqliteArtefacts,
   SqliteExportTargets,
   SqliteProjects,
   SqliteRuns,
-  SqliteTasks,
+  tasksCheckingArtefacts,
 } from "#store";
 import pkg from "../package.json" with { type: "json" };
 
@@ -60,6 +61,7 @@ process.exitCode =
           const accounts = new SqliteAccounts(database, clock);
           const inner = new SqliteProjects(database, clock);
           const targets = new SqliteExportTargets(database, clock);
+          const artefacts = new SqliteArtefacts(database, clock);
           const exporters = new Exporters({
             clock,
             targets,
@@ -93,8 +95,9 @@ process.exitCode =
               },
               accounts,
               projects,
-              tasks: new SqliteTasks(database, clock),
               runs: new SqliteRuns(database, clock),
+              tasks: tasksCheckingArtefacts(database, clock, artefacts),
+              artefacts,
               lodgeFor: lodgesOver(projects, clock, ids),
               clock,
               random,
@@ -111,6 +114,8 @@ process.exitCode =
         out,
         err,
         version: pkg.version,
+        writeBytes,
+        terminal: process.stdout.isTTY === true,
         hook: () =>
           runHook(
             () => Bun.stdin.text(),

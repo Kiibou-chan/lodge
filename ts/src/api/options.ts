@@ -1,6 +1,7 @@
 import {
   type Accounts,
   type Actor,
+  type Artefacts,
   type Clock,
   type Exporters,
   type ExportTargets,
@@ -24,6 +25,7 @@ export interface ApiOptions {
   readonly projects: Projects;
   readonly tasks: Tasks;
   readonly runs: Runs;
+  readonly artefacts: Artefacts;
   readonly lodgeFor: (project: string, settings: CoreSettings, actor: Actor) => Lodge;
   readonly clock: Clock;
   readonly random: (bytes: number) => Uint8Array;

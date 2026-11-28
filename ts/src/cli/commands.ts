@@ -8,6 +8,7 @@ import {
   type ThreadsWaiting,
 } from "#app";
 import type { CheckResult } from "#core";
+import { runArtefact, type WriteBytes } from "./artefacts.ts";
 import { client } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { readDraft, readExact } from "./files.ts";
@@ -37,6 +38,9 @@ export interface Io {
   readonly err: (text: string) => void;
   readonly version: string;
   readonly hook?: () => Promise<number>;
+  readonly writeBytes?: WriteBytes;
+  // Whether standard output is a terminal.
+  readonly terminal?: boolean;
 }
 export async function run(argv: readonly string[], io: Io): Promise<number> {
   let localNames: readonly string[] = [];
@@ -58,7 +62,9 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         ? [...command.files, ...command.attachments]
         : "file" in command && command.file !== null
           ? [command.file]
-          : [];
+          : "out" in command && command.out !== null
+            ? [command.out]
+            : [];
     const drafts =
       command.kind === "add"
         ? command.files.map((name) => [name, readDraft(resolve(io.cwd, name))])
@@ -152,6 +158,15 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         return await runTask(command, call, io.out, (name) => resolve(io.cwd, name));
       case "session":
         return await runSession(command, call, io.out, (name) => resolve(io.cwd, name), io.env);
+      case "artefact":
+        return await runArtefact(
+          command,
+          call,
+          io.out,
+          writer(io),
+          (name) => resolve(io.cwd, name),
+          io.terminal === true,
+        );
       default: {
         const resolved =
           "file" in command && command.file !== null
@@ -174,4 +189,12 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     io.err(`lodge: ${message}\n`);
     return error.exitCode;
   }
+}
+function writer(io: Io): WriteBytes {
+  return (
+    io.writeBytes ??
+    (() => {
+      throw new CliError("this lodge cannot write bytes");
+    })
+  );
 }

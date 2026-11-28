@@ -1,4 +1,18 @@
 export type { Accounts, AgentToken, Passkey, ServerSetup } from "./accounts.ts";
+export {
+  type Artefact,
+  type ArtefactAdded,
+  type ArtefactGot,
+  ArtefactKind,
+  type ArtefactListed,
+  type Artefacts,
+  type ArtefactUpload,
+  type ArtefactVersion,
+  artefactSizeProblem,
+  MAX_ARTEFACT_BYTES,
+  ProjectArtefacts,
+  uploadTarget,
+} from "./artefacts.ts";
 export * from "./errors.ts";
 export {
   type ExportOutcome,

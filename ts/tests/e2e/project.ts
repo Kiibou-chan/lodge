@@ -3,12 +3,16 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run } from "#cli";
+import { writeBytes } from "#git";
 import { version } from "../../package.json";
 import { type TestClock, type TestServer, testServer } from "./server.ts";
 export interface Result {
   readonly code: number;
   readonly out: string;
   readonly err: string;
+}
+interface Ran extends Result {
+  readonly bytes: Uint8Array;
 }
 const cleanups: (() => void)[] = [];
 afterAll(() => {
@@ -26,16 +30,27 @@ export class Project {
     return this.runIn(this.root, ...argv);
   }
   async runIn(cwd: string, ...argv: string[]): Promise<Result> {
-    return this.runWithIn(cwd, { LODGE_TOKEN: this.server.token }, argv);
+    const { code, out, err } = await this.execute(cwd, { LODGE_TOKEN: this.server.token }, argv);
+    return { code, out, err };
   }
   async runWith(env: Readonly<Record<string, string>>, ...argv: string[]): Promise<Result> {
-    return this.runWithIn(this.root, env, argv);
+    const { code, out, err } = await this.execute(this.root, env, argv);
+    return { code, out, err };
   }
-  private async runWithIn(
+  // Standard output as bytes, for a command that writes bytes there.
+  async runBytes(...argv: string[]): Promise<Omit<Ran, "out">> {
+    const { code, err, bytes } = await this.execute(
+      this.root,
+      { LODGE_TOKEN: this.server.token },
+      argv,
+    );
+    return { code, err, bytes };
+  }
+  private async execute(
     cwd: string,
     env: Readonly<Record<string, string>>,
     argv: readonly string[],
-  ): Promise<Result> {
+  ): Promise<Ran> {
     if (this.binary) {
       const child = Bun.spawn([this.binary, ...argv], {
         cwd,
@@ -43,15 +58,16 @@ export class Project {
         stdout: "pipe",
         stderr: "pipe",
       });
-      const [code, out, err] = await Promise.all([
+      const [code, bytes, err] = await Promise.all([
         child.exited,
-        new Response(child.stdout).text(),
+        new Response(child.stdout).arrayBuffer().then((buffer) => new Uint8Array(buffer)),
         new Response(child.stderr).text(),
       ]);
-      return { code, out, err };
+      return { code, out: new TextDecoder().decode(bytes), err, bytes };
     }
     let out = "",
-      err = "";
+      err = "",
+      bytes = new Uint8Array();
     const code = await run(argv, {
       cwd,
       env,
@@ -67,8 +83,12 @@ export class Project {
       err: (text) => {
         err += text;
       },
+      writeBytes: (path, written) => {
+        if (path !== null) writeBytes(path, written);
+        else bytes = new Uint8Array([...bytes, ...written]);
+      },
     });
-    return { code, out, err };
+    return { code, out, err, bytes };
   }
   configure(text: string): void {
     writeFileSync(

@@ -16,6 +16,7 @@ import {
   type WorkThreadWrite,
 } from "#app";
 import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, threadPath, ValueError } from "#core";
+import { artefactHead } from "./artefact-events.ts";
 import { appendEvents, json } from "./events.ts";
 import { openHold, readTree, touchHead } from "./read-tree.ts";
 import { runRow } from "./run-events.ts";
@@ -51,8 +52,11 @@ export class SqliteStore implements Store {
         return { id, title: task.title, parent: task.parent, creator: row?.session ?? null };
       }
       const run = await runRow(tx, this.project, id);
-      if (!run) return null;
-      return { id, title: `${run.agent} session on ${run.task}`, parent: null, creator: null };
+      if (run)
+        return { id, title: `${run.agent} session on ${run.task}`, parent: null, creator: null };
+      const artefact = await artefactHead(tx, this.project, id);
+      if (!artefact) return null;
+      return { id, title: artefact.name, parent: artefact.task, creator: null };
     });
   }
   async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {

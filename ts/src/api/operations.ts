@@ -1,6 +1,7 @@
 import { type Actor, coreSettings } from "#app";
 import { type Filters, filters, parseCoreSettings, SettingsError } from "#core";
 import { Args, isObject } from "./args.ts";
+import { ARTEFACT_FIELDS, artefactOperation, isArtefactOperation } from "./artefacts.ts";
 import { ApiError } from "./errors.ts";
 import type { ApiOptions } from "./options.ts";
 import { isSessionOperation, SESSION_FIELDS, sessionOperation } from "./sessions.ts";
@@ -26,6 +27,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   "project-create": ["settings"],
   ...TASK_FIELDS,
   ...SESSION_FIELDS,
+  ...ARTEFACT_FIELDS,
 };
 export function operationArgs(operation: string, body: Record<string, unknown>): Args {
   if (!Object.hasOwn(fields, operation))
@@ -95,6 +97,7 @@ export async function operate(
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
   if (isTaskOperation(args.operation)) return taskOperation(options, args, project, actor, lodge);
   if (isSessionOperation(args.operation)) return sessionOperation(options, args, project, actor);
+  if (isArtefactOperation(args.operation)) return artefactOperation(options, args, project, actor);
   const message = () => ({ where: args.nullable("where"), when: args.nullable("when") });
   switch (args.operation) {
     case "search":

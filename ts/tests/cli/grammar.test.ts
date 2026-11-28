@@ -161,7 +161,7 @@ test("hook_invalid_event_before_help_is_an_error", () => {
 });
 test("hook_precedes_threads_in_help_and_command_choices", () => {
   const names =
-    "init, id, search, show, draft, add, check, spec, waiting, guide, hook, threads, thread, ask, reply, close, task, session";
+    "init, id, search, show, draft, add, check, spec, waiting, guide, hook, threads, thread, ask, reply, close, task, session, artefact";
   expect(parse(["nosuch"], "test")).toMatchObject({
     code: 2,
     err: `usage: lodge [-h] [--version] COMMAND ...\nlodge: error: argument COMMAND: invalid choice: 'nosuch' (choose from ${names})\n`,

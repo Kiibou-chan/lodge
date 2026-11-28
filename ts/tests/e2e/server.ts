@@ -2,7 +2,14 @@ import { expect } from "bun:test";
 import { type ApiOptions, handler, issueSetupCode, lodgesOver } from "#api";
 import { type Approved, agent, type Clock, type Now } from "#app";
 import { fromWire } from "#cli";
-import { openDatabase, SqliteAccounts, SqliteProjects, SqliteRuns, SqliteTasks } from "#store";
+import {
+  openDatabase,
+  SqliteAccounts,
+  SqliteArtefacts,
+  SqliteProjects,
+  SqliteRuns,
+  tasksCheckingArtefacts,
+} from "#store";
 import { SoftAuthenticator } from "../api/authenticator.ts";
 import { CountingIds, START } from "../app/fakes.ts";
 export interface TestClock extends Clock {
@@ -57,12 +64,14 @@ export async function testServer(): Promise<TestServer> {
   const origin = "https://lodge.test";
   await accounts.setUp({ origin, person: "author", at: "2026-10-29T09:30:00+01:00" });
   let random = 0;
-  const tasks = new SqliteTasks(database, clock);
+  const artefacts = new SqliteArtefacts(database, clock);
+  const tasks = tasksCheckingArtefacts(database, clock, artefacts);
   const options: ApiOptions = {
     accounts,
     projects,
     tasks,
     runs: new SqliteRuns(database, clock),
+    artefacts,
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
     random: (n) => new Uint8Array(n).fill(++random),
