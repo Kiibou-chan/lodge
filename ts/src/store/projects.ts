@@ -10,7 +10,7 @@ import {
   type Role,
   stampOf,
 } from "#app";
-import { byCodePoint, load } from "#core";
+import { byCodePoint, decodeUtf8, load, parseWorkThreads } from "#core";
 import { appendEvents, json } from "./events.ts";
 import { headOf, readTree, touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
@@ -86,11 +86,22 @@ export class SqliteProjects implements Projects {
         .executeTakeFirst();
       if (member) throw new Conflict(`${person} is a member of ${project}`);
       const snapshot = load(await readTree(tx, project));
+      const work = await tx
+        .selectFrom("work_threads")
+        .select(["id", "body"])
+        .where("project", "=", project)
+        .execute();
       const ids = [...snapshot.decisions.values()]
         .filter((d) => d.decidedBy === person)
         .map((d) => d.id);
       ids.push(
-        ...[...snapshot.threads.values()]
+        ...[
+          ...snapshot.threads.values(),
+          ...parseWorkThreads(
+            work.map(({ id, body }) => ({ id, text: decodeUtf8(body) })),
+            snapshot.people,
+          ).threads.values(),
+        ]
           .filter((t) => t.messages.some((m) => m.by === person))
           .map((t) => t.id),
       );

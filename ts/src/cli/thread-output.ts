@@ -1,21 +1,25 @@
 import type { Listed, ThreadShown, ThreadsWaiting } from "#app";
-import { formatLevel1, type Thread } from "#core";
+import { formatLevel1, oneLine, suppliedLines, type Thread, workItemKind } from "#core";
 import { readLines } from "./output.ts";
 export function threadHead(t: Thread, title: string | null | undefined): string {
-  const n = t.messages.length;
-  return `${t.id} · ${t.state} · ${t.raises} · about ${t.about} · ${n} message${n !== 1 ? "s" : ""} · last by ${t.messages[n - 1]?.by}\n${title ?? `about ${t.about}, not found`}`;
+  const n = t.messages.length,
+    kind = workItemKind(t.about);
+  const subject =
+    kind === null ? `about ${t.about}, not found` : `a${kind === "artefact" ? "n" : ""} ${kind}`;
+  return `${t.id} · ${t.state} · ${t.raises} · about ${t.about} · ${n} message${n !== 1 ? "s" : ""} · last by ${oneLine(t.messages[n - 1]?.by ?? "")}\n${oneLine(title ?? subject)}`;
 }
 export function threadText(shown: ThreadShown): string {
   const t = shown.thread;
   const messages = t.messages.map((message, index) => {
     const prefix = t.state === "closed" && index === t.messages.length - 1 ? "closed by " : "";
-    let head = `${prefix}${message.by} · ${message.when}`;
-    if (message.where !== null) head += ` · ${message.where}`;
-    return head + (message.text ? `\n${message.text}` : "");
+    let head = `${prefix}${oneLine(message.by)} · ${oneLine(message.when)}`;
+    if (message.where !== null) head += ` · ${oneLine(message.where)}`;
+    const text = suppliedLines(message.text).map((line) => (line ? `  ${line}` : ""));
+    return [head, ...text].join("\n");
   });
   return [
     ...readLines(shown.read),
-    `${threadHead(t, shown.about?.title)}\n\n${messages.join("\n\n")}`,
+    `${threadHead(t, shown.about?.title ?? shown.subject)}\n\n${messages.join("\n\n")}`,
   ].join("\n");
 }
 export function waitingText(listed: Listed, waiting: ThreadsWaiting): string {

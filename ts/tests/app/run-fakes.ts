@@ -1,0 +1,57 @@
+import {
+  type Actor,
+  type AgentToken,
+  actorText,
+  changedRun,
+  heartbeatDue,
+  NotFound,
+  type Run,
+  type RunChange,
+  type RunStart,
+  type Runs,
+  runRefusal,
+  taskError,
+} from "#app";
+
+export class MemoryRuns implements Runs {
+  readonly changes: { project: string; actor: string; change: RunChange | RunStart }[] = [];
+  readonly tokens: { token: AgentToken; hash: string }[] = [];
+  readonly revoked: string[] = [];
+  private readonly held = new Map<string, Map<string, Run>>([["work", new Map()]]);
+  private of(project: string): Map<string, Run> {
+    const runs = this.held.get(project);
+    if (!runs) throw new NotFound(`no project named ${project}`);
+    return runs;
+  }
+  async runs(project: string): Promise<readonly Run[]> {
+    return [...this.of(project).values()];
+  }
+  async start(
+    project: string,
+    actor: Actor,
+    start: RunStart,
+    credential: { readonly token: AgentToken; readonly hash: string },
+  ): Promise<Run> {
+    const runs = this.of(project);
+    const refusal = runRefusal(runs.get(start.id), start);
+    if (refusal) throw taskError(refusal);
+    const run = changedRun(undefined, start, "2026-10-29T09:30:00+01:00", actorText(actor));
+    runs.set(run.id, run);
+    this.tokens.push(credential);
+    this.changes.push({ project, actor: actorText(actor), change: start });
+    return run;
+  }
+  async change(project: string, actor: Actor, change: RunChange): Promise<Run> {
+    const runs = this.of(project);
+    const before = runs.get(change.id);
+    const refusal = runRefusal(before, change);
+    if (refusal) throw taskError(refusal);
+    if (before && change.change === "heartbeat" && !heartbeatDue(before, change.epochMs))
+      return before;
+    const run = changedRun(before, change, "2026-10-29T09:31:00+01:00", actorText(actor));
+    runs.set(run.id, run);
+    if (change.change === "ended") this.revoked.push(run.token);
+    this.changes.push({ project, actor: actorText(actor), change });
+    return run;
+  }
+}

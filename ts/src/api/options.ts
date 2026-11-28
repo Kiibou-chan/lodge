@@ -1,12 +1,15 @@
 import {
   type Accounts,
   type Actor,
+  type Artefacts,
   type Clock,
   type Exporters,
   type ExportTargets,
   type IdSource,
   Lodge,
   type Projects,
+  type Runs,
+  type Tasks,
   type ZeroTwoCopy,
 } from "#app";
 import type { CoreSettings } from "#core";
@@ -20,6 +23,9 @@ export interface ApiOptions {
   readonly moving?: Moving;
   readonly accounts: Accounts;
   readonly projects: Projects;
+  readonly tasks: Tasks;
+  readonly runs: Runs;
+  readonly artefacts: Artefacts;
   readonly lodgeFor: (project: string, settings: CoreSettings, actor: Actor) => Lodge;
   readonly clock: Clock;
   readonly random: (bytes: number) => Uint8Array;

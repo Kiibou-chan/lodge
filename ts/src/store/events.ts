@@ -1,7 +1,17 @@
 import type { Selectable, Transaction } from "kysely";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import { applyAccountEvent } from "./account-events.ts";
+import { ARTEFACT_UPLOADED, applyArtefactEvent } from "./artefact-events.ts";
+import { applyRunEvent, RUN_EVENTS } from "./run-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
+import { applyTaskEvent, TASK_EVENTS } from "./task-events.ts";
+import {
+  applyWorkThreadEvent,
+  WORK_APPROVED,
+  WORK_DECLINED,
+  WORK_HELD,
+  WORK_THREAD,
+} from "./work-thread-events.ts";
 
 interface NewEvent {
   readonly kind: string;
@@ -37,10 +47,56 @@ export async function appendEvents(
   }
   return seq;
 }
+type Apply = (tx: Transaction<Tables>, row: Selectable<Tables["events"]>) => Promise<void>;
+// Work-item kinds leave heads.rev alone, so a work-item write never rejects a record publish.
+// Each exact kind names its apply function; a new kind joins with one entry.
+const WORK_ITEM_EVENTS: ReadonlyMap<string, Apply> = new Map([
+  ...Object.values(TASK_EVENTS).map((kind): [string, Apply] => [kind, applyTaskEvent]),
+  [WORK_THREAD, applyWorkThreadEvent],
+  [WORK_HELD, insertHeld],
+  [WORK_APPROVED, (tx, row) => settleHold(tx, row, "approved")],
+  [WORK_DECLINED, (tx, row) => settleHold(tx, row, "declined")],
+  ...RUN_EVENTS.map((kind): [string, Apply] => [kind, applyRunEvent]),
+  [ARTEFACT_UPLOADED, applyArtefactEvent],
+]);
+async function insertHeld(
+  tx: Transaction<Tables>,
+  row: Selectable<Tables["events"]>,
+): Promise<void> {
+  const { person } = JSON.parse(decodeUtf8(row.body)) as { person: string };
+  await tx
+    .insertInto("held")
+    .values({
+      seq: row.seq,
+      project: row.project,
+      person,
+      at: row.at,
+      body: row.body,
+      state: "open",
+    })
+    .execute();
+}
+async function settleHold(
+  tx: Transaction<Tables>,
+  row: Selectable<Tables["events"]>,
+  state: "approved" | "declined",
+): Promise<void> {
+  const { held } = JSON.parse(decodeUtf8(row.body)) as { held: number };
+  const result = await tx
+    .updateTable("held")
+    .set({ state })
+    .where("seq", "=", held)
+    .where("project", "=", row.project)
+    .where("state", "=", "open")
+    .executeTakeFirst();
+  if (result.numUpdatedRows !== 1n) throw new Error(`nothing is held under number ${held}`);
+}
 async function applyEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
 ): Promise<void> {
+  const workItem = WORK_ITEM_EVENTS.get(row.kind);
+  if (workItem) return workItem(tx, row);
   const { project, seq } = row;
   switch (row.kind) {
     case "project": {
@@ -76,27 +132,13 @@ async function applyEvent(
         .onConflict((c) => c.columns(["project", "path"]).doUpdateSet({ body: row.body, seq }))
         .execute();
       break;
-    case "held": {
-      const { person } = JSON.parse(decodeUtf8(row.body)) as { person: string };
-      await tx
-        .insertInto("held")
-        .values({ seq, project, person, at: row.at, body: row.body, state: "open" })
-        .execute();
+    case "held":
+      await insertHeld(tx, row);
       break;
-    }
     case "approved":
-    case "declined": {
-      const { held } = JSON.parse(decodeUtf8(row.body)) as { held: number };
-      const result = await tx
-        .updateTable("held")
-        .set({ state: row.kind })
-        .where("seq", "=", held)
-        .where("project", "=", project)
-        .where("state", "=", "open")
-        .executeTakeFirst();
-      if (result.numUpdatedRows !== 1n) throw new Error(`nothing is held under number ${held}`);
+    case "declined":
+      await settleHold(tx, row, row.kind);
       break;
-    }
     default:
       if (!(await applyAccountEvent(tx, row))) throw new Error(`unknown event kind: ${row.kind}`);
   }
@@ -118,6 +160,10 @@ export async function rebuild(database: LodgeDatabase): Promise<void> {
     await tx.deleteFrom("heads").execute();
     await tx.deleteFrom("files").execute();
     await tx.deleteFrom("members").execute();
+    await tx.deleteFrom("tasks").execute();
+    await tx.deleteFrom("work_threads").execute();
+    await tx.deleteFrom("runs").execute();
+    await tx.deleteFrom("artefacts").execute();
     const events = await tx.selectFrom("events").selectAll().orderBy("seq", "asc").execute();
     for (const event of events) await applyEvent(tx, event);
   });

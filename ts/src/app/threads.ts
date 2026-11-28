@@ -2,6 +2,7 @@ import {
   appended,
   type CheckResult,
   checkChange,
+  checkResult,
   cleanText,
   level1,
   load,
@@ -14,6 +15,7 @@ import {
   threadPath,
   tree,
   ValueError,
+  workItemKind,
   writeThread,
 } from "#core";
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
@@ -26,12 +28,14 @@ import {
   type Written,
   written,
 } from "./results.ts";
-import { notFound, readChecked, readState, resolveRef, type State, type Wiring } from "./state.ts";
+import { notFound, readChecked, readState, type Wiring } from "./state.ts";
 import { minuteOf, stampOf } from "./time.ts";
+import * as works from "./work-threads.ts";
 import { mintUnused } from "./writes.ts";
 
-function find(state: State, ref: string): Thread {
-  const thread = state.snapshot.threads.get(ref.toLowerCase());
+function find(state: works.WithWork, ref: string): Thread {
+  const id = ref.toLowerCase(),
+    thread = state.snapshot.threads.get(id) ?? state.work.threads.get(id);
   if (!thread) throw notFound(state, `thread named ${ref}`, ref);
   return thread;
 }
@@ -80,6 +84,7 @@ export interface MessageOptions {
 }
 interface WriteMessageOptions extends MessageOptions {
   readonly close?: boolean;
+  readonly options?: readonly string[] | null;
 }
 async function holdMessage(
   w: Wiring,
@@ -115,21 +120,32 @@ export async function writeMessage(
   raises: Raises | null,
   by: string,
   text: string,
-  { where = null, when = null, commit = false, close = false }: WriteMessageOptions = {},
+  {
+    where = null,
+    when = null,
+    commit = false,
+    close = false,
+    options = null,
+  }: WriteMessageOptions = {},
   approves: number | null = null,
 ): Promise<Written> {
   for (let i = 0; i < 3; i++) {
-    const state = await readState(w.store),
+    const state = await works.withWork(w.store, await readState(w.store)),
       now = w.clock.now(),
       msg = message(now, state.snapshot.people, by, text, where, when, close),
       s = state.snapshot;
     let thread: Thread, description: string;
     if (raises !== null) {
-      const about = resolveRef(state, ref),
+      const about = await works.subjectOf(w.store, state, ref),
         id = mintUnused(
           w.ids,
           "q",
-          new Set([...s.decisions.keys(), ...s.entries.keys(), ...s.threads.keys()]),
+          new Set([
+            ...s.decisions.keys(),
+            ...s.entries.keys(),
+            ...s.threads.keys(),
+            ...state.work.threads.keys(),
+          ]),
         );
       thread = {
         kind: "thread",
@@ -147,25 +163,32 @@ export async function writeMessage(
       thread = appended(thread, msg, close);
       description = close ? `closed by ${by}` : `${by} reply`;
     }
+    await works.sessionMayWriteAbout(w.store, w.actor, thread.about);
     if (s.people.has(by) && w.actor.kind === "person" && w.actor.name !== by)
       throw new Forbidden(`only ${by} writes as ${by}; nothing was written`);
-    const path = threadPath(thread.id);
+    const path = threadPath(thread.id),
+      work = workItemKind(thread.about) !== null;
     let content: string;
     try {
-      content = writeThread(thread, s.people);
+      content = writeThread(thread, s.people, work ? "work items" : "records");
     } catch (error) {
       if (!(error instanceof ValueError)) throw error;
       throw new LodgeError(error.message);
     }
-    const after = load(
-      tree({
-        rev: state.current.rev,
-        people: state.current.people,
-        files: new Map([...state.current.files, [path, content]]),
-        attachments: state.current.attachments,
-      }),
-    );
-    const check = checkChange(load(state.published), after, w.settings, stampOf(now), s);
+    const after = work
+      ? null
+      : load(
+          tree({
+            rev: state.current.rev,
+            people: state.current.people,
+            files: new Map([...state.current.files, [path, content]]),
+            attachments: state.current.attachments,
+          }),
+        );
+    const check =
+      after === null
+        ? checkResult([], [])
+        : checkChange(load(state.published), after, w.settings, stampOf(now), s);
     if (!check.ok)
       return written({
         ids: [thread.id],
@@ -176,12 +199,9 @@ export async function writeMessage(
     if (s.people.has(by) && w.actor.kind === "agent")
       return holdMessage(w, thread, msg, raises, close, check);
     const commitMessage = `Thread ${thread.id}: ${description}`;
-    const outcome = await w.store.publish(
-      state.current,
-      new Map([[path, content]]),
-      commitMessage,
-      approves,
-    );
+    const outcome = work
+      ? await works.publishWork(w, state, thread, content, commitMessage, approves, options)
+      : await w.store.publish(state.current, new Map([[path, content]]), commitMessage, approves);
     if (outcome === PublishOutcome.REJECTED) {
       if (approves !== null && !(await w.store.held()).some((h) => h.seq === approves))
         throw new NotFound(`nothing is held under number ${approves}`);
@@ -204,13 +224,17 @@ export async function writeMessage(
   );
 }
 export async function listOpen(w: Wiring): Promise<ThreadList> {
-  return openIn(await readChecked(w));
+  return openIn(await works.withWork(w.store, await readChecked(w)));
 }
-function openIn(state: State): ThreadList {
+function openIn(state: works.WithWork): ThreadList {
   const s = state.snapshot,
-    items = newestLast([...s.threads.values()].filter((t) => t.state === ThreadState.OPEN));
+    items = newestLast(
+      [...s.threads.values(), ...state.work.threads.values()].filter(
+        (t) => t.state === ThreadState.OPEN,
+      ),
+    );
   const records = new Map<string, { readonly title: string }>([...s.decisions, ...s.entries]);
-  const titles = new Map<string, string>();
+  const titles = new Map<string, string>(state.work.titles);
   for (const t of items) {
     const r = records.get(t.about);
     if (r) titles.set(t.about, r.title);
@@ -218,22 +242,21 @@ function openIn(state: State): ThreadList {
   return { items, titles, read: state.read };
 }
 export async function show(w: Wiring, ref: string): Promise<ThreadShown> {
-  const state = await readChecked(w),
+  const state = await works.withWork(w.store, await readChecked(w)),
     thread = find(state, ref),
-    s = state.snapshot;
+    s = state.snapshot,
+    record = s.decisions.has(thread.about) || s.entries.has(thread.about);
   return {
     thread,
-    about:
-      s.decisions.has(thread.about) || s.entries.has(thread.about)
-        ? level1(s, state.derived, thread.about, state.failing)
-        : null,
+    about: record ? level1(s, state.derived, thread.about, state.failing) : null,
+    subject: record ? null : ((await w.store.workItem(thread.about))?.title ?? null),
     read: state.read,
   };
 }
 export async function waiting(w: Wiring): Promise<ThreadsWaiting> {
-  return waitingIn(await readChecked(w));
+  return waitingIn(await works.withWork(w.store, await readChecked(w)));
 }
-export function waitingIn(state: State): ThreadsWaiting {
+export function waitingIn(state: works.WithWork): ThreadsWaiting {
   const listed = openIn(state);
   const forAgent: Thread[] = [],
     forAuthor: Thread[] = [];

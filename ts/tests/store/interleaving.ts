@@ -1,10 +1,26 @@
-import { AddOutcome, type HeldDraft, type Lodge, PublishOutcome, type Store } from "#app";
+import {
+  AddOutcome,
+  type HeldDraft,
+  type Lodge,
+  PublishOutcome,
+  type Store,
+  type WorkThreadWrite,
+} from "#app";
 import type { Tree } from "#core";
 
 class Forwarding implements Store {
   constructor(protected readonly inner: Store) {}
   commit(paths: readonly string[], message: string) {
     return this.inner.commit(paths, message);
+  }
+  workItem(id: string) {
+    return this.inner.workItem(id);
+  }
+  workThreads(about?: string) {
+    return this.inner.workThreads(about);
+  }
+  publishWorkThread(write: WorkThreadWrite, message: string, approves: number | null = null) {
+    return this.inner.publishWorkThread(write, message, approves);
   }
   hold(draft: HeldDraft) {
     return this.inner.hold(draft);

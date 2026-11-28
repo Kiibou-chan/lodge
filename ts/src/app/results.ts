@@ -78,6 +78,8 @@ export interface ThreadList {
 export interface ThreadShown {
   readonly thread: Thread;
   readonly about: Level1 | null;
+  // The title of the work item a work-item thread is about, or null.
+  readonly subject: string | null;
   readonly read: Read;
 }
 export interface ThreadsWaiting {

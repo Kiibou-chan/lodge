@@ -15,8 +15,10 @@ import type {
   ThreadsWaiting,
   Written,
 } from "./results.ts";
+import { askAsSession, type SessionMessages, sessionMessages } from "./session-questions.ts";
 import type { Wiring } from "./state.ts";
 import * as threads from "./threads.ts";
+import { type WaitingItem, waitingOf } from "./waiting-across.ts";
 import { type AddOptions, add, mint } from "./writes.ts";
 
 export class Lodge {
@@ -50,6 +52,9 @@ export class Lodge {
   }
   async waitingAll(): Promise<readonly [Listed, ThreadsWaiting]> {
     return reads.waitingAll(this.wiring);
+  }
+  async waitingFor(project: string, person: string): Promise<readonly WaitingItem[]> {
+    return waitingOf(this.wiring, project, person);
   }
   async timeline({ limit = 50 } = {}): Promise<Listed> {
     return reads.timeline(this.wiring, limit);
@@ -104,6 +109,12 @@ export class Lodge {
       ...options,
       close: true,
     });
+  }
+  async sessionAsk(by: string, text: string, options: readonly string[]): Promise<Written> {
+    return askAsSession(this.wiring, by, text, options);
+  }
+  async sessionMessages(after: number): Promise<SessionMessages> {
+    return sessionMessages(this.wiring, after);
   }
   async threads(): Promise<ThreadList> {
     return threads.listOpen(this.wiring);

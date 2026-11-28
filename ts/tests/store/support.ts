@@ -1,5 +1,14 @@
 import { afterEach } from "bun:test";
-import { type LodgeDatabase, openDatabase, SqliteProjects, SqliteStore } from "#store";
+import type { Clock } from "#app";
+import {
+  type LodgeDatabase,
+  openDatabase,
+  SqliteArtefacts,
+  SqliteProjects,
+  SqliteStore,
+  type SqliteTasks,
+  tasksCheckingArtefacts,
+} from "#store";
 import { FixedClock } from "../app/fakes.ts";
 
 const opened: LodgeDatabase[] = [];
@@ -17,4 +26,8 @@ export async function setup(name = "storage", owner = "author") {
 }
 export async function events(database: LodgeDatabase) {
   return database.db.selectFrom("events").selectAll().orderBy("seq", "asc").execute();
+}
+// The tasks as the server wires them, checking built-from against this database's artefacts.
+export function tasksOf(database: LodgeDatabase, clock: Clock): SqliteTasks {
+  return tasksCheckingArtefacts(database, clock, new SqliteArtefacts(database, clock));
 }

@@ -13,6 +13,9 @@ import {
   PublishOutcome,
   type Store,
   stampOf,
+  type WorkItem,
+  type WorkThreadRow,
+  type WorkThreadWrite,
 } from "#app";
 import {
   type Area,
@@ -53,6 +56,43 @@ export class MemoryStore implements Store {
     this.files = filesOf(...items);
     this.published = new Map(this.files);
     this.staged = options.staged ?? false;
+  }
+  workItems = new Map<string, string>();
+  askedFor: string[] = [];
+  workThreadTexts = new Map<string, string>();
+  workPublishes: [string, string, string][] = [];
+  async workItem(id: string): Promise<WorkItem | null> {
+    this.askedFor.push(id);
+    const title = this.workItems.get(id);
+    return title === undefined ? null : { id, title, parent: null, creator: null, step: null };
+  }
+  workAbout = new Map<string, string>();
+  async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {
+    return [...this.workThreadTexts]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([id, text]) => ({
+        id,
+        about: this.workAbout.get(id) ?? "",
+        text,
+        seq: 0,
+        cursors: [],
+        writers: [],
+        session: null,
+        options: null,
+      }))
+      .filter((row) => about === undefined || row.about === about);
+  }
+  async publishWorkThread(
+    { id, about, base, text }: WorkThreadWrite,
+    message: string,
+    approves: number | null = null,
+  ): Promise<PublishOutcome> {
+    if ((this.workThreadTexts.get(id) ?? null) !== base) return PublishOutcome.REJECTED;
+    if (approves !== null && !this.holds.delete(approves)) return PublishOutcome.REJECTED;
+    this.workThreadTexts.set(id, text);
+    this.workAbout.set(id, about);
+    this.workPublishes.push([id, about, message]);
+    return PublishOutcome.PUBLISHED;
   }
   async hold(draft: HeldDraft): Promise<number> {
     const seq = ++this.rev;

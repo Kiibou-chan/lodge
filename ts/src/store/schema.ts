@@ -35,6 +35,31 @@ interface HeldTable {
   body: Uint8Array;
   state: string;
 }
+interface WorkThreadsTable {
+  project: string;
+  id: string;
+  about: string;
+  body: Uint8Array;
+  seq: number;
+  cursors: string;
+  session: string | null;
+  options: string | null;
+  writers: string;
+}
+interface ArtefactsTable {
+  project: string;
+  id: string;
+  version: number;
+  task: string;
+  name: string;
+  kind: string;
+  media_type: string;
+  size: number;
+  sha256: string;
+  actor: string;
+  at: string;
+  seq: number;
+}
 interface AccountRow {
   id: string;
   body: Uint8Array;
@@ -52,6 +77,16 @@ export interface Tables {
   heads: HeadsTable;
   files: FilesTable;
   members: MembersTable;
+  tasks: {
+    project: string;
+    id: string;
+    created: number;
+    body: Uint8Array;
+    session: string | null;
+  };
+  work_threads: WorkThreadsTable;
+  runs: { project: string; id: string; task: string; created: number; body: Uint8Array };
+  artefacts: ArtefactsTable;
 }
 export interface LodgeDatabase {
   readonly db: Kysely<Tables>;
@@ -84,6 +119,20 @@ create table tokens(id text primary key, body blob not null, seq integer not nul
 create table project_settings(id text primary key, body blob not null, seq integer not null);
 insert into project_settings(id, body, seq)
   select project, cast('{}' as blob), max(seq) from events where kind = 'project' group by project;`,
+  `create table tasks(project text not null, id text not null, created integer not null,
+    body blob not null, primary key(project, id));`,
+  `create table work_threads(project text not null, id text not null, about text not null,
+  body blob not null, seq integer not null, cursors text not null, session text, options text,
+  primary key(project, id));`,
+  `create table runs(project text not null, id text not null, task text not null,
+    created integer not null, body blob not null, primary key(project, id));
+alter table tasks add column session text;`,
+  `create table artefacts(project text not null, id text not null, version integer not null,
+  task text not null, name text not null, kind text not null, media_type text not null,
+  size integer not null, sha256 text not null, actor text not null, at text not null,
+  seq integer not null, primary key(project, id, version));`,
+  `alter table work_threads add column writers text not null default '[]';
+  update work_threads set writers = (select json_group_array(null) from json_each(cursors));`,
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

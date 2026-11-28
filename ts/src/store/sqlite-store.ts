@@ -11,11 +11,25 @@ import {
   PublishOutcome,
   type Store,
   stampOf,
+  type WorkItem,
+  type WorkThreadRow,
+  type WorkThreadWrite,
 } from "#app";
-import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, ValueError } from "#core";
+import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, threadPath, ValueError } from "#core";
+import { artefactHead } from "./artefact-events.ts";
 import { appendEvents, json } from "./events.ts";
 import { openHold, readTree, touchHead } from "./read-tree.ts";
+import { runRow } from "./run-events.ts";
 import type { LodgeDatabase } from "./schema.ts";
+import { taskRow } from "./task-events.ts";
+import {
+  holdsWorkThread,
+  WORK_APPROVED,
+  WORK_DECLINED,
+  WORK_HELD,
+  WORK_THREAD,
+  type WorkThreadBody,
+} from "./work-thread-events.ts";
 export class SqliteStore implements Store {
   constructor(
     private readonly database: LodgeDatabase,
@@ -27,9 +41,111 @@ export class SqliteStore implements Store {
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, this.project)))
         throw new NotFound(`no project named ${this.project}`);
+      const kind = (await holdsWorkThread(tx, this.project, held)) ? WORK_HELD : "held";
       return appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
-        { kind: "held", path: null, body: json(held), message: null },
+        { kind, path: null, body: json(held), message: null },
       ]);
+    });
+  }
+  async workItem(id: string): Promise<WorkItem | null> {
+    return this.database.db.transaction().execute(async (tx) => {
+      const task = await taskRow(tx, this.project, id);
+      if (task) {
+        const row = await tx
+          .selectFrom("tasks")
+          .select("session")
+          .where("project", "=", this.project)
+          .where("id", "=", id)
+          .executeTakeFirst();
+        return {
+          id,
+          title: task.title,
+          parent: task.parent,
+          creator: row?.session ?? null,
+          step: task.step,
+        };
+      }
+      const run = await runRow(tx, this.project, id);
+      if (run)
+        return {
+          id,
+          title: `${run.agent} session on ${run.task}`,
+          parent: null,
+          creator: null,
+          step: null,
+        };
+      const artefact = await artefactHead(tx, this.project, id);
+      if (!artefact) return null;
+      return { id, title: artefact.name, parent: artefact.task, creator: null, step: null };
+    });
+  }
+  async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {
+    let query = this.database.db
+      .selectFrom("work_threads")
+      .selectAll()
+      .where("project", "=", this.project);
+    if (about !== undefined) query = query.where("about", "=", about);
+    const rows = await query.orderBy("id", "asc").execute();
+    return rows.map((row) => ({
+      id: row.id,
+      about: row.about,
+      text: decodeUtf8(row.body),
+      seq: row.seq,
+      cursors: JSON.parse(row.cursors) as number[],
+      writers: JSON.parse(row.writers) as (string | null)[],
+      session: row.session,
+      options: row.options === null ? null : (JSON.parse(row.options) as string[]),
+    }));
+  }
+  async publishWorkThread(
+    write: WorkThreadWrite,
+    message: string,
+    approves: number | null = null,
+  ): Promise<PublishOutcome> {
+    const { id, base } = write;
+    const body: WorkThreadBody = {
+      id,
+      about: write.about,
+      text: write.text,
+      messages: write.messages,
+      session: write.session ?? null,
+      options: write.options ?? null,
+    };
+    let encoded: Uint8Array;
+    try {
+      encoded = json(body);
+    } catch (error) {
+      if (!(error instanceof ValueError)) throw error;
+      throw new LodgeError(`${id}: ${error.message}`);
+    }
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await touchHead(tx, this.project)))
+        throw new NotFound(`no project named ${this.project}`);
+      const stored = await tx
+        .selectFrom("work_threads")
+        .select("body")
+        .where("project", "=", this.project)
+        .where("id", "=", id)
+        .executeTakeFirst();
+      if ((stored ? decodeUtf8(stored.body) : null) !== base) return PublishOutcome.REJECTED;
+      const record = await tx
+        .selectFrom("files")
+        .select("path")
+        .where("project", "=", this.project)
+        .where("path", "=", threadPath(id))
+        .executeTakeFirst();
+      if (record) return PublishOutcome.REJECTED;
+      if (approves !== null && !(await openHold(tx, this.project, approves)))
+        return PublishOutcome.REJECTED;
+      const at = stampOf(this.clock.now());
+      await appendEvents(tx, this.project, this.actor, at, [
+        { kind: WORK_THREAD, path: null, body: encoded, message },
+      ]);
+      if (approves !== null)
+        await appendEvents(tx, this.project, this.actor, at, [
+          { kind: WORK_APPROVED, path: null, body: json({ held: approves }), message: null },
+        ]);
+      return PublishOutcome.PUBLISHED;
     });
   }
   async held(): Promise<readonly Held[]> {
@@ -52,8 +168,14 @@ export class SqliteStore implements Store {
         throw new NotFound(`no project named ${this.project}`);
       const held = await openHold(tx, this.project, seq);
       if (!held) throw new NotFound(`nothing is held under number ${seq}`);
+      const work = await holdsWorkThread(tx, this.project, JSON.parse(decodeUtf8(held.body)));
       await appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
-        { kind: "declined", path: null, body: json({ held: seq, reason }), message: null },
+        {
+          kind: work ? WORK_DECLINED : "declined",
+          path: null,
+          body: json({ held: seq, reason }),
+          message: null,
+        },
       ]);
     });
   }

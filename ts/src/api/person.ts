@@ -1,7 +1,7 @@
-import { type Actor, AddOutcome, coreSettings, type Held } from "#app";
-import { parseDraft, recordFromDraft } from "#core";
+import { type Actor, AddOutcome, coreSettings, presentHeld, waitingAcross } from "#app";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
+import { settingsFor } from "./membership.ts";
 import { exportTargetOperation, importOperation } from "./moving.ts";
 import type { ApiOptions } from "./options.ts";
 import { issueToken } from "./tokens.ts";
@@ -17,54 +17,10 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   held: ["project"],
   approve: ["project", "seq"],
   decline: ["project", "seq", "reason"],
+  "waiting-across": [],
 };
 export function isPersonOperation(operation: string): boolean {
   return Object.hasOwn(fields, operation);
-}
-function heldDraft(name: string, text: string, at: string): unknown {
-  const draft = parseDraft(name, text);
-  if (draft.kind === "problem") return { name, problem: draft.message, text };
-  const ownId = draft.header.get("id"),
-    ownArea = draft.header.get("area");
-  const id =
-    typeof ownId === "string" ? ownId : draft.kind === "decision" ? "d-000000" : "s-000000";
-  const area = draft.kind === "spec" ? (typeof ownArea === "string" ? ownArea : "held") : null;
-  const record = recordFromDraft(draft, id, at, area);
-  switch (record.kind) {
-    case "problem":
-      return { name, problem: record.message, text };
-    case "decision":
-      return {
-        name,
-        text,
-        kind: record.kind,
-        title: record.title,
-        statement: record.statement,
-        quote: record.quote,
-      };
-    case "spec":
-      return { name, text, kind: record.kind, title: record.title, statement: record.statement };
-    case "area":
-      return { name, text, kind: record.kind, title: record.title, intro: record.intro };
-  }
-}
-function presentHeld(h: Held): unknown {
-  const common = { seq: h.seq, at: h.at, by: h.by, kind: h.kind };
-  if (h.kind === "message")
-    return {
-      ...common,
-      operation: h.operation,
-      ref: h.ref,
-      raises: h.raises,
-      text: h.text,
-      where: h.where,
-      when: h.when,
-    };
-  return {
-    ...common,
-    drafts: h.drafts.map(([name, text]) => heldDraft(name, text, h.at)),
-    attachments: h.attachments.map(([name, text]) => ({ name, text })),
-  };
 }
 export interface PersonAnswer {
   readonly result: unknown;
@@ -84,6 +40,7 @@ export async function personOperation(
   if (operation === "export-target") return exportTargetOperation(options, actor.name, body);
   switch (operation) {
     case "token-issue":
+      await settingsFor(options, args.string("project"), actor);
       return {
         result: await issueToken(
           options,
@@ -101,9 +58,23 @@ export async function personOperation(
       return { result: await options.accounts.tokens(), checkFailed: false };
     case "projects":
       return { result: await options.projects.names(), checkFailed: false };
+    case "waiting-across":
+      return {
+        result: await waitingAcross(
+          options.projects,
+          async (project) =>
+            options.lodgeFor(
+              project,
+              coreSettings((await options.projects.settings(project)) ?? {}),
+              actor,
+            ),
+          actor.name,
+        ),
+        checkFailed: false,
+      };
   }
   const project = args.string("project"),
-    settings = await options.projects.settings(project);
+    settings = await settingsFor(options, project, actor);
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
   if (operation === "confirm") {

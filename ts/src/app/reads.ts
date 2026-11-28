@@ -26,6 +26,7 @@ import { type Listed, listed, type Read, type Shown, type ThreadsWaiting } from 
 import { notFound, readChecked, readState, resolveRef, type State, type Wiring } from "./state.ts";
 import { waitingIn } from "./threads.ts";
 import { stampOf } from "./time.ts";
+import { withWork } from "./work-threads.ts";
 
 export async function searchRecords(
   w: Wiring,
@@ -60,7 +61,7 @@ export async function show(
   };
 }
 export async function waitingAll(w: Wiring): Promise<readonly [Listed, ThreadsWaiting]> {
-  const state = await readChecked(w);
+  const state = await withWork(w.store, await readChecked(w));
   return [
     listed({ items: newestFirst(state, state.derived.awaitingAuthor), read: state.read }),
     waitingIn(state),

@@ -42,11 +42,13 @@ function declarations(symbol: ts.Symbol): readonly ts.Declaration[] {
   const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   return target.getDeclarations() ?? [];
 }
+const extras = new Set<string>();
 function isAllowedExtra(symbol: ts.Symbol): boolean {
+  if (extras.has(symbol.name)) return true;
   const definitions = declarations(symbol);
   if (
     definitions.some((d) =>
-      ["errors.ts", "text.ts", "stamps.ts"].some(
+      ["errors.ts", "text.ts", "stamps.ts", "tasks.ts", "work-items.ts", "work-threads.ts"].some(
         (file) => d.getSourceFile().fileName === resolve(root, "ts/src/core", file),
       ),
     )

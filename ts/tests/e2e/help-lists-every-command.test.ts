@@ -20,6 +20,10 @@ const COMMANDS = [
   "ask",
   "reply",
   "close",
+  "brief",
+  "task",
+  "session",
+  "artefact",
 ];
 test("help_lists_every_command", async () => {
   const p = await project();

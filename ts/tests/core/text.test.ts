@@ -5,12 +5,14 @@ import {
   codePointLength,
   isDigit,
   isPySpace,
+  oneLine,
   PY_SPACE_CLASS,
   pyRepr,
   rstrip,
   splitLines,
   splitWords,
   strip,
+  suppliedLines,
   WORD_CLASS,
 } from "#core";
 
@@ -94,3 +96,20 @@ test("py_space_class_matches_is_py_space", () => {
 });
 test("by_code_point_orders_astral_after_bmp", () =>
   expect(byCodePoint("\uFFFF", "😀")).toBeLessThan(0));
+
+const INVISIBLE =
+  "\u200b\u200c\u200d\u2060\ufeff\u00ad\u{e0069}\u{e0067}\u{e0001}\u{e0100}\u{e01ef}\ufe00\ufe0f\u202e\u2066\u061c\u001b\u0007";
+test("one_line_strips_control_and_format_characters_and_variation_selectors", () => {
+  expect(oneLine(`T${INVISIBLE}itle`)).toBe("Title");
+  expect(oneLine("a\nb\r\nc\u2028d\u0085e\u000bf\tg")).toBe("a b c d e f g");
+  expect(oneLine("caf\u00e9 \u00fcber \u4e2d\u6587")).toBe("caf\u00e9 \u00fcber \u4e2d\u6587");
+});
+test("supplied_lines_split_at_every_line_break_and_clean_each_line", () => {
+  expect(suppliedLines(`one\u200b\r\ntwo\u{e0041}\u2029\nthree\n\n`)).toEqual([
+    "one",
+    "two",
+    "",
+    "three",
+  ]);
+  expect(suppliedLines("")).toEqual([]);
+});

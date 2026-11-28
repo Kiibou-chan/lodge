@@ -2,13 +2,18 @@ import { afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { run } from "#cli";
+import { hookSender, readTranscripts, run } from "#cli";
+import { writeBytes } from "#git";
+import { run as runHook } from "#hook";
 import { version } from "../../package.json";
 import { type TestClock, type TestServer, testServer } from "./server.ts";
 export interface Result {
   readonly code: number;
   readonly out: string;
   readonly err: string;
+}
+interface Ran extends Result {
+  readonly bytes: Uint8Array;
 }
 const cleanups: (() => void)[] = [];
 afterAll(() => {
@@ -26,25 +31,47 @@ export class Project {
     return this.runIn(this.root, ...argv);
   }
   async runIn(cwd: string, ...argv: string[]): Promise<Result> {
+    const { code, out, err } = await this.execute(cwd, { LODGE_TOKEN: this.server.token }, argv);
+    return { code, out, err };
+  }
+  async runWith(env: Readonly<Record<string, string>>, ...argv: string[]): Promise<Result> {
+    const { code, out, err } = await this.execute(this.root, env, argv);
+    return { code, out, err };
+  }
+  // Standard output as bytes, for a command that writes bytes there.
+  async runBytes(...argv: string[]): Promise<Omit<Ran, "out">> {
+    const { code, err, bytes } = await this.execute(
+      this.root,
+      { LODGE_TOKEN: this.server.token },
+      argv,
+    );
+    return { code, err, bytes };
+  }
+  private async execute(
+    cwd: string,
+    env: Readonly<Record<string, string>>,
+    argv: readonly string[],
+  ): Promise<Ran> {
     if (this.binary) {
       const child = Bun.spawn([this.binary, ...argv], {
         cwd,
-        env: { PATH: process.env["PATH"], LODGE_TOKEN: this.server.token },
+        env: { PATH: process.env["PATH"], ...env },
         stdout: "pipe",
         stderr: "pipe",
       });
-      const [code, out, err] = await Promise.all([
+      const [code, bytes, err] = await Promise.all([
         child.exited,
-        new Response(child.stdout).text(),
+        new Response(child.stdout).arrayBuffer().then((buffer) => new Uint8Array(buffer)),
         new Response(child.stderr).text(),
       ]);
-      return { code, out, err };
+      return { code, out: new TextDecoder().decode(bytes), err, bytes };
     }
     let out = "",
-      err = "";
+      err = "",
+      bytes = new Uint8Array();
     const code = await run(argv, {
       cwd,
-      env: { LODGE_TOKEN: this.server.token },
+      env,
       fetch: this.unreachable
         ? async () => {
             throw new TypeError("Unable to connect");
@@ -57,8 +84,64 @@ export class Project {
       err: (text) => {
         err += text;
       },
+      writeBytes: (path, written) => {
+        if (path !== null) writeBytes(path, written);
+        else bytes = new Uint8Array([...bytes, ...written]);
+      },
+    });
+    return { code, out, err, bytes };
+  }
+  // The hook as main.ts wires it, its sends going to the in-process server unless fetch is given.
+  async hook(
+    event: Readonly<Record<string, unknown>>,
+    env: Readonly<Record<string, string>>,
+    options: {
+      readonly fetch?: (request: Request) => Promise<Response>;
+      readonly timeoutMs?: number;
+    } = {},
+  ): Promise<Result> {
+    let out = "",
+      err = "";
+    const fetch = options.fetch ?? this.server.fetch;
+    const reporting = {
+      env,
+      transcripts: (path: string) => readTranscripts(path, "/synthetic/home"),
+      send: hookSender({ fetch, version, env, timeoutMs: options.timeoutMs }),
+    };
+    const name = String(event["hook_event_name"]).replace(
+      /[A-Z]/gu,
+      (letter, at: number) => `${at ? "-" : ""}${letter.toLowerCase()}`,
+    );
+    const code = await run(["hook", name], {
+      cwd: this.root,
+      env,
+      fetch,
+      version,
+      out: (text) => {
+        out += text;
+      },
+      err: (text) => {
+        err += text;
+      },
+      hook: () =>
+        runHook(
+          async () => JSON.stringify(event),
+          (text) => {
+            out += text;
+          },
+          async () => null,
+          (path) => path,
+          this.root,
+          reporting,
+        ),
     });
     return { code, out, err };
+  }
+  projectToken(): string {
+    return this.server.token;
+  }
+  serverFetch(request: Request): Promise<Response> {
+    return this.server.fetch(request);
   }
   configure(text: string): void {
     writeFileSync(
@@ -81,8 +164,17 @@ export class Project {
   handEdit(files: Readonly<Record<string, string>>) {
     return this.server.handEdit("work", files);
   }
+  startSession(task: string, agent: string) {
+    return this.server.startSession("work", task, agent);
+  }
+  task(id: string, title: string, inProject = "work") {
+    return this.server.task(inProject, id, title);
+  }
   approve(seq: number) {
     return this.server.approve("work", seq);
+  }
+  waitingAcross() {
+    return this.server.waitingAcross();
   }
   standStill(): TestClock {
     this.server.clock.standStill();

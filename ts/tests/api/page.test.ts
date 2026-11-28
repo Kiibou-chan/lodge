@@ -80,6 +80,7 @@ test("every_operation_the_script_names_exists", async () => {
     "token-issue",
     "token-revoke",
     "tokens",
+    "waiting-across",
   ]);
   const w = await world();
   try {

@@ -1,0 +1,62 @@
+import type { SessionReport, Usage } from "#app";
+import { totalUsage } from "./usage.ts";
+
+export type Report = SessionReport;
+// The token is null when none is set, as where a cloud environment adds the project token on the
+// way out. Where a report goes is the sender's to decide, never the event's.
+export type Send = (report: Report, token: string | null) => Promise<void>;
+export interface Reporting {
+  readonly env: Readonly<Record<string, string | undefined>>;
+  // The main transcript and its subagents' transcripts, or null when they cannot all be read.
+  readonly transcripts: (path: string) => Promise<readonly string[] | null>;
+  readonly send: Send;
+}
+
+// SessionEnd reasons after which Claude Code goes on in the same process, so the session goes on.
+const CONTINUING = ["clear", "resume"];
+
+function mapping(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function text(value: unknown): string | null {
+  return typeof value === "string" && value ? value : null;
+}
+async function usageOf(path: string | null, reporting: Reporting): Promise<Usage | "unknown"> {
+  if (path === null) return "unknown";
+  try {
+    const transcripts = await reporting.transcripts(path);
+    if (transcripts === null) return "unknown";
+    const usage = totalUsage(transcripts);
+    return Object.keys(usage).length ? usage : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+export async function report(payload: unknown, reporting: Reporting): Promise<void> {
+  const session = text(reporting.env["LODGE_SESSION"]);
+  const token = text(reporting.env["LODGE_TOKEN"]);
+  if (session === null || !mapping(payload)) return;
+  const claudeSession = text(payload["session_id"]);
+  const send = async (value: Report) => {
+    try {
+      await reporting.send(value, token);
+    } catch {
+      return;
+    }
+  };
+  const usage = async () => {
+    const usage = await usageOf(text(payload["transcript_path"]), reporting);
+    await send({ kind: "usage", session, claudeSession, usage });
+  };
+  const event = payload["hook_event_name"];
+  if (event === "PostToolUse") {
+    await send({ kind: "heartbeat", session });
+  } else if (event === "Stop") {
+    await send({ kind: "status", session, status: "stopped" });
+    await usage();
+  } else if (event === "SessionEnd") {
+    await usage();
+    if (!CONTINUING.includes(String(payload["reason"])))
+      await send({ kind: "end", session, claudeSession });
+  }
+}

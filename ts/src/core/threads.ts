@@ -17,24 +17,36 @@ import { AUTHOR_ONLY, messageWords } from "./people.ts";
 import { READ_BACK_FIELDS } from "./read-back-fields.ts";
 import { instant } from "./stamps.ts";
 import { byCodePoint, strip } from "./text.ts";
+import { workItemKind } from "./work-items.ts";
 import { quoted } from "./yamlio.ts";
 /** @public */
 export const THREADS = "lodge/threads/";
 const HEADING = /^## Message [0-9]+$/u;
 const ESCAPE = /(?<=^|\n)\\*## Message [0-9]+(?=\n|$)/gu;
 const UNESCAPE = /(?<=^|\n)\\+## Message [0-9]+(?=\n|$)/gu;
+type Subjects = "records" | "work items";
 export function threadPath(id: string): string {
   return `${THREADS}${id}.md`;
 }
-export function parseThread(path: string, text: string, people = AUTHOR_ONLY): Thread | Problem {
+export function parseThread(
+  path: string,
+  text: string,
+  people = AUTHOR_ONLY,
+  subjects: Subjects = "records",
+): Thread | Problem {
   return readWith(path, text, (header, body) => {
     checkKeys(header, ["id", "kind", "about", "raises", "state", "opened"]);
     const id = readId(requireField(header, "id"), "id", "q");
     if (requireField(header, "kind") !== "thread")
       throw new FormatError("kind must be 'thread'", "kind");
     const about = readStr(requireField(header, "about"), "about");
-    if (!isId(about) || !["d-", "s-"].includes(about.slice(0, 2)))
-      throw new FormatError("about must name a decision or a specification entry", "about");
+    if (subjects === "work items" ? workItemKind(about) === null : !isRecordId(about))
+      throw new FormatError(
+        subjects === "work items"
+          ? "about must name a task, an artefact, or a session"
+          : "about must name a decision or a specification entry",
+        "about",
+      );
     const raises = readEnum(Raises, requireField(header, "raises"), "raises");
     const state = readEnum(ThreadState, requireField(header, "state"), "state");
     const opened = readStamp(requireField(header, "opened"), "opened");
@@ -114,7 +126,14 @@ function quote(key: string, value: string): string {
     throw new ValueError(`${key}: ${error.message}`);
   }
 }
-export function writeThread(thread: Thread, people = AUTHOR_ONLY): string {
+function isRecordId(id: string): boolean {
+  return isId(id) && ["d-", "s-"].includes(id.slice(0, 2));
+}
+export function writeThread(
+  thread: Thread,
+  people = AUTHOR_ONLY,
+  subjects: Subjects = "records",
+): string {
   const header = [
     `id: ${thread.id}`,
     "kind: thread",
@@ -131,7 +150,7 @@ export function writeThread(thread: Thread, people = AUTHOR_ONLY): string {
     return `## Message ${i + 1}\n\n${meta.join("\n")}${text ? `\n\n${text}` : ""}`;
   });
   const text = assemble(header, blocks.join("\n\n")),
-    back = parseThread(threadPath(thread.id), text, people);
+    back = parseThread(threadPath(thread.id), text, people, subjects);
   if (back.kind === "problem")
     throw new ValueError(`the thread would not read back: ${back.message}`);
   for (let i = 0; i < Math.min(thread.messages.length, back.messages.length); i++) {
