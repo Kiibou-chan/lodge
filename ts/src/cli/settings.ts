@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parse, TomlDate } from "smol-toml";
 import { LodgeError, parseHookSettings } from "#app";
-import { type CoreSettings, parseCoreSettings, SettingsError } from "#core";
+import { type CoreSettings, parseCoreSettings, SettingsError, serverUrl } from "#core";
 import { CliError } from "./errors.ts";
 import { readRegular } from "./files.ts";
 
@@ -47,34 +47,16 @@ function serverPlace(value: unknown): ServerPlace {
   if (!Object.hasOwn(value, "url") || !Object.hasOwn(value, "project"))
     throw new CliError(".lodge.toml: [server] needs url and project");
   const { url, project } = value;
-  const badUrl = () =>
-    new CliError(".lodge.toml: server.url must be an https URL, or an http URL on this machine");
-  if (typeof url !== "string" || !/^https?:\/\/[^/\s@?#]+\/?$/u.test(url)) throw badUrl();
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    throw badUrl();
-  }
-  if (
-    !(
-      parsed.protocol === "https:" ||
-      (parsed.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))
-    ) ||
-    (parsed.protocol === "http:" &&
-      !/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?\/?$/u.test(url)) ||
-    parsed.username ||
-    parsed.password ||
-    parsed.pathname !== "/" ||
-    url.includes("?") ||
-    url.includes("#")
-  )
-    throw badUrl();
+  const normal = typeof url === "string" ? serverUrl(url) : null;
+  if (normal === null)
+    throw new CliError(
+      ".lodge.toml: server.url must be an https URL, or an http URL on this machine",
+    );
   if (typeof project !== "string" || !/^[a-z0-9][a-z0-9-]{0,62}$/u.test(project))
     throw new CliError(
       ".lodge.toml: server.project must be lower-case letters, digits, and hyphens",
     );
-  return { url: url.replace(/\/$/u, ""), project };
+  return { url: normal, project };
 }
 // LODGE_SERVER is the server's URL followed by the project as its only path segment.
 export function namedServer(value: string): ServerPlace {

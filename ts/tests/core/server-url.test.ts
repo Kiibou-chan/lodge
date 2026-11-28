@@ -1,0 +1,35 @@
+import { expect, test } from "bun:test";
+import { serverUrl } from "#core";
+
+test.each([
+  "http://example.org",
+  "https://host/path",
+  "https://host?x=1",
+  "https://host#x",
+  "https://user@host",
+  "ftp://host",
+  "http://127.0.0.2",
+  "bad",
+  "https://host?",
+  "https://host#",
+  "https://host/a/..",
+  "https://host/.",
+  "https://@host",
+  "https:host",
+  " https://host",
+  "http://127.1",
+  "http://localhost.example.org",
+  "",
+])("server_url_refuses %p", (url) => {
+  expect(serverUrl(url)).toBeNull();
+});
+test.each([
+  ["http://localhost:8787", "http://localhost:8787"],
+  ["http://127.0.0.1:9", "http://127.0.0.1:9"],
+  ["http://[::1]:9", "http://[::1]:9"],
+  ["https://lodge.example.org", "https://lodge.example.org"],
+  ["https://lodge.example.org/", "https://lodge.example.org"],
+  ["http://localhost/", "http://localhost"],
+])("server_url_accepts %p", (url, normal) => {
+  expect(serverUrl(url)).toBe(normal);
+});
