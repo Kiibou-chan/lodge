@@ -327,7 +327,7 @@ The attackers considered are someone on the network, a web page in her browser, 
 ### What the machine token grants
 
 - Only proving, on `/api/v1/runner`, that a link is that machine, and through the link receiving starts for that machine's person and reporting on sessions placed on that machine (calls 4, 5, 21).
-- No record operation: `authenticate` refuses it by prefix and by table; a test sends it to every operation in `tests/api/operation-cases.ts` and gets 401.
+- No record operation: `authenticate` refuses it by its `lodgem_` prefix, with a sentence of its own, before reading any table, and the agent-token table never holds it; a test sends it to every operation in `tests/api/operation-cases.ts` and gets 401.
 - The server keeps only the server key and a hash of the runner key derived from it (call 5); the token is shown once, never sent on the wire after registration, the runner key only after the server has proved itself, and the person revokes it, which closes a live link within one ping.
 - Whoever steals it (from the file, or through a session that reads the file, F-12) can pose as the runner: receive her briefs and session tokens for tasks on that machine, post replies as sessions placed there, and end every session on the machine by a `hello` with an empty list (`spec-review` N7, accepted as denial of service once the frame checks of call 21 hold).
   They start nothing on the real machine, and a second link closes the first and leaves a note she sees.
@@ -532,7 +532,7 @@ export type FromRunner =
   | { readonly type: "relayed"; readonly session: string; readonly upTo: number }
   | { readonly type: "exited"; readonly session: string; readonly code: number | null }
   | { readonly type: "pong" };
-export type Parsed<T> = { readonly ok: true; readonly message: T } | { readonly ok: false; readonly why: string };
+export type Parsed<T> = { readonly kind: "parsed"; readonly message: T } | { readonly kind: "refused"; readonly why: string };
 export function parseToRunner(text: string): Parsed<ToRunner>;
 export function parseFromRunner(text: string): Parsed<FromRunner>;
 export function frame(message: ToRunner | FromRunner): string;
@@ -821,12 +821,12 @@ export interface StartContext {
   readonly online: (person: string) => readonly OnlineMachine[];
 }
 export type StartVerdict =
-  | { readonly ok: true; readonly starter: string; readonly parent: string | null; readonly root: string; readonly depth: number;
+  | { readonly kind: "allowed"; readonly starter: string; readonly parent: string | null; readonly root: string; readonly depth: number;
       readonly machine: string | null;  // a session's own placement machine when online with the kind; else an online runner of the assignee with the kind; null when none
       readonly mode: string;            // that runner's mode for the kind; "" for cloud or no runner
       readonly flag: boolean;           // a session's start, shown to her as started
       readonly hold: boolean }          // waits for her (call 7, call 9)
-  | { readonly ok: false; readonly why: string };
+  | { readonly kind: "refused"; readonly why: string };
 export type MayStart = (actor: Actor, task: Task, agent: AgentKind) => Promise<StartVerdict>;   // step 2's shape (A2-3)
 export function startRules(context: StartContext, project: string): MayStart;
 ```
@@ -835,6 +835,7 @@ export function startRules(context: StartContext, project: string): MayStart;
 - the person: any kind, `flag: false`, `hold: false`, depth 0, root the task itself;
 - a session actor (A2-1) whose placement is live, on its own task or a child it created (`ownTask`), at depth below `MAX_DEPTH` and under both counts of its root: `flag: true`; the machine is its own placement's machine when that runner is online, is the assignee's, and has the kind, else any online runner of the assignee with the kind; `hold: false` only when the kind is its own placement's kind, the machine is its own placement's machine, both modes have a rank and the target's is not above its own, and the project's `starts` is `at-once`; `hold: true` otherwise, for `cloud` always (`recheck` NB1, `recheck2` NN1, m-f);
 - a project token or any other agent: never.
+Every reader (H1's `launch` and `acceptStart`, S, O, and B's caller) tests `verdict.kind === "allowed"`, and H2 and D test `parsed.kind === "parsed"`, since `core` and `app` refuse an object literal with an `ok` field.
 A placement is live while its run is not ended (a join on step 2's `runs`); an ended run's placement neither counts nor starts.
 The machine is chosen here, so the mode compared is the mode of the runner that will run it; the start frame carries that mode and the runner refuses a mismatch (call 7).
 Event kinds `run-placed`, `run-placement-started`, `run-relayed`, `run-starts-setting`, all in `WORK_ITEM_EVENTS`.
@@ -928,7 +929,7 @@ Produces, verbatim:
 // runner/daemon.ts
 export interface CloudAgent {
   start(spawner: Spawner, folder: string, executable: readonly string[], prompt: string):
-    Promise<{ readonly ok: true; readonly cloud: string } | { readonly ok: false; readonly reason: "untrusted-folder" | "no-cloud-id" }>;
+    Promise<{ readonly kind: "started"; readonly cloud: string } | { readonly kind: "refused"; readonly reason: "untrusted-folder" | "no-cloud-id" }>;
   followUp(spawner: Spawner, folder: string, executable: readonly string[], cloud: string, text: string): Promise<boolean>;
 }
 export interface DaemonDeps {
@@ -1066,7 +1067,7 @@ Done: with the fake hook payload, a cloud session's reply lands in its thread; t
 
 ## 9. After the slices
 
-- **Preflight before wave 2:** the coordinator compares A2-1 to A2-7 with the merged step 2 slices B to F, names the modules G and C2 edit, replaces `startRun` and `endRun` by B's names in the briefs, checks that a work thread's `session` column is the opening session of call 17 (M2-4), checks that `PROJECT_NAME` can be read from `core` for P (or names where P takes it), checks that B's run record holds the role `runOf` reads (A2-2), and checks A2-4's actor for a project token naming a live session, so G can tell it from a session token (`recheck2`, "Also seen"); a mismatch is a plan fix round, not a builder's call.
+- **Preflight before wave 2:** the coordinator compares A2-1 to A2-7 with the merged step 2 slices B to F, names the modules G and C2 edit, replaces `startRun` and `endRun` by B's names in the briefs, checks that a work thread's `session` column is the opening session of call 17 (M2-4), checks that `PROJECT_NAME` can be read from `core` for P (or names where P takes it), checks that B's run record holds the role `runOf` reads (A2-2), checks what step 2's `mayStart` answers (its result type, which G's `StartVerdict` replaces in the `kind` form, and that it answers allowed for the person only), and checks A2-4's actor for a project token naming a live session, so G can tell it from a session token (`recheck2`, "Also seen"); a mismatch is a plan fix round, not a builder's call.
 - **K outcomes** go into each wave's merge notes; a K that contradicts a call (`--verbose`, `--disallowedTools`, the read and `.mcp.json` questions, stdin closing, the Codex arguments, the cloud forms, the hook marker) is a fix round on the slice that holds it, and the fake is corrected in the same round.
 - **Decisions recorded:** once the author answers section 4, the coordinator records the calls she confirms with `lodge add` (the planner never runs it).
 - **Plan files:** when the last slice merges, this plan, its progress notes, and its reviews move to the done folder of the plans, links fixed.
