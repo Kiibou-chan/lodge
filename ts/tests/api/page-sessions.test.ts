@@ -1,77 +1,7 @@
 import { expect, test } from "bun:test";
-import { runInNewContext } from "node:vm";
 import type { Run } from "#app";
+import { click, type Node, page } from "./page-dom.ts";
 import { result, runnerWorld } from "./runner-world.ts";
-
-class Node {
-  textContent = "";
-  hidden = false;
-  disabled = false;
-  value = "";
-  type = "";
-  children: Node[] = [];
-  parent: Node | undefined;
-  listeners = new Map<string, (event: unknown) => Promise<void>>();
-  append(node: Node) {
-    node.parent = this;
-    this.children.push(node);
-  }
-  remove() {
-    if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
-  }
-  replaceChildren() {
-    this.children = [];
-  }
-  addEventListener(name: string, listener: (event: unknown) => Promise<void>) {
-    this.listeners.set(name, listener);
-  }
-  async fire(name: string) {
-    const listener = this.listeners.get(name);
-    if (!listener) throw new Error(`No listener for ${name}`);
-    await listener({ preventDefault() {}, currentTarget: this });
-  }
-  find(text: string): Node | undefined {
-    if (this.textContent === text) return this;
-    for (const child of this.children) {
-      const found = child.find(text);
-      if (found) return found;
-    }
-    return undefined;
-  }
-  lines(): string[] {
-    return [this.textContent, ...this.children.flatMap((c) => c.lines())].filter(Boolean);
-  }
-}
-// The page loaded against the world; `sent` holds every operation and body it sent.
-async function page(w: Awaited<ReturnType<typeof runnerWorld>>) {
-  const nodes = new Map<string, Node>();
-  const byId = (name: string) => {
-    let node = nodes.get(name);
-    if (!node) {
-      node = new Node();
-      nodes.set(name, node);
-    }
-    return node;
-  };
-  const sent: [string, Record<string, unknown>][] = [];
-  const script = await (await w.fetch(new Request("https://lodge.test/page.js"))).text();
-  await runInNewContext(script, {
-    document: { getElementById: byId, createElement: () => new Node() },
-    fetch: (path: string, init: RequestInit) => {
-      const op = path.slice("/api/v1/".length),
-        body = JSON.parse(String(init.body));
-      sent.push([op, body]);
-      return w.call(op, body);
-    },
-  });
-  await new Promise((resolve) => setImmediate(resolve));
-  return { byId, sent };
-}
-const click = async (parent: Node, label: string) => {
-  const control = parent.find(label);
-  if (!control) throw new Error(`no ${label} in ${parent.lines().join(" | ")}`);
-  await control.fire("click");
-};
 
 test("page_reads_a_brief_launches_with_what_was_read_lists_the_session_and_stops_it", async () => {
   const w = await runnerWorld();
@@ -121,7 +51,11 @@ test("page_shows_an_ended_session_s_reason_cleaned_and_as_the_agent_s_words", as
   const runs = w.options.runs.runs.bind(w.options.runs);
   w.options.runs.runs = async (project) =>
     (await runs(project)).map(
-      (run): Run => ({ ...run, endReason: `Out of\u0007 credit\nretry ${"x".repeat(600)}` }) as Run,
+      (run): Run =>
+        ({
+          ...run,
+          endReason: { by: "agent", text: `Out of\u0007 credit\nretry ${"x".repeat(600)}` },
+        }) as Run,
     );
   const { byId } = await page(w);
   const reason = byId("sessions")

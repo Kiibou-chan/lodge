@@ -30,16 +30,14 @@ import { exportStore, isFolder, readStore, repoRootOf, resolvePath, writeBytes }
 import { run as runHook } from "#hook";
 import { runnerCommand } from "#runner";
 import {
-  lastEventOf,
   openDatabase,
+  runnerStores,
   SqliteAccounts,
   SqliteArtefacts,
   SqliteExportTargets,
-  SqlitePlacements,
   SqliteProjects,
   SqliteRuns,
   SqliteStartItems,
-  SqliteStartsSettings,
   tasksCheckingArtefacts,
 } from "#store";
 import pkg from "../package.json" with { type: "json" };
@@ -152,12 +150,7 @@ process.exitCode =
               version: pkg.version,
               log: err,
             };
-            const runners = runnersFor(options, {
-              placements: new SqlitePlacements(database, clock),
-              starts: new SqliteStartsSettings(database, clock),
-              lastEvent: lastEventOf(database),
-              timers,
-            });
+            const runners = runnersFor(options, { ...runnerStores(database, clock), timers });
             return { options: { ...options, runners } };
           },
         })

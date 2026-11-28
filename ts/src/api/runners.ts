@@ -77,6 +77,11 @@ export function runnersFor(options: Omit<ApiOptions, "runners">, ports: RunnerPo
       const lodge = options.lodgeFor(project, await settings(project), actor);
       return raises === null ? lodge.reply(ref, by, text) : lodge.ask(ref, raises, by, text);
     },
+    close: async (project, thread, text) => {
+      await options
+        .lodgeFor(project, await settings(project), LODGE)
+        .close(thread, "server", { text });
+    },
   });
   return {
     dispatch,

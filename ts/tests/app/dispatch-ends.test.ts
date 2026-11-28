@@ -35,11 +35,15 @@ test("a_session_end_ends_the_tree_before_the_exit_and_the_exit_then_ends_nothing
   await withKid(w);
   await endedByHook(w, SESSION);
   await w.dispatch.sessionEnded("work", SESSION);
-  expect(w.hub.stops).toEqual([["m-laptop", KID]]);
+  const stops: [string, string][] = [
+    ["m-laptop", SESSION],
+    ["m-laptop", KID],
+  ];
+  expect(w.hub.stops).toEqual(stops);
   expect(closed(w)).toEqual([["start", "ended"]]);
   await w.dispatch.exited("m-laptop", SESSION, 0);
   await w.dispatch.sessionEnded("work", SESSION);
-  expect(w.hub.stops).toEqual([["m-laptop", KID]]);
+  expect(w.hub.stops).toEqual(stops);
   expect(w.runs.changes.filter((c) => c.change.change === "ended")).toHaveLength(2);
 });
 test("a_reply_after_the_run_ended_and_before_the_exit_is_written_and_one_after_it_is_dropped", async () => {

@@ -100,7 +100,37 @@ test("ending_a_session_by_its_hook_stops_the_sessions_it_launched", async () => 
   );
   expect(ended.status).toBe(200);
   expect(w.received).toContainEqual({ type: "stop", session: child.session });
+  expect(w.received).toContainEqual({ type: "stop", session });
   expect((await w.runners.placements.ofSession("work", child.session))?.live).toBe(false);
+  expect(await result(w.call("session-stop", { project: "work", session }))).toEqual([]);
+  await w.database.close();
+});
+test("a_project_token_ends_no_session_lodge_launched", async () => {
+  const { w, session, asSession } = await launched();
+  const child = await result<Started>(asSession({ agent: "claude-code" }));
+  const before = w.received.length;
+  const response = w.fetch(
+    w.request("session-end", { project: "work", session, claudeSession: null }),
+  );
+  expect(await failure(response)).toEqual({
+    status: 403,
+    error: { kind: "forbidden", message: "a project token stops no session" },
+  });
+  expect(w.received.slice(before)).toEqual([]);
+  expect((await w.runners.placements.ofSession("work", session))?.live).toBe(true);
+  expect((await w.runners.placements.ofSession("work", child.session))?.live).toBe(true);
+  expect((await w.options.runs.runs("work")).every((run) => run.ended === null)).toBe(true);
+  await w.database.close();
+});
+test("a_project_token_still_ends_a_session_recorded_by_hand", async () => {
+  const w = await runnerWorld();
+  const { session } = await result<{ session: { id: string } }>(
+    w.fetch(w.request("session-start", { project: "work", task: w.task, agent: "codex" })),
+  );
+  const ended = w.fetch(
+    w.request("session-end", { project: "work", session: session.id, claudeSession: null }),
+  );
+  expect((await ended).status).toBe(200);
   await w.database.close();
 });
 test("without_runners_a_launch_answers_what_to_do", async () => {
@@ -111,7 +141,7 @@ test("without_runners_a_launch_answers_what_to_do", async () => {
     status: 404,
     error: {
       kind: "not-found",
-      message: "no runners on this server; start it with lodge server serve",
+      message: "this server was started without runners; it launches no sessions",
     },
   });
   expect(await failure(w.asPerson("machines-online"))).toMatchObject({ status: 404 });

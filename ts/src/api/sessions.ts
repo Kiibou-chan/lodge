@@ -122,6 +122,11 @@ export async function sessionOperation(
     case "session-usage":
       return runs.usage(session, args.nullable("claudeSession"), usage(args));
     case "session-end": {
+      if (
+        projectTokenOf(actor) !== null &&
+        (await options.runners?.placements.ofSession(project, session))
+      )
+        throw new ApiError("forbidden", "a project token stops no session");
       const ended = await runs.end(session, args.nullable("claudeSession"));
       await options.runners?.dispatch.sessionEnded(project, session);
       return ended;

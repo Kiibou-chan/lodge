@@ -4,5 +4,11 @@
     "includes": ["src/**", "tests/**", "scripts/**", "*.json", "!**/node_modules"]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "linter": { "enabled": true, "rules": { "preset": "recommended" } }
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "overrides": [
+    {
+      "includes": ["src/api/page-passkeys.js", "src/api/page-sessions.js"],
+      "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
+    }
+  ]
 }

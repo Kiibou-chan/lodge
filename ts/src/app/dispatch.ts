@@ -37,11 +37,14 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
   }
   const tree = { ...deps, endRun: deps.runs.endRun };
   // The tree of a session that ended by itself, ended by lodge in its root's chain, after any
-  // launch in flight there.
-  function endIn(project: string, named: Placement) {
-    return inChain(project, named.root, () => endTree(tree, project, named, null, "ended", false));
+  // launch in flight there; the named session's own process is stopped only when stopNamed.
+  function endIn(project: string, named: Placement, stopNamed = false) {
+    return inChain(project, named.root, () =>
+      endTree(tree, project, named, null, "ended", stopNamed),
+    );
   }
-  // Sessions whose runner reported their exit, newest last; a reply after the exit is dropped.
+  // Sessions whose runner reported their exit, or whose start lodge gave up, newest last; a reply
+  // after either is dropped.
   const exits = new Set<string>();
   function exitOf(project: string, session: string) {
     exits.add(`${project}\n${session}`);
@@ -72,7 +75,7 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
     if (verdict.hold) return wait("held");
     const machine = verdict.machine;
     const b = { project, actor: asker, task: task.id, agent: kind, subject, verdict, machine };
-    return begin(deps, { ...b, flag: verdict.flag });
+    return begin(deps, { ...b, flag: verdict.flag }, exitOf);
   }
   async function rootOf(actor: Actor, project: string, task: string): Promise<string> {
     if (actor.kind === "person" || actor.session === null) return task;
@@ -124,16 +127,20 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
         if (!(await deps.items.close(project, id, "launched", actor)))
           throw new NotFound(`no open start item ${id} in project ${project}`);
         const machine = verdict.machine;
-        return begin(deps, {
-          project,
-          actor: asker,
-          task: task.id,
-          agent: item.agent,
-          subject: null,
-          verdict,
-          machine,
-          flag: false,
-        });
+        return begin(
+          deps,
+          {
+            project,
+            actor: asker,
+            task: task.id,
+            agent: item.agent,
+            subject: null,
+            verdict,
+            machine,
+            flag: false,
+          },
+          exitOf,
+        );
       });
     },
     async stop(actor, project, session) {
@@ -148,13 +155,13 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
       }
       return inChain(project, named.root, async () => {
         const now = await deps.placements.ofSession(project, session);
-        if (!now?.live) throw new Conflict(`session ${session} has ended`);
+        if (!now?.live) return [];
         return endTree(tree, project, now, actor, "stopped", true);
       });
     },
     async sessionEnded(project, session) {
       const named = await deps.placements.ofSession(project, session);
-      if (named !== null) await endIn(project, named);
+      if (named !== null) await endIn(project, named, !exits.has(`${project}\n${session}`));
     },
     async welcome(machine, live) {
       for (const { project, placement } of await deps.placements.liveOn(machine))
@@ -185,7 +192,7 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
       const found =
         (await placedOn(machine, session)) ??
         (await deps.placements.liveCloud()).find((l) => l.placement.session === session);
-      if (found && upTo > found.placement.relayed)
+      if (found && upTo > found.placement.relayed && !exits.has(`${found.project}\n${session}`))
         await deps.placements.relayedUpTo(found.project, session, upTo);
     },
     async exited(machine, session) {

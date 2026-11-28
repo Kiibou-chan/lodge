@@ -26,7 +26,7 @@ test("imports_must_match_packages", () => {
   expect(layoutViolations(root).join()).toContain("imports does not match the packages");
   rmSync(root, { recursive: true });
 });
-test.each(["src/core/a.ts"])("oversized_module %p", (path) => {
+test.each(["src/core/a.ts", "src/api/a.js"])("oversized_module %p", (path) => {
   expect(sizeViolations(plant({ [path]: "x\n".repeat(301) }))).toEqual([
     `${path}: 301 lines (limit 300)`,
   ]);

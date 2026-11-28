@@ -13,23 +13,36 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   sessions: ["project"],
   "machines-online": [],
 };
-// The most characters of an agent's own words on why its session ended.
+// The most characters of an agent's own words on why its session ended, and of a runner's code.
 const REASON = 500;
+const CODE = 64;
 const ENDED_LISTED = 20;
 export function isRunnerOperation(operation: string): boolean {
   return Object.hasOwn(fields, operation);
 }
 export function runnersOf(options: ApiOptions): Runners {
   if (!options.runners)
-    throw new ApiError("not-found", "no runners on this server; start it with lodge server serve");
+    throw new ApiError(
+      "not-found",
+      "this server was started without runners; it launches no sessions",
+    );
   return options.runners;
 }
-// The run's end reason as the agent wrote it, on one line and bounded; null when it gave none.
-function endReason(run: Run): string | null {
+type EndReason =
+  | { readonly by: "agent"; readonly text: string }
+  | { readonly by: "runner"; readonly code: string };
+const bounded = (text: string, limit: number) => Array.from(oneLine(text)).slice(0, limit).join("");
+// Why the run ended, on one line and bounded: the agent's own words, or its runner's code; null
+// when neither was given. The field is optional until runs carry it.
+function endReason(run: Run): EndReason | null {
   const given: unknown = (run as Run & { readonly endReason?: unknown }).endReason;
-  return typeof given === "string" && given !== ""
-    ? Array.from(oneLine(given)).slice(0, REASON).join("")
-    : null;
+  if (typeof given !== "object" || given === null) return null;
+  const { by, text, code } = given as Record<string, unknown>;
+  if (by === "agent" && typeof text === "string" && text !== "")
+    return { by, text: bounded(text, REASON) };
+  if (by === "runner" && typeof code === "string" && code !== "")
+    return { by, code: bounded(code, CODE) };
+  return null;
 }
 function listed(run: Run, placement: Placement & { readonly live: boolean }) {
   return {

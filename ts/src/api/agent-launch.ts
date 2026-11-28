@@ -1,6 +1,7 @@
 import type { Actor, LaunchAnswer } from "#app";
 import type { AgentKind } from "#core";
 import type { Args } from "./args.ts";
+import { projectTokenOf } from "./auth.ts";
 import { ApiError } from "./errors.ts";
 import type { ApiOptions } from "./options.ts";
 import { runnersOf } from "./runner-operations.ts";
@@ -20,6 +21,7 @@ export async function launchOperation(
   let seen: number | null = null;
   if (actor.kind === "agent") {
     const live =
+      projectTokenOf(actor) === null &&
       actor.session !== null &&
       (await runners.placements.ofSession(project, actor.session.id))?.live === true;
     if (!live) throw new ApiError("forbidden", "only a live session or the person starts sessions");

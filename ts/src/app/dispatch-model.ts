@@ -30,9 +30,10 @@ export interface Dispatch extends HubEvents {
   launch(actor: Actor, request: LaunchRequest): Promise<LaunchAnswer>;
   // Person only; launches a waiting start that is for her.
   acceptStart(actor: Actor, project: string, item: string, seen: number): Promise<LaunchAnswer>;
-  // The sessions stopped, the named one first.
+  // The sessions stopped, the named one first; none when the named one has already ended.
   stop(actor: Actor, project: string, session: string): Promise<readonly string[]>;
-  // The session's run has ended outside dispatch (its SessionEnd hook); ends its tree.
+  // The session's run has ended outside dispatch (its SessionEnd hook); ends and stops its tree,
+  // the session itself included.
   sessionEnded(project: string, session: string): Promise<void>;
 }
 // Write one message as actor on ref, by the writer named, as the one message write path does.
@@ -54,4 +55,6 @@ export interface DispatchDeps {
   readonly tasks: (project: string) => Pick<ProjectTasks, "show">;
   readonly lastEvent: (project: string, task: string) => Promise<number>;
   readonly write: WriteAs;
+  // Close the thread as lodge with its note.
+  readonly close: (project: string, thread: string, text: string) => Promise<void>;
 }

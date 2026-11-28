@@ -10,6 +10,7 @@ import {
 } from "#core";
 import type { DispatchDeps, LaunchAnswer, LaunchRequest } from "./dispatch-model.ts";
 import { endQuietly } from "./dispatch-runs.ts";
+import { unstarted } from "./dispatch-unstarted.ts";
 import { LodgeError } from "./errors.ts";
 import { type Actor, agent } from "./ports.ts";
 import type { StartAnswer } from "./runner-hub.ts";
@@ -85,9 +86,13 @@ export interface Begin {
   readonly flag: boolean;
 }
 // Record the run, open its thread, place it, and ask the runner to start it; a session whose
-// start fails, is refused, or whose starter ended meanwhile is ended, which revokes its token,
-// within this call, and so is a started one whose started item or start is not recorded.
-export async function begin(deps: DispatchDeps, b: Begin): Promise<LaunchAnswer> {
+// start fails, is refused, is lost, or whose starter ended meanwhile is ended, which revokes its
+// token, within this call, and so is a started one whose started item or start is not recorded.
+export async function begin(
+  deps: DispatchDeps,
+  b: Begin,
+  gaveUp: (project: string, session: string) => void,
+): Promise<LaunchAnswer> {
   const brief = await deps.brief(b.project, b.task);
   const size = encodeUtf8(brief).length;
   if (size === 0 || size > BRIEF_LIMIT)
@@ -105,11 +110,11 @@ export async function begin(deps: DispatchDeps, b: Begin): Promise<LaunchAnswer>
     throw error;
   }
   if (answer === null) {
-    await deps.runs.endRun(b.project, session, null);
+    await unstarted(deps, b, session, answer, gaveUp);
     return refused(`session ${b.verdict.starter}, which asked for this start, has ended`);
   }
   if (answer.kind !== "started") {
-    await deps.runs.endRun(b.project, session, null);
+    await unstarted(deps, b, session, answer, gaveUp);
     return refused(
       answer.kind === "lost"
         ? `the runner went away before it answered; session ${session} ended`

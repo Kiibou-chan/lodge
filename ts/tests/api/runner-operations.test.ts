@@ -140,43 +140,61 @@ test("machines_online_lists_her_runner_with_the_sessions_it_holds", async () => 
   ]);
   await w.database.close();
 });
+type Targets = { task: string; item: string; session: string };
 const PERSON_ONLY = [
-  ["launch-read", (task: string) => ({ project: "work", task })],
-  ["session-stop", () => ({ project: "work", session: "r-000000" })],
-  ["start-accept", () => ({ project: "work", item: "1", seen: 1 })],
+  ["launch-read", (t: Targets) => ({ project: "work", task: t.task })],
+  ["session-stop", (t: Targets) => ({ project: "work", session: t.session })],
+  ["start-accept", (t: Targets) => ({ project: "work", item: t.item, seen: 1_000_000 })],
   ["starts-set", () => ({ project: "work", value: "held" })],
   ["sessions", () => ({ project: "work" })],
   ["machines-online", () => ({})],
 ] as const;
-test.each(PERSON_ONLY)("%s_refuses_an_agent_token", async (op, body) => {
+// A start waiting for her runner, then her runner online with a live session of hers.
+async function targeted() {
   const w = await runnerWorld();
-  expect(await failure(w.fetch(w.request(op, body(w.task))))).toEqual({
+  const { item } = await result<{ item: string }>(w.launch());
+  await w.connect();
+  const { session } = await result<Started>(w.launch());
+  const sent = w.received.length;
+  // Nothing was started, stopped, or changed since the targets were made.
+  async function untouched() {
+    expect(w.received.slice(sent)).toEqual([]);
+    expect((await w.options.startItems.open("work")).map((i) => i.id)).toContain(item);
+    expect((await w.runners.placements.ofSession("work", session))?.live).toBe(true);
+    expect(await w.runners.starts.get("work")).toBe("at-once");
+  }
+  return { w, targets: { task: w.task, item, session }, untouched };
+}
+test.each(PERSON_ONLY)("%s_refuses_an_agent_token", async (op, body) => {
+  const { w, targets, untouched } = await targeted();
+  expect(await failure(w.fetch(w.request(op, body(targets))))).toEqual({
     status: 403,
     error: { kind: "forbidden", message: `only the signed-in person may ${op}` },
   });
-  expect(await w.runners.starts.get("work")).toBe("at-once");
+  await untouched();
   await w.database.close();
 });
 test.each([
   ...PERSON_ONLY,
-  ["session-launch", (task: string) => ({ project: "work", task, agent: "codex", seen: 1 })],
+  [
+    "session-launch",
+    (t: Targets) => ({ project: "work", task: t.task, agent: "codex", seen: 1_000_000 }),
+  ],
 ] as const)("%s_refuses_a_request_from_another_origin", async (op, body) => {
-  const w = await runnerWorld();
-  await w.connect();
-  const request = w.request(op, body(w.task), null);
+  const { w, targets, untouched } = await targeted();
+  const request = w.request(op, body(targets), null);
   request.headers.set("Cookie", "lodge_session=synthetic-session");
   request.headers.set("Origin", "https://other.test");
   expect(await failure(w.fetch(request))).toEqual({
     status: 403,
     error: { kind: "forbidden", message: "the request does not come from this server's page" },
   });
-  expect(w.received.filter((m) => m.type === "start")).toHaveLength(0);
-  expect(await w.runners.starts.get("work")).toBe("at-once");
+  await untouched();
   await w.database.close();
 });
 test.each([
   ...PERSON_ONLY.filter(([op]) => op !== "machines-online"),
-  ["session-launch", (task: string) => ({ project: "work", task, agent: "codex", seen: 1 })],
+  ["session-launch", (t: Targets) => ({ project: "work", task: t.task, agent: "codex", seen: 1 })],
 ] as const)("%s_refuses_a_project_she_is_not_a_member_of", async (op, body) => {
   const w = await runnerWorld();
   await w.projects.create("elsewhere", "bea");
@@ -191,7 +209,8 @@ test.each([
     step: "",
     builtFrom: null,
   });
-  expect(await failure(w.call(op, { ...body(id), project: "elsewhere" }))).toEqual({
+  const targets = { task: id, item: "1", session: "r-000000" };
+  expect(await failure(w.call(op, { ...body(targets), project: "elsewhere" }))).toEqual({
     status: 403,
     error: { kind: "forbidden", message: "ada is not a member of project elsewhere" },
   });

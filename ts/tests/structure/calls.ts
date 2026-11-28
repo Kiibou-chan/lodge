@@ -4,12 +4,12 @@ import { fsImports, guardedCatch, unsafePattern } from "./guards.ts";
 import { CONFIG_MODULE, nameOnly, runnerRules, SPAWN_MODULE, SPAWNING } from "./runner-rules.ts";
 import { MAX_LINES, PACKAGES } from "./table.ts";
 
-function files(root: string, folder: string): string[] {
+function files(root: string, folder: string, endings: readonly string[] = [".ts"]): string[] {
   if (!existsSync(`${root}/${folder}`)) return [];
   return readdirSync(`${root}/${folder}`, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
-      ? files(root, `${folder}/${e.name}`)
-      : e.name.endsWith(".ts")
+      ? files(root, `${folder}/${e.name}`, endings)
+      : endings.some((ending) => e.name.endsWith(ending))
         ? [`${folder}/${e.name}`]
         : [],
   );
@@ -215,7 +215,7 @@ export function callViolations(root: string): string[] {
 }
 export function sizeViolations(root: string): string[] {
   return ["src", "tests", "scripts"]
-    .flatMap((dir) => files(root, dir))
+    .flatMap((dir) => files(root, dir, dir === "src" ? [".ts", ".js"] : [".ts"]))
     .flatMap((path) => {
       const text = readFileSync(`${root}/${path}`, "utf8");
       const n =

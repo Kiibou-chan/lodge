@@ -11,16 +11,14 @@ import { agent, Exporters, exportFailedLine, exportingProjects, LodgeError } fro
 import { CliError, zeroTwoCoreTable } from "#cli";
 import { exportStore, readStore } from "#git";
 import {
-  lastEventOf,
   openDatabase,
+  runnerStores,
   SqliteAccounts,
   SqliteArtefacts,
   SqliteExportTargets,
-  SqlitePlacements,
   SqliteProjects,
   SqliteRuns,
   SqliteStartItems,
-  SqliteStartsSettings,
   tasksCheckingArtefacts,
 } from "#store";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
@@ -86,12 +84,7 @@ export async function world(setUp = true, withRunners = true) {
     log: (text) => logs.push(text),
   };
   const timers = new FakeTimers();
-  const runners = runnersFor(base, {
-    placements: new SqlitePlacements(database, clock),
-    starts: new SqliteStartsSettings(database, clock),
-    lastEvent: lastEventOf(database),
-    timers,
-  });
+  const runners = runnersFor(base, { ...runnerStores(database, clock), timers });
   const options: ApiOptions = withRunners ? { ...base, runners } : base;
   const issued = await issueToken(options, "work", "test", null);
   function request(operation: string, body: unknown = {}, secret: string | null = issued.secret) {

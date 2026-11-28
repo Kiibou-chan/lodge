@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { agent, Conflict, Forbidden, type LaunchAnswer, NotFound } from "#app";
+import { agent, Forbidden, type LaunchAnswer, NotFound } from "#app";
 import {
   ADA,
   AS_SESSION,
@@ -53,11 +53,11 @@ test("a_session_stops_only_the_sessions_below_it", async () => {
     ["m-laptop", GRAND],
   ]);
 });
-test("stopping_an_ended_or_unknown_session_is_refused", async () => {
+test("stopping_an_ended_session_stops_nothing_and_an_unknown_one_is_refused", async () => {
   const w = await dispatchWorld();
   await tree(w);
   await w.dispatch.stop(ADA, "work", KID);
-  await expect(w.dispatch.stop(ADA, "work", KID)).rejects.toThrow(Conflict);
+  expect(await w.dispatch.stop(ADA, "work", KID)).toEqual([]);
   await expect(w.dispatch.stop(ADA, "work", "r-n0ne00")).rejects.toThrow(NotFound);
   expect(w.hub.stops).toHaveLength(2);
 });

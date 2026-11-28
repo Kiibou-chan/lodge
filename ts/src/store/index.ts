@@ -5,6 +5,7 @@ export { SqliteExportTargets } from "./export-targets.ts";
 export { lastEventOf } from "./last-event.ts";
 export { SqlitePlacements } from "./placements.ts";
 export { SqliteProjects } from "./projects.ts";
+export { runnerStores } from "./runner-stores.ts";
 export { SqliteRuns } from "./runs.ts";
 export { type LodgeDatabase, openDatabase } from "./schema.ts";
 export { SqliteStore } from "./sqlite-store.ts";
