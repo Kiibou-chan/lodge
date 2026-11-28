@@ -10,6 +10,9 @@ export interface Result {
   readonly out: string;
   readonly err: string;
 }
+interface Ran extends Result {
+  readonly bytes: Uint8Array;
+}
 const cleanups: (() => void)[] = [];
 afterAll(() => {
   for (const cleanup of cleanups) cleanup();
@@ -26,6 +29,15 @@ export class Project {
     return this.runIn(this.root, ...argv);
   }
   async runIn(cwd: string, ...argv: string[]): Promise<Result> {
+    const { code, out, err } = await this.execute(cwd, argv);
+    return { code, out, err };
+  }
+  // Standard output as bytes, for a command that writes bytes there.
+  async runBytes(...argv: string[]): Promise<Omit<Ran, "out">> {
+    const { code, err, bytes } = await this.execute(this.root, argv);
+    return { code, err, bytes };
+  }
+  private async execute(cwd: string, argv: readonly string[]): Promise<Ran> {
     if (this.binary) {
       const child = Bun.spawn([this.binary, ...argv], {
         cwd,
@@ -33,15 +45,16 @@ export class Project {
         stdout: "pipe",
         stderr: "pipe",
       });
-      const [code, out, err] = await Promise.all([
+      const [code, bytes, err] = await Promise.all([
         child.exited,
-        new Response(child.stdout).text(),
+        new Response(child.stdout).bytes(),
         new Response(child.stderr).text(),
       ]);
-      return { code, out, err };
+      return { code, out: new TextDecoder().decode(bytes), err, bytes };
     }
     let out = "",
-      err = "";
+      err = "",
+      bytes = new Uint8Array();
     const code = await run(argv, {
       cwd,
       env: { LODGE_TOKEN: this.server.token },
@@ -57,8 +70,12 @@ export class Project {
       err: (text) => {
         err += text;
       },
+      writeBytes: (path, written) => {
+        if (path !== null) writeFileSync(path, written);
+        else bytes = new Uint8Array([...bytes, ...written]);
+      },
     });
-    return { code, out, err };
+    return { code, out, err, bytes };
   }
   configure(text: string): void {
     writeFileSync(

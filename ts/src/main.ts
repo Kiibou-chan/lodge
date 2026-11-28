@@ -9,7 +9,7 @@ import {
   type Projects,
 } from "#app";
 import { CliError, hookContextFor, run, zeroTwoCoreTable } from "#cli";
-import { exportStore, isFolder, readStore, repoRootOf, resolvePath } from "#git";
+import { exportStore, isFolder, readStore, repoRootOf, resolvePath, writeBytes } from "#git";
 import { run as runHook } from "#hook";
 import {
   openDatabase,
@@ -114,6 +114,7 @@ process.exitCode =
         out,
         err,
         version: pkg.version,
+        writeBytes,
         hook: () =>
           runHook(
             () => Bun.stdin.text(),
