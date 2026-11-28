@@ -35,6 +35,9 @@ class Forwarding implements Store {
   mark(stamp: ActStamp, reason: string | null) {
     return this.inner.mark(stamp, reason);
   }
+  actHistory() {
+    return this.inner.actHistory();
+  }
   trees() {
     return this.inner.trees();
   }

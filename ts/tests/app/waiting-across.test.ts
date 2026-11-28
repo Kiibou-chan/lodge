@@ -172,6 +172,7 @@ test("waiting_across_items_carry_enough_to_answer", async () => {
     project: "alpha",
     kind: WaitingKind.HELD,
     held: 1,
+    state: "open",
     question: "Delete old transcripts",
     options: [],
     about: null,

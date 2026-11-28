@@ -119,6 +119,7 @@ export async function testServer(): Promise<TestServer> {
     clock,
     async approve(project, seq) {
       const approved = (await person("approve", { project, seq })) as Approved;
+      if (approved.kind === "act") throw new Error(`seq ${seq} is an act`);
       const result = approved.kind === "add" ? approved.added : approved.written;
       expect(result.outcome).toBe("published");
       return result.ids;

@@ -97,26 +97,37 @@ function hold(parent, project, item) {
     for (const key of ["operation", "ref", "raises", "text", "where", "when"]) {
       detail(entry, key, item[key]);
     }
+  } else if (item.kind === "act") {
+    for (const key of ["Act", "Person", "Task", "Words", "Where", "When", "State"])
+      detail(entry, key, item[key.toLowerCase()]);
+    detail(entry, "Before", item.before === null ? null : JSON.stringify(item.before));
+    detail(entry, "After", JSON.stringify(item.after));
+    detail(entry, "No longer reversible", item.reversible);
   }
+  const flagged = item.kind === "act" && item.state === "flagged";
   const controls = element("div", "", entry);
-  button(controls, "Approve", async () => {
+  button(controls, flagged ? "Confirm" : "Approve", async () => {
     const approved = await result(api.approve({ project, seq: item.seq }));
-    const outcome = approved.kind === "add" ? approved.added : approved.written;
-    element("p", `Published: ${outcome.ids.join(", ")}`, entry);
+    if (approved.kind === "act") element("p", flagged ? "Confirmed" : "Approved", entry);
+    else {
+      const outcome = approved.kind === "add" ? approved.added : approved.written;
+      element("p", `Published: ${outcome.ids.join(", ")}`, entry);
+    }
     controls.remove();
     await waiting();
   });
+  if (flagged && item.reversible) return;
   const form = element("form", "", controls);
-  const label = element("label", "Reason for declining ", form);
+  const label = element("label", `Reason for ${flagged ? "reversing" : "declining"} `, form);
   const reason = element("input", "", label);
   reason.required = true;
-  const decline = element("button", "Decline", form);
+  const decline = element("button", flagged ? "Reverse" : "Decline", form);
   decline.type = "submit";
   form.addEventListener(
     "submit",
     action(async () => {
       await result(api.decline({ project, seq: item.seq, reason: reason.value }));
-      element("p", "Declined", entry);
+      element("p", flagged ? "Reversed" : "Declined", entry);
       controls.remove();
       await waiting();
     }),

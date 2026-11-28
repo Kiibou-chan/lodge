@@ -11,7 +11,7 @@ import type {
   TaskKind,
   Workflow,
 } from "#core";
-import type { ActStamp } from "./act-model.ts";
+import type { ActEffect, ActStamp } from "./act-model.ts";
 import type { Actor, Writer } from "./ports.ts";
 
 /** @public */
@@ -102,11 +102,6 @@ export interface StartGate {
   // The reasons the start is refused; empty when it may start.
   beforeStart(start: StepStart): Promise<readonly string[]>;
   started(start: StepStart, run: string): Promise<void>;
-}
-/** @public */
-export interface ActEffect {
-  readonly before: unknown;
-  readonly after: unknown;
 }
 /** @public */
 export interface ActHandler {

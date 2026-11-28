@@ -132,6 +132,8 @@ const extras = new Set([
   ...["ActStamp", "HeldAct", "HeldState", "LODGE", "Writer"],
   ...["Workflows", "Positions", "Claims", "Settings", "FactAnswer", "GitFacts"],
   ...["StepStart", "StartGate", "ActEffect", "ActHandler", "WorkflowStores", "ALLOW_ALL"],
+  ...["ActHistory", "ActHandlers", "ActRequest", "HeldCount", "reversibility"],
+  ...["rulesChange", "setRules"],
 ]);
 
 test("front_door_exports_every_python_name", () => {

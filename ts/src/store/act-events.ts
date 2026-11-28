@@ -1,9 +1,9 @@
 import type { Selectable, Transaction } from "kysely";
-import type { ActStamp, HeldAct, HeldState } from "#app";
-import { decodeUtf8 } from "#core";
+import type { ActEffect, ActStamp, HeldAct, HeldState } from "#app";
+import { decodeUtf8, encodeUtf8 } from "#core";
 import type { Tables } from "./schema.ts";
 
-const ACT_HELD = "act-held";
+export const ACT_HELD = "act-held";
 const STATE_AFTER: Readonly<Record<ActStamp["event"], HeldState>> = {
   "act-applied": "flagged",
   "act-approved": "approved",
@@ -28,10 +28,26 @@ async function insertAct(tx: Transaction<Tables>, row: Selectable<Tables["events
 }
 function settleAct(state: HeldState): Apply {
   return async (tx, row) => {
-    const { held, from } = JSON.parse(decodeUtf8(row.body)) as { held: number; from: string };
+    const { held, from, effect } = JSON.parse(decodeUtf8(row.body)) as {
+      held: number;
+      from: string;
+      effect?: ActEffect;
+    };
+    const stored = await tx
+      .selectFrom("held")
+      .select("body")
+      .where("seq", "=", held)
+      .where("project", "=", row.project)
+      .executeTakeFirst();
+    const body =
+      effect === undefined || !stored
+        ? undefined
+        : encodeUtf8(
+            JSON.stringify({ ...(JSON.parse(decodeUtf8(stored.body)) as HeldAct), effect }),
+          );
     const result = await tx
       .updateTable("held")
-      .set({ state })
+      .set(body === undefined ? { state } : { state, body })
       .where("seq", "=", held)
       .where("project", "=", row.project)
       .where("state", "=", from)

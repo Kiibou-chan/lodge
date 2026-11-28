@@ -1,5 +1,6 @@
 import { type Actor, coreSettings } from "#app";
 import { type Filters, filters, parseCoreSettings, SettingsError } from "#core";
+import { ACT_FIELDS, actOperation, isActOperation } from "./acts.ts";
 import { LAUNCH_FIELDS, launchOperation } from "./agent-launch.ts";
 import { Args, isObject } from "./args.ts";
 import { ARTEFACT_FIELDS, artefactOperation, isArtefactOperation } from "./artefacts.ts";
@@ -31,6 +32,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   ...SESSION_FIELDS,
   ...ARTEFACT_FIELDS,
   ...LAUNCH_FIELDS,
+  ...ACT_FIELDS,
 };
 export function operationArgs(operation: string, body: Record<string, unknown>): Args {
   if (!Object.hasOwn(fields, operation))
@@ -102,6 +104,7 @@ export async function operate(
   if (isSessionOperation(args.operation))
     return sessionOperation(options, args, project, actor, lodge);
   if (isArtefactOperation(args.operation)) return artefactOperation(options, args, project, actor);
+  if (isActOperation(args.operation)) return actOperation(options, args, project, lodge);
   if (args.operation === "session-launch") return launchOperation(options, args, project, actor);
   const message = () => ({ where: args.nullable("where"), when: args.nullable("when") });
   switch (args.operation) {

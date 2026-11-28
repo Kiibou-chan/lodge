@@ -1,4 +1,5 @@
 import {
+  type ActHistory,
   type ActStamp,
   type Clock,
   CommitOutcome,
@@ -106,22 +107,45 @@ export class MemoryStore implements Store {
     return seq;
   }
   async held(): Promise<readonly Held[]> {
-    return structuredClone([...this.holds.values()].filter((h) => h.state === "open"));
+    return structuredClone(
+      [...this.holds.values()].filter((h) => h.state === "open" || h.state === "flagged"),
+    );
   }
-  async mark(stamp: ActStamp, _reason: string | null): Promise<"done" | "already"> {
+  reasons: [number, string | null][] = [];
+  async mark(stamp: ActStamp, reason: string | null): Promise<"done" | "already"> {
     const found = this.holds.get(stamp.seq);
     if (found?.state !== stamp.from) return "already";
+    this.reasons.push([stamp.seq, reason]);
     const after = {
       "act-applied": "flagged",
       "act-approved": "approved",
       "act-declined": "declined",
       "act-reversed": "reversed",
     } as const;
-    this.holds.set(stamp.seq, { ...found, state: after[stamp.event] });
+    const effect = stamp.effect === undefined ? {} : { effect: stamp.effect };
+    this.holds.set(stamp.seq, { ...found, ...effect, state: after[stamp.event] });
     this.rev += 1;
     return "done";
   }
+  async actHistory(): Promise<readonly ActHistory[]> {
+    return [...this.holds.values()].flatMap((h) =>
+      h.kind === "act"
+        ? [
+            {
+              seq: h.seq,
+              act: h.act,
+              person: h.person,
+              state: h.state,
+              held: h.at,
+              applied: null,
+              settled: null,
+            },
+          ]
+        : [],
+    );
+  }
   async decline(seq: number, reason: string): Promise<void> {
+    if (this.holds.get(seq)?.kind === "act") throw new Error(`${seq} is an act`);
     if (!this.holds.delete(seq)) throw new NotFound(`nothing is held under number ${seq}`);
     this.declined.push([seq, reason]);
     this.rev += 1;

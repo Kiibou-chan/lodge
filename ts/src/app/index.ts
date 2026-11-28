@@ -7,7 +7,10 @@ export type {
   Passkey,
   ServerSetup,
 } from "./accounts.ts";
-export type { ActStamp, HeldAct, HeldState } from "./act-model.ts";
+export { reversibility } from "./act-apply.ts";
+export type { ActEffect, ActHistory, ActStamp, HeldAct, HeldState } from "./act-model.ts";
+export { rulesChange, setRules } from "./act-rules.ts";
+export type { ActHandlers, ActRequest, HeldCount } from "./acts.ts";
 export {
   type Artefact,
   type ArtefactAdded,
@@ -91,6 +94,7 @@ export {
   taskError,
 } from "./tasks.ts";
 export * from "./time.ts";
-export { WaitingKind, waitingAcross } from "./waiting-across.ts";
+export { waitingAcross } from "./waiting-across.ts";
+export { WaitingKind } from "./waiting-model.ts";
 export { withStarts } from "./waiting-starts.ts";
 export * from "./workflow-ports.ts";

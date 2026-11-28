@@ -1,6 +1,6 @@
 import { oneLine, type Task } from "#core";
 import type { StartItem, StartItems, StartWaitReason, TasksOf } from "./start-items.ts";
-import { type WaitingItem, WaitingKind, type WaitingSource } from "./waiting-across.ts";
+import { type WaitingItem, WaitingKind, type WaitingSource } from "./waiting-model.ts";
 
 const REASONS: Readonly<Record<StartWaitReason, string>> = {
   "no-runner": "no runner of yours is online",
