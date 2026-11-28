@@ -35,12 +35,7 @@ test("help_lists_the_verbs", async () => {
     expect(await runnerCommand(argv, h.io)).toBe(0);
     const text = h.lines.join("\n");
     expect(text.startsWith("out: usage: lodge runner <verb>")).toBe(true);
-    for (const verb of [
-      "register <server-url>",
-      "add-project <project> <folder>",
-      "list",
-      "serve",
-    ])
+    for (const verb of ["register <server-url>", "add-project <project> <folder>", "list", "serve"])
       expect(h.lines.some((line) => line.startsWith(`out:   ${verb} `))).toBe(true);
   }
 });

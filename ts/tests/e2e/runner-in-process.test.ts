@@ -1,8 +1,8 @@
 import { afterEach, expect, type Mock, test } from "bun:test";
 import { runnerSocket, type SocketData } from "#api";
 import { readConfig, runnerCommand, serveRunner, type websocketLink, writeConfig } from "#runner";
-import { linkPair } from "../core/link-pair.ts";
 import { world } from "../api/world.ts";
+import { linkPair } from "../core/link-pair.ts";
 import { agentWorld, alive, FAKE_CLAUDE } from "../runner/agent-world.ts";
 import { cleanup, harness } from "../runner/runner-io.ts";
 
