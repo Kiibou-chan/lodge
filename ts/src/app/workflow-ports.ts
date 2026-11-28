@@ -140,3 +140,12 @@ export const ALLOW_ALL: StartGate = {
   },
   async started() {},
 };
+// The gate until the moves slice's: a session starts no step run, a person any.
+export const SESSION_STEP_RUNS_OFF: StartGate = {
+  async beforeStart(start) {
+    return start.actor.kind === "agent"
+      ? ["step runs started by sessions are not enabled yet; a person may start one"]
+      : [];
+  },
+  async started() {},
+};

@@ -52,6 +52,7 @@ export class StepWorld {
   readonly asked: StepStart[] = [];
   readonly started: { start: StepStart; run: string }[] = [];
   refusals: readonly string[] = [];
+  tipFails = false;
   readonly gate: StartGate = {
     beforeStart: async (start) => {
       this.asked.push(start);
@@ -97,7 +98,12 @@ export class StepWorld {
           }),
         },
       },
-      facts: { tip: async (_repository, branch) => this.tips.get(branch) ?? null },
+      facts: {
+        tip: async (_repository, branch) => {
+          if (this.tipFails) throw new Error(`no clone holds ${branch}`);
+          return this.tips.get(branch) ?? null;
+        },
+      },
     };
   }
 }

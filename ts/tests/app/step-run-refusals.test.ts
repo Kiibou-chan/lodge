@@ -100,7 +100,9 @@ test("an_accept_after_the_steps_role_changed_or_the_task_moved_is_refused", asyn
   s.change("review", { acts: role("reviewer") });
   s.positions.set(ROOT, at(ROOT, "sign"));
   expect(await w.dispatch.acceptStart(ADA, "work", waiting.item, 0)).toEqual(
-    refusal(`${ROOT} is at step sign; a step run starts for that step or the one after it`),
+    refusal(
+      `${ROOT} is at step sign; a step run starts for that step or the one after it; dismiss this start`,
+    ),
   );
   expect(w.hub.starts).toEqual([]);
   expect(await w.items.open("work")).toHaveLength(1);

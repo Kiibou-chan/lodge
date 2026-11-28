@@ -9,7 +9,6 @@ import {
   type Task,
 } from "#core";
 import {
-  type Begin,
   begin,
   checkedRequest,
   checkedSeen,
@@ -111,14 +110,9 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
     );
     return typeof start === "string" ? refused(start) : { verdict, start };
   }
-  async function started(
-    b: Omit<Begin, "place" | "stamp">,
-    task: Task,
-    run: StepFor | null,
-  ): Promise<LaunchAnswer> {
-    const show = async (id: string) => (await deps.tasks(b.project).show(id)).task;
-    const placed = await placing(deps.steps, b.project, task, run, show);
-    return begin(deps, { ...b, ...placed }, exitOf);
+  async function placed(project: string, task: Task, run: StepFor | null) {
+    const show = async (id: string) => (await deps.tasks(project).show(id)).task;
+    return placing(deps.steps, project, task, run, show);
   }
   async function decide(
     project: string,
@@ -127,6 +121,10 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
     request: LaunchRequest,
   ): Promise<LaunchAnswer> {
     const { agent: kind, subject, step = null } = request;
+    if (step !== null && asker.kind === "agent") {
+      const rule = await deps.rules(project)(asker, task, kind, null);
+      if (rule.kind === "refused") return rule;
+    }
     const run = step === null ? null : await stepOf(deps.steps, project, task, step, kind);
     if (typeof run === "string") return refused(run);
     const allow = await allowed(project, asker, task, kind, run, null);
@@ -144,7 +142,7 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
     if (verdict.hold) return wait("held");
     const { machine, flag } = verdict;
     const b = { project, actor: asker, task: task.id, agent: kind, subject, verdict, machine };
-    return started({ ...b, flag, start }, task, run);
+    return begin(deps, { ...b, flag, start, ...(await placed(project, task, run)) }, exitOf);
   }
   // The actor a launch asks as: a session as its run, whose role a step run holds.
   async function askerOf(actor: Actor, project: string): Promise<Actor> {
@@ -195,7 +193,7 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
           item.step === null
             ? null
             : await stepOf(deps.steps, project, task, item.step, item.agent);
-        if (typeof run === "string") return refused(run);
+        if (typeof run === "string") return refused(`${run}; dismiss this start`);
         if (run !== null && run.role !== item.role)
           return refused(`step ${run.step} is now acted by ${run.role}; dismiss this start`);
         const allow = await allowed(project, asker, task, item.agent, run, id);
@@ -205,11 +203,12 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
           return refused(
             `no runner of ${item.person}'s with ${item.agent} is online; start one, then launch again`,
           );
+        const place = await placed(project, task, run);
         if (!(await deps.items.close(project, id, "launched", actor)))
           throw new NotFound(`no open start item ${id} in project ${project}`);
         const { machine } = verdict;
         const b = { project, actor: asker, task: task.id, agent: item.agent, subject: null };
-        return started({ ...b, verdict, machine, flag: false, start }, task, run);
+        return begin(deps, { ...b, verdict, machine, flag: false, start, ...place }, exitOf);
       });
     },
     async stop(actor, project, session) {
