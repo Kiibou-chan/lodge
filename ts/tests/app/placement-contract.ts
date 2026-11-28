@@ -88,14 +88,22 @@ export function placementContract(make: () => Promise<PlacementWorld>): void {
     expect(await world.placements.below("storage", "r-top000")).toEqual([child, grand]);
     expect(await world.placements.below("storage", "r-sib000")).toEqual([]);
   });
-  test("counts_answer_the_live_and_the_total_placements_of_a_root", async () => {
+  test("counts_answer_the_live_and_the_total_placements_of_a_sessions_chain", async () => {
     const world = await make();
-    for (const session of ["r-one000", "r-two000", "r-three0"])
-      await put(world, "storage", placed({ session }));
-    await put(world, "storage", placed({ session: "r-else00", root: "k-else00" }));
-    await put(world, "other", placed({ session: "r-four00" }));
+    await put(world, "storage", placed({ session: "r-one000" }));
+    await put(world, "storage", placed({ session: "r-two000", parent: "r-one000", depth: 1 }));
+    await put(world, "storage", placed({ session: "r-three0", parent: "r-two000", depth: 2 }));
+    await put(world, "storage", placed({ session: "r-else00" }));
+    await put(world, "other", placed({ session: "r-four00", parent: "r-one000", depth: 1 }));
     await world.end("storage", "r-two000");
-    expect(await world.placements.counts("storage", "k-task00")).toEqual({ live: 2, total: 3 });
+    const chain = { top: "r-one000", live: 2, total: 3 };
+    expect(await world.placements.counts("storage", "r-three0")).toEqual(chain);
+    expect(await world.placements.counts("storage", "r-one000")).toEqual(chain);
+    expect(await world.placements.counts("storage", "r-else00")).toEqual({
+      top: "r-else00",
+      live: 1,
+      total: 1,
+    });
   });
   test("a_session_is_placed_once_and_only_a_placed_session_changes", async () => {
     const world = await make();

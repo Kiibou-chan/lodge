@@ -1,4 +1,12 @@
-import { type Clock, NotFound, type StartsSetting, type StartsSettings, stampOf } from "#app";
+import {
+  type Actor,
+  actorText,
+  type Clock,
+  NotFound,
+  type StartsSetting,
+  type StartsSettings,
+  stampOf,
+} from "#app";
 import { appendEvents, json } from "./events.ts";
 import { STARTS_SETTING } from "./placement-events.ts";
 import { hasProject } from "./runs.ts";
@@ -15,12 +23,12 @@ export class SqliteStartsSettings implements StartsSettings {
       .select("value")
       .where("project", "=", project)
       .executeTakeFirst();
-    return row?.value === "held" ? "held" : "at-once";
+    return row === undefined || row.value === "at-once" ? "at-once" : "held";
   }
-  async set(project: string, value: StartsSetting): Promise<void> {
+  async set(project: string, value: StartsSetting, actor: Actor): Promise<void> {
     await this.database.db.transaction().execute(async (tx) => {
       if (!(await hasProject(tx, project))) throw new NotFound(`no project named ${project}`);
-      await appendEvents(tx, project, "server", stampOf(this.clock.now()), [
+      await appendEvents(tx, project, actorText(actor), stampOf(this.clock.now()), [
         { kind: STARTS_SETTING, path: null, body: json({ value }), message: null },
       ]);
     });

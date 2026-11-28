@@ -1,91 +1,18 @@
 import { expect, test } from "bun:test";
+import { agent, person, type StartVerdict } from "#app";
 import {
-  type Actor,
-  agent,
-  MAX_LIVE_PER_ROOT,
-  MAX_TOTAL_PER_ROOT,
-  type OnlineMachine,
-  type Placement,
-  person,
-  type StartVerdict,
-  startRules,
-} from "#app";
-import type { AgentKind, Task } from "#core";
-import { MemoryPlacements, MemoryStartsSettings } from "./placement-fakes.ts";
-
-const ROOT = "k-root00",
-  CHILD = "k-child0",
-  GRANDCHILD = "k-grand0",
-  OTHER = "k-other0";
-const SESSION = "r-root00";
-function task(id: string, parent: string | null, assignee: string | null = "ada"): Task {
-  return {
-    id,
-    title: "Draw the page",
-    text: "",
-    kind: "task",
-    parent,
-    assignee,
-    step: "",
-    state: "open",
-    builtFrom: null,
-    created: "2026-10-29T09:30:00+01:00",
-    by: "ada",
-    stepSet: null,
-    markedDone: null,
-    reopened: null,
-  };
-}
-function placement(fields: Partial<Placement> & { session: string }): Placement {
-  return {
-    task: ROOT,
-    machine: "m-laptop",
-    kind: "claude-code",
-    mode: "default",
-    cloud: null,
-    thread: `q-${fields.session.slice(2)}`,
-    relayed: 0,
-    starter: "person",
-    parent: null,
-    root: ROOT,
-    depth: 0,
-    ...fields,
-  };
-}
-function machine(id: string, agents: OnlineMachine["agents"]): OnlineMachine {
-  return { id, person: "ada", label: id, live: 0, agents };
-}
-const LAPTOP = machine("m-laptop", { "claude-code": "default", codex: "read-only", cloud: "" });
-async function world(own: Partial<Placement> = {}) {
-  const placements = new MemoryPlacements();
-  const starts = new MemoryStartsSettings();
-  const creators = new Map<string, string | null>([
-    [CHILD, SESSION],
-    [GRANDCHILD, "r-child0"],
-  ]);
-  let online: readonly OnlineMachine[] = [LAPTOP];
-  await placements.place("work", placement({ session: SESSION, ...own }));
-  const rules = startRules(
-    {
-      placements,
-      starts,
-      tasks: { creator: async (_project, id) => creators.get(id) ?? null },
-      online: (who) => online.filter((m) => m.person === who),
-    },
-    "work",
-  );
-  return {
-    placements,
-    starts,
-    rules,
-    goOnline: (machines: readonly OnlineMachine[]) => {
-      online = machines;
-    },
-  };
-}
-const session: Actor = agent("builder", { id: SESSION, task: ROOT });
-const start = (w: Awaited<ReturnType<typeof world>>, on: Task, kind: AgentKind, as = session) =>
-  w.rules(as, on, kind);
+  CHILD,
+  GRANDCHILD,
+  LAPTOP,
+  machine,
+  OTHER,
+  placement,
+  ROOT,
+  SESSION,
+  start,
+  task,
+  world,
+} from "./start-world.ts";
 
 test("the_person_starts_any_kind_at_once_at_depth_0_rooted_at_the_task", async () => {
   const w = await world();
@@ -165,7 +92,7 @@ test("a_read_only_codex_session_starting_claude_code_is_held", async () => {
 });
 test("the_project_setting_held_holds_a_same_kind_start", async () => {
   const w = await world();
-  await w.starts.set("work", "held");
+  await w.starts.set("work", "held", person("ada"));
   expect(await start(w, task(CHILD, ROOT), "claude-code")).toMatchObject({
     flag: true,
     hold: true,
@@ -232,28 +159,6 @@ test("a_session_on_another_task_on_its_parent_or_at_depth_2_is_refused", async (
   expect(await start(w, task(GRANDCHILD, CHILD), "claude-code", grand)).toEqual({
     kind: "refused",
     why: "a session at depth 2 starts no further sessions",
-  });
-});
-test("the_fifth_live_start_under_one_root_is_refused", async () => {
-  const w = await world();
-  for (let n = 1; n < MAX_LIVE_PER_ROOT; n += 1)
-    await w.placements.place("work", placement({ session: `r-live0${n}`, task: CHILD }));
-  expect(await start(w, task(CHILD, ROOT), "claude-code")).toEqual({
-    kind: "refused",
-    why: `${ROOT} already has ${MAX_LIVE_PER_ROOT} live sessions; stop one first`,
-  });
-  w.placements.ended.add("r-live01");
-  expect(await start(w, task(CHILD, ROOT), "claude-code")).toMatchObject({ kind: "allowed" });
-});
-test("the_eleventh_start_in_total_under_one_root_is_refused", async () => {
-  const w = await world();
-  for (let n = 1; n < MAX_TOTAL_PER_ROOT; n += 1) {
-    await w.placements.place("work", placement({ session: `r-done0${n}`, task: CHILD }));
-    w.placements.ended.add(`r-done0${n}`);
-  }
-  expect(await start(w, task(CHILD, ROOT), "claude-code")).toEqual({
-    kind: "refused",
-    why: `${MAX_TOTAL_PER_ROOT} sessions were already started under ${ROOT}`,
   });
 });
 test("an_ended_sessions_placement_cannot_start", async () => {

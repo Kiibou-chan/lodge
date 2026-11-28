@@ -2,6 +2,7 @@ import type { Transaction } from "kysely";
 import {
   type Clock,
   Conflict,
+  chainOf,
   NotFound,
   type Placement,
   type Placements,
@@ -129,13 +130,12 @@ export class SqlitePlacements implements Placements {
       return kept.map((l) => l.placement);
     });
   }
-  async counts(project: string, root: string) {
+  async counts(project: string, session: string) {
     return this.read(async (tx) => {
-      const all = await select(tx)
-        .where("project", "=", project)
-        .where("root", "=", root)
-        .execute();
-      return { live: (await live(tx, all)).length, total: all.length };
+      const all = (await select(tx).where("project", "=", project).execute()).map(placementOf);
+      const { top, members } = chainOf(all, session);
+      const located = members.map((placement) => ({ project, placement }));
+      return { top, live: (await live(tx, located)).length, total: members.length };
     });
   }
 }

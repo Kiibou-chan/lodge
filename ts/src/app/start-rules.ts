@@ -9,10 +9,10 @@ export const MAX_LIVE_PER_ROOT = 4;
 export const MAX_TOTAL_PER_ROOT = 10;
 export type StartsSetting = "at-once" | "held";
 export interface StartsSettings {
-  // "at-once" when never set.
+  // "at-once" when never set; "held" for any stored value but "at-once".
   get(project: string): Promise<StartsSetting>;
-  // Event run-starts-setting.
-  set(project: string, value: StartsSetting): Promise<void>;
+  // Event run-starts-setting, by actor.
+  set(project: string, value: StartsSetting, actor: Actor): Promise<void>;
 }
 export interface StartContext {
   readonly placements: Placements;
@@ -56,6 +56,7 @@ function runnerFor(
     : { machine: null, mode: "" };
 }
 function atOnce(own: Placement, agent: AgentKind, machine: string | null, mode: string): boolean {
+  if (agent === "cloud") return false;
   if (agent !== own.kind || machine !== own.machine) return false;
   const ownRank = modeRank(own.kind, own.mode),
     targetRank = modeRank(agent, mode);
@@ -69,6 +70,7 @@ export function startRules(context: StartContext, project: string): MayStart {
     const machines = task.assignee === null ? [] : context.online(task.assignee);
     if (actor.kind === "person") {
       const { machine, mode } = runnerFor(machines, agent, null);
+      const hold = actor.name !== task.assignee;
       const root = task.id;
       return {
         kind: "allowed",
@@ -79,7 +81,7 @@ export function startRules(context: StartContext, project: string): MayStart {
         machine,
         mode,
         flag: false,
-        hold: false,
+        hold,
       };
     }
     if (actor.session === null) return refused("a project token starts no session");
@@ -93,14 +95,18 @@ export function startRules(context: StartContext, project: string): MayStart {
       );
     if (own.depth >= MAX_DEPTH)
       return refused(`a session at depth ${MAX_DEPTH} starts no further sessions`);
-    const counts = await context.placements.counts(project, own.root);
-    if (counts.live >= MAX_LIVE_PER_ROOT)
-      return refused(`${own.root} already has ${MAX_LIVE_PER_ROOT} live sessions; stop one first`);
-    if (counts.total >= MAX_TOTAL_PER_ROOT)
-      return refused(`${MAX_TOTAL_PER_ROOT} sessions were already started under ${own.root}`);
+    const chain = await context.placements.counts(project, id);
+    if (chain.live >= MAX_LIVE_PER_ROOT)
+      return refused(
+        `the chain started by ${chain.top} already has ${MAX_LIVE_PER_ROOT} live sessions; stop one first`,
+      );
+    if (chain.total >= MAX_TOTAL_PER_ROOT)
+      return refused(
+        `${MAX_TOTAL_PER_ROOT} sessions were already started in the chain started by ${chain.top}`,
+      );
     const { machine, mode } = runnerFor(machines, agent, own.machine);
     const setting = await context.starts.get(project);
-    const hold = setting === "held" || !atOnce(own, agent, machine, mode);
+    const hold = setting !== "at-once" || !atOnce(own, agent, machine, mode);
     return {
       kind: "allowed",
       starter: id,

@@ -44,5 +44,30 @@ export interface Placements {
   liveCloud(): Promise<readonly { readonly project: string; readonly placement: Placement }[]>;
   // Every live descendant.
   below(project: string, session: string): Promise<readonly Placement[]>;
-  counts(project: string, root: string): Promise<{ readonly live: number; readonly total: number }>;
+  // The chain session is in: top, its depth-0 placement, and every placement below top, ended
+  // ones included in total.
+  counts(project: string, session: string): Promise<ChainCounts>;
+}
+interface ChainCounts {
+  readonly top: string;
+  readonly live: number;
+  readonly total: number;
+}
+// The depth-0 placement above session (session itself at depth 0) and every placement of its
+// chain, among all of one project's placements.
+export function chainOf(
+  all: readonly Placement[],
+  session: string,
+): { readonly top: string; readonly members: readonly Placement[] } {
+  const bySession = new Map(all.map((p) => [p.session, p]));
+  let top = session;
+  for (let p = bySession.get(top); p?.parent; p = bySession.get(top)) top = p.parent;
+  const members = all.filter((p) => p.session === top);
+  let parents = new Set([top]);
+  while (parents.size > 0) {
+    const next = all.filter((p) => p.parent !== null && parents.has(p.parent));
+    members.push(...next);
+    parents = new Set(next.map((p) => p.session));
+  }
+  return { top, members };
 }

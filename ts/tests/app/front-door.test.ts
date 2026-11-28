@@ -103,7 +103,7 @@ const extras = new Set([
   "Runs",
   "ProjectRuns",
   "SessionCredential",
-  "mayStart",
+  "mayRecordSession",
   "ownTask",
   ...["Artefact", "ArtefactAdded", "ArtefactGot", "ArtefactKind", "ArtefactListed", "Artefacts"],
   ...["ArtefactUpload", "ArtefactVersion", "artefactSizeProblem", "MAX_ARTEFACT_BYTES"],
@@ -116,6 +116,7 @@ const extras = new Set([
   "StartAnswer",
   ...["Placement", "Placements", "MAX_LIVE_PER_ROOT", "MAX_TOTAL_PER_ROOT", "MayStart"],
   ...["StartContext", "StartsSetting", "StartsSettings", "StartVerdict", "startRules"],
+  "chainOf",
 ]);
 
 test("front_door_exports_every_python_name", () => {

@@ -11,6 +11,8 @@ import type { FixedClock } from "../app/fakes.ts";
 import { placed, placementContract } from "../app/placement-contract.ts";
 import { events, setup, tasksOf } from "./support.ts";
 
+const ADA = person("ada");
+
 async function addTask(database: LodgeDatabase, clock: FixedClock, project: string) {
   await tasksOf(database, clock).change(project, agent(), {
     change: "created",
@@ -76,12 +78,12 @@ test("each_placement_event_is_a_project_event_of_its_own_kind", async () => {
   await placements.place("storage", placed({ session: "r-one000" }));
   await placements.started("storage", "r-one000", "default", null);
   await placements.relayedUpTo("storage", "r-one000", 4);
-  await starts.set("storage", "held");
+  await starts.set("storage", "held", ADA);
   expect((await events(database)).slice(before).map((e) => [e.kind, e.project, e.actor])).toEqual([
     ["run-placed", "storage", "server"],
     ["run-placement-started", "storage", "server"],
     ["run-relayed", "storage", "server"],
-    ["run-starts-setting", "storage", "server"],
+    ["run-starts-setting", "storage", "ada"],
   ]);
 });
 test("a_placement_event_between_a_read_and_its_publish_does_not_reject_the_publish", async () => {
@@ -91,7 +93,7 @@ test("a_placement_event_between_a_read_and_its_publish_does_not_reject_the_publi
     () => placements.place("storage", placed({ session: "r-one000" })),
     () => placements.started("storage", "r-one000", "default", null),
     () => placements.relayedUpTo("storage", "r-one000", 4),
-    () => starts.set("storage", "held"),
+    () => starts.set("storage", "held", ADA),
   ];
   for (const [n, write] of writes.entries()) {
     const [base] = await store.trees();
@@ -109,7 +111,7 @@ test("rebuild_restores_the_placements_and_the_starts_settings", async () => {
   await placements.started("storage", "r-two000", "default", null);
   await placements.relayedUpTo("storage", "r-two000", 9);
   await end("storage", "r-one000");
-  await starts.set("storage", "held");
+  await starts.set("storage", "held", ADA);
   const rows = async () => ({
     placements: await database.db.selectFrom("placements").selectAll().execute(),
     starts: await database.db.selectFrom("starts_settings").selectAll().execute(),
@@ -126,10 +128,18 @@ test("rebuild_restores_the_placements_and_the_starts_settings", async () => {
 test("the_starts_setting_is_at_once_until_set_and_kept_per_project", async () => {
   const { starts } = await seeded();
   expect(await starts.get("storage")).toBe("at-once");
-  await starts.set("storage", "held");
+  await starts.set("storage", "held", ADA);
   expect(await starts.get("storage")).toBe("held");
   expect(await starts.get("other")).toBe("at-once");
-  await starts.set("storage", "at-once");
+  await starts.set("storage", "at-once", ADA);
   expect(await starts.get("storage")).toBe("at-once");
-  await expect(starts.set("nosuch", "held")).rejects.toThrow(NotFound);
+  await expect(starts.set("nosuch", "held", ADA)).rejects.toThrow(NotFound);
+});
+test("a_stored_starts_value_other_than_at_once_answers_held", async () => {
+  const { database, starts } = await seeded();
+  await database.db
+    .insertInto("starts_settings")
+    .values({ project: "storage", value: "sometimes", seq: 1 })
+    .execute();
+  expect(await starts.get("storage")).toBe("held");
 });

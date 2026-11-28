@@ -1,5 +1,7 @@
 import {
+  type Actor,
   Conflict,
+  chainOf,
   NotFound,
   type Placement,
   type Placements,
@@ -66,18 +68,20 @@ export class MemoryPlacements implements Placements {
     }
     return found.filter((p) => !this.ended.has(p.session));
   }
-  async counts(project: string, root: string) {
-    const all = this.rows.filter((row) => row.project === project && row.placement.root === root);
-    const live = all.filter((row) => !this.ended.has(row.placement.session));
-    return { live: live.length, total: all.length };
+  async counts(project: string, session: string) {
+    const all = this.rows.filter((row) => row.project === project).map((row) => row.placement);
+    const { top, members } = chainOf(all, session);
+    const live = members.filter((p) => !this.ended.has(p.session));
+    return { top, live: live.length, total: members.length };
   }
 }
 export class MemoryStartsSettings implements StartsSettings {
-  readonly values = new Map<string, StartsSetting>();
+  private readonly values = new Map<string, StartsSetting>();
   async get(project: string): Promise<StartsSetting> {
-    return this.values.get(project) ?? "at-once";
+    const value = this.values.get(project);
+    return value === undefined || value === "at-once" ? "at-once" : "held";
   }
-  async set(project: string, value: StartsSetting): Promise<void> {
+  async set(project: string, value: StartsSetting, _actor: Actor): Promise<void> {
     this.values.set(project, value);
   }
 }
