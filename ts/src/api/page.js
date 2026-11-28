@@ -149,6 +149,7 @@ function hold(parent, project, item) {
     const outcome = approved.kind === "add" ? approved.added : approved.written;
     element("p", `Published: ${outcome.ids.join(", ")}`, entry);
     controls.remove();
+    await waiting();
   });
   const form = element("form", "", controls);
   const label = element("label", "Reason for declining ", form);
@@ -162,13 +163,20 @@ function hold(parent, project, item) {
       await result(api.decline({ project, seq: item.seq, reason: reason.value }));
       element("p", "Declined", entry);
       controls.remove();
+      await waiting();
     }),
   );
 }
 async function waiting() {
   const list = byId("waiting");
   list.replaceChildren();
-  const items = await result(api.waiting());
+  let items;
+  try {
+    items = await result(api.waiting());
+  } catch (error) {
+    element("li", `The waiting list could not be read: ${error.message}`, list);
+    return;
+  }
   if (!items.length) element("li", "Nothing waits for you.", list);
   for (const item of items) {
     const entry = element("li", `${item.project}: ${item.kind}: ${item.question}`, list);
