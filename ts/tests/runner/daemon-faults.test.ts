@@ -92,6 +92,7 @@ function failing(part: "say" | "stop" | "exited"): typeof LOCAL_AGENTS {
       say: async () => (part === "say" ? Promise.reject(new TypeError("no")) : undefined),
       replies: async function* () {},
       exited,
+      reason: async () => null,
       stop: async () => {
         end(null);
         if (part === "stop") throw new RangeError("no");

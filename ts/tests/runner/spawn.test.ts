@@ -1,7 +1,7 @@
 // Every case but one spawns: the spawner is the one place a real process, its pipes, and its group live.
 import { expect, test } from "bun:test";
 import type { Timers } from "#core";
-import { bunSpawner, type Child, userMessage } from "#runner";
+import { bunSpawner, type Child, ERROR_TAIL, userMessage } from "#runner";
 import { agentWorld, alive, FAKE_CLAUDE } from "./agent-world.ts";
 import { FakeTimers, REAL_TIMERS } from "./fake-timers.ts";
 
@@ -77,6 +77,18 @@ test("a_line_of_300_kib_arrives_whole", async () => {
   const seen = await all(child);
   expect(seen).toHaveLength(2);
   expect(JSON.parse(seen[1] ?? "").result).toHaveLength(300 * 1024);
+});
+test("standard_error_keeps_a_bounded_tail_without_the_word_the_bound_cut", async () => {
+  const { spawn } = spawner();
+  const script =
+    'process.stderr.write("abcdefgh ".repeat(1000) + "the last words\\n", () => process.exit(3))';
+  const child = spawn.pipe([process.execPath, "-e", script], world.folder(), {});
+  expect(await child.exited).toBe(3);
+  const tail = await child.errors();
+  expect(tail.length).toBeLessThanOrEqual(ERROR_TAIL);
+  expect(tail.length).toBeGreaterThan(ERROR_TAIL - 20);
+  expect(tail.endsWith("the last words\n")).toBe(true);
+  expect(tail.startsWith("abcdefgh ")).toBe(true);
 });
 test("half_a_line_at_exit_is_dropped", async () => {
   const { spawn } = spawner();
@@ -215,6 +227,7 @@ test("terminal_child_sees_a_terminal_and_its_lines_arrive", async () => {
   expect(seen).toContain(
     "\u001b[1mView:\u001b[22m \u001b[4mhttps://claude.ai/code/session_01Fake?x=1\u001b[24m",
   );
+  expect(await child.errors()).toBe("");
   child.write("typed text");
   expect(log.join("\n")).toContain("terminal input ignored");
   expect(log.join("\n")).not.toContain("typed text");

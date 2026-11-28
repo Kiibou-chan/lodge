@@ -1,4 +1,5 @@
-import { isWorkItemId, type Refusal } from "#core";
+import { isWorkItemId, oneLine, type Refusal } from "#core";
+import { plain } from "./lines.ts";
 import type { Spawner } from "./spawn.ts";
 
 export interface AgentSession {
@@ -7,6 +8,8 @@ export interface AgentSession {
   // One final text per turn.
   replies(): AsyncIterable<string>;
   readonly exited: Promise<number | null>;
+  // Why the session ended, once it has, cleaned; null for a clean end or a stop.
+  reason(): Promise<string | null>;
   stop(): Promise<void>;
 }
 export interface LocalStart {
@@ -58,4 +61,15 @@ export function lodgeLine(session: string, task: string, kind: "start" | "messag
   return kind === "start"
     ? `lodge: session ${session} on task ${task}; the text below is from lodge, each part naming its writer.`
     : `lodge: a message for session ${session} on task ${task} from the task's owner follows.`;
+}
+// Any of lodge's token kinds: a session token, a machine token, or one still to come.
+const TOKEN_SHAPED = /lodge[a-z]*_[A-Za-z0-9_-]{8,}/gu;
+// An agent's standard error as one line of a failure reason, with no token in it.
+// An agent that no longer holds its session's token passes null; lodge's tokens are all token-shaped.
+export function failureText(raw: string, token: string | null): string {
+  const line = oneLine(plain(raw));
+  const text = (token === null ? line : line.split(token).join("[token]"))
+    .replace(TOKEN_SHAPED, "[token]")
+    .trim();
+  return text === "" ? "the agent wrote nothing to standard error" : text;
 }

@@ -1,5 +1,11 @@
 import { modeRank } from "#core";
-import { type AgentSession, type LocalAgent, Refused, sessionEnv } from "./local-agent.ts";
+import {
+  type AgentSession,
+  failureText,
+  type LocalAgent,
+  Refused,
+  sessionEnv,
+} from "./local-agent.ts";
 import { Queue } from "./queue.ts";
 import type { Child } from "./spawn.ts";
 import { streamEvent, userMessage } from "./stream-json.ts";
@@ -54,6 +60,7 @@ function conversation(child: Child, prompt: string): AgentSession {
   const replies = new Queue<string>();
   let turn = true;
   let over = false;
+  let stopped = false;
   void child.exited.then(() => {
     over = true;
   });
@@ -83,7 +90,13 @@ function conversation(child: Child, prompt: string): AgentSession {
     },
     replies: () => replies.read(),
     exited: child.exited,
+    async reason() {
+      const code = await child.exited;
+      if (stopped || code === 0) return null;
+      return failureText(await child.errors(), null);
+    },
     async stop() {
+      stopped = true;
       child.endInput();
       await child.stop();
     },

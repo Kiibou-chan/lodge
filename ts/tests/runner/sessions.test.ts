@@ -5,6 +5,7 @@ const agent: AgentSession = {
   say: async () => {},
   replies: async function* () {},
   exited: new Promise(() => {}),
+  reason: async () => null,
   stop: async () => {},
 };
 function live(session: string, folder: string) {

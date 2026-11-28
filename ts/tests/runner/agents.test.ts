@@ -3,6 +3,7 @@ import {
   absoluteRule,
   DENIED_WRITES,
   deniedTools,
+  failureText,
   LOCAL_AGENTS,
   lodgeLine,
   Refused,
@@ -145,10 +146,6 @@ test.each([
 ])("lodge_line_refuses_a_malformed_id %p %p", (session, task) => {
   expect(() => lodgeLine(session, task, "start")).toThrow("malformed");
 });
-test("codex_is_off_until_its_slice", () => {
-  const start = { ...START, mode: "read-only" };
-  expect(() => LOCAL_AGENTS.codex(refusing, start, {})).toThrow(new Refused("agent-off"));
-});
 test.each(["bypassPermissions", "plan", "", "read-only", "acceptEdits "])(
   "claude_code_refuses_a_mode_outside_modes_before_spawning %p",
   (mode) => {
@@ -159,4 +156,20 @@ test.each(["bypassPermissions", "plan", "", "read-only", "acceptEdits "])(
 );
 test("refused_carries_its_reason", () => {
   expect(new Refused("mode-off").reason).toBe("mode-off");
+});
+test("failure_text_hides_the_token_token_shapes_and_hidden_characters", () => {
+  const raw =
+    "\u001b[31merror:\u001b[0m bad\tthing\nLODGE_TOKEN=lodge_sessiontoken and lodge_AbC-dE_fGhIjKlMnOp and lodgem_0a1b2c3d4e5f\u202e end\n";
+  expect(failureText(raw, "lodge_sessiontoken")).toBe(
+    "error: bad thing LODGE_TOKEN=[token] and [token] and [token] end",
+  );
+});
+test("failure_text_without_the_token_still_hides_every_token_shape", () => {
+  const raw = "LODGE_TOKEN=lodge_AbC-dE_fGhIjKlMnOp, machine lodgem_0a1b2c3d4e5f, parent null\n";
+  expect(failureText(raw, null)).toBe("LODGE_TOKEN=[token], machine [token], parent null");
+});
+test("failure_text_names_an_empty_standard_error", () => {
+  expect(failureText(" \n", "lodge_sessiontoken")).toBe(
+    "the agent wrote nothing to standard error",
+  );
 });

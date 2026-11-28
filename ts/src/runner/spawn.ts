@@ -8,6 +8,8 @@ const KILL_AFTER = 10_000;
 const GROUP_POLL = 100;
 // How long a terminal may still deliver output after its child exits.
 const TERMINAL_DRAIN = 1_000;
+// Characters of standard error a child keeps, the last ones.
+export const ERROR_TAIL = 2_048;
 
 export interface Child {
   // One line to standard input; after exit, ignored and logged by kind.
@@ -17,6 +19,9 @@ export interface Child {
   lines(): AsyncIterable<string>;
   // Resolves once the main process exits, by then any rest of its group has had SIGTERM.
   readonly exited: Promise<number | null>;
+  // The last ERROR_TAIL characters of standard error, raw, from a whole word on, once it closes;
+  // a terminal's is empty.
+  errors(): Promise<string>;
   // SIGTERM to the group, SIGKILL after 10 s on the injected timer; resolves once the group is
   // empty or has had SIGKILL, and the main process has exited.
   stop(): Promise<void>;
@@ -27,6 +32,27 @@ export interface Spawner {
   terminal(argv: readonly string[], cwd: string, env: Readonly<Record<string, string>>): Child;
 }
 type Kill = (pid: number, signal: "SIGTERM" | "SIGKILL" | 0) => void;
+
+async function tail(
+  stream: ReadableStream<Uint8Array>,
+  log: (line: string) => void,
+): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = "";
+  let cut = false;
+  try {
+    for await (const bytes of stream) {
+      text += decoder.decode(bytes, { stream: true });
+      if (text.length > ERROR_TAIL) {
+        text = text.slice(-ERROR_TAIL);
+        cut = true;
+      }
+    }
+  } catch {
+    log("standard error read failed");
+  }
+  return cut ? text.replace(/^\S*\s/u, "") : text;
+}
 
 class Output {
   private readonly queue = new Queue<string>();
@@ -92,6 +118,7 @@ function child(
   output: Output,
   { timers, log, kill }: Settings,
   input: { write(line: string): void; end(): void } | null,
+  errors: Promise<string>,
 ): Child {
   let done = false;
   let inputEnded = false;
@@ -139,6 +166,7 @@ function child(
     },
     lines: () => output.lines(),
     exited,
+    errors: () => errors,
     async stop() {
       await end();
       await exited;
@@ -174,7 +202,7 @@ export function bunSpawner(
         env: { ...env },
         stdin: "pipe",
         stdout: "pipe",
-        stderr: "ignore",
+        stderr: "pipe",
         detached: true,
       });
       const output = new Output(limit, log);
@@ -188,23 +216,30 @@ export function bunSpawner(
         }
       })();
       const stdin = proc.stdin;
-      return child(proc, output, settings, {
-        write(line) {
-          try {
-            stdin.write(`${line}\n`);
-            stdin.flush();
-          } catch {
-            log("write to a closed input ignored");
-          }
+      const errors = tail(proc.stderr, log);
+      return child(
+        proc,
+        output,
+        settings,
+        {
+          write(line) {
+            try {
+              stdin.write(`${line}\n`);
+              stdin.flush();
+            } catch {
+              log("write to a closed input ignored");
+            }
+          },
+          end() {
+            try {
+              stdin.end();
+            } catch {
+              log("end of a closed input ignored");
+            }
+          },
         },
-        end() {
-          try {
-            stdin.end();
-          } catch {
-            log("end of a closed input ignored");
-          }
-        },
-      });
+        errors,
+      );
     },
     terminal(argv, cwd, env) {
       folder(cwd);
@@ -226,7 +261,7 @@ export function bunSpawner(
         },
       });
       void proc.exited.then(() => timers.after(TERMINAL_DRAIN, close));
-      return child(proc, output, settings, null);
+      return child(proc, output, settings, null, Promise.resolve(""));
     },
   };
 }
