@@ -39,9 +39,7 @@ test("ask_reply_close_about_a_real_task", async () => {
   const listed = (await p.run("threads")).out;
   expect(listed).toContain(q);
   expect(listed).toContain("Draw the form");
-  expect((await p.run("reply", q, "--by", "reviewer", p.draft("r.txt", "The name."))).code).toBe(
-    0,
-  );
+  expect((await p.run("reply", q, "--by", "reviewer", p.draft("r.txt", "The name."))).code).toBe(0);
   const shown = (await p.run("thread", q)).out;
   expect(shown).toContain("Which field first?");
   expect(shown).toContain("The name.");
