@@ -1,6 +1,7 @@
-import { moveOnProblems, type TaskFacts } from "./progress-gate.ts";
+import { gateOf, stepMismatch, type TaskFacts } from "./progress-gate.ts";
 import {
   type Basis,
+  type ClaimCheck,
   END_STEP,
   type ReviewVersion,
   type Severity,
@@ -20,6 +21,7 @@ export type Settled =
       readonly basis: Basis;
       readonly skipped: readonly string[];
       readonly rests: readonly number[];
+      readonly claims: readonly number[];
     };
 // Weakest first.
 const BASES: readonly Basis[] = ["reported", "checked", "go"];
@@ -35,8 +37,13 @@ function stepNamed(workflow: Workflow, name: string): Step | undefined {
 function stay(...why: string[]): Settled {
   return { kind: "stay", why };
 }
-function moveTo(to: string, basis: Basis, rests: readonly number[] = []): Settled {
-  return { kind: "move", to, basis, skipped: [], rests };
+function moveTo(
+  to: string,
+  basis: Basis,
+  rests: readonly number[] = [],
+  claims: readonly number[] = [],
+): Settled {
+  return { kind: "move", to, basis, skipped: [], rests, claims };
 }
 /** @public */
 export function successor(workflow: Workflow, step: string): string {
@@ -44,6 +51,12 @@ export function successor(workflow: Workflow, step: string): string {
   const found = stepNamed(workflow, step);
   if (found === undefined) throw new RangeError(`the workflow has no step named ${step}`);
   return found.then;
+}
+// A run's or a person's identity; versions from one uploader are one review.
+function uploaderKey(review: ReviewVersion): string {
+  const { uploader } = review;
+  if (uploader === null) return "none";
+  return "person" in uploader ? `person:${uploader.person}` : `run:${uploader.run}`;
 }
 // A person's review, or one a step run started for this step and entry uploaded with its own token.
 function qualifies(review: ReviewVersion, position: StepPosition, step: Step): boolean {
@@ -71,12 +84,17 @@ function settleOnFindings(facts: TaskFacts, above: "important" | "minor" | "none
       );
     return moveTo(step.onFail, "reported");
   }
-  if (counted.length < step.reviews)
+  const reviewers = new Set(counted.map(uploaderKey)).size;
+  if (reviewers < step.reviews)
     return stay(
-      `${step.name} has ${counted.length} of ${step.reviews} qualifying reviews at this entry`,
+      `${step.name} has qualifying reviews from ${reviewers} of ${step.reviews} reviewers at this entry`,
     );
-  const problems = moveOnProblems(facts);
-  return problems.length > 0 ? stay(...problems) : moveTo(step.then, "reported");
+  const gate = gateOf(facts);
+  const problems = [...gate.missing, ...gate.unchecked];
+  if (problems.length > 0) return stay(...problems);
+  return step.requires === "checked"
+    ? moveTo(step.then, "checked", [], gate.claims)
+    : moveTo(step.then, "reported");
 }
 function weakest(bases: readonly Basis[]): Basis {
   return BASES.find((b) => bases.includes(b)) ?? "reported";
@@ -86,11 +104,13 @@ function settleOnChildren(facts: TaskFacts): Settled {
   if (children.length === 0) return stay(`${facts.position.task} has no child task yet`);
   const open = children.filter((c) => c.position.step !== END_STEP);
   if (open.length > 0) return stay(childrenOpen(open.map((c) => c.position.task)));
-  const problems = moveOnProblems(facts);
+  const gate = gateOf(facts);
+  const problems = [...gate.missing, ...gate.unchecked];
   if (problems.length > 0) return stay(...problems);
-  const basis = weakest(children.map((c) => c.lastBasis ?? "reported"));
+  const bases = children.map((c) => c.lastBasis ?? "reported");
+  const basis = weakest(step.requires === "checked" ? [...bases, "checked"] : bases);
   const rests = children.flatMap((c) => (c.lastMove === null ? [] : [c.lastMove]));
-  return moveTo(step.then, basis, rests);
+  return moveTo(step.then, basis, rests, gate.claims);
 }
 function childrenOpen(tasks: readonly string[]): string {
   return `child tasks still open: ${tasks.join(", ")}`;
@@ -100,8 +120,8 @@ function childrenOpen(tasks: readonly string[]): string {
 export function settle(workflow: Workflow, facts: TaskFacts): Settled {
   const { position, step } = facts;
   if (position.step === END_STEP) return stay(`${position.task} is done`);
-  if (stepNamed(workflow, position.step) === undefined)
-    return stay(`the workflow has no step named ${position.step}`);
+  const mismatch = stepMismatch(workflow, facts);
+  if (mismatch !== null) return stay(mismatch);
   const { movesOn } = step;
   if (movesOn.kind === "findings") return settleOnFindings(facts, movesOn.above);
   if (movesOn.kind === "children-done") return settleOnChildren(facts);
@@ -109,19 +129,27 @@ export function settle(workflow: Workflow, facts: TaskFacts): Settled {
   return stay(`${step.name} moves on when a run for ${step.then} starts`);
 }
 /** @public */
-// A go passes a findings threshold and a `next` step, never an open child, a missing output, or an
-// unconfirmed checked item.
-export function goMove(workflow: Workflow, facts: TaskFacts): Settled {
+// A go passes a findings threshold and a `next` step, never an open child or a missing output.
+// An unconfirmed checked item holds every go but the task's owner's own, which `from: "owner"`
+// marks (a person acting herself, not relayed); that move rests on her go and lists no claims.
+export function goMove(
+  workflow: Workflow,
+  facts: TaskFacts,
+  from: "owner" | "agent" | "relayed",
+): Settled {
   const { position, step } = facts;
   if (position.step === END_STEP) return stay(`${position.task} is done`);
-  if (stepNamed(workflow, position.step) === undefined)
-    return stay(`the workflow has no step named ${position.step}`);
+  const mismatch = stepMismatch(workflow, facts);
+  if (mismatch !== null) return stay(mismatch);
   if (step.movesOn.kind === "children-done") {
     const open = facts.children.filter((c) => c.position.step !== END_STEP);
     if (open.length > 0) return stay(childrenOpen(open.map((c) => c.position.task)));
   }
-  const problems = moveOnProblems(facts);
-  return problems.length > 0 ? stay(...problems) : moveTo(step.then, "go");
+  const gate = gateOf(facts);
+  if (gate.missing.length > 0) return stay(...gate.missing, ...gate.unchecked);
+  if (from === "owner") return moveTo(step.then, "go");
+  if (gate.unchecked.length > 0) return stay(...gate.unchecked);
+  return moveTo(step.then, "go", [], gate.claims);
 }
 /** @public */
 // The step a send-back reaches: `on_fail` when no target is named, else any step at or before
@@ -146,11 +174,14 @@ export function sendBack(
   return target;
 }
 /** @public */
-// A relayed move counts as reported until the person confirms the act that made it.
+// A relayed move counts as reported until the person confirms the act that made it, and a move
+// counts as reported once any claim check it rests on is withdrawn or cannot be found in `checks`.
 export function effectiveBasis(
   move: StepMove,
   relayedState: "open" | "flagged" | "approved" | "declined" | "reversed" | null,
+  checks: readonly ClaimCheck[],
 ): Basis {
   if (move.relayed !== null && relayedState !== "approved") return "reported";
-  return move.basis;
+  const standing = move.claims.every((seq) => checks.some((c) => c.seq === seq && !c.withdrawn));
+  return standing ? move.basis : "reported";
 }

@@ -1,13 +1,18 @@
 import { MAX_DEPTH } from "./runner-modes.ts";
 import type { StartRules } from "./workflow.ts";
 
+function whole(n: number, least: number): boolean {
+  return Number.isInteger(n) && n >= least;
+}
 /** @public */
 // The reasons the start rules refuse a step run of `role`; they only narrow step 4's fixed rule,
-// which bounds every launch before them. `depth` is the new run's, `live` the chain's runs not ended.
+// which bounds every launch before them. `newDepth` is the new run's depth, `live` the chain's runs
+// not ended; a bound or count that is not a whole number refuses the start.
 export function startRuleProblems(
   rules: StartRules,
-  starter: { readonly person: boolean; readonly role: string | null; readonly depth: number },
+  starter: { readonly person: boolean; readonly role: string | null },
   role: string,
+  newDepth: number,
   live: number,
 ): readonly string[] {
   const problems: string[] = [];
@@ -19,12 +24,22 @@ export function startRuleProblems(
     else if (!rules.mayStartRoles[starter.role]?.includes(role))
       problems.push(`the start rules do not let a ${starter.role} start a ${role}`);
   }
-  const maxDepth = Math.min(rules.maxDepth, MAX_DEPTH);
-  if (starter.depth > maxDepth)
+  if (!whole(rules.maxDepth, 0) || !whole(newDepth, 0))
     problems.push(
-      `a run at depth ${starter.depth} is deeper than the start rules allow (${maxDepth})`,
+      `the new run's depth (${newDepth}) or the start rules' depth bound (${rules.maxDepth}) is not a whole number`,
     );
-  if (live >= rules.maxLive)
+  else {
+    const maxDepth = Math.min(rules.maxDepth, MAX_DEPTH);
+    if (newDepth > maxDepth)
+      problems.push(
+        `a run at depth ${newDepth} is deeper than the start rules allow (${maxDepth})`,
+      );
+  }
+  if (!whole(rules.maxLive, 1) || !whole(live, 0))
+    problems.push(
+      `the chain's live runs (${live}) or the start rules' live bound (${rules.maxLive}) is not a whole number`,
+    );
+  else if (live >= rules.maxLive)
     problems.push(
       `the chain already has ${live} live runs, and the start rules allow ${rules.maxLive}`,
     );

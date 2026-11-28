@@ -113,7 +113,7 @@ export function at(
     step: name,
     entry,
     entries: { [name]: entry },
-    since: "2026-11-28T10:00:00Z",
+    since: "2026-11-28T10:00:00+00:00",
   };
 }
 export function facts(
@@ -154,8 +154,10 @@ export function confirmed(
   position: StepPosition,
   item: string,
   kind: ClaimCheck["kind"],
+  seq = 1,
 ): ClaimCheck {
   return {
+    seq,
     task: position.task,
     step: position.step,
     entry: position.entry,
@@ -165,6 +167,6 @@ export function confirmed(
     reason: "",
     settings: 1,
     withdrawn: false,
-    at: "2026-11-28T11:00:00Z",
+    at: "2026-11-28T11:00:00+00:00",
   };
 }

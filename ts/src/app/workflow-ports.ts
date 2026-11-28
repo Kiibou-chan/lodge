@@ -50,8 +50,10 @@ export interface Positions {
   ): Promise<StepPosition | "already">;
 }
 /** @public */
+// `record` assigns the check its `seq`; `of` answers checks in `seq` order, and the engine sorts
+// them by `seq` itself, so the last check of an item is the one with the highest `seq`.
 export interface Claims {
-  record(project: string, writer: Writer, check: ClaimCheck): Promise<void>;
+  record(project: string, writer: Writer, check: Omit<ClaimCheck, "seq">): Promise<void>;
   of(project: string, task: string): Promise<readonly ClaimCheck[]>;
 }
 /** @public */

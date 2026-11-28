@@ -19,6 +19,7 @@ test("one_review_above_minor_sends_back_although_another_passes", () => {
     basis: "reported",
     skipped: [],
     rests: [],
+    claims: [],
   });
 });
 test("a_go_never_passes_children_done_with_a_child_open", () => {
@@ -26,6 +27,7 @@ test("a_go_never_passes_children_done_with_a_child_open", () => {
   const settled = goMove(
     PLAN,
     facts(PLAN, position, { children: [child("done", 4, "go"), child("review", 5, "reported")] }),
+    "owner",
   );
   expect(settled.kind).toBe("stay");
   if (settled.kind === "stay") expect(settled.why.join(" ")).toContain("open");
@@ -55,6 +57,7 @@ test("a_children_move_takes_the_weakest_basis", () => {
     basis: "reported",
     skipped: [],
     rests: [4, 6, 7],
+    claims: [],
   });
   const checked = settle(
     PLAN,
@@ -79,10 +82,10 @@ test("an_unconfirmed_relayed_go_counts_as_reported", () => {
     at: "2026-11-28T12:00:00Z",
   };
   for (const state of ["open", "flagged", "declined", "reversed", null] as const)
-    expect(effectiveBasis(move, state)).toBe("reported");
-  expect(effectiveBasis(move, "approved")).toBe("go");
-  expect(effectiveBasis({ ...move, relayed: null }, null)).toBe("go");
-  expect(effectiveBasis({ ...move, relayed: null, basis: "checked" }, null)).toBe("checked");
+    expect(effectiveBasis(move, state, [])).toBe("reported");
+  expect(effectiveBasis(move, "approved", [])).toBe("go");
+  expect(effectiveBasis({ ...move, relayed: null }, null, [])).toBe("go");
+  expect(effectiveBasis({ ...move, relayed: null, basis: "checked" }, null, [])).toBe("checked");
 });
 test("children_done_never_moves_with_no_child", () => {
   const settled = settle(PLAN, facts(PLAN, at("p-1", "build", 1, "plan")));
@@ -99,6 +102,7 @@ test("a_child_with_no_last_move_counts_as_reported", () => {
     basis: "reported",
     skipped: [],
     rests: [],
+    claims: [],
   });
 });
 test("enough_clean_reviews_pass_to_then", () => {
@@ -115,6 +119,7 @@ test("enough_clean_reviews_pass_to_then", () => {
     basis: "reported",
     skipped: [],
     rests: [],
+    claims: [],
   });
 });
 test("only_qualifying_reviews_count", () => {
@@ -192,35 +197,41 @@ test("go_and_next_steps_never_settle_by_themselves", () => {
 });
 test("a_go_overrides_findings_and_next_but_not_gives_or_checked_items", () => {
   const mock = at("p-1", "mock", 1, "plan");
-  expect(goMove(PLAN, facts(PLAN, mock)).kind).toBe("stay");
-  expect(goMove(PLAN, facts(PLAN, mock, { gives: new Set(["mock"]) }))).toEqual({
+  expect(goMove(PLAN, facts(PLAN, mock), "agent").kind).toBe("stay");
+  expect(goMove(PLAN, facts(PLAN, mock, { gives: new Set(["mock"]) }), "owner")).toEqual({
     kind: "move",
     to: "plan",
     basis: "go",
     skipped: [],
     rests: [],
+    claims: [],
   });
   const failed = facts(TASK, reviewAt, {
     reviews: [review(1, reviewAt, ["blocking"])],
     gives: new Set(["review"]),
   });
-  expect(goMove(TASK, failed)).toMatchObject({ kind: "move", to: "done", basis: "go" });
+  expect(goMove(TASK, failed, "agent")).toMatchObject({ kind: "move", to: "done", basis: "go" });
   const checkedBuild = TASK.steps.map((s) =>
     s.name === "build" ? { ...s, requires: "checked" as const } : s,
   );
   const checkedTask = { ...TASK, steps: checkedBuild };
   const build = at("t-1", "build");
   const reported = facts(checkedTask, build, { gives: new Set(["report"]) });
-  expect(goMove(checkedTask, reported).kind).toBe("stay");
+  expect(goMove(checkedTask, reported, "agent").kind).toBe("stay");
   const done = {
     ...reported,
-    checks: [confirmed(build, "committed", "commit"), confirmed(build, "pushed", "pushed")],
+    checks: [confirmed(build, "committed", "commit", 1), confirmed(build, "pushed", "pushed", 2)],
   };
-  expect(goMove(checkedTask, done)).toMatchObject({ kind: "move", to: "review", basis: "go" });
-  expect(goMove(TASK, facts(TASK, at("t-1", "done"))).kind).toBe("stay");
+  expect(goMove(checkedTask, done, "agent")).toMatchObject({
+    kind: "move",
+    to: "review",
+    basis: "go",
+    claims: [1, 2],
+  });
+  expect(goMove(TASK, facts(TASK, at("t-1", "done")), "owner").kind).toBe("stay");
 });
 test("a_go_moves_a_plan_with_no_child_past_children_done", () => {
-  expect(goMove(PLAN, facts(PLAN, at("p-1", "build", 1, "plan")))).toMatchObject({
+  expect(goMove(PLAN, facts(PLAN, at("p-1", "build", 1, "plan")), "owner")).toMatchObject({
     kind: "move",
     to: "review",
     basis: "go",
