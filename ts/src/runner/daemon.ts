@@ -14,10 +14,11 @@ import {
   type ToRunner,
 } from "#core";
 import { type CloudOutcome, cloudStarts } from "./cloud-start.ts";
-import { bounded, boundReason, malformedReason, type Refused, utf8 } from "./frames.ts";
+import { errorName, following } from "./following.ts";
+import { malformedReason, type Refused, utf8 } from "./frames.ts";
 import { junkLog } from "./junk.ts";
 import { lodgeLine } from "./local-agent.ts";
-import { endLine, refusalLine, startLine } from "./log.ts";
+import { refusalLine, startLine } from "./log.ts";
 import { type LiveSession, Sessions } from "./sessions.ts";
 import { type DaemonDeps, enabledAgents, launch, ruleProblem } from "./start.ts";
 
@@ -31,8 +32,6 @@ export interface Daemon {
 }
 // The server pings every 30 seconds.
 const QUIET = 90_000;
-// How long a session's last replies may still arrive after its process exits.
-const DRAIN = 1_000;
 // Starts waiting to be decided beyond the machine's limit.
 const PENDING_MORE = 4;
 
@@ -43,13 +42,11 @@ interface Connection {
   state: "challenge" | "welcome" | "ready" | "closed";
   quiet: () => void;
 }
-const name = (error: unknown): string => (error instanceof Error ? error.name : "unknown");
 export function daemon(deps: DaemonDeps): Daemon {
   const { config, log, timers } = deps;
   const sessions = new Sessions(config.limit);
   const clouds = cloudStarts(deps, sessions);
   const junk = junkLog(timers, log);
-  const following = new Set<Promise<void>>();
   let nonce: string | null = null;
   // The welcomed link.
   let current: Connection | null = null;
@@ -61,6 +58,7 @@ export function daemon(deps: DaemonDeps): Daemon {
   const sendOn = (conn: Connection | null, message: FromRunner): boolean =>
     conn !== null && ready(conn) && conn.link.send(frame(message));
   const send = (message: FromRunner): boolean => sendOn(current, message);
+  const followers = following({ sessions, timers, log, send });
   const end = (conn: Connection): void => {
     if (conn.state === "closed") return;
     conn.state = "closed";
@@ -81,54 +79,13 @@ export function daemon(deps: DaemonDeps): Daemon {
   const drop = (conn: Connection, line: string | null): void => {
     if (junk.drop(line)) close(conn, CLOSE.protocol, "too many junk frames");
   };
-  // Resolves once the session's process group is empty or has had SIGKILL.
-  const halt = (entry: LiveSession): Promise<void> =>
-    entry.agent.stop().catch((error: unknown) => {
-      log(`stop of ${entry.session} failed: ${name(error)}`);
-    });
-  const follow = async (entry: LiveSession): Promise<void> => {
-    const { session, task, agent } = entry;
-    const pumped = (async () => {
-      for await (const text of agent.replies()) {
-        sessions.replied(session);
-        if (!send({ type: "reply", session, text: bounded(text) }))
-          log(`reply of ${session} not sent: no link`);
-      }
-    })().catch((error: unknown) => {
-      log(`replies of ${session} failed: ${name(error)}`);
-    });
-    const code = await agent.exited.catch((error: unknown) => {
-      log(`session ${session} failed: ${name(error)}`);
-      return null;
-    });
-    sessions.ending(session);
-    const told = agent.reason().catch(() => null);
-    await new Promise<void>((resolve) => {
-      const cancel = timers.after(DRAIN, resolve);
-      void Promise.all([pumped, told]).finally(() => {
-        cancel();
-        resolve();
-      });
-    });
-    // The reason if it came within the drain: a settled promise wins a race against a value.
-    const reason = await Promise.race([told, null]);
-    sessions.remove(session);
-    log(endLine(session, task, code, reason));
-    send({ type: "exited", session, code, reason: boundReason(reason) });
-    // Members may outlive the main process; following ends once the group is empty or killed.
-    await halt(entry);
-  };
   // Defined apart from `start`, so the start frame and its token are not kept while a session runs.
   const began = (conn: Connection, live: LiveSession, mode: string): void => {
     const sent = sendOn(conn, { type: "started", session: live.session, mode, cloud: null });
-    const followed = follow(live).catch((error: unknown) => {
-      log(`following ${live.session} failed: ${name(error)}`);
-    });
-    following.add(followed);
-    void followed.finally(() => following.delete(followed));
+    followers.follow(live);
     if (!sent || stopping) {
       log(`started ${live.session} not sent or the runner is stopping; session stopped`);
-      void halt(live);
+      void followers.halt(live);
     }
   };
   const refuse = (conn: Connection, session: string, reason: Refusal, start: Start | null) => {
@@ -167,7 +124,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     pending++;
     starts = starts
       .then(() => start(conn, message))
-      .catch((error: unknown) => log(`start failed: ${name(error)}`))
+      .catch((error: unknown) => log(`start failed: ${errorName(error)}`))
       .finally(() => {
         pending--;
       });
@@ -180,8 +137,8 @@ export function daemon(deps: DaemonDeps): Daemon {
         ? "gone"
         : sessions.take(session, upTo, utf8(message.text));
     if (message.cloud !== null) drop(conn, `say for ${session} dropped: no cloud follow-ups here`);
-    else if (taken === "gone" || entry === undefined)
-      drop(conn, `say for ${session} dropped: not live here`);
+    else if (entry === undefined) drop(conn, `say for ${session} dropped: not live here`);
+    else if (taken === "gone") drop(conn, `say for ${session} dropped: the session is ending`);
     else if (taken === "over") {
       drop(conn, `say for ${session} at ${upTo} refused: busy`);
       send({ type: "declined", session, upTo });
@@ -194,8 +151,8 @@ export function daemon(deps: DaemonDeps): Daemon {
         .say(`${lodgeLine(session, entry.task, "message")}\n${message.text}`)
         .then(() => send({ type: "relayed", session, upTo }))
         .catch((error: unknown) => {
-          log(`say to ${session} failed: ${name(error)}; session stopped`);
-          void halt(entry);
+          log(`say to ${session} failed: ${errorName(error)}; session stopped`);
+          void followers.halt(entry);
         });
     }
   };
@@ -213,7 +170,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     for (const entry of sessions.all())
       if (!message.live.includes(entry.session)) {
         log(`stopping ${entry.session}: the server holds it ended`);
-        void halt(entry);
+        void followers.halt(entry);
       }
   };
   const act = (conn: Connection, message: ToRunner): void => {
@@ -224,7 +181,7 @@ export function daemon(deps: DaemonDeps): Daemon {
       if (entry === undefined) drop(conn, `stop for ${message.session} dropped: not live here`);
       else {
         junk.good();
-        void halt(entry);
+        void followers.halt(entry);
       }
     } else if (message.type === "ping") {
       junk.good();
@@ -292,9 +249,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     // awaited; every session's group is empty or has had SIGKILL when this resolves.
     async stopAll() {
       stopping = true;
-      const halted = Promise.all(sessions.all().map(halt));
-      while (following.size > 0) await Promise.all([...following]);
-      await halted;
+      await followers.haltAll();
     },
   };
 }

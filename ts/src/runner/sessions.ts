@@ -71,7 +71,7 @@ export class Sessions {
   all(): readonly LiveSession[] {
     return [...this.live.values()];
   }
-  // The session's process exited: no later say reaches it.
+  // The session's process exited or is being stopped: no later say reaches it.
   ending(session: string): void {
     const said = this.said.get(session);
     if (said) said.ending = true;

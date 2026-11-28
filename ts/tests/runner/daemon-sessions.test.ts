@@ -12,6 +12,7 @@ import {
   start,
   world,
 } from "./daemon-world.ts";
+import type { MemoryChild } from "./memory-child.ts";
 
 async function running() {
   const w = world();
@@ -180,4 +181,51 @@ test("a_reason_that_never_comes_holds_the_exit_back_no_longer_than_the_drain", a
   await settle();
   expect(logged).toContain("end r-aaaaaa task k-bbbbbb exit 1");
   expect(server.got.at(-1)).toEqual({ type: "exited", session: "r-aaaaaa", code: 1, reason: null });
+});
+// A child whose stop waits until the test lets its process end.
+function slowStop(child: MemoryChild): () => void {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  child.stop = async () => {
+    child.stopped = true;
+    await promise;
+    child.exit(null);
+  };
+  return resolve;
+}
+const SAY = {
+  type: "say",
+  session: "r-aaaaaa",
+  upTo: 4,
+  text: "One more thing.",
+  cloud: null,
+} as const;
+test("a_say_after_a_stop_frame_is_neither_written_nor_relayed", async () => {
+  const { server, child, logged } = await running();
+  child.emit(result("first reply"));
+  await settle();
+  const release = slowStop(child);
+  server.send({ type: "stop", session: "r-aaaaaa" });
+  server.send(SAY);
+  await settle();
+  release();
+  await settle();
+  expect(child.written).toHaveLength(1);
+  expect(after(server)).toEqual([
+    { type: "reply", session: "r-aaaaaa", text: "first reply" },
+    { type: "exited", session: "r-aaaaaa", code: null, reason: null },
+  ]);
+  expect(logged).toContain("say for r-aaaaaa dropped: the session is ending");
+});
+test("a_say_while_stop_all_runs_is_neither_written_nor_relayed_and_stop_all_resolves", async () => {
+  const { runner, server, child } = await running();
+  child.emit(result("first reply"));
+  await settle();
+  const release = slowStop(child);
+  const stopped = runner.stopAll();
+  server.send(SAY);
+  await settle();
+  release();
+  await stopped;
+  expect(child.written).toHaveLength(1);
+  expect(after(server).map((m) => m.type)).toEqual(["reply", "exited"]);
 });

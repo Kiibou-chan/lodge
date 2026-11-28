@@ -144,3 +144,18 @@ test("a_signal_during_backoff_ends_the_live_session_and_never_reconnects", async
   s.timers.advance(600_000);
   expect(s.opened).toHaveLength(1);
 });
+// Only a process shows a say during shutdown leaving no child behind.
+test("a_say_during_shutdown_is_neither_written_nor_relayed_and_leaves_no_child", async () => {
+  const kill = spyKill();
+  const s = served({ grandchildIgnoresTerm: true });
+  const { pid, grandchild } = await running(s);
+  process.emit("SIGTERM");
+  s.last().pair.b.send(
+    frame({ type: "say", session: "r-aaaaaa", upTo: 4, text: "One more thing.", cloud: null }),
+  );
+  const ended = await untilKilled(s, kill, pid);
+  expect(await s.serving).toBe(0);
+  expect(ended).toEqual({ killed: true, early: false });
+  expect([alive(pid), alive(grandchild)]).toEqual([false, false]);
+  expect(s.last().got.map((m) => m.type)).toEqual(["hello", "started", "reply", "exited"]);
+});
