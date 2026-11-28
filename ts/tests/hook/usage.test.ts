@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { type TokenCounts, totalUsage, type Usage } from "#hook";
+import type { TokenCounts, Usage } from "#app";
+import { totalUsage } from "#hook";
 
 function assistant(id: string | null, model: string, usage: Record<string, unknown> | null) {
   const message: Record<string, unknown> = {

@@ -1,6 +1,14 @@
-import { parseWorkThreads, strip, type Thread, ThreadState, workItemKind } from "#core";
-import { NotFound } from "./errors.ts";
-import type { Store, WorkThreadRow } from "./ports.ts";
+import {
+  isWorkItemId,
+  parseWorkThreads,
+  strip,
+  type Thread,
+  ThreadState,
+  workItemKind,
+} from "#core";
+import { Forbidden, NotFound } from "./errors.ts";
+import type { Actor, Store, WorkThreadRow } from "./ports.ts";
+import { ownTask } from "./session-rules.ts";
 import { resolveRef, type State } from "./state.ts";
 
 interface WorkThreads {
@@ -39,4 +47,19 @@ export async function subjectOf(store: Store, state: State, ref: string): Promis
   if (kind === null) return resolveRef(state, ref);
   if (!(await store.workItem(id))) throw new NotFound(`no ${kind} named ${id}`);
   return id;
+}
+// Refuse a session's thread write about a work item other than its own task, the tasks it
+// created under it, and itself; records and any other actor are not limited here.
+export async function sessionMayWriteAbout(
+  store: Store,
+  actor: Actor,
+  about: string,
+): Promise<void> {
+  const session = actor.kind === "agent" ? actor.session : null;
+  if (session === null || workItemKind(about) === null || about === session.id) return;
+  const item = await store.workItem(about);
+  if (item && isWorkItemId("k", item.id) && ownTask(actor, item, item.creator)) return;
+  throw new Forbidden(
+    `session ${session.id} writes threads only about its task ${session.task}, the tasks it created under it, and itself`,
+  );
 }

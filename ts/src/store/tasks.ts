@@ -15,6 +15,12 @@ async function projectTasks(tx: Transaction<Tables>, project: string): Promise<T
     .execute();
   return rows.map((row) => JSON.parse(decodeUtf8(row.body)) as Task);
 }
+// A change by a session names the session in its event.
+export function eventBody<T extends object>(actor: Actor, change: T): T & { session?: string } {
+  return actor.kind === "agent" && actor.session !== null
+    ? { ...change, session: actor.session.id }
+    : change;
+}
 export class SqliteTasks implements Tasks {
   constructor(
     private readonly database: LodgeDatabase,
@@ -32,6 +38,15 @@ export class SqliteTasks implements Tasks {
       if (!head) throw new NotFound(`no project named ${project}`);
       return projectTasks(tx, project);
     });
+  }
+  async creator(project: string, id: string): Promise<string | null> {
+    const row = await this.database.db
+      .selectFrom("tasks")
+      .select("session")
+      .where("project", "=", project)
+      .where("id", "=", id)
+      .executeTakeFirst();
+    return row?.session ?? null;
   }
   async change(project: string, actor: Actor, change: TaskChange): Promise<Task> {
     const by = actorText(actor);
@@ -59,7 +74,12 @@ export class SqliteTasks implements Tasks {
       );
       if (refusal) throw taskError(refusal);
       await appendEvents(tx, project, by, stampOf(this.clock.now()), [
-        { kind: TASK_EVENTS[change.change], path: null, body: json(change), message: null },
+        {
+          kind: TASK_EVENTS[change.change],
+          path: null,
+          body: json(eventBody(actor, change)),
+          message: null,
+        },
       ]);
       const task = await taskRow(tx, project, change.id);
       if (!task) throw new Error(`task ${change.id} was not recorded`);

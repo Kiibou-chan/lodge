@@ -7,6 +7,7 @@ import {
   type IdSource,
   Lodge,
   type Projects,
+  type Runs,
   type Tasks,
   type ZeroTwoCopy,
 } from "#app";
@@ -22,6 +23,7 @@ export interface ApiOptions {
   readonly accounts: Accounts;
   readonly projects: Projects;
   readonly tasks: Tasks;
+  readonly runs: Runs;
   readonly lodgeFor: (project: string, settings: CoreSettings, actor: Actor) => Lodge;
   readonly clock: Clock;
   readonly random: (bytes: number) => Uint8Array;

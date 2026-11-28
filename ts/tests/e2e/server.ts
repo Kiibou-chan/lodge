@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { type ApiOptions, handler, issueSetupCode, lodgesOver } from "#api";
 import { type Approved, agent, type Clock, type Now } from "#app";
 import { fromWire } from "#cli";
-import { openDatabase, SqliteAccounts, SqliteProjects, SqliteTasks } from "#store";
+import { openDatabase, SqliteAccounts, SqliteProjects, SqliteRuns, SqliteTasks } from "#store";
 import { SoftAuthenticator } from "../api/authenticator.ts";
 import { CountingIds, START } from "../app/fakes.ts";
 export interface TestClock extends Clock {
@@ -21,6 +21,12 @@ export interface TestServer {
   paths(project: string): Promise<readonly string[]>;
   // A task under id in project, the project made first when it does not exist.
   task(project: string, id: string, title: string): Promise<void>;
+  // A session started by the person, with the token shown once.
+  startSession(
+    project: string,
+    task: string,
+    agent: string,
+  ): Promise<{ id: string; token: string }>;
 }
 export async function testServer(): Promise<TestServer> {
   let at = START.epochMs,
@@ -56,6 +62,7 @@ export async function testServer(): Promise<TestServer> {
     accounts,
     projects,
     tasks,
+    runs: new SqliteRuns(database, clock),
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
     random: (n) => new Uint8Array(n).fill(++random),
@@ -124,6 +131,13 @@ export async function testServer(): Promise<TestServer> {
         step: "",
         builtFrom: null,
       });
+    },
+    async startSession(project, task, agent) {
+      const started = (await person("session-start", { project, task, agent })) as {
+        session: { id: string };
+        token: string;
+      };
+      return { id: started.session.id, token: started.token };
     },
     async paths(project) {
       const s = store(project);

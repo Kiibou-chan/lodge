@@ -21,6 +21,7 @@ const COMMANDS = [
   "reply",
   "close",
   "task",
+  "session",
 ];
 test("help_lists_every_command", async () => {
   const p = await project();

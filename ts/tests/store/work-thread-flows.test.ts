@@ -8,7 +8,7 @@ import { setup } from "./support.ts";
 class TaskStore extends SqliteStore {
   race: (() => Promise<void>) | null = null;
   override async workItem(id: string) {
-    return id === "k-aaaaaa" ? { id, title: "A task" } : null;
+    return id === "k-aaaaaa" ? { id, title: "A task", parent: null, creator: null } : null;
   }
   override async workThreads(about?: string) {
     const read = await super.workThreads(about);

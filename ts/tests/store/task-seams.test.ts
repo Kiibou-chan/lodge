@@ -29,7 +29,12 @@ test("work_item_answers_a_task_of_this_project_and_null_otherwise", async () => 
   await tasks.change("storage", agent(), CREATED);
   await projects.create("other", "author");
   await tasks.change("other", agent(), { ...CREATED, id: "k-000002" });
-  expect(await store.workItem("k-000001")).toEqual({ id: "k-000001", title: "Draw the page" });
+  expect(await store.workItem("k-000001")).toEqual({
+    id: "k-000001",
+    title: "Draw the page",
+    parent: null,
+    creator: null,
+  });
   expect(await store.workItem("k-000002")).toBeNull();
   expect(await store.workItem("k-nosuch")).toBeNull();
   expect(await store.workItem("a-000001")).toBeNull();

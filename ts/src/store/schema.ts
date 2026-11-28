@@ -62,8 +62,15 @@ export interface Tables {
   heads: HeadsTable;
   files: FilesTable;
   members: MembersTable;
-  tasks: { project: string; id: string; created: number; body: Uint8Array };
+  tasks: {
+    project: string;
+    id: string;
+    created: number;
+    body: Uint8Array;
+    session: string | null;
+  };
   work_threads: WorkThreadsTable;
+  runs: { project: string; id: string; task: string; created: number; body: Uint8Array };
 }
 export interface LodgeDatabase {
   readonly db: Kysely<Tables>;
@@ -101,6 +108,9 @@ insert into project_settings(id, body, seq)
   `create table work_threads(project text not null, id text not null, about text not null,
   body blob not null, seq integer not null, cursors text not null, session text, options text,
   primary key(project, id));`,
+  `create table runs(project text not null, id text not null, task text not null,
+    created integer not null, body blob not null, primary key(project, id));
+alter table tasks add column session text;`,
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

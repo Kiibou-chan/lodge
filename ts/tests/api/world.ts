@@ -7,6 +7,7 @@ import {
   SqliteAccounts,
   SqliteExportTargets,
   SqliteProjects,
+  SqliteRuns,
   SqliteTasks,
 } from "#store";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
@@ -60,6 +61,7 @@ export async function world(setUp = true) {
     accounts,
     projects,
     tasks: new SqliteTasks(database, clock),
+    runs: new SqliteRuns(database, clock),
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
     random: (n) => new Uint8Array(n).fill(++counter),
