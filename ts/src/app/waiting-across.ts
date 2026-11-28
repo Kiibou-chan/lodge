@@ -162,13 +162,14 @@ async function threadItems(store: Store, state: WithWork, project: string): Prom
   const items: WaitingItem[] = [];
   for (const t of waitingIn(state).forAuthor) {
     const last = t.messages.at(-1);
+    const row = state.work.rows.get(t.id);
     if (!last) continue;
     items.push({
       project,
       kind: WaitingKind.THREAD,
       thread: t.id,
-      session: state.work.rows.get(t.id)?.session ?? null,
-      question: last.text,
+      session: row?.session ?? null,
+      question: row ? (t.messages[0] ?? last).text : last.text,
       ...(await contextOf(store, state, t.id)),
       by: last.by,
       at: last.when,

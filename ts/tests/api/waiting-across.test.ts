@@ -147,3 +147,25 @@ test("waiting_across_lists_work_item_threads_and_session_questions_of_the_person
   expect(items.filter((i) => i["project"] === "elsewhere")).toEqual([]);
   await w.database.close();
 });
+
+test("waiting_across_keeps_a_session_question_and_its_options_once_an_agent_replies", async () => {
+  const w = await world();
+  const call = async (op: string, b: Record<string, unknown>, secret = w.issued.secret) =>
+    (await body(w.fetch(w.request(op, { project: "work", ...b }, secret)))).result;
+  const task = (await call("task-new", { title: "Draw the form" })).id;
+  const session = await call("session-start", { task, agent: "claude-code" });
+  const asked = await call(
+    "session-ask",
+    { by: "planner", text: "One column or two?", options: ["One", "Two"] },
+    session.token,
+  );
+  const thread = asked.ids[0];
+  await call("reply", { thread, by: "builder", text: "I would take two." });
+  const items: Record<string, unknown>[] = (await body(w.asPerson("waiting-across"))).result;
+  expect(items.find((i) => i["thread"] === thread)).toMatchObject({
+    question: "One column or two?",
+    options: ["One", "Two"],
+    by: "builder",
+  });
+  await w.database.close();
+});
