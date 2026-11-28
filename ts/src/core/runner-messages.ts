@@ -1,5 +1,5 @@
 import { PROJECT_NAME } from "./project-name.ts";
-import { type AgentKind, MAX_DEPTH, MODES } from "./runner-modes.ts";
+import { type AgentKind, MAX_DEPTH, MODES, REASON_LIMIT } from "./runner-modes.ts";
 import { isMachineId, isWorkItemId } from "./work-items.ts";
 
 export const FRAME_LIMIT = 2 * 1024 * 1024;
@@ -70,7 +70,13 @@ export type FromRunner =
   | { readonly type: "relayed"; readonly session: string; readonly upTo: number }
   // The say at `upTo` was not delivered, and none past it will be until it is sent again.
   | { readonly type: "declined"; readonly session: string; readonly upTo: number }
-  | { readonly type: "exited"; readonly session: string; readonly code: number | null }
+  | {
+      readonly type: "exited";
+      readonly session: string;
+      readonly code: number | null;
+      // Agent-written; null for a clean end or a stop.
+      readonly reason: string | null;
+    }
   | { readonly type: "pong" };
 // Why a frame was refused, as a code; `why` is for people and never decides anything.
 type FrameProblem = "frame" | "type" | "unknown-field" | "missing" | "invalid" | "too-long";
@@ -215,6 +221,10 @@ const FROM_RUNNER: { readonly [type: string]: { readonly [field: string]: Check 
   exited: {
     session,
     code: (v) => (v === null || Number.isInteger(v) ? null : "must be a whole number or null"),
+    reason: (v) =>
+      v === null || (typeof v === "string" && v.length <= REASON_LIMIT)
+        ? null
+        : `must be null or a text of at most ${REASON_LIMIT} characters`,
   },
   pong: {},
 };

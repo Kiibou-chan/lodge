@@ -6,6 +6,7 @@ import {
   type LinkEvents,
   parseToRunner,
   proof,
+  REASON_LIMIT,
   type Refusal,
   runnerKey,
   type Start,
@@ -114,7 +115,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     const reason = await Promise.race([told, null]);
     sessions.remove(session);
     log(endLine(session, task, code, reason));
-    send({ type: "exited", session, code });
+    send({ type: "exited", session, code, reason: reason?.slice(0, REASON_LIMIT) ?? null });
   };
   // Defined apart from `start`, so the start frame and its token are not kept while a session runs.
   const began = (conn: Connection, live: LiveSession, mode: string): void => {

@@ -8,6 +8,7 @@ import {
   frame,
   parseFromRunner,
   parseToRunner,
+  REASON_LIMIT,
   type Start,
   type ToRunner,
 } from "#core";
@@ -53,8 +54,10 @@ const FROM_RUNNER: readonly FromRunner[] = [
   { type: "reply", session: "r-3m8qk2", text: "done" },
   { type: "relayed", session: "r-3m8qk2", upTo: 4 },
   { type: "declined", session: "r-3m8qk2", upTo: 5 },
-  { type: "exited", session: "r-3m8qk2", code: 0 },
-  { type: "exited", session: "r-3m8qk2", code: null },
+  { type: "exited", session: "r-3m8qk2", code: 0, reason: null },
+  { type: "exited", session: "r-3m8qk2", code: null, reason: null },
+  { type: "exited", session: "r-3m8qk2", code: 1, reason: "the agent's own words" },
+  { type: "exited", session: "r-3m8qk2", code: 1, reason: "é".repeat(REASON_LIMIT) },
   { type: "pong" },
 ];
 
@@ -154,8 +157,15 @@ test.each([
   ["refused reason", { type: "refused", session: "r-3m8qk2", reason: "nope" }, "reason"],
   ["reply text", { type: "reply", session: "r-3m8qk2", text: 3 }, "text"],
   ["relayed upTo", { type: "relayed", session: "r-3m8qk2", upTo: 1.5 }, "upTo"],
-  ["exited code", { type: "exited", session: "r-3m8qk2", code: "0" }, "code"],
-  ["exited session", { type: "exited", session: "x", code: 0 }, "session"],
+  ["exited code", { type: "exited", session: "r-3m8qk2", code: "0", reason: null }, "code"],
+  ["exited session", { type: "exited", session: "x", code: 0, reason: null }, "session"],
+  ["exited reason", { type: "exited", session: "r-3m8qk2", code: 1, reason: 3 }, "reason"],
+  [
+    "exited reason over its limit",
+    { type: "exited", session: "r-3m8qk2", code: 1, reason: big(REASON_LIMIT + 1) },
+    "reason",
+  ],
+  ["exited without a reason", { type: "exited", session: "r-3m8qk2", code: 1 }, "reason"],
   ["unknown field", { ...HELLO, token: "lodgem_x" }, "unknown field"],
   ["missing field", { type: "relayed", session: "r-3m8qk2" }, "upTo"],
 ])("from_runner_refuses %p", (_, value, field) => {

@@ -25,7 +25,7 @@ test("a_session_whose_run_its_hook_ended_ends_its_tree_on_its_exit", async () =>
   const w = await dispatchWorld();
   await withKid(w);
   await endedByHook(w, SESSION);
-  await w.dispatch.exited("m-laptop", SESSION, 0);
+  await w.dispatch.exited("m-laptop", SESSION, 0, null);
   expect(w.hub.stops).toEqual([["m-laptop", KID]]);
   expect(w.runs.hasEnded(KID)).toBe(true);
   expect(closed(w)).toEqual([["start", "ended"]]);
@@ -37,7 +37,7 @@ test("a_session_end_ends_the_tree_before_the_exit_and_the_exit_then_ends_nothing
   await w.dispatch.sessionEnded("work", SESSION);
   expect(w.hub.stops).toEqual([["m-laptop", KID]]);
   expect(closed(w)).toEqual([["start", "ended"]]);
-  await w.dispatch.exited("m-laptop", SESSION, 0);
+  await w.dispatch.exited("m-laptop", SESSION, 0, null);
   await w.dispatch.sessionEnded("work", SESSION);
   expect(w.hub.stops).toEqual([["m-laptop", KID]]);
   expect(w.runs.changes.filter((c) => c.change.change === "ended")).toHaveLength(2);
@@ -47,7 +47,7 @@ test("a_reply_after_the_run_ended_and_before_the_exit_is_written_and_one_after_i
   await endedByHook(w, SESSION);
   await w.dispatch.sessionEnded("work", SESSION);
   await w.dispatch.reply("m-laptop", SESSION, "the last answer");
-  await w.dispatch.exited("m-laptop", SESSION, 0);
+  await w.dispatch.exited("m-laptop", SESSION, 0, null);
   await w.dispatch.reply("m-laptop", SESSION, "too late");
   expect(w.messages.map((m) => [m.ref, m.text])).toEqual([["q-r00t00", "the last answer"]]);
 });
@@ -55,7 +55,7 @@ test("a_reply_or_exit_from_another_machine_is_dropped", async () => {
   const w = await dispatchWorld();
   await withKid(w);
   await w.dispatch.reply("m-bo0000", SESSION, "not from its runner");
-  await w.dispatch.exited("m-bo0000", SESSION, 0);
+  await w.dispatch.exited("m-bo0000", SESSION, 0, null);
   expect(w.messages).toHaveLength(0);
   expect(w.hub.stops).toEqual([]);
   expect(w.runs.hasEnded(SESSION)).toBe(false);
@@ -79,4 +79,23 @@ test("welcome_keeps_no_session_its_parents_tree_end_ended", async () => {
   await w.placeLive({ session: KID, task: CHILD, parent: SESSION, starter: SESSION, depth: 1 });
   expect(await w.dispatch.welcome("m-laptop", [KID])).toEqual([]);
   expect(w.runs.hasEnded(KID)).toBe(true);
+});
+test("an_exit_with_the_agents_reason_ends_the_run_with_it_cleaned_and_marked_as_the_agents", async () => {
+  const w = await dispatchWorld();
+  await w.dispatch.exited("m-laptop", SESSION, 1, "the agent's\nwords\u200b");
+  const end = w.runs.changes.find((c) => c.change.change === "ended");
+  expect(end?.change).toEqual({
+    change: "ended",
+    id: SESSION,
+    claudeSession: null,
+    reason: "the agent's words",
+  });
+  const run = (await w.runs.runs("work")).find((r) => r.id === SESSION);
+  expect(run?.endReason).toEqual({ by: "agent", text: "the agent's words" });
+});
+test("a_blank_reason_ends_the_run_with_none", async () => {
+  const w = await dispatchWorld();
+  await w.dispatch.exited("m-laptop", SESSION, 0, " \n ");
+  const run = (await w.runs.runs("work")).find((r) => r.id === SESSION);
+  expect(run?.endReason).toBeNull();
 });

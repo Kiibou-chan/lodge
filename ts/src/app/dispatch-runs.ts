@@ -11,8 +11,14 @@ export type StartRun = (
   actor: Actor,
   options: { readonly token: boolean },
 ) => Promise<{ readonly session: string; readonly secret: string | null }>;
-// End the session's run, which revokes its token; by null is lodge itself.
-export type EndRun = (project: string, session: string, by: Actor | null) => Promise<void>;
+// End the session's run, which revokes its token; by null is lodge itself. reason is the agent's
+// own words, one cleaned line, or null.
+export type EndRun = (
+  project: string,
+  session: string,
+  by: Actor | null,
+  reason?: string | null,
+) => Promise<void>;
 // The session's run as an actor: its role, task, and whether it has ended; null for none.
 export type RunOf = (
   project: string,
@@ -45,11 +51,12 @@ export function launchRuns(deps: LaunchRunsDeps): {
   readonly endRun: EndRun;
   readonly runOf: RunOf;
 } {
-  const endRun: EndRun = async (project, session, by) => {
+  const endRun: EndRun = async (project, session, by, reason = null) => {
     await deps.runs.change(project, by ?? LODGE, {
       change: "ended",
       id: session,
       claudeSession: null,
+      reason,
     });
   };
   return {

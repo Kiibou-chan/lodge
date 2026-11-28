@@ -175,7 +175,7 @@ export function runnerHub(
       case "exited":
         if (says.get(message.session)?.machine === id) says.delete(message.session);
         at.live.delete(message.session);
-        return events().exited(id, message.session, message.code);
+        return events().exited(id, message.session, message.code, message.reason);
       case "relayed":
       case "declined": {
         const said = says.get(message.session);

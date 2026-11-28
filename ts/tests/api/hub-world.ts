@@ -61,8 +61,13 @@ class Events implements HubEvents {
   async declined(m: string, session: string, upTo: number): Promise<void> {
     this.calls.push(`declined ${m} ${session} ${upTo}`);
   }
-  async exited(m: string, session: string, code: number | null): Promise<void> {
-    this.calls.push(`exited ${m} ${session} ${code}`);
+  async exited(
+    m: string,
+    session: string,
+    code: number | null,
+    reason: string | null,
+  ): Promise<void> {
+    this.calls.push(`exited ${m} ${session} ${code} ${JSON.stringify(reason)}`);
   }
   async lost(m: string): Promise<void> {
     this.calls.push(`lost ${m}`);

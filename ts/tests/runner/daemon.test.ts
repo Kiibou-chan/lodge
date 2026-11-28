@@ -130,6 +130,7 @@ test("a_start_runs_the_agent_with_the_fixed_arguments_and_the_token_only_in_its_
     "--verbose",
     "--permission-mode",
     "default",
+    "--strict-mcp-config",
     "--disallowedTools",
     ...deniedTools("/home/example/.config/lodge", "/home/example/.claude"),
   ]);

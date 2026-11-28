@@ -1,4 +1,4 @@
-import type { TaskRefusal } from "#core";
+import { REASON_LIMIT, type TaskRefusal } from "#core";
 
 export interface TokenCounts {
   readonly input: number;
@@ -45,6 +45,8 @@ export interface Run {
   readonly heartbeatMs: number | null;
   readonly usage: readonly RunUsage[];
   readonly ended: { readonly by: string; readonly at: string } | null;
+  // The agent's own words on why it ended, never lodge's; null when it gave none.
+  readonly endReason: { readonly by: "agent"; readonly text: string } | null;
 }
 export interface RunStart {
   readonly change: "started";
@@ -63,7 +65,12 @@ export type RunChange =
       readonly claudeSession: string | null;
       readonly usage: Usage | "unknown";
     }
-  | { readonly change: "ended"; readonly id: string; readonly claudeSession?: string | null };
+  | {
+      readonly change: "ended";
+      readonly id: string;
+      readonly claudeSession?: string | null;
+      readonly reason?: string | null;
+    };
 const HEARTBEAT_MS = 60_000;
 const MAX_STEPS = 200;
 const MAX_MODELS = 50;
@@ -110,6 +117,10 @@ function reportRefusal(change: RunChange): TaskRefusal | null {
         : refused("usage", "a status is one line of at most 80 characters");
     case "usage":
       return usageRefusal(change);
+    case "ended":
+      return !change.reason || line(change.reason, REASON_LIMIT)
+        ? null
+        : refused("usage", `a reason is one line of at most ${REASON_LIMIT} characters`);
     default:
       return null;
   }
@@ -155,6 +166,7 @@ export function changedRun(
       heartbeatMs: null,
       usage: [],
       ended: null,
+      endReason: null,
     };
   }
   if (!before) throw new Error(`no session named ${change.id}`);
@@ -174,6 +186,10 @@ export function changedRun(
       return { ...before, usage: before.usage.map((u) => (u === known ? row : u)) };
     }
     case "ended":
-      return { ...before, ended: { by, at } };
+      return {
+        ...before,
+        ended: { by, at },
+        endReason: change.reason ? { by: "agent", text: change.reason } : null,
+      };
   }
 }

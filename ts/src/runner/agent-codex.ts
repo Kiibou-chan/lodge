@@ -1,5 +1,5 @@
 import { isObject } from "./config.ts";
-import { failureText, type LocalAgent, Refused, sessionEnv } from "./local-agent.ts";
+import { CUT_OFF, failureText, type LocalAgent, Refused, sessionEnv } from "./local-agent.ts";
 import { Queue } from "./queue.ts";
 import type { Child } from "./spawn.ts";
 import { jsonObject } from "./stream-json.ts";
@@ -14,26 +14,33 @@ const SANDBOXES: ReadonlyMap<string, readonly string[]> = new Map([
 export function codexRuns(mode: string): boolean {
   return SANDBOXES.has(mode);
 }
+// `exec resume` takes no `--sandbox`; `exec`'s own options go before the subcommand.
 export function codexArgs(mode: string, thread: string | null): readonly string[] {
   const sandbox = SANDBOXES.get(mode);
   if (sandbox === undefined) throw new Refused("mode-off");
   if (thread === null) return ["exec", "--json", ...sandbox, "-"];
   if (!CODEX_THREAD.test(thread)) throw new Refused("malformed");
-  return ["exec", "resume", thread, "--json", ...sandbox, "-"];
+  return ["exec", "--json", ...sandbox, "resume", thread, "-"];
 }
 type CodexEvent =
   | { readonly kind: "thread"; readonly id: string }
   | { readonly kind: "message"; readonly text: string }
   | { readonly kind: "completed" }
+  | { readonly kind: "failed"; readonly message: string }
   | { readonly kind: "other" };
 const OTHER: CodexEvent = { kind: "other" };
 
-// The planner's expectation of `codex exec --json`, held here as the one place K4 corrects.
+// The events of `codex exec --json` the runner reads; a failed turn's cause is on standard output.
 function codexEvent(line: string): CodexEvent {
   const event = jsonObject(line);
   if (event === null) return OTHER;
   const type = event["type"];
   if (type === "turn.completed") return { kind: "completed" };
+  if (type === "turn.failed") {
+    const error = event["error"];
+    const message = isObject(error) ? error["message"] : undefined;
+    return typeof message === "string" ? { kind: "failed", message } : OTHER;
+  }
   if (type === "thread.started") {
     const id = event["thread_id"];
     return typeof id === "string" ? { kind: "thread", id } : OTHER;
@@ -45,8 +52,10 @@ function codexEvent(line: string): CodexEvent {
   return typeof text === "string" ? { kind: "message", text } : OTHER;
 }
 // Each turn is one process: the text on standard input, the thread of the first turn resumed after.
+// A read-only turn has no network, so lodge is out of its reach: it is given no session token.
 export const codexAgent: LocalAgent = (spawner, start, env) => {
-  const childEnv = sessionEnv(env, start.session, start.token);
+  const { executable, folder, mode, prompt } = start;
+  const childEnv = sessionEnv(env, start.session, null);
   const replies = new Queue<string>();
   const waiting: string[] = [];
   let thread: string | null = null;
@@ -58,19 +67,20 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
     settle = resolve;
   });
   let ended = false;
-  let why: string | null = null;
-  const end = (code: number | null, reason: string | null = null): void => {
+  let why: Promise<string | null> = Promise.resolve(null);
+  // The exit is settled at once; a reason still to be read from standard error comes later.
+  const end = (code: number | null, reason: string | null | Promise<string> = null): void => {
     stopping = true;
     waiting.length = 0;
     if (ended) return;
     ended = true;
-    why = reason;
+    why = Promise.resolve(reason);
     replies.end();
     settle(code);
   };
   const run = (text: string): Child => {
-    const argv = [...start.executable, ...codexArgs(start.mode, thread)];
-    const spawned = spawner.pipe(argv, start.folder, childEnv);
+    const argv = [...executable, ...codexArgs(mode, thread)];
+    const spawned = spawner.pipe(argv, folder, childEnv);
     spawned.write(text);
     spawned.endInput();
     return spawned;
@@ -79,9 +89,11 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
     child = current;
     let completed = false;
     let last = "";
+    let failed: string | null = null;
     for await (const line of current.lines()) {
       const event = codexEvent(line);
       if (event.kind === "message") last = event.text;
+      else if (event.kind === "failed") failed = event.message;
       else if (event.kind === "completed" && !completed) {
         completed = true;
         replies.push(last);
@@ -100,7 +112,11 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
       if (thread === null) return end(null, "Codex printed no thread ID");
       return next();
     }
-    const reason = failureText(await current.errors(), start.token);
+    const reason = current.cutOff()
+      ? CUT_OFF
+      : failed !== null
+        ? failureText(failed, null)
+        : current.errors().then((raw) => failureText(raw, null));
     end(code === 0 ? null : code, reason);
   };
   const broke = async (): Promise<void> => {
@@ -120,7 +136,7 @@ export const codexAgent: LocalAgent = (spawner, start, env) => {
       end(null, "a later turn could not be started");
     }
   };
-  void follow(run(start.prompt)).catch(broke);
+  void follow(run(prompt)).catch(broke);
   return {
     async say(text) {
       if (stopping) return;

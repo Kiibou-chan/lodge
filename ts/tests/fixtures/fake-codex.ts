@@ -1,12 +1,17 @@
 // Stands in for the codex executable in tests, run as [process.execPath, this file].
 // One process per turn, as `codex exec --json`; each turn appends its record to FAKE_AGENT_RECORD.
+// Its arguments are parsed as strictly as codex-cli 0.172.0 parses them: `exec` takes its options
+// before `resume`, `exec resume` has no `--sandbox`, and a folder outside a git repository is refused.
 // Never mix `process.stdout` and `Bun.stdout` in one fake: mixed, a write stalls at 64 KiB;
 // `process.stdout.write` with a callback alone is safe.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 interface Script {
   readonly replies?: readonly string[];
   readonly thread?: string;
+  // The turn fails as a real one does: its cause on standard output only.
+  readonly fail?: string;
 }
 const THREAD = "0199a213-81c0-7800-8aa1-bbab2a035a53";
 const env = process.env;
@@ -32,10 +37,50 @@ function out(event: object): Promise<void> {
     ),
   );
 }
-if (args[0] !== "exec" || args.at(-1) !== "-") process.exit(2);
+function refuse(text: string, code: number): Promise<never> {
+  return new Promise((_, reject) =>
+    process.stderr.write(`${text}\n`, (error) => {
+      if (error) reject(error);
+      process.exit(code);
+    }),
+  );
+}
+function inRepository(folder: string): boolean {
+  for (let at = folder; ; at = dirname(at)) {
+    if (existsSync(join(at, ".git"))) return true;
+    if (dirname(at) === at) return false;
+  }
+}
+const resume = args.indexOf("resume");
+const options = args.slice(1, resume < 0 ? -1 : resume);
+for (const late of resume < 0 ? [] : args.slice(resume + 1))
+  if (late === "--sandbox" || late === "-s" || late === "--json")
+    await refuse(
+      `error: unexpected argument '${late}' found\n\nUsage: codex exec resume [OPTIONS] [SESSION_ID] [PROMPT]`,
+      2,
+    );
+if (
+  args[0] !== "exec" ||
+  args.at(-1) !== "-" ||
+  !options.includes("--json") ||
+  options[options.indexOf("--sandbox") + 1] !== "read-only" ||
+  (resume >= 0 && args.length !== resume + 3)
+)
+  await refuse("error: the fake Codex takes only the runner's two argument lists", 2);
+if (!inRepository(process.cwd()))
+  await refuse("Not inside a trusted directory and --skip-git-repo-check was not specified.", 1);
 const reply = script.replies?.[turns.length - 1] ?? `reply ${turns.length}`;
 await out({ type: "thread.started", thread_id: script.thread ?? THREAD });
 await out({ type: "turn.started" });
-await out({ type: "item.completed", item: { id: "item_0", type: "agent_message", text: reply } });
+await out({
+  type: "item.completed",
+  item: { id: "item_0", type: "agent_message", text: "On it." },
+});
+if (script.fail !== undefined) {
+  await out({ type: "error", message: script.fail });
+  await out({ type: "turn.failed", error: { message: script.fail } });
+  process.exit(1);
+}
+await out({ type: "item.completed", item: { id: "item_1", type: "agent_message", text: reply } });
 await out({ type: "turn.completed", usage: { input_tokens: 1, output_tokens: 1 } });
 process.exit(0);

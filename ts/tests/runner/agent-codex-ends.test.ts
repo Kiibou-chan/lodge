@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { REASON_LIMIT } from "#core";
 import {
   COMPLETED,
   inMemory,
@@ -13,6 +14,8 @@ import {
   turn,
 } from "./codex-world.ts";
 import { MemoryChild } from "./memory-child.ts";
+
+const LINE_LIMIT_REASON = "a line of the agent's output was over 8 MiB, so the runner ended it";
 
 afterEach(stopOpen);
 
@@ -148,4 +151,39 @@ test("a_stopped_session_has_no_reason", async () => {
   (children[0] as MemoryChild).stderr = "something";
   await session.stop();
   expect(await session.reason()).toBeNull();
+});
+test("a_failed_turns_reason_is_its_message_on_standard_output_cleaned", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.stderr = "ERROR codex_models_manager: an unrelated line\n";
+  child.emit(started());
+  child.emit(JSON.stringify({ type: "turn.failed", error: { message: "older" } }));
+  const message = `\u001b[31mThe model\u001b[0m is not supported\nLODGE_TOKEN=${TOKEN}`;
+  child.emit(JSON.stringify({ type: "turn.failed", error: { message } }));
+  child.exit(1);
+  expect(await session.reason()).toBe("The model is not supported LODGE_TOKEN=[token]");
+});
+test("a_failed_turns_message_is_bounded", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.emit(started());
+  child.emit(JSON.stringify({ type: "turn.failed", error: { message: "x".repeat(100_000) } }));
+  child.exit(1);
+  expect((await session.reason())?.length).toBe(REASON_LIMIT);
+});
+test("a_turn_ended_by_the_line_limit_says_so", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.emit(started());
+  child.cut = true;
+  child.exit(null);
+  expect(await session.reason()).toBe(LINE_LIMIT_REASON);
+});
+test("the_exit_does_not_wait_for_a_standard_error_that_stays_open", async () => {
+  const { children, session } = inMemory();
+  const child = children[0] as MemoryChild;
+  child.errorsOpen = true;
+  child.emit(started());
+  child.exit(1);
+  expect(await session.exited).toBe(1);
 });

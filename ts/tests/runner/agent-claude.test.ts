@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   type AgentSession,
   bunSpawner,
+  deniedTools,
   LOCAL_AGENTS,
   type LocalStart,
   lodgeLine,
@@ -62,23 +63,26 @@ test("claude_code_is_started_with_exactly_the_fixed_arguments", () => {
     "--verbose",
     "--permission-mode",
     "default",
+    "--strict-mcp-config",
     "--disallowedTools",
     "Edit(.claude/**)",
-    "Write(.claude/**)",
     "Edit(.git/**)",
-    "Write(.git/**)",
     "Edit(.lodge.toml)",
-    "Write(.lodge.toml)",
     "Edit(.codex/**)",
-    "Write(.codex/**)",
     "Edit(.mcp.json)",
-    "Write(.mcp.json)",
     "Edit(//srv/example/config/lodge/**)",
-    "Write(//srv/example/config/lodge/**)",
     "Read(//srv/example/config/lodge/**)",
     "Edit(//srv/example/home/.claude/**)",
-    "Write(//srv/example/home/.claude/**)",
   ]);
+});
+// `--disallowedTools` takes every later argument that is not an option as a rule, so it stays last.
+test("no_mcp_server_of_the_folder_starts_and_the_deny_rules_end_the_list", () => {
+  const argv = inMemory().spawned[0]?.argv ?? [];
+  expect(argv).toContain("--strict-mcp-config");
+  expect(argv).not.toContain("--mcp-config");
+  const rules = argv.slice(argv.indexOf("--disallowedTools") + 1);
+  expect(rules).toEqual([...deniedTools(START.configFolder, START.claudeFolder)]);
+  expect(argv.indexOf("--strict-mcp-config")).toBeLessThan(argv.indexOf("--disallowedTools"));
 });
 test("the_token_is_in_the_environment_and_in_no_argument", () => {
   const { spawned } = inMemory();
@@ -179,4 +183,12 @@ test("a_session_runs_a_prompt_and_two_messages_and_leaves_no_child", async () =>
   const outside = JSON.stringify([record.argv, log]);
   for (const secret of [TOKEN, BRIEF, "a message from the owner"])
     expect(outside).not.toContain(secret);
+});
+test("a_session_ended_by_the_line_limit_says_so", async () => {
+  const { child, session } = inMemory();
+  child.cut = true;
+  child.exit(null);
+  expect(await session.reason()).toBe(
+    "a line of the agent's output was over 8 MiB, so the runner ended it",
+  );
 });

@@ -50,6 +50,21 @@ if (args[0]?.startsWith("--cloud=")) {
   process.exit(0);
 }
 if (args[0] !== "-p") process.exit(2);
+// As Claude Code 2.1.332 parses them; `default` is accepted though its help lists only these.
+const MODES = ["acceptEdits", "auto", "bypassPermissions", "manual", "dontAsk", "plan"];
+const mode = args[args.indexOf("--permission-mode") + 1];
+if (args.includes("--permission-mode") && !(mode === "default" || MODES.includes(mode ?? ""))) {
+  process.stderr.write(
+    `error: option '--permission-mode <mode>' argument '${mode}' is invalid. Allowed choices are ${MODES.join(", ")}.\n`,
+  );
+  process.exit(1);
+}
+if (args.includes("stream-json") && !args.includes("--verbose")) {
+  process.stderr.write(
+    "Error: When using --print, --output-format=stream-json requires --verbose\n",
+  );
+  process.exit(1);
+}
 if (script.ignoreTerm)
   process.on("SIGTERM", () => {
     record.term = true;

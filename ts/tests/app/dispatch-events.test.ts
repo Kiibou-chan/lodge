@@ -86,10 +86,10 @@ test("an_exited_session_ends_and_closes_the_starts_it_asked_for", async () => {
   await placed(w);
   const kid = agent(null, { id: KID, task: CHILD });
   await w.dispatch.launch(kid, request(CHILD, "cloud", null));
-  await w.dispatch.exited("m-desk00", KID, 0);
-  await w.dispatch.exited("m-laptop", CLOUD, 0);
+  await w.dispatch.exited("m-desk00", KID, 0, null);
+  await w.dispatch.exited("m-laptop", CLOUD, 0, null);
   expect(await live(w)).toEqual([SESSION, KID, CLOUD]);
-  await w.dispatch.exited("m-laptop", KID, 0);
+  await w.dispatch.exited("m-laptop", KID, 0, null);
   expect(await live(w)).toEqual([SESSION, CLOUD]);
   expect(w.items.items.map((i) => [i.starter, i.closed])).toEqual([[KID, "ended"]]);
   expect(w.hub.stops).toEqual([]);

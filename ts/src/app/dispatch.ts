@@ -1,4 +1,4 @@
-import { type AgentKind, encodeUtf8, type Task } from "#core";
+import { type AgentKind, encodeUtf8, oneLine, REASON_LIMIT, type Task } from "#core";
 import {
   begin,
   checkedRequest,
@@ -37,9 +37,11 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
   }
   const tree = { ...deps, endRun: deps.runs.endRun };
   // The tree of a session that ended by itself, ended by lodge in its root's chain, after any
-  // launch in flight there.
-  function endIn(project: string, named: Placement) {
-    return inChain(project, named.root, () => endTree(tree, project, named, null, "ended", false));
+  // launch in flight there; reason, the agent's own, goes on the named session's run only.
+  function endIn(project: string, named: Placement, reason: string | null = null) {
+    return inChain(project, named.root, () =>
+      endTree(tree, project, named, null, "ended", false, reason),
+    );
   }
   // Sessions whose runner reported their exit, newest last; a reply after the exit is dropped.
   const exits = new Set<string>();
@@ -188,11 +190,12 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
       if (found && upTo > found.placement.relayed)
         await deps.placements.relayedUpTo(found.project, session, upTo);
     },
-    async exited(machine, session) {
+    async exited(machine, session, _code, reason) {
       const found = await deps.placements.onMachine(machine, session);
       if (found === null || found.placement.kind === "cloud") return;
       exitOf(found.project, session);
-      await endIn(found.project, found.placement);
+      const cleaned = reason === null ? "" : oneLine(reason).slice(0, REASON_LIMIT).trim();
+      await endIn(found.project, found.placement, cleaned || null);
     },
     // The relay sends again from the placement's `relayed`, which a decline leaves where it is.
     async declined() {},
