@@ -5,6 +5,7 @@ import {
   isRunnerEnd,
   oneLine,
   REASON_LIMIT,
+  suppliedLines,
   type Task,
 } from "#core";
 import {
@@ -34,6 +35,13 @@ function cleanedReason(reason: EndReason | null): EndReason | null {
     return isRunnerEnd(reason.code) ? { by: "runner", code: reason.code } : null;
   const text = reason === null ? "" : oneLine(reason.text).slice(0, REASON_LIMIT).trim();
   return text === "" ? null : { by: "agent", text };
+}
+// A session's reply as its thread holds it: lodge's sentence in place of one over 256 KiB.
+function replyBody(text: string): string {
+  const size = encodeUtf8(text).length;
+  return size > REPLY_LIMIT
+    ? `lodge left out a reply of ${size} bytes, since a reply holds at most 256 KiB.`
+    : text;
 }
 export function dispatcher(deps: DispatchDeps): Dispatch {
   const chains = new Map<string, Promise<unknown>>();
@@ -200,13 +208,25 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
       const found = await deps.placements.onMachine(machine, session);
       if (found === null || text.trim() === "" || exits.has(`${found.project}\n${session}`)) return;
       const { project, placement } = found;
-      const size = encodeUtf8(text).length;
-      const body =
-        size > REPLY_LIMIT
-          ? `lodge left out a reply of ${size} bytes, since a reply holds at most 256 KiB.`
-          : text;
       const own = agent(null, { id: session, task: placement.task });
-      await deps.write(project, own, placement.thread, null, session, body);
+      await deps.write(project, own, placement.thread, null, session, replyBody(text));
+    },
+    // The text is the hook's, so it is cleaned before it is bounded.
+    async cloudReply(project, { claudeSession, text }) {
+      const placement = await deps.placements.ofCloud(project, claudeSession);
+      if (placement === null) return null;
+      const { session, task, thread, machine } = placement;
+      const cleaned = suppliedLines(text).join("\n");
+      if (cleaned.trim() !== "")
+        await deps.write(
+          project,
+          agent(null, { id: session, task }),
+          thread,
+          null,
+          session,
+          replyBody(cleaned),
+        );
+      return { session, machine };
     },
     async relayed(machine, session, upTo) {
       if (!Number.isSafeInteger(upTo) || upTo < 0)

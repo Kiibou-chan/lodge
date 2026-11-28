@@ -3,6 +3,7 @@ import type { EndRun, RunOf, StartRun } from "./dispatch-runs.ts";
 import type { Placements } from "./placements.ts";
 import type { Actor } from "./ports.ts";
 import type { Written } from "./results.ts";
+import type { SessionReply } from "./run-model.ts";
 import type { HubEvents, RunnerHub } from "./runner-hub.ts";
 import type { StartItems, StartWaitReason } from "./start-items.ts";
 import type { MayStart } from "./start-rules.ts";
@@ -35,6 +36,12 @@ export interface Dispatch extends HubEvents {
   // The session's run has ended outside dispatch (its SessionEnd hook); ends and stops its tree,
   // the session itself included.
   sessionEnded(project: string, session: string): Promise<void>;
+  // A cloud session's reply from its hook, written as the session in its thread; null when no live
+  // cloud placement of project has its claudeSession as its cloud ID.
+  cloudReply(
+    project: string,
+    reply: SessionReply,
+  ): Promise<{ readonly session: string; readonly machine: string } | null>;
 }
 // Write one message as actor on ref, by the writer named, as the one message write path does.
 type WriteAs = (
