@@ -32,6 +32,14 @@
       </form>
       <p>Copy the secret now; it is shown once.</p>
       <output id="secret"></output>
+      <h2>Machines</h2>
+      <ul id="machines"></ul>
+      <form id="machine-code">
+        <label>Label <input id="machine-label" required /></label>
+        <button type="submit">Get a code</button>
+      </form>
+      <p>On the machine, run lodge runner register with this server's address and the code; it works once, for 15 minutes.</p>
+      <output id="code"></output>
       <h2>Held for approval</h2>
       <div id="held"></div>
     </section>

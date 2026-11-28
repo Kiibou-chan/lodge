@@ -56,6 +56,8 @@ export interface Tables {
   passkeys: AccountRow;
   sessions: AccountRow;
   tokens: AccountRow;
+  machine_codes: AccountRow;
+  machines: AccountRow;
   project_settings: AccountRow;
   held: HeldTable;
   events: EventsTable;
@@ -101,6 +103,8 @@ insert into project_settings(id, body, seq)
   `create table work_threads(project text not null, id text not null, about text not null,
   body blob not null, seq integer not null, cursors text not null, session text, options text,
   primary key(project, id));`,
+  `create table machine_codes(id text primary key, body blob not null, seq integer not null);
+create table machines(id text primary key, body blob not null, seq integer not null);`,
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

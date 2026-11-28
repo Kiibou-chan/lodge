@@ -8,6 +8,9 @@ import {
   type Held,
   type HeldDraft,
   type IdSource,
+  type Machine,
+  type MachineAccounts,
+  type MachineKeys,
   NotFound,
   type Now,
   PublishOutcome,
@@ -19,6 +22,7 @@ import {
 import {
   type Area,
   ATTACHMENTS,
+  compareStamps,
   type Decision,
   instant,
   type SpecEntry,
@@ -201,5 +205,27 @@ export class CountingIds implements IdSource {
     if (!Number.isInteger(value) || value < 0 || value > 255)
       throw new RangeError("byte must be in range(0, 256)");
     return new Uint8Array(6).fill(value);
+  }
+}
+export class MemoryMachines implements MachineAccounts {
+  codes: { hash: string; label: string; expires: string }[] = [];
+  added: { machine: Machine; keys: MachineKeys }[] = [];
+  constructor(public person: string | null = "author") {}
+  async setup() {
+    return this.person === null
+      ? null
+      : { origin: "https://lodge.example", person: this.person, at: "2026-10-29T09:30:00+01:00" };
+  }
+  async issueMachineCode(hash: string, label: string, expires: string): Promise<void> {
+    this.codes.push({ hash, label, expires });
+  }
+  async spendMachineCode(hash: string, now: string): Promise<{ readonly label: string } | null> {
+    const newest = this.codes.at(-1);
+    if (!newest || newest.hash !== hash || compareStamps(now, newest.expires) >= 0) return null;
+    this.codes = [];
+    return { label: newest.label };
+  }
+  async addMachine(machine: Machine, keys: MachineKeys): Promise<void> {
+    this.added.push({ machine, keys });
   }
 }

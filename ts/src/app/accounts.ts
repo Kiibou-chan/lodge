@@ -18,6 +18,19 @@ export interface AgentToken {
   readonly issued: string;
   readonly revoked: string | null;
 }
+export interface Machine {
+  // m- and six ID characters.
+  readonly id: string;
+  readonly person: string;
+  readonly label: string;
+  readonly registered: string;
+  readonly revoked: string | null;
+}
+// Hex; check is the hash of the runner key, never the runner key.
+export interface MachineKeys {
+  readonly server: string;
+  readonly check: string;
+}
 export interface Accounts {
   setup(): Promise<ServerSetup | null>;
   setUp(setup: ServerSetup): Promise<void>;
@@ -34,4 +47,13 @@ export interface Accounts {
   tokenFor(hash: string): Promise<AgentToken | null>;
   revokeToken(id: string): Promise<boolean>;
   tokens(): Promise<readonly AgentToken[]>;
+  issueMachineCode(hash: string, label: string, expires: string): Promise<void>;
+  spendMachineCode(hash: string, now: string): Promise<{ readonly label: string } | null>;
+  addMachine(machine: Machine, keys: MachineKeys): Promise<void>;
+  // null when unknown or revoked.
+  machineKeys(
+    id: string,
+  ): Promise<{ readonly machine: Machine; readonly keys: MachineKeys } | null>;
+  revokeMachine(id: string): Promise<boolean>;
+  machines(): Promise<readonly Machine[]>;
 }

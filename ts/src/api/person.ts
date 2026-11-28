@@ -1,6 +1,7 @@
 import { type Actor, AddOutcome, coreSettings, presentHeld, waitingAcross } from "#app";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
+import { isMachineOperation, machineOperation } from "./machines.ts";
 import { exportTargetOperation, importOperation } from "./moving.ts";
 import type { ApiOptions } from "./options.ts";
 import { issueToken } from "./tokens.ts";
@@ -19,7 +20,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   "waiting-across": [],
 };
 export function isPersonOperation(operation: string): boolean {
-  return Object.hasOwn(fields, operation);
+  return Object.hasOwn(fields, operation) || isMachineOperation(operation);
 }
 export interface PersonAnswer {
   readonly result: unknown;
@@ -33,6 +34,7 @@ export async function personOperation(
 ): Promise<PersonAnswer> {
   if (actor.kind !== "person")
     throw new ApiError("forbidden", `only the signed-in person may ${operation}`);
+  if (isMachineOperation(operation)) return machineOperation(options, operation, body);
   const args = new Args(operation, body);
   args.known(fields[operation] ?? []);
   if (operation === "import") return importOperation(options, actor.name, body);

@@ -4,6 +4,8 @@ import {
   type AgentToken,
   type Clock,
   Conflict,
+  type Machine,
+  type MachineKeys,
   type Passkey,
   type ServerSetup,
   stampOf,
@@ -12,7 +14,19 @@ import { compareStamps, decodeUtf8 } from "#core";
 import { appendEvents, json } from "./events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 
-type AccountTable = "setup" | "setup_codes" | "passkeys" | "sessions" | "tokens";
+type AccountTable =
+  | "setup"
+  | "setup_codes"
+  | "passkeys"
+  | "sessions"
+  | "tokens"
+  | "machine_codes"
+  | "machines";
+type StoredMachine = Machine & MachineKeys;
+function split(stored: StoredMachine): { machine: Machine; keys: MachineKeys } {
+  const { server, check, ...machine } = stored;
+  return { machine, keys: { server, check } };
+}
 export class SqliteAccounts implements Accounts {
   constructor(
     private readonly database: LodgeDatabase,
@@ -138,5 +152,59 @@ export class SqliteAccounts implements Accounts {
     return (await this.list<AgentToken & { hash: string }>("tokens")).map((token) =>
       this.token(token),
     );
+  }
+  issueMachineCode(hash: string, label: string, expires: string): Promise<void> {
+    return this.write("machine-code-issued", { hash, label, expires });
+  }
+  async spendMachineCode(hash: string, now: string): Promise<{ readonly label: string } | null> {
+    return this.database.db.transaction().execute(async (tx) => {
+      await this.lock(tx, "machine_codes");
+      const row = await tx
+        .selectFrom("machine_codes")
+        .selectAll()
+        .orderBy("seq", "desc")
+        .limit(1)
+        .executeTakeFirst();
+      if (!row || row.id !== hash) return null;
+      const { label, expires } = JSON.parse(decodeUtf8(row.body)) as {
+        label: string;
+        expires: string;
+      };
+      if (compareStamps(now, expires) >= 0) return null;
+      await this.append(tx, "machine-code-spent", { hash });
+      return { label };
+    });
+  }
+  addMachine(machine: Machine, keys: MachineKeys): Promise<void> {
+    const { id, person, label, registered, revoked } = machine;
+    return this.database.db.transaction().execute(async (tx) => {
+      await this.lock(tx, "machines");
+      if (await tx.selectFrom("machines").select("id").where("id", "=", id).executeTakeFirst())
+        throw new Conflict(`a machine already exists under ID ${id}`);
+      const stored: StoredMachine = { id, person, label, registered, revoked, ...keys };
+      await this.append(tx, "machine-registered", stored);
+    });
+  }
+  async machineKeys(
+    id: string,
+  ): Promise<{ readonly machine: Machine; readonly keys: MachineKeys } | null> {
+    const stored = await this.read<StoredMachine>("machines", id);
+    return stored === null || stored.revoked !== null ? null : split(stored);
+  }
+  async revokeMachine(id: string): Promise<boolean> {
+    return this.database.db.transaction().execute(async (tx) => {
+      await this.lock(tx, "machines");
+      const row = await tx
+        .selectFrom("machines")
+        .select("body")
+        .where("id", "=", id)
+        .executeTakeFirst();
+      if (!row || (JSON.parse(decodeUtf8(row.body)) as Machine).revoked !== null) return false;
+      await this.append(tx, "machine-revoked", { id });
+      return true;
+    });
+  }
+  async machines(): Promise<readonly Machine[]> {
+    return (await this.list<StoredMachine>("machines")).map((stored) => split(stored).machine);
   }
 }

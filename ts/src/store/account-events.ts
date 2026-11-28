@@ -17,6 +17,8 @@ export async function applyAccountEvent(
     "passkey-added": "passkeys",
     "session-started": "sessions",
     "token-issued": "tokens",
+    "machine-code-issued": "machine_codes",
+    "machine-registered": "machines",
   } as const;
   if (row.kind in tables) {
     const table = tables[row.kind as keyof typeof tables];
@@ -30,20 +32,31 @@ export async function applyAccountEvent(
   }
   switch (row.kind) {
     case "setup-code-spent":
+    case "machine-code-spent":
     case "session-ended": {
-      const table = row.kind === "setup-code-spent" ? "setup_codes" : "sessions";
+      const table =
+        row.kind === "session-ended"
+          ? "sessions"
+          : row.kind === "setup-code-spent"
+            ? "setup_codes"
+            : "machine_codes";
       await tx.deleteFrom(table).where("id", "=", String(body.hash)).execute();
       // A spent newest code must still supersede every older code.
-      if (table === "setup_codes") await tx.deleteFrom(table).execute();
+      if (table !== "sessions") await tx.deleteFrom(table).execute();
       return true;
     }
     case "passkey-used":
-    case "token-revoked": {
-      const table = row.kind === "passkey-used" ? "passkeys" : "tokens";
+    case "token-revoked":
+    case "machine-revoked": {
+      const table =
+        row.kind === "passkey-used"
+          ? "passkeys"
+          : row.kind === "token-revoked"
+            ? "tokens"
+            : "machines";
       const id = String(body.id);
       const old = await tx.selectFrom(table).select("body").where("id", "=", id).executeTakeFirst();
-      if (!old)
-        throw new NotFound(`no ${table === "passkeys" ? "passkey" : "token"} under ID ${id}`);
+      if (!old) throw new NotFound(`no ${table.slice(0, -1)} under ID ${id}`);
       const value = JSON.parse(decodeUtf8(old.body)) as Record<string, unknown>;
       const updated =
         row.kind === "passkey-used"

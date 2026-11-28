@@ -15,6 +15,9 @@ const api = {
   tokens: () => fetch("/api/v1/tokens", json()),
   issue: (body) => fetch("/api/v1/token-issue", json(body)),
   revoke: (body) => fetch("/api/v1/token-revoke", json(body)),
+  machines: () => fetch("/api/v1/machines", json()),
+  machineCode: (body) => fetch("/api/v1/machine-code", json(body)),
+  machineRevoke: (body) => fetch("/api/v1/machine-revoke", json(body)),
   projects: () => fetch("/api/v1/projects", json()),
   held: (body) => fetch("/api/v1/held", json(body)),
   approve: (body) => fetch("/api/v1/approve", json(body)),
@@ -200,8 +203,23 @@ async function tokens() {
     }
   }
 }
+async function machines() {
+  const list = byId("machines");
+  list.replaceChildren();
+  for (const machine of await result(api.machines())) {
+    const item = element("li", `${machine.label} (${machine.id})`, list);
+    if (machine.revoked) detail(item, "Revoked", machine.revoked);
+    else
+      button(item, "Revoke", async () => {
+        await result(api.machineRevoke({ machine: machine.id }));
+        await machines();
+      });
+  }
+}
 function signedOut() {
   byId("secret").textContent = "";
+  byId("code").textContent = "";
+  byId("machines").replaceChildren();
   byId("person").textContent = "";
   byId("tokens").replaceChildren();
   byId("waiting").replaceChildren();
@@ -211,6 +229,7 @@ function signedOut() {
 }
 async function refresh() {
   byId("secret").textContent = "";
+  byId("code").textContent = "";
   const me = await result(api.me());
   byId("signing-in").hidden = me.signedIn;
   byId("signed-in").hidden = !me.signedIn;
@@ -220,6 +239,7 @@ async function refresh() {
   byId("person").textContent = `Signed in as ${me.person}`;
   await waiting();
   await tokens();
+  await machines();
   for (const project of await result(api.projects())) {
     const section = element("section", "", byId("held"));
     element("h3", project, section);
@@ -257,6 +277,15 @@ byId("issue-token").addEventListener(
     );
     byId("secret").textContent = issued.secret;
     await tokens();
+  }),
+);
+byId("machine-code").addEventListener(
+  "submit",
+  action(async () => {
+    byId("code").textContent = "";
+    const issued = await result(api.machineCode({ label: byId("machine-label").value }));
+    byId("code").textContent = `${issued.code} (until ${issued.expires})`;
+    await machines();
   }),
 );
 refresh().catch((error) => {

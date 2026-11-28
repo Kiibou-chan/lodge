@@ -2,6 +2,7 @@ import { AddOutcome } from "#app";
 import { isObject } from "./args.ts";
 import { authenticate } from "./auth.ts";
 import { ApiError, mappedError, statuses } from "./errors.ts";
+import { MACHINE_REGISTER, machineRegister } from "./machines.ts";
 import { operate, operationArgs } from "./operations.ts";
 import type { ApiOptions } from "./options.ts";
 import { PAGE, SCRIPT } from "./page.ts";
@@ -48,6 +49,11 @@ export function handler(options: ApiOptions): (request: Request) => Promise<Resp
       )
         throw new ApiError("usage", "send JSON");
       const operation = path.slice("/api/v1/".length);
+      if (operation === MACHINE_REGISTER) {
+        const body = await requestBody(request);
+        if (!isObject(body)) throw new ApiError("usage", "the body is not a JSON object");
+        return answer({ result: toWire(await machineRegister(options, body)) });
+      }
       if (
         !publicOperations.includes(operation) &&
         !/^Bearer (\S+)$/u.test(request.headers.get("Authorization") ?? "") &&

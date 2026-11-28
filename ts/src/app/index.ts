@@ -1,5 +1,12 @@
 export { PROJECT_NAME } from "#core";
-export type { Accounts, AgentToken, Passkey, ServerSetup } from "./accounts.ts";
+export type {
+  Accounts,
+  AgentToken,
+  Machine,
+  MachineKeys,
+  Passkey,
+  ServerSetup,
+} from "./accounts.ts";
 export * from "./errors.ts";
 export {
   type ExportOutcome,
@@ -19,6 +26,14 @@ export {
 export { parseHookSettings } from "./hook-settings.ts";
 export { importStore, prepareImport, type ZeroTwoCopy } from "./importing.ts";
 export { Lodge } from "./lodge.ts";
+export {
+  /** @public */
+  type Hash,
+  type MachineAccounts,
+  machineCode,
+  machineKeysFor,
+  registerMachine,
+} from "./machines.ts";
 export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
 export * from "./results.ts";
