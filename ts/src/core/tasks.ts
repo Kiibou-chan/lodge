@@ -2,14 +2,14 @@ import { isWorkItemId } from "./work-items.ts";
 
 export const TaskKind = { PLAN: "plan", TASK: "task" } as const;
 export type TaskKind = (typeof TaskKind)[keyof typeof TaskKind];
-export const TaskState = { OPEN: "open", DONE: "done" } as const;
-export type TaskState = (typeof TaskState)[keyof typeof TaskState];
-export interface TaskMark {
+const TaskState = { OPEN: "open", DONE: "done" } as const;
+type TaskState = (typeof TaskState)[keyof typeof TaskState];
+interface TaskMark {
   readonly by: string;
   readonly at: string;
 }
 // where and when are the place and time of the person's words, as for a person's thread message.
-export interface TaskReopened extends TaskMark {
+interface TaskReopened extends TaskMark {
   readonly reason: string;
   readonly where: string;
   readonly when: string | null;

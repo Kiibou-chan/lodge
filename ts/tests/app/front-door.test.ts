@@ -70,7 +70,6 @@ const extras = new Set([
   "exportFailedLine",
   "Exporters",
   "exportingProjects",
-  "NewTask",
   "ProjectTasks",
   "TaskListed",
   "Tasks",

@@ -22,7 +22,6 @@ export * from "./ports.ts";
 export { PROJECT_NAME } from "./project-name.ts";
 export * from "./results.ts";
 export {
-  type NewTask,
   ProjectTasks,
   type TaskListed,
   type TaskShown,

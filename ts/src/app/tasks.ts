@@ -9,7 +9,7 @@ export interface Tasks {
   // Refuse the change with taskError, or record it as actor and answer the task after it.
   change(project: string, actor: Actor, change: TaskChange): Promise<Task>;
 }
-export interface NewTask {
+interface NewTask {
   readonly title: string;
   readonly text?: string;
   readonly kind?: TaskKind;

@@ -12,8 +12,8 @@ export class MemoryTasks implements Tasks {
   private of(project: string): Map<string, Task> {
     const people = this.people.get(project);
     if (!people) throw new NotFound(`no project named ${project}`);
-    let tasks = this.held.get(project);
-    if (!tasks) this.held.set(project, (tasks = new Map()));
+    const tasks = this.held.get(project) ?? new Map<string, Task>();
+    this.held.set(project, tasks);
     return tasks;
   }
   async tasks(project: string): Promise<readonly Task[]> {
