@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import type { KyselyPlugin } from "kysely";
 import { type Actor, type ArtefactUpload, agent, Conflict } from "#app";
-import { type PlaceReader, rebuild, SqliteArtefacts } from "#store";
+import { type LodgeDatabase, type PlaceReader, rebuild, SqliteArtefacts } from "#store";
 import { setup } from "./support.ts";
 
 const STAMP = "2026-10-29T09:30:00+01:00";
@@ -154,4 +155,24 @@ test("a_review_stored_before_findings_were_read_has_none", async () => {
       placeSeq: null,
     },
   ] as never);
+});
+test("reading_a_tasks_reviews_reads_their_headers_and_not_their_bytes", async () => {
+  const { database, clock, artefacts } = await placed();
+  const bytes = new Uint8Array(1_000_000).fill(10);
+  await artefacts.upload("storage", builder, reviewUpload({ bytes }));
+  let largest = 0;
+  const measuring: KyselyPlugin = {
+    transformQuery: (args) => args.node,
+    transformResult: async (args) => {
+      for (const row of args.result.rows)
+        for (const value of Object.values(row))
+          if (value instanceof Uint8Array) largest = Math.max(largest, value.byteLength);
+      return args.result;
+    },
+  };
+  const measured = { ...database, db: database.db.withPlugin(measuring) } as LodgeDatabase;
+  const reviews = await new SqliteArtefacts(measured, clock).reviews("storage", "k-000001");
+  expect(reviews.map((r) => r.findings)).toEqual([FACTS.findings]);
+  expect(largest).toBeGreaterThan(0);
+  expect(largest).toBeLessThan(4096);
 });

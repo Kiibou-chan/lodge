@@ -46,12 +46,13 @@ test("a_review_that_neither_lists_findings_nor_says_none_is_refused", () => {
     "the review lists no findings and does not say No findings.",
   ]);
   expect(problems("## Blocking\n\n## Important\n")).toEqual([
-    "the review lists no findings and does not say No findings.",
+    "line 1: ## Blocking holds no finding and does not say No findings.; list its findings or write No findings. under it",
+    "line 3: ## Important holds no finding and does not say No findings.; list its findings or write No findings. under it",
   ]);
 });
 test("no_findings_beside_a_finding_is_refused", () => {
   expect(problems("No findings.\n\n## Blocking\n- It crashes.")).toEqual([
-    "line 1: the review says No findings. and lists findings",
+    "line 1: No findings. outside ## Blocking, ## Important, and ## Minor in a review that has them; write it under each of them that has none",
   ]);
   expect(problems("## Important\n- One.\nNo findings.")).toEqual([
     "line 3: the review says No findings. and lists findings",
@@ -60,15 +61,18 @@ test("no_findings_beside_a_finding_is_refused", () => {
 test("text_under_a_severity_before_its_first_item_is_refused", () => {
   expect(problems("## Important\nThe button has no label.")).toEqual([
     "line 2: text under ## Important that is not a finding; a finding is a line starting - or a ### heading",
+    "line 1: ## Important holds no finding and does not say No findings.; list its findings or write No findings. under it",
   ]);
   expect(problems("## Blocking\nNone.\n## Minor\n- A nit.")).toEqual([
     "line 2: text under ## Blocking that is not a finding; a finding is a line starting - or a ### heading",
+    "line 1: ## Blocking holds no finding and does not say No findings.; list its findings or write No findings. under it",
   ]);
 });
-test("another_list_marker_under_a_severity_is_refused", () => {
+test("another_list_marker_under_a_severity_starts_a_finding", () => {
   for (const line of ["* It crashes.", "+ It crashes.", "1. It crashes.", "2) It crashes."])
-    expect(problems(`## Blocking\n- One.\n${line}`)).toEqual([
-      "line 3: a finding starts with - or ###, not another list marker",
+    expect(parseFindings(`## Blocking\n- One.\n${line}`)).toEqual([
+      { severity: "blocking", text: "One." },
+      { severity: "blocking", text: "It crashes." },
     ]);
 });
 test("an_empty_finding_is_refused", () => {
@@ -80,7 +84,6 @@ test("a_heading_that_looks_like_a_severity_is_refused", () => {
     "## Blockers",
     "## Blocking issues",
     "## Critical",
-    "## Findings",
     "## Major issues",
     "## Nits",
   ])
@@ -113,11 +116,14 @@ test("a_level_three_severity_heading_under_another_severity_is_refused_not_demot
     "line 2: a line that reads as Blocking, which only the heading ## Blocking at the start of a line gives",
   ]);
 });
-test("a_heading_that_is_not_plain_ascii_is_refused", () => {
-  for (const title of ["\u0412locking", "R\u00e9sum\u00e9", "Imp&shy;ortant", "Notes &amp; more"])
+test("a_heading_that_is_not_plain_ascii_or_accented_latin_is_refused", () => {
+  for (const title of ["\u0412locking", "Imp&shy;ortant", "Notes &amp; more", "I-1 \u00b7 Notes"])
     expect(problems(`No findings.\n## ${title}`)).toEqual([
-      "line 2: a heading holding & or a character outside plain ASCII; write headings in plain ASCII",
+      "line 2: a heading holding & or a character other than plain ASCII and accented Latin letters; write headings in plain text",
     ]);
+  expect(parseFindings("No findings.\n## R\u00e9sum\u00e9\n## Findings\n## Open issues")).toEqual(
+    [],
+  );
 });
 test("an_indented_heading_is_refused", () => {
   for (const line of ["    ## Blocking", "\t## Blocking", "    ## Summary"])
@@ -133,9 +139,9 @@ test("a_table_cell_naming_a_severity_is_refused", () => {
   ]);
 });
 test("an_html_heading_is_refused", () => {
-  expect(problems("No findings.\n<h2>Important</h2>\n- It crashes.")).toContain(
-    "line 2: an HTML heading; write headings with #",
-  );
+  expect(problems("No findings.\n<h2>Important</h2>\n- It crashes.")).toEqual([
+    "line 2: a line starting with an HTML tag, which a page may read as HTML; start lines with text",
+  ]);
   expect(problems("No findings.\nText <H3 class=x>Notes</h3>")).toEqual([
     "line 2: an HTML heading; write headings with #",
   ]);
@@ -179,9 +185,7 @@ test("a_line_longer_than_the_bound_is_refused_by_its_length_alone", () => {
 });
 test("a_line_at_the_bound_is_read_in_linear_time", () => {
   const start = performance.now();
-  const answer = parseFindings(
-    `## Minor\n## x${" ".repeat(9_990)}y\n- x${" ".repeat(9_990)}y\nNo findings.`,
-  );
+  const answer = parseFindings(`No findings.\n## x${" ".repeat(9_990)}y\n- x${" ".repeat(9_990)}y`);
   const ms = performance.now() - start;
   console.log(`parseFindings on lines at the bound: ${ms} ms`);
   expect(answer).toEqual([]);
@@ -219,10 +223,8 @@ test("an_html_comment_is_refused", () => {
 test("a_character_a_page_does_not_show_is_refused_with_its_line", () => {
   for (const [ch, name] of [
     ["\u200b", "U+200B"],
-    ["\u200d", "U+200D"],
     ["\u202e", "U+202E"],
     ["\u00ad", "U+00AD"],
-    ["\ufe0f", "U+FE0F"],
     ["\u0007", "U+0007"],
   ])
     expect(problems(`## Minor\n- A nit.\n##${ch} Important\n- It crashes.`)).toEqual([

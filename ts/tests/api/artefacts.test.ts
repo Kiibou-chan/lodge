@@ -228,8 +228,14 @@ test("a_review_upload_answers_the_findings_lodge_read", async () => {
     kind: "review",
     bytes: base64(new TextEncoder().encode(review)),
   });
-  expect(added["review"]).toMatchObject({
+  const { artefact, version } = added as unknown as {
+    artefact: { id: string };
+    version: { seq: number };
+  };
+  expect(added["review"]).toEqual({
+    artefact: artefact.id,
     version: 1,
+    seq: version.seq,
     findings: [
       { severity: "blocking", text: "The page is blank." },
       { severity: "minor", text: "A nit." },
