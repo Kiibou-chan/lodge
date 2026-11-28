@@ -70,6 +70,9 @@ const extras = new Set([
   "exportFailedLine",
   "Exporters",
   "exportingProjects",
+  "WaitingKind",
+  "WaitingItem",
+  "waitingAcross",
 ]);
 
 test("front_door_exports_every_python_name", () => {

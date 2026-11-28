@@ -17,6 +17,7 @@ import type {
 } from "./results.ts";
 import type { Wiring } from "./state.ts";
 import * as threads from "./threads.ts";
+import { type WaitingItem, waitingOf } from "./waiting-across.ts";
 import { type AddOptions, add, mint } from "./writes.ts";
 
 export class Lodge {
@@ -50,6 +51,9 @@ export class Lodge {
   }
   async waitingAll(): Promise<readonly [Listed, ThreadsWaiting]> {
     return reads.waitingAll(this.wiring);
+  }
+  async waitingFor(project: string, person: string): Promise<readonly WaitingItem[]> {
+    return waitingOf(this.wiring, project, person);
   }
   async timeline({ limit = 50 } = {}): Promise<Listed> {
     return reads.timeline(this.wiring, limit);
