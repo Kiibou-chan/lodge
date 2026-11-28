@@ -23,6 +23,7 @@ export interface TestServer {
   readonly token: string;
   readonly clock: TestClock;
   approve(project: string, seq: number): Promise<readonly string[]>;
+  waitingAcross(): Promise<readonly Record<string, unknown>[]>;
   handEdit(project: string, files: Readonly<Record<string, string>>): Promise<void>;
   stored(project: string, path: string): Promise<string | null>;
   paths(project: string): Promise<readonly string[]>;
@@ -113,6 +114,9 @@ export async function testServer(): Promise<TestServer> {
       const result = approved.kind === "add" ? approved.added : approved.written;
       expect(result.outcome).toBe("published");
       return result.ids;
+    },
+    async waitingAcross() {
+      return (await person("waiting-across", {})) as Record<string, unknown>[];
     },
     async handEdit(project, files) {
       const s = store(project);

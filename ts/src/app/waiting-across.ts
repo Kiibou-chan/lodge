@@ -6,12 +6,13 @@ import {
   orderInstant,
   resolve,
   type Snapshot,
+  workItemKind,
 } from "#core";
-import type { Held, Projects } from "./ports.ts";
+import type { Held, Projects, Store } from "./ports.ts";
 import { presentHeld } from "./present-held.ts";
-import { readChecked, type State, type Wiring } from "./state.ts";
+import { readChecked, type Wiring } from "./state.ts";
 import { waitingIn } from "./threads.ts";
-import { NO_WORK } from "./work-threads.ts";
+import { type WithWork, withWork } from "./work-threads.ts";
 
 export const WaitingKind = {
   HELD: "held draft",
@@ -21,6 +22,12 @@ export const WaitingKind = {
 interface WaitingAbout {
   readonly id: string;
   readonly title: string | null;
+}
+// The task a work item is or belongs to.
+interface WaitingTask {
+  readonly id: string;
+  readonly title: string;
+  readonly step: string;
 }
 interface WaitingAnswer {
   readonly operation: string;
@@ -34,6 +41,8 @@ interface WaitingCommon {
   // Empty unless the asker gave options.
   readonly options: readonly string[];
   readonly about: WaitingAbout | null;
+  // Null unless the item is about a task or an artefact.
+  readonly task: WaitingTask | null;
   readonly by: string;
   readonly at: string;
   readonly answers: readonly WaitingAnswer[];
@@ -41,7 +50,12 @@ interface WaitingCommon {
 export type WaitingItem =
   | (WaitingCommon & { readonly kind: typeof WaitingKind.HELD; readonly held: number })
   | (WaitingCommon & { readonly kind: typeof WaitingKind.CONFIRM; readonly decision: string })
-  | (WaitingCommon & { readonly kind: typeof WaitingKind.THREAD; readonly thread: string });
+  | (WaitingCommon & {
+      readonly kind: typeof WaitingKind.THREAD;
+      readonly thread: string;
+      // The session that asked, or null.
+      readonly session: string | null;
+    });
 interface WaitingSource {
   waitingFor(project: string, person: string): Promise<readonly WaitingItem[]>;
 }
@@ -49,22 +63,50 @@ interface WaitingSource {
 function titled(s: Snapshot, id: string): WaitingAbout {
   return { id, title: (s.decisions.get(id) ?? s.entries.get(id))?.title ?? null };
 }
-function aboutRef(s: Snapshot, ref: string): WaitingAbout | null {
+interface Context {
+  readonly about: WaitingAbout | null;
+  readonly task: WaitingTask | null;
+  readonly options: readonly string[];
+}
+async function taskOf(store: Store, id: string): Promise<WaitingTask | null> {
+  let item = await store.workItem(id);
+  if (item && workItemKind(id) === "artefact" && item.parent)
+    item = await store.workItem(item.parent);
+  return item && item.step !== null ? { id: item.id, title: item.title, step: item.step } : null;
+}
+async function workContext(store: Store, state: WithWork, id: string): Promise<Context> {
+  const title = state.work.titles.get(id) ?? (await store.workItem(id))?.title ?? null;
+  return { about: { id, title }, task: await taskOf(store, id), options: [] };
+}
+// What ref, a thread or the subject of a new one, is about.
+async function contextOf(store: Store, state: WithWork, ref: string): Promise<Context> {
+  const s = state.snapshot,
+    work = state.work.threads.get(ref);
+  if (work)
+    return {
+      ...(await workContext(store, state, work.about)),
+      options: state.work.rows.get(ref)?.options ?? [],
+    };
+  if (workItemKind(ref) !== null) return workContext(store, state, ref);
   const thread = s.threads.get(ref);
-  if (thread) return titled(s, thread.about);
+  if (thread) return { about: titled(s, thread.about), task: null, options: [] };
   try {
     const id = resolve(s, ref);
-    return id === null ? null : titled(s, id);
+    return { about: id === null ? null : titled(s, id), task: null, options: [] };
   } catch (error) {
-    if (error instanceof AmbiguousRef) return null;
+    if (error instanceof AmbiguousRef) return { about: null, task: null, options: [] };
     throw error;
   }
 }
-function heldItem(s: Snapshot, project: string, h: Held): WaitingItem {
+async function heldItem(
+  store: Store,
+  state: WithWork,
+  project: string,
+  h: Held,
+): Promise<WaitingItem> {
   const fields = { project, seq: h.seq };
   const common = {
     project,
-    options: [],
     by: h.by,
     at: h.at,
     answers: [
@@ -75,10 +117,10 @@ function heldItem(s: Snapshot, project: string, h: Held): WaitingItem {
   if (h.kind === "message")
     return {
       ...common,
+      ...(await contextOf(store, state, h.ref)),
       kind: WaitingKind.HELD,
       held: h.seq,
       question: h.text ?? "",
-      about: aboutRef(s, h.ref),
     };
   const presented = presentHeld(h);
   const titles =
@@ -88,10 +130,12 @@ function heldItem(s: Snapshot, project: string, h: Held): WaitingItem {
     kind: WaitingKind.HELD,
     held: h.seq,
     question: titles.join("; "),
+    options: [],
     about: null,
+    task: null,
   };
 }
-function confirmItems(state: State, project: string, person: string): WaitingItem[] {
+function confirmItems(state: WithWork, project: string, person: string): WaitingItem[] {
   const s = state.snapshot;
   return [...state.derived.awaiting]
     .filter(([, people]) => people.includes(person))
@@ -106,6 +150,7 @@ function confirmItems(state: State, project: string, person: string): WaitingIte
           question: d.title,
           options: [],
           about: titled(s, id),
+          task: null,
           by: d.decidedBy,
           at: d.date,
           answers: [{ operation: "confirm", fields: { project, ids: [id] }, needs: ["words"] }],
@@ -113,39 +158,41 @@ function confirmItems(state: State, project: string, person: string): WaitingIte
       ];
     });
 }
-function threadItems(state: State, project: string): WaitingItem[] {
-  return waitingIn({ ...state, work: NO_WORK }).forAuthor.flatMap((t) => {
+async function threadItems(store: Store, state: WithWork, project: string): Promise<WaitingItem[]> {
+  const items: WaitingItem[] = [];
+  for (const t of waitingIn(state).forAuthor) {
     const last = t.messages.at(-1);
-    if (!last) return [];
-    return [
-      {
-        project,
-        kind: WaitingKind.THREAD,
-        thread: t.id,
-        question: last.text,
-        options: [],
-        about: titled(state.snapshot, t.about),
-        by: last.by,
-        at: last.when,
-        answers: [
-          { operation: "reply", fields: { project, thread: t.id }, needs: ["by", "text", "where"] },
-        ],
-      },
-    ];
-  });
+    const row = state.work.rows.get(t.id);
+    if (!last) continue;
+    items.push({
+      project,
+      kind: WaitingKind.THREAD,
+      thread: t.id,
+      session: row?.session ?? null,
+      question: row ? (t.messages[0] ?? last).text : last.text,
+      ...(await contextOf(store, state, t.id)),
+      by: last.by,
+      at: last.when,
+      answers: [
+        { operation: "reply", fields: { project, thread: t.id }, needs: ["by", "text", "where"] },
+      ],
+    });
+  }
+  return items;
 }
-// What waits on person in one project: their held drafts, their confirmations, and open threads where an agent spoke last.
+// What waits on person in one project: their held drafts, their confirmations, and open threads
+// where an agent spoke last, those about work items and the sessions' questions included.
 export async function waitingOf(
   w: Wiring,
   project: string,
   person: string,
 ): Promise<readonly WaitingItem[]> {
-  const state = await readChecked(w);
+  const state = await withWork(w.store, await readChecked(w));
   const held = (await w.store.held()).filter((h) => h.person === person);
   return [
-    ...held.map((h) => heldItem(state.snapshot, project, h)),
+    ...(await Promise.all(held.map((h) => heldItem(w.store, state, project, h)))),
     ...confirmItems(state, project, person),
-    ...threadItems(state, project),
+    ...(await threadItems(w.store, state, project)),
   ];
 }
 function moment(at: string): number {

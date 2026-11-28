@@ -1,4 +1,4 @@
-import type { Run, RunStep, Usage } from "#app";
+import type { Run, RunStep, SessionMessages, Usage, Written } from "#app";
 import type { Call } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { readExact } from "./files.ts";
@@ -58,6 +58,22 @@ function usageOf(path: string): unknown {
     throw new CliError(`${path}: not JSON`);
   }
 }
+function linesOf(path: string): string[] {
+  return readExact(path, "not UTF-8 text")
+    .split(/\r\n?|\n/u)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}
+function messagesText({ messages, cursor }: SessionMessages): string {
+  const shown = messages.map(
+    (m) =>
+      `${m.thread} on ${m.about} · ${m.state} · #${m.seq} · ${m.by} at ${m.when}${m.where === null ? "" : `, ${m.where}`}\n${m.text
+        .split("\n")
+        .map((line) => `  ${line}`)
+        .join("\n")}`,
+  );
+  return `${shown.join("\n\n") || "no new messages"}\nnext: lodge session messages --after ${cursor}`;
+}
 export async function runSession(
   command: SessionCommand,
   call: Call,
@@ -84,6 +100,19 @@ export async function runSession(
   if (command.verb === "list") {
     const runs = (await call("session-list", { task: command.task })) as Run[];
     print(runs.length ? runs.map(runLine).join("\n") : "no sessions");
+    return 0;
+  }
+  if (command.verb === "ask") {
+    const options = command.options === null ? [] : linesOf(local(command.options));
+    const text = readExact(local(command.file), "not UTF-8 text");
+    const written = (await call("session-ask", { by: command.by, text, options })) as Written;
+    print(`asked ${written.ids.join(" ")} on ${written.about}`);
+    return 0;
+  }
+  if (command.verb === "messages") {
+    print(
+      messagesText((await call("session-messages", { after: command.after })) as SessionMessages),
+    );
     return 0;
   }
   const session = command.session ?? (env["LODGE_SESSION"] || null);

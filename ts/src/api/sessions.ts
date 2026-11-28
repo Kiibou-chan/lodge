@@ -1,6 +1,7 @@
 import {
   type Actor,
   type AgentToken,
+  type Lodge,
   ProjectRuns,
   type RunStep,
   type SessionCredential,
@@ -23,6 +24,8 @@ export const SESSION_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "session-end": ["session", "claudeSession"],
   "session-show": ["session"],
   "session-list": ["task"],
+  "session-ask": ["by", "text", "options"],
+  "session-messages": ["after"],
 };
 export function isSessionOperation(operation: string): boolean {
   return Object.hasOwn(SESSION_FIELDS, operation);
@@ -54,6 +57,18 @@ function usage(args: Args): Usage | "unknown" {
     ]),
   );
 }
+function offered(args: Args): readonly string[] {
+  const value = args.body["options"] ?? [];
+  if (!Array.isArray(value) || !value.every((o) => typeof o === "string"))
+    args.fail("options", "a list of strings");
+  return value as string[];
+}
+function after(args: Args): number {
+  const value = args.body["after"] ?? 0;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+    args.fail("after", "a whole number of at least 0");
+  return value;
+}
 // A session token: scoped to its project, task, and session, and listed on the page by its label.
 function minter(options: ApiOptions, project: string, mintedBy: string | null) {
   return (session: string, task: string): SessionCredential => {
@@ -76,7 +91,11 @@ export async function sessionOperation(
   args: Args,
   project: string,
   actor: Actor,
+  lodge: Lodge,
 ): Promise<unknown> {
+  if (args.operation === "session-ask")
+    return lodge.sessionAsk(args.string("by"), args.string("text"), offered(args));
+  if (args.operation === "session-messages") return lodge.sessionMessages(after(args));
   const runs = new ProjectRuns(
     options.runs,
     options.tasks,

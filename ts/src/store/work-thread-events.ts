@@ -20,20 +20,26 @@ export async function applyWorkThreadEvent(
   const change = JSON.parse(decodeUtf8(row.body)) as WorkThreadBody;
   const before = await tx
     .selectFrom("work_threads")
-    .select(["cursors", "session", "options"])
+    .select(["cursors", "writers"])
     .where("project", "=", row.project)
     .where("id", "=", change.id)
     .executeTakeFirst();
   const cursors = (before ? (JSON.parse(before.cursors) as number[]) : []).slice(
-    0,
-    change.messages,
-  );
+      0,
+      change.messages,
+    ),
+    writers = (before ? (JSON.parse(before.writers) as (string | null)[]) : []).slice(
+      0,
+      change.messages,
+    );
   while (cursors.length < change.messages) cursors.push(row.seq);
+  while (writers.length < change.messages) writers.push(change.session ?? null);
   const values = {
     about: change.about,
     body: encodeUtf8(change.text),
     seq: row.seq,
     cursors: JSON.stringify(cursors),
+    writers: JSON.stringify(writers),
   };
   await tx
     .insertInto("work_threads")

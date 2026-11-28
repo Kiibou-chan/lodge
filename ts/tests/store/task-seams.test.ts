@@ -10,7 +10,7 @@ const CREATED = {
   kind: "task",
   parent: null,
   assignee: null,
-  step: "",
+  step: "sketch",
   builtFrom: null,
 } as const;
 
@@ -33,6 +33,7 @@ test("work_item_answers_a_task_of_this_project_and_null_otherwise", async () => 
     title: "Draw the page",
     parent: null,
     creator: null,
+    step: "sketch",
   });
   expect(await store.workItem("k-000002")).toBeNull();
   expect(await store.workItem("k-nosuch")).toBeNull();

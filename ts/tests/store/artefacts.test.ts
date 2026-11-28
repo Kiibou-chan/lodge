@@ -171,6 +171,7 @@ test("the_store_names_an_artefact_as_a_work_item", async () => {
     title: "page.html",
     parent: "k-000001",
     creator: null,
+    step: null,
   });
   expect(await store.workItem("a-000002")).toBeNull();
   const elsewhere = new SqliteStore(database, "other", "author", clock);

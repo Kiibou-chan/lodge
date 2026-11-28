@@ -173,6 +173,9 @@ export class Project {
   approve(seq: number) {
     return this.server.approve("work", seq);
   }
+  waitingAcross() {
+    return this.server.waitingAcross();
+  }
   standStill(): TestClock {
     this.server.clock.standStill();
     return this.server.clock;

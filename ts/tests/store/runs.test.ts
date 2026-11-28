@@ -213,6 +213,7 @@ test("a_session_is_a_work_item_of_its_project", async () => {
     title: "claude-code session on k-task00",
     parent: null,
     creator: null,
+    step: null,
   });
   expect(await new SqliteStore(database, "other", "author", clock).workItem("r-run000")).toBeNull();
 });
