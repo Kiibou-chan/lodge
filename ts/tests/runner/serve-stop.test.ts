@@ -1,5 +1,5 @@
 import { afterEach, expect, type Mock, spyOn, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { CLOSE, frame } from "#core";
 import { alive } from "./agent-world.ts";
 import { BRIEF, SESSION_TOKEN, settle, start } from "./daemon-world.ts";
@@ -38,6 +38,11 @@ afterEach(() => {
   kill?.mockRestore();
   kill = null;
 });
+// The process group of a live pid.
+const group = (pid: number) => {
+  const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+  return Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[2]);
+};
 const spyKill = () => {
   kill = spyOn(process, "kill");
   return kill;
@@ -149,6 +154,8 @@ test("a_say_during_shutdown_is_neither_written_nor_relayed_and_leaves_no_child",
   const kill = spyKill();
   const s = served({ grandchildIgnoresTerm: true });
   const { pid, grandchild } = await running(s);
+  // The SIGKILL to the group reaches the grandchild; its end after that is the kernel's, not awaited.
+  expect(group(grandchild)).toBe(pid);
   process.emit("SIGTERM");
   s.last().pair.b.send(
     frame({ type: "say", session: "r-aaaaaa", upTo: 4, text: "One more thing.", cloud: null }),
@@ -156,6 +163,6 @@ test("a_say_during_shutdown_is_neither_written_nor_relayed_and_leaves_no_child",
   const ended = await untilKilled(s, kill, pid);
   expect(await s.serving).toBe(0);
   expect(ended).toEqual({ killed: true, early: false });
-  expect([alive(pid), alive(grandchild)]).toEqual([false, false]);
+  expect(alive(pid)).toBe(false);
   expect(s.last().got.map((m) => m.type)).toEqual(["hello", "started", "reply", "exited"]);
 });
