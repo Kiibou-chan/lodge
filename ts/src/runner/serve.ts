@@ -63,7 +63,7 @@ function config(io: RunnerIo): { readonly config: RunnerConfig; readonly url: st
 }
 // Connects, reconnects with backoff, and on SIGINT or SIGTERM ends every session before it
 // answers; 0 after a signal, 1 when the server refuses this runner for good, 2 without a config.
-export async function serveRunner(io: RunnerIo, open: typeof websocketLink): Promise<number> {
+export async function serveRunner(io: RunnerIo, dial: typeof websocketLink): Promise<number> {
   const found = config(io);
   if (typeof found === "string") {
     io.err(oneLine(`lodge runner serve: ${found}`));
@@ -120,7 +120,7 @@ export async function serveRunner(io: RunnerIo, open: typeof websocketLink): Pro
     let gone = false;
     let made: Link;
     try {
-      made = open(url, machine, runner.nonce(), {
+      made = dial(url, machine, runner.nonce(), {
         message: (text) => events?.message(text),
         closed(code, reason) {
           gone = true;
