@@ -4,11 +4,11 @@ import {
   isDay,
   isStamp,
   orderInstant,
-  parseDraft,
   resolve,
   type Snapshot,
 } from "#core";
 import type { Held, Projects } from "./ports.ts";
+import { presentHeld } from "./present-held.ts";
 import { readChecked, type State, type Wiring } from "./state.ts";
 import { waitingIn } from "./threads.ts";
 
@@ -79,11 +79,9 @@ function heldItem(s: Snapshot, project: string, h: Held): WaitingItem {
       question: h.text ?? "",
       about: aboutRef(s, h.ref),
     };
-  const titles = h.drafts.map(([name, text]) => {
-    const draft = parseDraft(name, text),
-      title = draft.kind === "problem" ? undefined : draft.header.get("title");
-    return typeof title === "string" ? title : name;
-  });
+  const presented = presentHeld(h);
+  const titles =
+    presented.kind === "add" ? presented.drafts.map((d) => ("title" in d ? d.title : d.name)) : [];
   return {
     ...common,
     kind: WaitingKind.HELD,

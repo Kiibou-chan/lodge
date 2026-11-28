@@ -1,5 +1,4 @@
-import { type Actor, AddOutcome, coreSettings, type Held, waitingAcross } from "#app";
-import { parseDraft, recordFromDraft } from "#core";
+import { type Actor, AddOutcome, coreSettings, presentHeld, waitingAcross } from "#app";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { exportTargetOperation, importOperation } from "./moving.ts";
@@ -21,51 +20,6 @@ const fields: Readonly<Record<string, readonly string[]>> = {
 };
 export function isPersonOperation(operation: string): boolean {
   return Object.hasOwn(fields, operation);
-}
-function heldDraft(name: string, text: string, at: string): unknown {
-  const draft = parseDraft(name, text);
-  if (draft.kind === "problem") return { name, problem: draft.message, text };
-  const ownId = draft.header.get("id"),
-    ownArea = draft.header.get("area");
-  const id =
-    typeof ownId === "string" ? ownId : draft.kind === "decision" ? "d-000000" : "s-000000";
-  const area = draft.kind === "spec" ? (typeof ownArea === "string" ? ownArea : "held") : null;
-  const record = recordFromDraft(draft, id, at, area);
-  switch (record.kind) {
-    case "problem":
-      return { name, problem: record.message, text };
-    case "decision":
-      return {
-        name,
-        text,
-        kind: record.kind,
-        title: record.title,
-        statement: record.statement,
-        quote: record.quote,
-      };
-    case "spec":
-      return { name, text, kind: record.kind, title: record.title, statement: record.statement };
-    case "area":
-      return { name, text, kind: record.kind, title: record.title, intro: record.intro };
-  }
-}
-function presentHeld(h: Held): unknown {
-  const common = { seq: h.seq, at: h.at, by: h.by, kind: h.kind };
-  if (h.kind === "message")
-    return {
-      ...common,
-      operation: h.operation,
-      ref: h.ref,
-      raises: h.raises,
-      text: h.text,
-      where: h.where,
-      when: h.when,
-    };
-  return {
-    ...common,
-    drafts: h.drafts.map(([name, text]) => heldDraft(name, text, h.at)),
-    attachments: h.attachments.map(([name, text]) => ({ name, text })),
-  };
 }
 export interface PersonAnswer {
   readonly result: unknown;

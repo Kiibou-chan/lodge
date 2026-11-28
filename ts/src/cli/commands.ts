@@ -144,7 +144,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       }
       case "waiting-all":
         throw new CliError(
-          `only the signed-in person sees the waiting list across projects, and this command acts only with an agent token; open ${place.url}/ in a browser and sign in`,
+          `the waiting list across projects is on the server's page at ${place.url}/, for the signed-in person`,
         );
       default: {
         const resolved =
