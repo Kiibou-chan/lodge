@@ -9,7 +9,7 @@ import type {
   Workflow,
 } from "#core";
 
-export function step(name: string, then: string, more: Partial<Step> = {}): Step {
+function step(name: string, then: string, more: Partial<Step> = {}): Step {
   return {
     name,
     acts: { kind: "lodge" },
