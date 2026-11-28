@@ -1,4 +1,4 @@
-import type { OnlineMachine } from "#app";
+import { type OnlineMachine, stampOf } from "#app";
 import { type FromRunner, frame, parseToRunner, type Start, type ToRunner } from "#core";
 import { linkPair } from "../core/link-pair.ts";
 import { signed } from "./signed.ts";
@@ -68,11 +68,21 @@ export async function runnerWorld() {
       seen: read.seen,
     });
   }
+  // Registers machine id to who, as `lodge runner register` leaves it.
+  async function register(id: string, who: string) {
+    const now = stampOf(w.clock.now());
+    await w.accounts.issueMachineCode(`hash-${id}`, "desk", "2999-01-01T00:00:00+00:00");
+    await w.accounts.spendMachineCode(`hash-${id}`, now, () => ({
+      machine: { id, person: who, label: "desk", registered: now, revoked: null },
+      keys: { server: "s", check: "c" },
+    }));
+  }
   return {
     ...w,
     task,
     received,
     connect,
+    register,
     send,
     launch,
     answerWith(next: (start: Start) => FromRunner | null) {

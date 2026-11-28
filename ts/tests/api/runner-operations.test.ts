@@ -221,3 +221,17 @@ test.each([
   expect(await w.runners.starts.get("elsewhere")).toBe("at-once");
   await w.database.close();
 });
+test.each([
+  ["ada", true],
+  ["bea", false],
+] as const)("sessions_marks_a_session_on_a_machine_registered_to_%s_mine_%p", async (who, mine) => {
+  const w = await runnerWorld();
+  await w.register(LAPTOP, who);
+  await w.connect();
+  const { session } = await result<Started>(w.launch());
+  const { sessions } = await result<{ sessions: { session: string; mine: boolean }[] }>(
+    w.call("sessions", { project: "work" }),
+  );
+  expect(sessions).toEqual([expect.objectContaining({ session, mine })]);
+  await w.database.close();
+});

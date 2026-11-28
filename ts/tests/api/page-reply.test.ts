@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type OnlineMachine, stampOf } from "#app";
+import type { OnlineMachine } from "#app";
 import { frame, parseThread, parseToRunner, type ToRunner } from "#core";
 import { linkPair } from "../core/link-pair.ts";
 import { type Node, page } from "./page-dom.ts";
@@ -10,17 +10,8 @@ const DESK = "m-desk00";
 // A runner world whose runners are registered machines: the laptop `laptop`'s, the desk ada's.
 async function replyWorld(laptop = "ada") {
   const w = await runnerWorld();
-  const now = stampOf(w.clock.now());
-  for (const [id, who] of [
-    [LAPTOP, laptop],
-    [DESK, "ada"],
-  ] as const) {
-    await w.accounts.issueMachineCode(`hash-${id}`, "desk", "2999-01-01T00:00:00+00:00");
-    await w.accounts.spendMachineCode(`hash-${id}`, now, () => ({
-      machine: { id, person: who, label: "desk", registered: now, revoked: null },
-      keys: { server: "s", check: "c" },
-    }));
-  }
+  await w.register(LAPTOP, laptop);
+  await w.register(DESK, "ada");
   async function launched(agent = "claude-code") {
     const { session } = await result<{ session: string }>(w.launch(agent));
     const placement = await w.runners.placements.ofSession("work", session);
