@@ -10,6 +10,7 @@ import {
 } from "./placement-events.ts";
 import { applyRunEvent, RUN_EVENTS } from "./run-events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
+import { applyStartItemEvent, START_ITEM_EVENTS } from "./start-item-events.ts";
 import { applyTaskEvent, TASK_EVENTS } from "./task-events.ts";
 import {
   applyWorkThreadEvent,
@@ -66,6 +67,7 @@ const WORK_ITEM_EVENTS: ReadonlyMap<string, Apply> = new Map([
   [ARTEFACT_UPLOADED, applyArtefactEvent],
   ...PLACEMENT_EVENTS.map((kind): [string, Apply] => [kind, applyPlacementEvent]),
   [STARTS_SETTING, applyStartsSettingEvent],
+  ...START_ITEM_EVENTS.map((kind): [string, Apply] => [kind, applyStartItemEvent]),
 ]);
 async function insertHeld(
   tx: Transaction<Tables>,
@@ -176,6 +178,7 @@ export async function rebuild(database: LodgeDatabase): Promise<void> {
     await tx.deleteFrom("artefacts").execute();
     await tx.deleteFrom("placements").execute();
     await tx.deleteFrom("starts_settings").execute();
+    await tx.deleteFrom("start_items").execute();
     const events = await tx.selectFrom("events").selectAll().orderBy("seq", "asc").execute();
     for (const event of events) await applyEvent(tx, event);
   });

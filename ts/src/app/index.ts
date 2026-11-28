@@ -67,6 +67,15 @@ export type {
 export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
 export type { SessionMessages } from "./session-questions.ts";
 export { mayRecordSession, ownTask } from "./session-rules.ts";
+export {
+  answerStart,
+  type StartClose,
+  type StartFields,
+  type StartItem,
+  type StartItems,
+  type StartRequest,
+  startFields,
+} from "./start-items.ts";
 export * from "./start-rules.ts";
 export {
   ProjectTasks,
@@ -78,3 +87,4 @@ export {
 } from "./tasks.ts";
 export * from "./time.ts";
 export { WaitingKind, waitingAcross } from "./waiting-across.ts";
+export { withStarts } from "./waiting-starts.ts";

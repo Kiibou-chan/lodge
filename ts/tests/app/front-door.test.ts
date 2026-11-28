@@ -117,6 +117,14 @@ const extras = new Set([
   ...["Placement", "Placements", "MAX_LIVE_PER_ROOT", "MAX_TOTAL_PER_ROOT", "MayStart"],
   ...["StartContext", "StartsSetting", "StartsSettings", "StartVerdict", "startRules"],
   "chainOf",
+  "answerStart",
+  "StartClose",
+  "StartItem",
+  "StartItems",
+  "StartFields",
+  "StartRequest",
+  "startFields",
+  "withStarts",
 ]);
 
 test("front_door_exports_every_python_name", () => {

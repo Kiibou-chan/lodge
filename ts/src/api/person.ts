@@ -1,10 +1,11 @@
-import { type Actor, AddOutcome, coreSettings, presentHeld, waitingAcross } from "#app";
+import { type Actor, AddOutcome, coreSettings, presentHeld, waitingAcross, withStarts } from "#app";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { isMachineOperation, machineOperation } from "./machines.ts";
 import { settingsFor } from "./membership.ts";
 import { exportTargetOperation, importOperation } from "./moving.ts";
 import type { ApiOptions } from "./options.ts";
+import { isStartItemOperation, startItemOperation } from "./start-items.ts";
 import { issueToken } from "./tokens.ts";
 
 const fields: Readonly<Record<string, readonly string[]>> = {
@@ -21,7 +22,11 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   "waiting-across": [],
 };
 export function isPersonOperation(operation: string): boolean {
-  return Object.hasOwn(fields, operation) || isMachineOperation(operation);
+  return (
+    Object.hasOwn(fields, operation) ||
+    isMachineOperation(operation) ||
+    isStartItemOperation(operation)
+  );
 }
 export interface PersonAnswer {
   readonly result: unknown;
@@ -36,6 +41,7 @@ export async function personOperation(
   if (actor.kind !== "person")
     throw new ApiError("forbidden", `only the signed-in person may ${operation}`);
   if (isMachineOperation(operation)) return machineOperation(options, operation, body);
+  if (isStartItemOperation(operation)) return startItemOperation(options, operation, body, actor);
   const args = new Args(operation, body);
   args.known(fields[operation] ?? []);
   if (operation === "import") return importOperation(options, actor.name, body);
@@ -65,10 +71,14 @@ export async function personOperation(
         result: await waitingAcross(
           options.projects,
           async (project) =>
-            options.lodgeFor(
-              project,
-              coreSettings((await options.projects.settings(project)) ?? {}),
-              actor,
+            withStarts(
+              options.lodgeFor(
+                project,
+                coreSettings((await options.projects.settings(project)) ?? {}),
+                actor,
+              ),
+              options.startItems,
+              options.tasks,
             ),
           actor.name,
         ),

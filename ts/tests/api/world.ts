@@ -9,6 +9,7 @@ import {
   SqliteExportTargets,
   SqliteProjects,
   SqliteRuns,
+  SqliteStartItems,
   tasksCheckingArtefacts,
 } from "#store";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
@@ -63,6 +64,7 @@ export async function world(setUp = true) {
     accounts,
     projects,
     runs: new SqliteRuns(database, clock),
+    startItems: new SqliteStartItems(database, clock),
     tasks: tasksCheckingArtefacts(database, clock, artefacts),
     artefacts,
     clock,
