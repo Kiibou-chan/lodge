@@ -30,7 +30,13 @@ import {
 } from "./results.ts";
 import { notFound, readChecked, readState, type Wiring } from "./state.ts";
 import { minuteOf, stampOf } from "./time.ts";
-import { sessionMayWriteAbout, subjectOf, type WithWork, withWork } from "./work-threads.ts";
+import {
+  publishWork,
+  sessionMayWriteAbout,
+  subjectOf,
+  type WithWork,
+  withWork,
+} from "./work-threads.ts";
 import { mintUnused } from "./writes.ts";
 
 function find(state: WithWork, ref: string): Thread {
@@ -193,17 +199,7 @@ export async function writeMessage(
       return holdMessage(w, thread, msg, raises, close, check);
     const commitMessage = `Thread ${thread.id}: ${description}`;
     const outcome = work
-      ? await w.store.publishWorkThread(
-          {
-            id: thread.id,
-            about: thread.about,
-            base: state.work.rows.get(thread.id)?.text ?? null,
-            text: content,
-            messages: thread.messages.length,
-          },
-          commitMessage,
-          approves,
-        )
+      ? await publishWork(w, state, thread, content, commitMessage, approves)
       : await w.store.publish(state.current, new Map([[path, content]]), commitMessage, approves);
     if (outcome === PublishOutcome.REJECTED) {
       if (approves !== null && !(await w.store.held()).some((h) => h.seq === approves))

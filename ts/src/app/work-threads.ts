@@ -7,9 +7,9 @@ import {
   workItemKind,
 } from "#core";
 import { Forbidden, NotFound } from "./errors.ts";
-import type { Actor, Store, WorkThreadRow } from "./ports.ts";
+import type { Actor, PublishOutcome, Store, WorkThreadRow } from "./ports.ts";
 import { ownTask } from "./session-rules.ts";
-import { resolveRef, type State } from "./state.ts";
+import { resolveRef, type State, type Wiring } from "./state.ts";
 
 interface WorkThreads {
   readonly rows: ReadonlyMap<string, WorkThreadRow>;
@@ -63,5 +63,26 @@ export async function sessionMayWriteAbout(
   if (task && isWorkItemId("k", task.id) && ownTask(actor, task, task.creator)) return;
   throw new Forbidden(
     `session ${session.id} writes threads only about its task ${session.task}, the tasks it created under it, their artefacts, and itself`,
+  );
+}
+// Write thread, its text content, as a work-item thread over the stored text state read.
+export function publishWork(
+  w: Wiring,
+  state: WithWork,
+  thread: Thread,
+  content: string,
+  message: string,
+  approves: number | null,
+): Promise<PublishOutcome> {
+  return w.store.publishWorkThread(
+    {
+      id: thread.id,
+      about: thread.about,
+      base: state.work.rows.get(thread.id)?.text ?? null,
+      text: content,
+      messages: thread.messages.length,
+    },
+    message,
+    approves,
   );
 }
