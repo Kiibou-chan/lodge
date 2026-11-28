@@ -67,6 +67,10 @@ export interface Store {
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
 }
+export interface WorkItems {
+  // Whether the project holds the task (k-) or artefact (a-) with this ID.
+  exists(id: string): Promise<boolean>;
+}
 export type Actor =
   | { readonly kind: "person"; readonly name: string }
   | { readonly kind: "agent"; readonly role: string | null };

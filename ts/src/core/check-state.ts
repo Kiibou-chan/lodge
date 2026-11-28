@@ -1,6 +1,7 @@
 import { checkAreas } from "./check-areas.ts";
 import { checkCycles } from "./check-cycles.ts";
 import { isAuthor } from "./derive.ts";
+import { isWorkItemId } from "./ids.ts";
 import { type Decision, type Problem, problem, type Record } from "./model.ts";
 import { confirmsWords, quoteWords, roleWords } from "./people.ts";
 import { attachmentPath, type Snapshot } from "./snapshot.ts";
@@ -40,7 +41,7 @@ function* fileNames(s: Snapshot): Generator<Problem> {
 }
 function* unresolved(s: Snapshot): Generator<Problem> {
   for (const t of s.threads.values())
-    if (!s.decisions.has(t.about) && !s.entries.has(t.about))
+    if (!isWorkItemId(t.about) && !s.decisions.has(t.about) && !s.entries.has(t.about))
       yield problemAt(s, t.id, 2, `about ${t.about}, which does not exist`);
   for (const id of [...s.entries.keys()].sort(byCodePoint)) {
     const e = s.entries.get(id);

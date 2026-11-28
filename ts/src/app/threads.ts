@@ -3,6 +3,7 @@ import {
   type CheckResult,
   checkChange,
   cleanText,
+  isWorkItemId,
   level1,
   load,
   type Message,
@@ -34,6 +35,13 @@ function find(state: State, ref: string): Thread {
   const thread = state.snapshot.threads.get(ref.toLowerCase());
   if (!thread) throw notFound(state, `thread named ${ref}`, ref);
   return thread;
+}
+async function subject(w: Wiring, state: State, ref: string): Promise<string> {
+  const id = strip(ref).toLowerCase();
+  if (!isWorkItemId(id)) return resolveRef(state, ref);
+  if (!(await w.workItems.exists(id)))
+    throw new NotFound(`no ${id.startsWith("k-") ? "task" : "artefact"} named ${id}`);
+  return id;
 }
 function message(
   now: Now,
@@ -125,7 +133,7 @@ export async function writeMessage(
       s = state.snapshot;
     let thread: Thread, description: string;
     if (raises !== null) {
-      const about = resolveRef(state, ref),
+      const about = await subject(w, state, ref),
         id = mintUnused(
           w.ids,
           "q",
@@ -149,7 +157,7 @@ export async function writeMessage(
     }
     if (s.people.has(by) && w.actor.kind === "person" && w.actor.name !== by)
       throw new Forbidden(`only ${by} writes as ${by}; nothing was written`);
-    const path = threadPath(thread.id);
+    const path = threadPath(thread.id, thread.about);
     let content: string;
     try {
       content = writeThread(thread, s.people);

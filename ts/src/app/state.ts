@@ -17,7 +17,7 @@ import {
   unrecordedProblems,
 } from "#core";
 import { LodgeError, NotFound } from "./errors.ts";
-import type { Actor, Clock, IdSource, Store } from "./ports.ts";
+import type { Actor, Clock, IdSource, Store, WorkItems } from "./ports.ts";
 import { type Read, read } from "./results.ts";
 import { stampOf } from "./time.ts";
 
@@ -27,6 +27,7 @@ export interface Wiring {
   readonly clock: Clock;
   readonly ids: IdSource;
   readonly settings: CoreSettings;
+  readonly workItems: WorkItems;
 }
 export interface State {
   readonly current: Tree;

@@ -5,6 +5,7 @@ export {
   type ExportTarget,
   exportTargetProblem,
   lodgePathProblem,
+  storePathProblem,
 } from "./export-rules.ts";
 export { EXPORT_INTERVAL_SECONDS, Exporters, type ExportPorts } from "./exporters.ts";
 export {

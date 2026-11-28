@@ -1,7 +1,7 @@
 import type { CheckResult, CoreSettings, Filters, Raises, SpecArea } from "#core";
 import * as confirmations from "./confirm.ts";
 import * as holds from "./held.ts";
-import type { Actor, Clock, Held, IdSource, Store } from "./ports.ts";
+import type { Actor, Clock, Held, IdSource, Store, WorkItems } from "./ports.ts";
 import * as reads from "./reads.ts";
 import type {
   Added,
@@ -19,10 +19,18 @@ import type { Wiring } from "./state.ts";
 import * as threads from "./threads.ts";
 import { type AddOptions, add, mint } from "./writes.ts";
 
+const NO_WORK_ITEMS: WorkItems = { exists: async () => false };
 export class Lodge {
   private readonly wiring: Wiring;
-  constructor(store: Store, clock: Clock, ids: IdSource, settings: CoreSettings, actor: Actor) {
-    this.wiring = { store, clock, ids, settings, actor };
+  constructor(
+    store: Store,
+    clock: Clock,
+    ids: IdSource,
+    settings: CoreSettings,
+    actor: Actor,
+    workItems: WorkItems = NO_WORK_ITEMS,
+  ) {
+    this.wiring = { store, clock, ids, settings, actor, workItems };
   }
   async held(): Promise<readonly Held[]> {
     return holds.held(this.wiring);

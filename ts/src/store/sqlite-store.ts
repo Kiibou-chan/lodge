@@ -6,11 +6,11 @@ import {
   type Held,
   type HeldDraft,
   LodgeError,
-  lodgePathProblem,
   NotFound,
   PublishOutcome,
   type Store,
   stampOf,
+  storePathProblem,
 } from "#app";
 import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, ValueError } from "#core";
 import { appendEvents, json } from "./events.ts";
@@ -94,7 +94,7 @@ export class SqliteStore implements Store {
     if (base.rev === null || String(Number(base.rev)) !== base.rev) return PublishOutcome.REJECTED;
     const events: { kind: string; path: string; body: Uint8Array; message: string }[] = [];
     for (const path of writes.keys()) {
-      const problem = lodgePathProblem(path);
+      const problem = storePathProblem(path);
       if (problem !== null) throw new LodgeError(problem);
       if (base.attachments.has(path))
         throw new LodgeError(`${path} is an attachment, and lodge never overwrites an attachment`);

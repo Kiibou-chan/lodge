@@ -1,4 +1,4 @@
-import type { Tree } from "#core";
+import { type Tree, WORK_THREADS } from "#core";
 import type { ExportTarget } from "./export-rules.ts";
 import { type Actor, type Projects, PublishOutcome, type Store } from "./ports.ts";
 
@@ -13,7 +13,9 @@ export function exportFiles(
   attachmentTexts: ReadonlyMap<string, string>,
 ): ReadonlyMap<string, string> {
   return new Map([
-    ...[...current.files].filter(([path]) => !path.endsWith("/.gitkeep")),
+    ...[...current.files].filter(
+      ([path]) => path.startsWith("lodge/") && !path.endsWith("/.gitkeep"),
+    ),
     ...attachmentTexts,
     ...KEPT.map((path) => [path, ""] as const),
   ]);
@@ -50,8 +52,13 @@ export function exportingProjects(
             get(inner, member) {
               if (member === "publish")
                 return async (...args: Parameters<Store["publish"]>) => {
-                  const outcome = await inner.publish(...args);
-                  if (outcome === PublishOutcome.PUBLISHED) written(project);
+                  const outcome = await inner.publish(...args),
+                    paths = [...args[1].keys()];
+                  if (
+                    outcome === PublishOutcome.PUBLISHED &&
+                    !(paths.length && paths.every((path) => path.startsWith(WORK_THREADS)))
+                  )
+                    written(project);
                   return outcome;
                 };
               return boundMember(inner, member);

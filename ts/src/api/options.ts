@@ -7,6 +7,7 @@ import {
   type IdSource,
   Lodge,
   type Projects,
+  type WorkItems,
   type ZeroTwoCopy,
 } from "#app";
 import type { CoreSettings } from "#core";
@@ -30,9 +31,17 @@ export function lodgesOver(
   projects: Projects,
   clock: Clock,
   ids: IdSource,
+  workItemsFor?: (project: string) => WorkItems,
 ): ApiOptions["lodgeFor"] {
   return (project, settings, actor) =>
-    new Lodge(projects.storeFor(project, actor), clock, ids, settings, actor);
+    new Lodge(
+      projects.storeFor(project, actor),
+      clock,
+      ids,
+      settings,
+      actor,
+      workItemsFor?.(project),
+    );
 }
 
 export const MAX_REQUEST_BODY_SIZE = 8 * 1024 * 1024;
