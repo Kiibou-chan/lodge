@@ -31,11 +31,9 @@ export const REASONS = {
   stopping: { code: CLOSE.stopping, reason: "the server is stopping; reconnect" },
 } as const satisfies Readonly<Record<string, LinkClose>>;
 
-// The parser's reason names a known field, except for an unknown field, whose name is the
-// sender's text and is left out.
+// The parser's reason is fixed text and at most a field of the frame's shape, never the sender's.
 export function frameRefused(why: string): LinkClose {
-  const named = why.endsWith(": unknown field") ? "unknown field" : why;
-  return { code: CLOSE.protocol, reason: `frame refused (${named}); update the runner` };
+  return { code: CLOSE.protocol, reason: `frame refused (${why}); update the runner` };
 }
 export function versionsDiffer(server: string, runner: string): LinkClose {
   return {
