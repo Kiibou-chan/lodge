@@ -14,7 +14,6 @@ import type {
 import type { ActStamp } from "./act-model.ts";
 import type { Actor, Writer } from "./ports.ts";
 
-/** @public */
 // Every write taking a stamp is the one write of an act's moment: "already" when the act is not at
 // the stamp's from state, and then it writes nothing.
 export interface Workflows {
@@ -29,11 +28,10 @@ export interface Workflows {
     stamp: ActStamp | null,
   ): Promise<StoredWorkflow | "already">;
 }
-/** @public */
 export interface Positions {
   of(project: string, task: string): Promise<StepPosition | null>;
   all(project: string): Promise<readonly StepPosition[]>;
-  moves(project: string, task: string): Promise<readonly StepMove[]>;
+  moves(project: string, task: string): Promise<readonly (StepMove & { readonly seq: number })[]>;
   move(
     project: string,
     writer: Writer,
@@ -49,12 +47,10 @@ export interface Positions {
     stamp: ActStamp | null,
   ): Promise<StepPosition | "already">;
 }
-/** @public */
 export interface Claims {
   record(project: string, writer: Writer, check: ClaimCheck): Promise<void>;
-  of(project: string, task: string): Promise<readonly ClaimCheck[]>;
+  of(project: string, task: string): Promise<readonly (ClaimCheck & { readonly seq: number })[]>;
 }
-/** @public */
 export interface Settings {
   of(project: string): Promise<ProcessSettings & { readonly seq: number }>;
   // withdrawFrom: a settings version whose claim checks, and those of later versions with the

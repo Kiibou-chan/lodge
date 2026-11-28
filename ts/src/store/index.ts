@@ -1,10 +1,13 @@
 export { SqliteAccounts } from "./accounts.ts";
 export { stampAct } from "./act-stamps.ts";
 export { SqliteArtefacts, tasksCheckingArtefacts } from "./artefacts.ts";
+export { SqliteClaims } from "./claims.ts";
 export { rebuild } from "./events.ts";
 export { SqliteExportTargets } from "./export-targets.ts";
 export { lastEventOf } from "./last-event.ts";
 export { SqlitePlacements } from "./placements.ts";
+export { placeOnCreate, SqlitePositions } from "./positions.ts";
+export { SqliteSettings } from "./process-settings.ts";
 export { SqliteProjects } from "./projects.ts";
 export { runnerStores } from "./runner-stores.ts";
 export { SqliteRuns } from "./runs.ts";
@@ -13,3 +16,4 @@ export { SqliteStore } from "./sqlite-store.ts";
 export { SqliteStartItems } from "./start-items.ts";
 export { SqliteStartsSettings } from "./starts-settings.ts";
 export { SqliteTasks, writeTaskChange } from "./tasks.ts";
+export { SqliteWorkflows } from "./workflows.ts";
