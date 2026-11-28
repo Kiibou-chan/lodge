@@ -22,7 +22,6 @@ function plus(a: TokenCounts, b: TokenCounts): TokenCounts {
     cacheWrite: a.cacheWrite + b.cacheWrite,
   };
 }
-/** @public */
 // Usage per step and entry from cumulative reports, one series per run and Claude session in `seq`
 // order; a report with no stamp is credited to no step and counted on the `start` row.
 export function usageTotals(

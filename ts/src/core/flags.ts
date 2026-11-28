@@ -4,7 +4,6 @@ import { END_STEP, type Flag, type StepPosition } from "./workflow.ts";
 const FIX_ROUND_FLAGGED = 3;
 const MINUTE_MS = 60_000;
 
-/** @public */
 // A fix step entered three times or more, and a run not ended whose last heartbeat or report is
 // older than `silentAfter` minutes before the stamp `now`, or does not read as a stamp.
 export function flagsOf(

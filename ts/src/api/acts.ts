@@ -15,7 +15,6 @@ import { ApiError } from "./errors.ts";
 import { settingsFor } from "./membership.ts";
 import type { ApiOptions } from "./options.ts";
 
-/** @public */
 // The handler of each kind of act, over the project's workflow stores; a kind absent has none yet.
 export const ACT_HANDLERS: Partial<
   Readonly<Record<ActKind, (stores: WorkflowStores) => ActHandler>>

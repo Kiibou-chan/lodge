@@ -8,7 +8,6 @@ import {
   type Workflow,
 } from "./workflow.ts";
 
-/** @public */
 // What lodge knows of a task at its step: reviews and outputs at this entry, claim checks in any
 // order (the gate sorts them by `seq`), and each child's position with its last move and that move's basis.
 export interface TaskFacts {
@@ -72,7 +71,6 @@ export function stepMismatch(workflow: Workflow, facts: TaskFacts): string | nul
     return `${position.task} is at ${position.step}, not at ${facts.step.name}`;
   return null;
 }
-/** @public */
 // The reasons a step run for `step` may not start: only the current step, or the step `then`
 // names on a step that moves on at the next step's start once its own gate holds.
 export function nextStartProblems(

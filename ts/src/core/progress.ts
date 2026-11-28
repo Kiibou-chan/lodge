@@ -12,7 +12,6 @@ import {
   type WorkflowProblem,
 } from "./workflow.ts";
 
-/** @public */
 export type Settled =
   | { readonly kind: "stay"; readonly why: readonly string[] }
   | {
@@ -45,7 +44,6 @@ function moveTo(
 ): Settled {
   return { kind: "move", to, basis, skipped: [], rests, claims };
 }
-/** @public */
 export function successor(workflow: Workflow, step: string): string {
   if (step === END_STEP) return END_STEP;
   const found = stepNamed(workflow, step);
@@ -115,7 +113,6 @@ function settleOnChildren(facts: TaskFacts): Settled {
 function childrenOpen(tasks: readonly string[]): string {
   return `child tasks still open: ${tasks.join(", ")}`;
 }
-/** @public */
 // Lodge's own move of a task: on its reviews' findings, or on its children all reaching done.
 export function settle(workflow: Workflow, facts: TaskFacts): Settled {
   const { position, step } = facts;
@@ -128,7 +125,6 @@ export function settle(workflow: Workflow, facts: TaskFacts): Settled {
   if (movesOn.kind === "go") return stay(`${step.name} moves on by a go`);
   return stay(`${step.name} moves on when a run for ${step.onPass} starts`);
 }
-/** @public */
 // A go passes a findings threshold and a `next` step, never an open child or a missing output.
 // An unconfirmed checked item holds every go but the task's owner's own, which `from: "owner"`
 // marks (a person acting herself, not relayed); that move rests on her go and lists no claims.
@@ -151,7 +147,6 @@ export function goMove(
   if (gate.unchecked.length > 0) return stay(...gate.unchecked);
   return moveTo(step.onPass, "go", [], gate.claims);
 }
-/** @public */
 // The step a send-back reaches: `on_fail` when no target is named, else any step at or before
 // the current one; from done, any step named.
 export function sendBack(
@@ -173,7 +168,6 @@ export function sendBack(
     return problem(`${target} comes after ${from}; send back to it or an earlier step`);
   return target;
 }
-/** @public */
 // A relayed move counts as reported until the person confirms the act that made it, and a move
 // counts as reported once any claim check it rests on is withdrawn or cannot be found in `checks`.
 export function effectiveBasis(

@@ -88,7 +88,6 @@ export {
 } from "./start-items.ts";
 export * from "./start-rules.ts";
 export {
-  /** @public */
   runPlace,
   type StepRunDeps,
 } from "./step-runs.ts";

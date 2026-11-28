@@ -127,7 +127,6 @@ async function tipOf(
   if (deps.facts === null || repository === null || branch === null) return null;
   return deps.facts.tip(repository, branch);
 }
-/** @public */
 // A run's role, step, entry, and start tip, each null for a plain run; null for no such run.
 export async function runPlace(
   runs: Pick<Runs, "runs">,

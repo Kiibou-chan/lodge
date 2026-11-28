@@ -4,7 +4,6 @@ import type { StartRules } from "./workflow.ts";
 function whole(n: number, least: number): boolean {
   return Number.isInteger(n) && n >= least;
 }
-/** @public */
 // The reasons the start rules refuse a step run of `role`; they only narrow step 4's fixed rule,
 // which bounds every launch before them. `newDepth` is the new run's depth, `live` the chain's runs
 // not ended; a bound or count that is not a whole number refuses the start.
