@@ -25,8 +25,7 @@ export class SqliteTasks implements Tasks {
   constructor(
     private readonly database: LodgeDatabase,
     private readonly clock: Clock,
-    private readonly artefactExists: (project: string, id: string) => Promise<boolean> = async () =>
-      true,
+    private readonly artefactExists: (project: string, id: string) => Promise<boolean>,
   ) {}
   async tasks(project: string): Promise<readonly Task[]> {
     return this.database.db.transaction().execute(async (tx) => {

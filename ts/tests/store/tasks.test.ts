@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { agent, Conflict, Forbidden, LodgeError, NotFound, person, Role } from "#app";
 import type { TaskChange } from "#core";
 import { rebuild, SqliteTasks } from "#store";
-import { events, setup } from "./support.ts";
+import { events, setup, tasksOf } from "./support.ts";
 
 const STAMP = "2026-10-29T09:30:00+01:00";
 function created(id: string, extra: Partial<Extract<TaskChange, { change: "created" }>> = {}) {
@@ -21,7 +21,7 @@ function created(id: string, extra: Partial<Extract<TaskChange, { change: "creat
 }
 async function seeded() {
   const context = await setup();
-  const tasks = new SqliteTasks(context.database, context.clock);
+  const tasks = tasksOf(context.database, context.clock);
   await tasks.change("storage", agent("planner"), created("k-plan00", { kind: "plan" }));
   await tasks.change("storage", agent("planner"), created("k-child0", { parent: "k-plan00" }));
   return { ...context, tasks };
@@ -29,7 +29,7 @@ async function seeded() {
 
 test("a_change_is_an_event_and_answers_the_task", async () => {
   const { database, clock } = await setup();
-  const tasks = new SqliteTasks(database, clock);
+  const tasks = tasksOf(database, clock);
   const task = await tasks.change("storage", agent("planner"), created("k-000001"));
   expect(task).toEqual({
     id: "k-000001",

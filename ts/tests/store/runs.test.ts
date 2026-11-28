@@ -9,8 +9,8 @@ import {
   person,
   type RunStart,
 } from "#app";
-import { rebuild, SqliteAccounts, SqliteRuns, SqliteStore, SqliteTasks } from "#store";
-import { events, setup } from "./support.ts";
+import { rebuild, SqliteAccounts, SqliteRuns, SqliteStore } from "#store";
+import { events, setup, tasksOf } from "./support.ts";
 
 const STAMP = "2026-10-29T09:30:00+01:00";
 function token(id: string, session: string, task = "k-task00"): AgentToken {
@@ -30,7 +30,7 @@ function start(id: string, task = "k-task00", tokenId = "t-aaaaaa"): RunStart {
 }
 async function seeded() {
   const context = await setup();
-  const tasks = new SqliteTasks(context.database, context.clock);
+  const tasks = tasksOf(context.database, context.clock);
   await tasks.change("storage", agent(), {
     change: "created",
     id: "k-task00",
