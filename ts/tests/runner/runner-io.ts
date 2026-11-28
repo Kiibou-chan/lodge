@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isFolder } from "#git";
 import type { FolderSettings, RunnerIo } from "#runner";
+import { FakeTimers } from "./fake-timers.ts";
 
 const VERSION = "9.9.9";
 export const TOKEN = `lodgem_${"c".repeat(52)}`;
@@ -39,6 +41,7 @@ export interface Harness {
   readonly config: string;
   readonly home: string;
   readonly reads: { count: number };
+  readonly timers: FakeTimers;
 }
 // A RunnerIo whose config folder is under a fresh temporary folder.
 export function harness(
@@ -51,6 +54,7 @@ export function harness(
   const home = scratch();
   const config = join(home, "xdg");
   const lines: string[] = [];
+  const timers = new FakeTimers();
   const requests: Request[] = [];
   const io: RunnerIo = {
     env: { XDG_CONFIG_HOME: config },
@@ -69,6 +73,8 @@ export function harness(
       return code;
     },
     which: (name) => (name === "claude" ? claude : null),
+    isFolder,
+    timers,
   };
-  return { io, lines, requests, config: join(config, "lodge", "runner.json"), home, reads };
+  return { io, lines, requests, config: join(config, "lodge", "runner.json"), home, reads, timers };
 }

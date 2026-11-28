@@ -1,6 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { CLOSE, proof, runnerKey, serverKey } from "#core";
-import { deniedTools, lodgeLine, runnerSpawner, userMessage } from "#runner";
+import { isFolder } from "#git";
+import { bunSpawner, deniedTools, lodgeLine, userMessage } from "#runner";
 import {
   BRIEF,
   CONFIG,
@@ -189,10 +190,10 @@ test("a_start_whose_link_closes_while_its_folder_is_checked_starts_nothing", asy
   expect(memory.spawned).toEqual([]);
   expect(logged.some((line) => line.startsWith("start r-aaaaaa dropped"))).toBe(true);
 });
-test("the_runner_spawner_refuses_a_missing_folder_before_spawning", () => {
+test("the_spawner_main_builds_refuses_a_missing_folder_before_spawning", () => {
   const spawn = spyOn(Bun, "spawn");
   try {
-    const spawner = runnerSpawner(new FakeTimers(), () => {});
+    const spawner = bunSpawner(new FakeTimers(), () => {}, { isFolder });
     expect(() => spawner.pipe(["/opt/example/claude"], "/nonexistent/lodge-folder", ENV)).toThrow(
       "the session's folder does not exist or is not a folder",
     );

@@ -84,6 +84,8 @@ process.exitCode =
           return "";
         },
         which: (name) => Bun.which(name),
+        isFolder,
+        timers,
       })
     : argv[0] === "server"
       ? await serverCommand(argv.slice(1), {
