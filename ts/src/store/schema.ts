@@ -60,6 +60,19 @@ interface ArtefactsTable {
   at: string;
   seq: number;
 }
+interface StartItemsTable {
+  project: string;
+  id: number;
+  kind: string;
+  task: string;
+  agent: string;
+  starter: string;
+  root: string;
+  session: string | null;
+  reason: string | null;
+  at: string;
+  state: string;
+}
 interface AccountRow {
   id: string;
   body: Uint8Array;
@@ -89,6 +102,7 @@ export interface Tables {
   work_threads: WorkThreadsTable;
   runs: { project: string; id: string; task: string; created: number; body: Uint8Array };
   artefacts: ArtefactsTable;
+  start_items: StartItemsTable;
 }
 export interface LodgeDatabase {
   readonly db: Kysely<Tables>;
@@ -137,6 +151,9 @@ alter table tasks add column session text;`,
   update work_threads set writers = (select json_group_array(null) from json_each(cursors));`,
   `create table machine_codes(id text primary key, body blob not null, seq integer not null);
 create table machines(id text primary key, body blob not null, seq integer not null);`,
+  `create table start_items(project text not null, id integer not null, kind text not null,
+  task text not null, agent text not null, starter text not null, root text not null,
+  session text, reason text, at text not null, state text not null, primary key(project, id));`,
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

@@ -8,6 +8,7 @@ import {
   SqliteArtefacts,
   SqliteProjects,
   SqliteRuns,
+  SqliteStartItems,
   tasksCheckingArtefacts,
 } from "#store";
 import { SoftAuthenticator } from "../api/authenticator.ts";
@@ -72,6 +73,7 @@ export async function testServer(): Promise<TestServer> {
     projects,
     tasks,
     runs: new SqliteRuns(database, clock),
+    startItems: new SqliteStartItems(database, clock),
     artefacts,
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),

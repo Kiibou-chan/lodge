@@ -1,0 +1,50 @@
+import type { Selectable, Transaction } from "kysely";
+import type { StartClose, StartItem } from "#app";
+import { decodeUtf8 } from "#core";
+import type { Tables } from "./schema.ts";
+
+export const WAITING = "run-start-waiting",
+  FLAGGED = "run-start-flagged",
+  CLOSED = "run-start-closed";
+export const START_ITEM_EVENTS: readonly string[] = [WAITING, FLAGGED, CLOSED];
+// The server writes start items; the person's answer is in the closing event's how.
+export const ACTOR = "lodge";
+export type Opened = Omit<StartItem, "id" | "kind" | "at">;
+export interface Closed {
+  readonly item: number;
+  readonly how: StartClose;
+}
+export async function applyStartItemEvent(
+  tx: Transaction<Tables>,
+  row: Selectable<Tables["events"]>,
+): Promise<void> {
+  if (row.kind === CLOSED) {
+    const { item, how } = JSON.parse(decodeUtf8(row.body)) as Closed;
+    const result = await tx
+      .updateTable("start_items")
+      .set({ state: how })
+      .where("project", "=", row.project)
+      .where("id", "=", item)
+      .where("state", "=", "open")
+      .executeTakeFirst();
+    if (result.numUpdatedRows !== 1n) throw new Error(`no open start item ${item}`);
+    return;
+  }
+  const opened = JSON.parse(decodeUtf8(row.body)) as Opened;
+  await tx
+    .insertInto("start_items")
+    .values({
+      project: row.project,
+      id: row.seq,
+      kind: row.kind === FLAGGED ? "started" : "start",
+      task: opened.task,
+      agent: opened.agent,
+      starter: opened.starter,
+      root: opened.root,
+      session: opened.session,
+      reason: opened.reason,
+      at: row.at,
+      state: "open",
+    })
+    .execute();
+}

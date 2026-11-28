@@ -114,6 +114,11 @@ const extras = new Set([
   "OnlineMachine",
   "RunnerHub",
   "StartAnswer",
+  "answerStart",
+  "StartClose",
+  "StartItem",
+  "StartItems",
+  "withStarts",
 ]);
 
 test("front_door_exports_every_python_name", () => {

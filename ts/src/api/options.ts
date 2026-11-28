@@ -9,6 +9,7 @@ import {
   Lodge,
   type Projects,
   type Runs,
+  type StartItems,
   type Tasks,
   type ZeroTwoCopy,
 } from "#app";
@@ -25,6 +26,7 @@ export interface ApiOptions {
   readonly projects: Projects;
   readonly tasks: Tasks;
   readonly runs: Runs;
+  readonly startItems: StartItems;
   readonly artefacts: Artefacts;
   readonly lodgeFor: (project: string, settings: CoreSettings, actor: Actor) => Lodge;
   readonly clock: Clock;

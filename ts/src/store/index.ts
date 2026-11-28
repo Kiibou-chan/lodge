@@ -6,4 +6,5 @@ export { SqliteProjects } from "./projects.ts";
 export { SqliteRuns } from "./runs.ts";
 export { type LodgeDatabase, openDatabase } from "./schema.ts";
 export { SqliteStore } from "./sqlite-store.ts";
+export { SqliteStartItems } from "./start-items.ts";
 export { SqliteTasks } from "./tasks.ts";
