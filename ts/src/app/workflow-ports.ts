@@ -83,6 +83,7 @@ export interface GitFacts {
     base: string,
     startTip: string | null,
   ): Promise<FactAnswer>;
+  // Rejects on a refused name, a path that is no repository, or a missing git; a rejection is never no tip.
   tip(repository: string, branch: string): Promise<string | null>;
   pushed(repository: string, remote: string, branch: string, sha: string): Promise<FactAnswer>;
   merged(repository: string, branch: string, into: string): Promise<FactAnswer>;

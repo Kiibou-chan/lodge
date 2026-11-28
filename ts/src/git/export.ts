@@ -9,7 +9,7 @@ import {
   lodgePathProblem,
 } from "#app";
 import { decodeUtf8, encodeUtf8, splitLines, strip } from "#core";
-import { attempt, resolveRev, run } from "./run.ts";
+import { attempt, resolveRef, run } from "./run.ts";
 
 function validate(target: ExportTarget, files: ReadonlyMap<string, string>): void {
   for (const path of files.keys()) {
@@ -66,7 +66,7 @@ export async function exportStore(
   validate(target, files);
   const { repository, branch, remote } = target;
   const ref = `refs/heads/${branch}`;
-  const tip = remote !== null ? remoteTip(target) : resolveRev(repository, ref);
+  const tip = remote !== null ? remoteTip(target) : resolveRef(repository, ref);
   if (remote !== null && tip !== null)
     run(["fetch", "--quiet", "--no-tags", remote, ref], repository);
   if (
@@ -109,7 +109,7 @@ export async function exportStore(
   const error = failure(done.stderr, done.stdout, args[0] as string);
   let current: string | null;
   try {
-    current = remote !== null ? remoteTip(target) : resolveRev(repository, ref);
+    current = remote !== null ? remoteTip(target) : resolveRef(repository, ref);
   } catch {
     throw error;
   }

@@ -95,6 +95,9 @@ test("merged_is_confirmed_once_the_branch_tip_is_in_its_target", async () => {
   git(repo, "checkout", "-b", "lodge/p-1");
   commit(repo, "mine.md", "Mine\n", "Mine");
   git(repo, "checkout", "main");
+  expect(await facts.merged(repo, "lodge/p-1", "lodge/p-1")).toEqual(
+    unknown("lodge/p-1 cannot be merged into itself"),
+  );
   expect(await facts.merged(repo, "lodge/p-1", "main")).toEqual(
     unknown("lodge/p-1 is not merged into main in this clone"),
   );
@@ -118,12 +121,18 @@ test("a_name_git_would_misread_is_refused_before_git_reads_the_repository", asyn
     [facts.pushed(NO_REPOSITORY, "o/.x", "b", SHA), "o/.x"],
     [facts.pushed(NO_REPOSITORY, "o\n", "b", SHA), "control"],
     [facts.merged(NO_REPOSITORY, "b", "-into"), "branch"],
+    [facts.commitOn(NO_REPOSITORY, "\u001b[31m", "b", "main", null), "full hash"],
+    [facts.commitOn(NO_REPOSITORY, SHA, "b", "main", "x".repeat(200000)), "full hash"],
+    [facts.commitOn(NO_REPOSITORY, SHA, "a".repeat(200000), "main", null), "255 bytes"],
+    [facts.pushed(NO_REPOSITORY, "o".repeat(256), "b", SHA), "255 bytes"],
+    [facts.merged(`/${"r".repeat(5000)}`, "b", "main"), "4096 bytes"],
   ];
   for (const [answer, word] of refusals) {
     const got = (await answer) as { outcome: string; reason: string };
     expect(got.outcome).toBe("unknown");
     expect(got.reason).toContain(word);
     expect(got.reason).not.toContain("cannot change to");
+    expect(got.reason).not.toMatch(/\p{Cc}|--all|HEAD|xxx|aaa|ooo|rrr/u);
   }
   await expect(facts.tip(NO_REPOSITORY, "-b")).rejects.toThrow("branch");
 });
