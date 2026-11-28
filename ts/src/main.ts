@@ -14,6 +14,7 @@ import { run as runHook } from "#hook";
 import {
   openDatabase,
   SqliteAccounts,
+  SqliteArtefacts,
   SqliteExportTargets,
   SqliteProjects,
   SqliteTasks,
@@ -59,6 +60,7 @@ process.exitCode =
           const accounts = new SqliteAccounts(database, clock);
           const inner = new SqliteProjects(database, clock);
           const targets = new SqliteExportTargets(database, clock);
+          const artefacts = new SqliteArtefacts(database, clock);
           const exporters = new Exporters({
             clock,
             targets,
@@ -92,7 +94,10 @@ process.exitCode =
               },
               accounts,
               projects,
-              tasks: new SqliteTasks(database, clock),
+              tasks: new SqliteTasks(database, clock, (project, id) =>
+                artefacts.exists(project, id),
+              ),
+              artefacts,
               lodgeFor: lodgesOver(projects, clock, ids),
               clock,
               random,

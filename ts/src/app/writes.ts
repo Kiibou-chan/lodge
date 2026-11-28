@@ -221,7 +221,7 @@ function raced(drafts: readonly Draft[], first: Snapshot, now: Snapshot): boolea
 }
 export function mintUnused(
   ids: IdSource,
-  prefix: "d" | "s" | "q" | "k",
+  prefix: "d" | "s" | "q" | "k" | "a",
   taken: ReadonlySet<string>,
 ): string {
   for (let i = 0; i < MINT_DRAWS; i++) {

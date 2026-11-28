@@ -1,4 +1,5 @@
 export { SqliteAccounts } from "./accounts.ts";
+export { SqliteArtefacts } from "./artefacts.ts";
 export { rebuild } from "./events.ts";
 export { SqliteExportTargets } from "./export-targets.ts";
 export { SqliteProjects } from "./projects.ts";

@@ -81,6 +81,9 @@ const extras = new Set([
   "Tasks",
   "TaskShown",
   "taskError",
+  ...["Artefact", "ArtefactAdded", "ArtefactGot", "ArtefactKind", "ArtefactListed", "Artefacts"],
+  ...["ArtefactUpload", "ArtefactVersion", "artefactSizeProblem", "MAX_ARTEFACT_BYTES"],
+  ...["ProjectArtefacts", "uploadTarget"],
 ]);
 
 test("front_door_exports_every_python_name", () => {

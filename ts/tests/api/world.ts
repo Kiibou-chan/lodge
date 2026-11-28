@@ -5,6 +5,7 @@ import { exportStore, readStore } from "#git";
 import {
   openDatabase,
   SqliteAccounts,
+  SqliteArtefacts,
   SqliteExportTargets,
   SqliteProjects,
   SqliteTasks,
@@ -55,11 +56,13 @@ export async function world(setUp = true) {
     },
   };
   let counter = 0;
+  const artefacts = new SqliteArtefacts(database, clock);
   const options: ApiOptions = {
     moving,
     accounts,
     projects,
-    tasks: new SqliteTasks(database, clock),
+    tasks: new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id)),
+    artefacts,
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
     random: (n) => new Uint8Array(n).fill(++counter),

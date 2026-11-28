@@ -15,6 +15,7 @@ import {
   type WorkThreadWrite,
 } from "#app";
 import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, threadPath, ValueError } from "#core";
+import { artefactName } from "./artefact-events.ts";
 import { appendEvents, json } from "./events.ts";
 import { openHold, readTree, touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
@@ -39,7 +40,9 @@ export class SqliteStore implements Store {
   async workItem(id: string): Promise<{ id: string; title: string } | null> {
     return this.database.db.transaction().execute(async (tx) => {
       const task = await taskRow(tx, this.project, id);
-      return task ? { id: task.id, title: task.title } : null;
+      if (task) return { id: task.id, title: task.title };
+      const artefact = await artefactName(tx, this.project, id);
+      return artefact === null ? null : { id, title: artefact };
     });
   }
   async workThreads(about?: string): Promise<readonly WorkThreadRow[]> {

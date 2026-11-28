@@ -1,0 +1,126 @@
+import type { Kysely, Selectable, Transaction } from "kysely";
+import type { Artefact, ArtefactKind } from "#app";
+import { decodeUtf8, encodeUtf8 } from "#core";
+import type { Tables } from "./schema.ts";
+
+export const ARTEFACT_UPLOADED = "artefact-uploaded";
+interface UploadHeader {
+  readonly id: string;
+  readonly task: string;
+  readonly name: string;
+  readonly kind: ArtefactKind;
+  readonly mediaType: string;
+  readonly sha256: string;
+}
+// An upload event's body: the header's length in four bytes, big-endian, the header as JSON in
+// UTF-8, then the version's bytes as they came, held nowhere else.
+export function uploadBody(header: UploadHeader, bytes: Uint8Array): Uint8Array {
+  const head = encodeUtf8(JSON.stringify(header));
+  const body = new Uint8Array(4 + head.length + bytes.length);
+  new DataView(body.buffer).setUint32(0, head.length);
+  body.set(head, 4);
+  body.set(bytes, 4 + head.length);
+  return body;
+}
+function unpacked(body: Uint8Array): { header: UploadHeader; bytes: Uint8Array } {
+  const length = new DataView(body.buffer, body.byteOffset, body.byteLength).getUint32(0);
+  return {
+    header: JSON.parse(decodeUtf8(body.subarray(4, 4 + length))) as UploadHeader,
+    bytes: body.subarray(4 + length),
+  };
+}
+export async function applyArtefactEvent(
+  tx: Transaction<Tables>,
+  row: Selectable<Tables["events"]>,
+): Promise<void> {
+  const { header, bytes } = unpacked(row.body);
+  const last = await tx
+    .selectFrom("artefacts")
+    .select((eb) => eb.fn.max("version").as("version"))
+    .where("project", "=", row.project)
+    .where("id", "=", header.id)
+    .executeTakeFirst();
+  await tx
+    .insertInto("artefacts")
+    .values({
+      project: row.project,
+      id: header.id,
+      version: (last?.version ?? 0) + 1,
+      task: header.task,
+      name: header.name,
+      kind: header.kind,
+      media_type: header.mediaType,
+      size: bytes.length,
+      sha256: header.sha256,
+      actor: row.actor,
+      at: row.at,
+      seq: row.seq,
+    })
+    .execute();
+}
+// The project's artefacts with every version, in order of creation, or those on one task.
+export async function projectArtefacts(
+  db: Kysely<Tables>,
+  project: string,
+  task?: string,
+): Promise<Artefact[]> {
+  let query = db.selectFrom("artefacts").selectAll().where("project", "=", project);
+  if (task !== undefined) query = query.where("task", "=", task);
+  const rows = await query.orderBy("seq", "asc").execute();
+  const found = new Map<string, Artefact>();
+  for (const row of rows) {
+    const version = {
+      version: row.version,
+      size: row.size,
+      sha256: row.sha256,
+      mediaType: row.media_type,
+      by: row.actor,
+      at: row.at,
+      seq: row.seq,
+    };
+    const before = found.get(row.id);
+    found.set(
+      row.id,
+      before
+        ? { ...before, versions: [...before.versions, version] }
+        : {
+            id: row.id,
+            task: row.task,
+            name: row.name,
+            kind: row.kind as ArtefactKind,
+            versions: [version],
+          },
+    );
+  }
+  return [...found.values()];
+}
+export async function versionBytes(
+  db: Kysely<Tables>,
+  project: string,
+  id: string,
+  version: number,
+): Promise<Uint8Array | null> {
+  const row = await db
+    .selectFrom("artefacts")
+    .innerJoin("events", "events.seq", "artefacts.seq")
+    .select("events.body")
+    .where("artefacts.project", "=", project)
+    .where("artefacts.id", "=", id)
+    .where("artefacts.version", "=", version)
+    .executeTakeFirst();
+  return row ? unpacked(new Uint8Array(row.body)).bytes : null;
+}
+export async function artefactName(
+  db: Kysely<Tables>,
+  project: string,
+  id: string,
+): Promise<string | null> {
+  const row = await db
+    .selectFrom("artefacts")
+    .select("name")
+    .where("project", "=", project)
+    .where("id", "=", id)
+    .where("version", "=", 1)
+    .executeTakeFirst();
+  return row?.name ?? null;
+}
