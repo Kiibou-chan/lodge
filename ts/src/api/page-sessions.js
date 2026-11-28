@@ -10,6 +10,7 @@ function launchedText(answer) {
   return `The launch was refused: ${answer.why}`;
 }
 // Launch reads the brief first; the launch names the last event of the task it showed.
+// biome-ignore lint/correctness/noUnusedVariables: page.js, joined after this part, calls it.
 function startControls(entry, item) {
   const project = item.project;
   button(entry, "Read the brief", async () => {
@@ -27,10 +28,12 @@ function startControls(entry, item) {
   const shown = element("div", "", entry);
 }
 // Stopping the session closes its started item.
+// biome-ignore lint/correctness/noUnusedVariables: page.js, joined after this part, calls it.
 function startedControls(entry, item) {
   button(entry, "Confirm", () => answered(api.confirm({ project: item.project, item: item.item })));
   button(entry, "Stop", () => answered(api.stop({ project: item.project, session: item.session })));
 }
+// biome-ignore lint/correctness/noUnusedVariables: page.js, joined after this part, calls it.
 async function machines() {
   const list = byId("machines");
   list.replaceChildren();
@@ -101,10 +104,12 @@ function launchForgotten() {
   byId("launch-brief").textContent = "";
   launching = null;
 }
+// biome-ignore lint/correctness/noUnusedVariables: page.js, joined after this part, calls it.
 function sessionsSignedOut() {
   byId("sessions").replaceChildren();
   launchForgotten();
 }
+// biome-ignore lint/correctness/noUnusedVariables: page.js, joined after this part, calls it.
 function sessionListeners() {
   byId("launch").hidden = true;
   for (const field of ["launch-project", "launch-task", "launch-agent"])

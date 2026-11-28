@@ -56,6 +56,7 @@ async function signIn() {
   await result(api.signIn({ response: credentialJSON(credential) }));
   await refresh();
 }
+// biome-ignore lint/correctness/noUnusedVariables: page.js, joined after this part, calls it.
 function passkeyListeners() {
   byId("register").addEventListener(
     "submit",
