@@ -38,7 +38,6 @@ export async function artefactOperation(
     { entropy: () => options.random(8) },
     project,
     actor,
-    options.workflow?.positions ?? null,
   );
   switch (args.operation) {
     case "artefact-add": {

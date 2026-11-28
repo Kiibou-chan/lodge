@@ -109,7 +109,7 @@ const extras = new Set([
   "ownTask",
   ...["Artefact", "ArtefactAdded", "ArtefactGot", "ArtefactKind", "ArtefactListed", "Artefacts"],
   ...["ArtefactUpload", "ArtefactVersion", "artefactSizeProblem", "MAX_ARTEFACT_BYTES"],
-  ...["ProjectArtefacts", "ReviewFacts", "StoredReview", "uploadTarget"],
+  ...["ProjectArtefacts", "ReviewReading", "StoredReview", "TaskPlace", "uploadTarget"],
   "SessionMessages",
   ...["Brief", "BRIEF_PARTS", "BriefPart", "taskBrief", "briefText"],
   "HubEvents",

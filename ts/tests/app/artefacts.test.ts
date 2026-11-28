@@ -7,7 +7,6 @@ import {
   LodgeError,
   MAX_ARTEFACT_BYTES,
   NotFound,
-  type Positions,
   ProjectArtefacts,
   ProjectTasks,
   person,
@@ -20,8 +19,9 @@ const BYTES = new Uint8Array([0, 255, 10, 13, 128]);
 function session(task: string): Actor {
   return agent("builder", { id: "r-000001", task });
 }
+const PLACE = { step: "review", entry: 2, seq: 41 };
 async function setup(actor: Actor = agent("builder")) {
-  const port = new MemoryArtefacts(),
+  const port = new MemoryArtefacts(["work"], (_project, task) => ({ ...PLACE, task })),
     tasks = new MemoryTasks(),
     ids = new CountingIds();
   const made = new ProjectTasks(tasks, ids, "work", person("ada"));
@@ -179,27 +179,11 @@ test("names_that_are_one_in_nfc_are_one_artefact", async () => {
 });
 
 const REVIEW = new TextEncoder().encode("# Review\n\n## Important\n\n- The button has no label.\n");
-const at = (step: string, entry: number): Pick<Positions, "of"> => ({
-  of: async (_project, task) => ({
-    task,
-    kind: "task",
-    step,
-    entry,
-    entries: { [step]: entry },
-    since: "2026-11-28T10:00:00+01:00",
-  }),
-});
+const FORM =
+  "the review was not stored, since its findings do not read; a review lists each finding as a line starting - or a ### heading under ## Blocking, ## Important, or ## Minor, or says No findings.";
 test("a_review_upload_stores_its_findings_and_uploader", async () => {
-  const { port, tasks, ids, task, artefacts } = await setup();
-  const reviewed = new ProjectArtefacts(
-    port,
-    tasks,
-    ids,
-    "work",
-    session(task.id),
-    at("review", 2),
-  );
-  const added = await reviewed.add(
+  const { port, task, artefacts } = await setup();
+  const added = await artefacts(session(task.id)).add(
     upload(task.id, { name: "review.md", kind: "review", bytes: REVIEW }),
   );
   const facts = {
@@ -207,15 +191,25 @@ test("a_review_upload_stores_its_findings_and_uploader", async () => {
     uploader: { run: "r-000001" },
     step: "review",
     entry: 2,
+    placeSeq: 41,
   };
-  expect(added.review).toEqual(facts as never);
-  expect(await port.reviews("work", task.id)).toEqual([
-    { artefact: added.artefact.id, version: 1, seq: added.version.seq, ...facts } as never,
+  const stored = { artefact: added.artefact.id, version: 1, seq: added.version.seq, ...facts };
+  expect(added.review).toEqual(stored as never);
+  expect(added.reading).toEqual([
+    "lodge read 1 finding: 0 blocking, 1 important, 0 minor",
+    "important: The button has no label.",
   ]);
+  expect(await port.reviews("work", task.id)).toEqual([stored as never]);
   const byHer = await artefacts(person("ada")).add(
     upload(task.id, { name: "review.md", kind: null, bytes: REVIEW }),
   );
-  expect(byHer.review).toMatchObject({ uploader: { person: "ada" }, step: null, entry: null });
+  expect(byHer.review).toMatchObject({ uploader: { person: "ada" }, version: 2 });
+});
+test("a_review_with_no_findings_reads_so", async () => {
+  const { task, artefacts } = await setup();
+  const bytes = new TextEncoder().encode("Read it twice.\n\nNo findings.\n");
+  const added = await artefacts().add(upload(task.id, { name: "r.md", kind: "review", bytes }));
+  expect(added.reading).toEqual(["lodge read no findings: the review says No findings."]);
 });
 test("a_review_uploaded_with_a_project_token_has_no_uploader_run", async () => {
   const { port, task, artefacts } = await setup(agent("reviewer"));
@@ -225,6 +219,20 @@ test("a_review_uploaded_with_a_project_token_has_no_uploader_run", async () => {
   expect(added.review?.uploader).toBeNull();
   expect((await port.reviews("work", task.id)).map((r) => r.uploader)).toEqual([null]);
 });
+test("a_review_a_session_uploads_to_a_child_it_created_has_no_uploader_run", async () => {
+  const { port, tasks, ids, artefacts } = await setup();
+  const plan = await new ProjectTasks(tasks, ids, "work", person("ada")).create({
+    title: "Plan the page",
+    kind: "plan",
+  });
+  const asSession = new ProjectTasks(tasks, ids, "work", session(plan.id));
+  const child = await asSession.create({ title: "Child", parent: plan.id });
+  const added = await artefacts(session(plan.id)).add(
+    upload(child.id, { name: "r.md", kind: "review", bytes: REVIEW }),
+  );
+  expect(added.review?.uploader).toBeNull();
+  expect((await port.reviews("work", child.id)).map((r) => r.uploader)).toEqual([null]);
+});
 test("a_review_that_does_not_parse_is_refused_and_nothing_is_stored", async () => {
   const { port, task, artefacts } = await setup();
   const bytes = new TextEncoder().encode("## Important\nThe button has no label.\n");
@@ -232,7 +240,7 @@ test("a_review_that_does_not_parse_is_refused_and_nothing_is_stored", async () =
     artefacts().add(upload(task.id, { name: "r.md", kind: "review", bytes })),
   ).rejects.toThrow(
     new LodgeError(
-      "the review was not stored, since its findings do not read:\nline 2: text under ## Important that is not a finding; a finding is a line starting - or a ### heading",
+      `${FORM}\nline 2: text under ## Important that is not a finding; a finding is a line starting - or a ### heading`,
     ),
   );
   expect(port.uploads).toEqual([]);
@@ -244,13 +252,14 @@ test("a_new_version_of_a_review_is_read_as_a_review_and_other_kinds_are_not", as
     artefacts().add(upload(task.id, { name: "r.md", kind: null, bytes: BYTES })),
   ).rejects.toThrow(
     new LodgeError(
-      "the review was not stored, since its findings do not read:\nline 1: bytes that are not UTF-8\nline 3: bytes that are not UTF-8",
+      `${FORM}\nline 1: a character a page does not show, U+0000\nline 3: bytes that are not UTF-8`,
     ),
   );
   const mock = await artefacts().add(
     upload(task.id, { name: "m.html", kind: "mock", bytes: BYTES }),
   );
   expect(mock.review).toBeNull();
+  expect(mock.reading).toEqual([]);
   expect((await port.reviews("work", task.id)).map((r) => r.version)).toEqual([1]);
 });
 test("a_review_kind_the_store_finds_without_facts_is_a_conflict", async () => {
@@ -268,4 +277,21 @@ test("a_review_kind_the_store_finds_without_facts_is_a_conflict", async () => {
   await expect(port.upload("work", agent(), raced)).rejects.toThrow(
     new Conflict("r.md became a review while this upload was read; upload it again"),
   );
+});
+test("a_new_review_upload_without_what_lodge_read_is_a_programming_error", async () => {
+  const { port, task } = await setup();
+  const bare = {
+    id: "a-zzzzzz",
+    task: task.id,
+    name: "r.md",
+    kind: "review" as const,
+    mediaType: "text/markdown",
+    bytes: REVIEW,
+    review: null,
+  };
+  const refused = port.upload("work", agent(), bare);
+  await expect(refused).rejects.toThrow(
+    "a review upload carries what lodge read from it; the caller passed none",
+  );
+  await expect(refused).rejects.not.toBeInstanceOf(Conflict);
 });

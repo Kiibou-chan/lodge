@@ -1,3 +1,4 @@
+import type { Transaction } from "kysely";
 import {
   type Actor,
   type Artefact,
@@ -9,6 +10,7 @@ import {
   NotFound,
   type StoredReview,
   stampOf,
+  type TaskPlace,
   uploadTarget,
 } from "#app";
 import {
@@ -20,13 +22,21 @@ import {
 } from "./artefact-events.ts";
 import { appendEvents } from "./events.ts";
 import { touchHead } from "./read-tree.ts";
-import type { LodgeDatabase } from "./schema.ts";
+import type { LodgeDatabase, Tables } from "./schema.ts";
 import { SqliteTasks } from "./tasks.ts";
 
+/** @public */
+// Where a task stands, read in the transaction that writes a review to it.
+export type PlaceReader = (
+  tx: Transaction<Tables>,
+  project: string,
+  task: string,
+) => Promise<TaskPlace | null>;
 export class SqliteArtefacts implements Artefacts {
   constructor(
     private readonly database: LodgeDatabase,
     private readonly clock: Clock,
+    private readonly placeOf: PlaceReader | null = null,
   ) {}
   async artefacts(project: string, task?: string): Promise<readonly Artefact[]> {
     return this.database.db.transaction().execute(async (tx) => {
@@ -51,8 +61,15 @@ export class SqliteArtefacts implements Artefacts {
       const { id, kind } = uploadTarget(existing, upload);
       const { task, name, mediaType, review } = upload;
       const header = { id, task, name, kind, mediaType, sha256 };
+      const place = kind === "review" && review ? await this.placeOf?.(tx, project, task) : null;
+      const facts = review && {
+        ...review,
+        step: place?.step ?? null,
+        entry: place?.entry ?? null,
+        placeSeq: place?.seq ?? null,
+      };
       const body = uploadBody(
-        kind === "review" && review ? { ...header, review } : header,
+        kind === "review" && facts ? { ...header, review: facts } : header,
         upload.bytes,
       );
       await appendEvents(tx, project, by, stampOf(this.clock.now()), [

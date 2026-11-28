@@ -7,6 +7,7 @@ import {
   Conflict,
   NotFound,
   type StoredReview,
+  type TaskPlace,
   uploadTarget,
 } from "#app";
 
@@ -16,7 +17,10 @@ export class MemoryArtefacts implements Artefacts {
   private readonly stored = new Map<string, Uint8Array>();
   private readonly read: (StoredReview & { readonly project: string; readonly task: string })[] =
     [];
-  constructor(private readonly projects: readonly string[] = ["work"]) {}
+  constructor(
+    private readonly projects: readonly string[] = ["work"],
+    private readonly place: (project: string, task: string) => TaskPlace | null = () => null,
+  ) {}
   private of(project: string): Artefact[] {
     if (!this.projects.includes(project)) throw new NotFound(`no project named ${project}`);
     const artefacts = this.held.get(project) ?? [];
@@ -48,8 +52,20 @@ export class MemoryArtefacts implements Artefacts {
     else artefacts.push(after);
     this.stored.set(`${project} ${id} ${version.version}`, upload.bytes.slice());
     this.uploads.push({ project, actor: actorText(actor), upload });
-    if (upload.review && kind === "review")
-      this.read.push({ project, task: upload.task, artefact: id, ...version, ...upload.review });
+    if (upload.review && kind === "review") {
+      const place = this.place(project, upload.task);
+      this.read.push({
+        project,
+        task: upload.task,
+        artefact: id,
+        version: version.version,
+        seq: version.seq,
+        ...upload.review,
+        step: place?.step ?? null,
+        entry: place?.entry ?? null,
+        placeSeq: place?.seq ?? null,
+      });
+    }
     return after;
   }
   async bytes(project: string, id: string, version: number): Promise<Uint8Array | null> {
@@ -60,14 +76,6 @@ export class MemoryArtefacts implements Artefacts {
     this.of(project);
     return this.read
       .filter((r) => r.project === project && r.task === task)
-      .map(({ artefact, version, seq, findings, uploader, step, entry }) => ({
-        artefact,
-        version,
-        seq,
-        findings,
-        uploader,
-        step,
-        entry,
-      }));
+      .map(({ project: _p, task: _t, ...review }) => review);
   }
 }

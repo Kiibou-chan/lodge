@@ -1,6 +1,6 @@
 export { SqliteAccounts } from "./accounts.ts";
 export { stampAct } from "./act-stamps.ts";
-export { SqliteArtefacts, tasksCheckingArtefacts } from "./artefacts.ts";
+export { type PlaceReader, SqliteArtefacts, tasksCheckingArtefacts } from "./artefacts.ts";
 export { rebuild } from "./events.ts";
 export { SqliteExportTargets } from "./export-targets.ts";
 export { lastEventOf } from "./last-event.ts";

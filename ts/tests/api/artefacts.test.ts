@@ -228,7 +228,8 @@ test("a_review_upload_answers_the_findings_lodge_read", async () => {
     kind: "review",
     bytes: base64(new TextEncoder().encode(review)),
   });
-  expect(added["review"]).toEqual({
+  expect(added["review"]).toMatchObject({
+    version: 1,
     findings: [
       { severity: "blocking", text: "The page is blank." },
       { severity: "minor", text: "A nit." },
@@ -236,7 +237,13 @@ test("a_review_upload_answers_the_findings_lodge_read", async () => {
     uploader: null,
     step: null,
     entry: null,
+    placeSeq: null,
   });
+  expect(added["reading"]).toEqual([
+    "lodge read 2 findings: 1 blocking, 0 important, 1 minor",
+    "blocking: The page is blank.",
+    "minor: A nit.",
+  ]);
   const mock = await ok(w, "artefact-add", { task: task.id, name: "m.html", bytes: "" });
   expect(mock["review"]).toBeNull();
   await w.database.close();
@@ -256,7 +263,7 @@ test("a_review_whose_findings_do_not_read_is_refused", async () => {
       error: {
         kind: "usage",
         message:
-          "the review was not stored, since its findings do not read:\nthe review lists no findings and does not say No findings.",
+          "the review was not stored, since its findings do not read; a review lists each finding as a line starting - or a ### heading under ## Blocking, ## Important, or ## Minor, or says No findings.\nthe review lists no findings and does not say No findings.",
       },
     },
   ]);

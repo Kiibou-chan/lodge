@@ -157,7 +157,16 @@ test("adding_a_review_prints_the_findings_lodge_read_and_a_bad_one_is_refused", 
     "review",
   );
   expect([r.code, r.err]).toEqual([0, ""]);
-  expect(r.out).toEndWith("\n  findings: 1 blocking, 0 important, 2 minor\n");
+  expect(r.out).toEndWith(
+    [
+      "",
+      "  lodge read 3 findings: 1 blocking, 0 important, 2 minor",
+      "    blocking: The page is blank.",
+      "    minor: A nit.",
+      "    minor: Another.",
+      "",
+    ].join("\n"),
+  );
   const bad = await p.run(
     "artefact",
     "add",
