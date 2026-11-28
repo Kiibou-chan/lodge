@@ -132,6 +132,8 @@ export function taskRefusal(
     case "built-from":
       return builtFromRefusal(change.builtFrom);
     case "branch": {
+      if (task.parent !== null)
+        return refusal("usage", `${task.id} uses its plan's branch; name ${task.parent}'s`);
       const problem = branchNameProblem(change.branch);
       return problem === null ? null : refusal("usage", `a task's ${problem}`);
     }

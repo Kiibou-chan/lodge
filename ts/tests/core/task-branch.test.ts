@@ -58,3 +58,22 @@ test("a_relayed_reopen_is_accepted_and_an_agents_own_or_lodges_is_not", () => {
   expect(taskRefusal(done(), PEOPLE, REOPEN, "agent")?.kind).toBe("forbidden");
   expect(taskRefusal(done(), PEOPLE, REOPEN, "lodge")?.kind).toBe("forbidden");
 });
+test("a_child_task_takes_no_branch_of_its_own", () => {
+  const child = {
+    change: "created",
+    id: "k-child0",
+    title: "Draw",
+    text: "",
+    kind: "task",
+    parent: PLAN.id,
+    assignee: null,
+    step: "",
+    builtFrom: null,
+  } as const satisfies TaskChange;
+  const tasks = world();
+  tasks.set(child.id, changedTask(undefined, child, AT, "ada"));
+  for (const changer of ["person", "lodge"] as const)
+    expect(
+      taskRefusal(tasks, PEOPLE, { change: "branch", id: child.id, branch: "lodge/x" }, changer),
+    ).toEqual({ kind: "usage", message: "k-child0 uses its plan's branch; name k-plan00's" });
+});

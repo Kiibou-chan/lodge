@@ -44,34 +44,35 @@ export class ProjectTasks {
     private readonly actor: Actor,
     private readonly workflows: Workflows | null = null,
   ) {}
-  private async adopted(): Promise<boolean> {
-    const workflows = this.workflows;
-    if (workflows === null) return false;
-    const current = await Promise.all(
-      Object.values(TaskKind).map((kind) => workflows.current(this.project, kind)),
-    );
-    return current.some((workflow) => workflow !== null);
+  // The refusal of a free-text step change when the task's kind follows a workflow.
+  private async workflowProblem(
+    change: TaskChange,
+    kind: TaskKind | undefined,
+  ): Promise<string | null> {
+    if (this.workflows === null || kind === undefined) return null;
+    const created = change.change === "created";
+    if (created ? change.step === "" : !["step", "done", "reopened"].includes(change.change))
+      return null;
+    if ((await this.workflows.current(this.project, kind)) === null) return null;
+    return created
+      ? "this project follows a workflow: a new task starts at its workflow's first step; leave out --step"
+      : "this project follows a workflow: use lodge task back or a go";
   }
   private async record(change: TaskChange): Promise<Task> {
-    const stepped =
-      change.change === "step" ||
-      change.change === "done" ||
-      change.change === "reopened" ||
-      (change.change === "created" && change.step !== "");
-    if (stepped && (await this.adopted()))
-      throw new Conflict("this project follows a workflow: use lodge task back or a go");
+    const created = change.change === "created";
+    const task = created
+      ? change
+      : (await this.port.tasks(this.project)).find((t) => t.id === change.id);
     const session = this.actor.kind === "agent" ? this.actor.session : null;
     if (session !== null) {
-      const created = change.change === "created";
-      const task = created
-        ? change
-        : (await this.port.tasks(this.project)).find((t) => t.id === change.id);
       const creator = created ? session.id : await this.port.creator(this.project, change.id);
       if (task && !ownTask(this.actor, task, creator))
         throw new Forbidden(
           `a session token writes only to its task ${session.task} and the tasks under it`,
         );
     }
+    const problem = await this.workflowProblem(change, task?.kind);
+    if (problem !== null) throw new Conflict(problem);
     return this.port.change(this.project, this.actor, change);
   }
   async create(fields: NewTask): Promise<Task> {

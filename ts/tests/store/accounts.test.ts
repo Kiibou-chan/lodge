@@ -287,3 +287,10 @@ test("revoking_a_token_revokes_the_live_session_tokens_it_minted", async () => {
     ["token-revoked", "t-bbbbbb"],
   ]);
 });
+test.each(["server", "lodge"])("setup_refuses_the_reserved_person %s", async (name) => {
+  const { accounts } = await fixture();
+  await expect(accounts.setUp({ ...setup, person: name })).rejects.toThrow(
+    `${name} is the name lodge writes its own acts under, so it cannot name a person`,
+  );
+  expect(await accounts.setup()).toBeNull();
+});

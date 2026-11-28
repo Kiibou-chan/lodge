@@ -60,6 +60,7 @@ export {
   restsOnTree,
   writtenOrder,
 } from "./order.ts";
+export * from "./person-name.ts";
 export * from "./project-name.ts";
 export {
   /** @public */
