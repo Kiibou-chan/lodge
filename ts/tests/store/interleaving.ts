@@ -12,6 +12,9 @@ class Forwarding implements Store {
   held() {
     return this.inner.held();
   }
+  workItem(id: string) {
+    return this.inner.workItem(id);
+  }
   decline(seq: number, reason: string) {
     return this.inner.decline(seq, reason);
   }

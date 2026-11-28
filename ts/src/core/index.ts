@@ -94,4 +94,5 @@ export {
   level3,
   unrecordedProblems,
 } from "./views.ts";
+export * from "./work-items.ts";
 export { loadYaml, YamlError } from "./yamlio.ts";

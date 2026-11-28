@@ -37,8 +37,8 @@ test("an_agent_creates_and_moves_a_task", async () => {
   for (const [operation, body, field, value] of [
     ["task-assign", { assignee: null }, "assignee", null],
     ["task-step", { step: "build" }, "step", "build"],
+    ["task-built-from", { builtFrom: "a-000002" }, "builtFrom", "a-000002"],
     ["task-done", {}, "state", "done"],
-    ["task-reopen", { reason: "The form is blank." }, "state", "open"],
   ] as const) {
     const r = await call(w, operation, { id: child.id, ...body });
     expect(r.status, JSON.stringify(r.answer)).toBe(200);
@@ -70,8 +70,34 @@ test("the_signed_in_person_moves_tasks_too", async () => {
   const r = await w.asPerson("task-done", { project: "work", id: task.id });
   expect(r.status).toBe(200);
   expect(((await r.json()) as { result: { state: string } }).result.state).toBe("done");
-  const reopened = await w.asPerson("task-reopen", { project: "work", id: task.id, reason: "No." });
-  expect(((await reopened.json()) as { result: { by: string } }).result.by).toBe("agent");
+  const reopened = await w.asPerson("task-reopen", {
+    project: "work",
+    id: task.id,
+    reason: "No.",
+    where: "review of the page",
+    when: null,
+  });
+  expect(((await reopened.json()) as { result: Record<string, unknown> }).result).toMatchObject({
+    by: "agent",
+    state: "open",
+    markedDone: { by: "ada" },
+    reopened: { by: "ada", reason: "No.", where: "review of the page", when: null },
+  });
+  await w.database.close();
+});
+test("an_agent_token_cannot_send_a_task_back", async () => {
+  const w = await world();
+  const task = await created(w, { title: "Draw" });
+  await call(w, "task-done", { id: task.id });
+  expect(await call(w, "task-reopen", { id: task.id, reason: "No.", where: "chat" })).toEqual({
+    status: 403,
+    answer: {
+      error: {
+        kind: "forbidden",
+        message: "only a person sends a task back; an agent token cannot reopen a task",
+      },
+    },
+  });
   await w.database.close();
 });
 test.each([
@@ -85,6 +111,13 @@ test.each([
   ["task-step", { id: "k-nosuch", step: 3 }, 400, "usage", "task-step: step must be a string"],
   ["task-done", { id: "k-nosuch" }, 404, "not-found", "no task named k-nosuch"],
   ["task-reopen", { id: "k-nosuch" }, 400, "usage", "task-reopen: reason must be a string"],
+  [
+    "task-built-from",
+    { id: "k-nosuch", builtFrom: 1 },
+    400,
+    "usage",
+    "task-built-from: builtFrom must be a string or null",
+  ],
 ] as const)("refusals_answer_their_kind %s %p", async (operation, body, status, kind, message) => {
   const w = await world();
   const r = await call(w, operation, body);
@@ -94,9 +127,10 @@ test.each([
 test("a_conflict_answers_409", async () => {
   const w = await world();
   const task = await created(w, { title: "Draw" });
-  expect(await call(w, "task-reopen", { id: task.id, reason: "Why." })).toEqual({
+  await call(w, "task-done", { id: task.id });
+  expect(await call(w, "task-done", { id: task.id })).toEqual({
     status: 409,
-    answer: { error: { kind: "conflict", message: `${task.id} is open` } },
+    answer: { error: { kind: "conflict", message: `${task.id} is done already` } },
   });
   await w.database.close();
 });

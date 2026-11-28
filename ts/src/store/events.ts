@@ -38,11 +38,14 @@ export async function appendEvents(
   }
   return seq;
 }
+// Work-item kinds leave heads.rev alone, so a work-item write never rejects a record publish.
+// Each answers whether it applied the row; a new kind joins with one entry.
+const WORK_ITEM_EVENTS = [applyTaskEvent] as const;
 async function applyEvent(
   tx: Transaction<Tables>,
   row: Selectable<Tables["events"]>,
 ): Promise<void> {
-  if (await applyTaskEvent(tx, row)) return;
+  for (const apply of WORK_ITEM_EVENTS) if (await apply(tx, row)) return;
   const { project, seq } = row;
   switch (row.kind) {
     case "project": {

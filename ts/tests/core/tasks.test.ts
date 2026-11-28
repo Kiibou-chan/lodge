@@ -50,6 +50,9 @@ test("a_created_task_is_open_with_its_fields", () => {
     builtFrom: "a-000001",
     created: AT,
     by: "agent planner",
+    stepSet: null,
+    markedDone: null,
+    reopened: null,
   });
 });
 test("changes_move_assignee_step_and_state", () => {
@@ -62,7 +65,7 @@ test("changes_move_assignee_step_and_state", () => {
   expect(state.get("k-000001")).toMatchObject({ assignee: "ada", step: "review", state: "done" });
   const reopened = changedTask(
     state.get("k-000001"),
-    { change: "reopened", id: "k-000001", reason: "The page is blank." },
+    { change: "reopened", id: "k-000001", reason: "The page is blank.", where: "chat", when: null },
     AT,
     "ada",
   );
@@ -123,7 +126,13 @@ test("a_done_plan_takes_no_open_child", () => {
     "k-plan00 is done; reopen it first",
   );
   expect(
-    taskRefusal(state, PEOPLE, { change: "reopened", id: "k-child0", reason: "Again." })?.message,
+    taskRefusal(state, PEOPLE, {
+      change: "reopened",
+      id: "k-child0",
+      reason: "Again.",
+      where: "chat",
+      when: null,
+    })?.message,
   ).toBe("its plan k-plan00 is done; reopen the plan first");
 });
 test.each([
@@ -136,11 +145,23 @@ test.each([
 test("reopening_needs_a_done_task_and_a_reason", () => {
   const state = tasks(created("k-000001"));
   expect(
-    taskRefusal(state, PEOPLE, { change: "reopened", id: "k-000001", reason: "Why." }),
+    taskRefusal(state, PEOPLE, {
+      change: "reopened",
+      id: "k-000001",
+      reason: "Why.",
+      where: "chat",
+      when: null,
+    }),
   ).toEqual({ kind: "conflict", message: "k-000001 is open" });
   const done = tasks(created("k-000001"), { change: "done", id: "k-000001" });
   expect(
-    taskRefusal(done, PEOPLE, { change: "reopened", id: "k-000001", reason: "  " })?.kind,
+    taskRefusal(done, PEOPLE, {
+      change: "reopened",
+      id: "k-000001",
+      reason: "  ",
+      where: "chat",
+      when: null,
+    })?.kind,
   ).toBe("usage");
 });
 test("changes_to_a_missing_task_are_not_found", () => {
@@ -148,7 +169,7 @@ test("changes_to_a_missing_task_are_not_found", () => {
     { change: "assigned", id: "k-000009", assignee: null },
     { change: "step", id: "k-000009", step: "x" },
     { change: "done", id: "k-000009" },
-    { change: "reopened", id: "k-000009", reason: "x" },
+    { change: "reopened", id: "k-000009", reason: "x", where: "chat", when: null },
   ] as const)
     expect(taskRefusal(new Map(), PEOPLE, change)).toEqual({
       kind: "not-found",

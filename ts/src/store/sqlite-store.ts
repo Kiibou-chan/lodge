@@ -16,6 +16,7 @@ import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, ValueError } from "#cor
 import { appendEvents, json } from "./events.ts";
 import { openHold, readTree, touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
+import { taskRow } from "./task-events.ts";
 export class SqliteStore implements Store {
   constructor(
     private readonly database: LodgeDatabase,
@@ -30,6 +31,12 @@ export class SqliteStore implements Store {
       return appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
         { kind: "held", path: null, body: json(held), message: null },
       ]);
+    });
+  }
+  async workItem(id: string): Promise<{ id: string; title: string } | null> {
+    return this.database.db.transaction().execute(async (tx) => {
+      const task = await taskRow(tx, this.project, id);
+      return task ? { id: task.id, title: task.title } : null;
     });
   }
   async held(): Promise<readonly Held[]> {

@@ -10,8 +10,9 @@ export const TASK_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "task-list": [],
   "task-assign": ["id", "assignee"],
   "task-step": ["id", "step"],
+  "task-built-from": ["id", "builtFrom"],
   "task-done": ["id"],
-  "task-reopen": ["id", "reason"],
+  "task-reopen": ["id", "reason", "where", "when"],
 };
 export function isTaskOperation(operation: string): boolean {
   return Object.hasOwn(TASK_FIELDS, operation);
@@ -47,10 +48,17 @@ export async function taskOperation(
       return tasks.assign(args.string("id"), args.nullable("assignee"));
     case "task-step":
       return tasks.step(args.string("id"), args.string("step"));
+    case "task-built-from":
+      return tasks.builtFrom(args.string("id"), args.nullable("builtFrom"));
     case "task-done":
       return tasks.done(args.string("id"));
     case "task-reopen":
-      return tasks.reopen(args.string("id"), args.string("reason"));
+      return tasks.reopen(
+        args.string("id"),
+        args.string("reason"),
+        args.string("where", ""),
+        args.nullable("when"),
+      );
     default:
       throw new ApiError("not-found", `no operation named ${args.operation}`);
   }

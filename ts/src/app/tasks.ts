@@ -1,5 +1,5 @@
 import { type Task, type TaskChange, TaskKind, type TaskRefusal } from "#core";
-import { Conflict, LodgeError, NotFound } from "./errors.ts";
+import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Actor, IdSource } from "./ports.ts";
 import { mintUnused } from "./writes.ts";
 
@@ -77,7 +77,13 @@ export class ProjectTasks {
   done(id: string): Promise<Task> {
     return this.record({ change: "done", id });
   }
-  reopen(id: string, reason: string): Promise<Task> {
-    return this.record({ change: "reopened", id, reason });
+  builtFrom(id: string, builtFrom: string | null): Promise<Task> {
+    return this.record({ change: "built-from", id, builtFrom });
+  }
+  // where and when are the place and time of the person's words, as for a person's thread message.
+  async reopen(id: string, reason: string, where: string, when: string | null): Promise<Task> {
+    if (this.actor.kind !== "person")
+      throw new Forbidden("only a person sends a task back; an agent token cannot reopen a task");
+    return this.record({ change: "reopened", id, reason, where, when });
   }
 }

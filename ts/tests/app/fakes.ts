@@ -59,6 +59,9 @@ export class MemoryStore implements Store {
     this.holds.set(seq, structuredClone({ ...draft, seq, at: stampOf(START) }));
     return seq;
   }
+  async workItem(_id: string): Promise<{ id: string; title: string } | null> {
+    return null;
+  }
   async held(): Promise<readonly Held[]> {
     return structuredClone([...this.holds.values()]);
   }

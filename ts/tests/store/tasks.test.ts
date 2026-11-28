@@ -43,6 +43,9 @@ test("a_change_is_an_event_and_answers_the_task", async () => {
     builtFrom: null,
     created: STAMP,
     by: "agent planner",
+    stepSet: null,
+    markedDone: null,
+    reopened: null,
   });
   const last = (await events(database)).at(-1);
   expect([last?.kind, last?.actor, last?.path, last?.project]).toEqual([
@@ -120,6 +123,8 @@ test("rebuild_replays_tasks", async () => {
     change: "reopened",
     id: "k-child0",
     reason: "The form is missing.",
+    where: "review",
+    when: null,
   });
   const rows = () => database.db.selectFrom("tasks").selectAll().orderBy("id").execute();
   const before = await rows();

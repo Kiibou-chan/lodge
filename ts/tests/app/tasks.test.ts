@@ -1,5 +1,14 @@
 import { expect, test } from "bun:test";
-import { agent, Conflict, LodgeError, NotFound, ProjectTasks, person, taskError } from "#app";
+import {
+  agent,
+  Conflict,
+  Forbidden,
+  LodgeError,
+  NotFound,
+  ProjectTasks,
+  person,
+  taskError,
+} from "#app";
 import { CountingIds } from "./fakes.ts";
 import { MemoryTasks } from "./task-fakes.ts";
 
@@ -75,11 +84,12 @@ test("assign_step_done_and_reopen_answer_the_changed_task", async () => {
   expect((await tasks.assign(id, null)).assignee).toBeNull();
   expect((await tasks.step(id, "review")).step).toBe("review");
   expect((await tasks.done(id)).state).toBe("done");
-  expect((await tasks.reopen(id, "The page is blank.")).state).toBe("open");
+  expect((await tasks.builtFrom(id, "a-000001")).builtFrom).toBe("a-000001");
+  expect((await tasks.reopen(id, "The page is blank.", "review", null)).state).toBe("open");
   expect(port.changes.at(-1)).toEqual({
     project: "work",
     actor: "ada",
-    change: { change: "reopened", id, reason: "The page is blank." },
+    change: { change: "reopened", id, reason: "The page is blank.", where: "review", when: null },
   });
 });
 test("refusals_become_the_app_errors", () => {
@@ -91,8 +101,24 @@ test("refusals_become_the_app_errors", () => {
 test("a_refused_change_records_nothing", async () => {
   const { port, tasks } = setup();
   const { id } = await tasks.create({ title: "Draw" });
-  expect(tasks.reopen(id, "Why.")).rejects.toThrow(Conflict);
+  expect(tasks.reopen(id, "Why.", "chat", null)).rejects.toThrow(Forbidden);
   expect(tasks.create({ title: "Child", parent: id })).rejects.toThrow(LodgeError);
   expect(tasks.create({ title: "x", assignee: "bo" })).rejects.toThrow("bo is not a person");
   expect(port.changes).toHaveLength(1);
+});
+test("only_a_person_sends_a_task_back", async () => {
+  const { port, tasks } = setup();
+  const { id } = await tasks.create({ title: "Draw" });
+  await tasks.done(id);
+  expect(tasks.reopen(id, "Why.", "chat", null)).rejects.toThrow(
+    new Forbidden("only a person sends a task back; an agent token cannot reopen a task"),
+  );
+  expect(port.changes).toHaveLength(2);
+  const ada = new ProjectTasks(port, new CountingIds(), "work", person("ada"));
+  expect((await ada.reopen(id, "Why.", "chat", "2026-10-29 10:00")).reopened).toMatchObject({
+    by: "ada",
+    reason: "Why.",
+    where: "chat",
+    when: "2026-10-29 10:00",
+  });
 });
