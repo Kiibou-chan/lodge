@@ -8,6 +8,7 @@ import {
   type Refusal,
   type Start,
 } from "#core";
+import { deniedTools } from "./agent-claude.ts";
 import type { LOCAL_AGENTS } from "./agents.ts";
 import type { FolderSettings, RunnerConfig } from "./config.ts";
 import { configPath } from "./config.ts";
@@ -53,8 +54,14 @@ export type Launched =
   | {
       readonly kind: "started";
       readonly folder: string;
-      readonly live: LiveSession | null;
-      readonly cloud: string | null;
+      readonly mode: string;
+      readonly live: LiveSession;
+    }
+  | {
+      readonly kind: "cloud";
+      readonly folder: string;
+      readonly executable: readonly string[];
+      readonly prompt: string;
     }
   | { readonly kind: "refused"; readonly reason: Refusal };
 type Agent = { readonly executable: readonly string[]; readonly mode: string };
@@ -68,26 +75,55 @@ function home(env: DaemonDeps["env"]): string | null {
   const value = env["HOME"];
   return value !== undefined && isAbsolute(value) ? value : null;
 }
+function folders(deps: DaemonDeps, homeFolder: string) {
+  return {
+    configFolder: dirname(configPath(deps.env, homeFolder)),
+    claudeFolder: join(homeFolder, ".claude"),
+  };
+}
+// Why Claude Code's permission rules cannot name this runner's folders, or null when they can.
+export function ruleProblem(deps: DaemonDeps): string | null {
+  const homeFolder = home(deps.env);
+  if (homeFolder === null) return null;
+  const { configFolder, claudeFolder } = folders(deps, homeFolder);
+  try {
+    deniedTools(configFolder, claudeFolder);
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : "a folder no rule can name";
+  }
+}
+// The agents the hello names, each with its mode.
+export function enabledAgents(deps: DaemonDeps): Record<string, string> {
+  const enabled: Record<string, string> = {};
+  for (const kind of ["claude-code", "codex", "cloud"] as const) {
+    const agent = available(deps, kind);
+    if (typeof agent !== "string") enabled[kind] = agent.mode;
+  }
+  return enabled;
+}
 // The config's entry for a kind this runner can start, or why not.
-export function available(deps: DaemonDeps, kind: AgentKind): Agent | Refusal {
+function available(deps: DaemonDeps, kind: AgentKind): Agent | Refusal {
   if (!Object.hasOwn(MODES, kind) || !Object.hasOwn(deps.config.agents, kind)) return "agent-off";
   const agent = deps.config.agents[kind] as Agent;
   if (Object.hasOwn(WITHHELD, kind) && WITHHELD[kind]?.includes(agent.mode)) return "mode-off";
   if (kind === "cloud") return deps.cloud === null ? "agent-off" : agent;
   if (!Object.hasOwn(deps.local, kind) || home(deps.env) === null) return "agent-off";
+  if (kind === "claude-code" && ruleProblem(deps) !== null) return "agent-off";
   return agent;
 }
 function refused(reason: Refusal): Launched {
   return { kind: "refused", reason };
 }
-function spawnRefusal(error: unknown, log: (line: string) => void): Refusal {
+export function spawnRefusal(error: unknown, log: (line: string) => void): Refusal {
   if (error instanceof Refused) return error.reason;
-  if (!(error instanceof Error)) throw error;
-  log(`spawn failed: ${error.name}`);
+  log(`spawn failed: ${error instanceof Error ? error.name : "not an error"}`);
   return "agent-off";
 }
+// Spawns a local start and adds it to `sessions` at once, so a stop that follows finds it.
 function local(
   deps: DaemonDeps,
+  sessions: Sessions,
   start: Start,
   agent: Agent,
   folder: string,
@@ -105,41 +141,25 @@ function local(
         session: start.session,
         token,
         mode: agent.mode,
-        configFolder: dirname(configPath(deps.env, homeFolder)),
-        claudeFolder: join(homeFolder, ".claude"),
+        ...folders(deps, homeFolder),
       },
       deps.env,
     );
-    return {
-      kind: "started",
-      folder,
-      live: { session: start.session, task: start.task, folder, agent: session },
-      cloud: null,
-    };
+    const live = { session: start.session, task: start.task, folder, agent: session };
+    sessions.add(live);
+    return { kind: "started", folder, mode: agent.mode, live };
   } catch (error) {
     return refused(spawnRefusal(error, deps.log));
   }
 }
-async function cloud(
-  deps: DaemonDeps,
-  start: Start,
-  agent: Agent,
-  folder: string,
-): Promise<Launched> {
+function cloud(start: Start, agent: Agent, folder: string): Launched {
   const prompt = `${lodgeLine(start.session, start.task, "start")}\n${start.brief}`;
   if (new TextEncoder().encode(`--cloud=${prompt}`).length > CLOUD_ARGUMENT_LIMIT)
     return refused("brief-too-long");
-  try {
-    const answer = await deps.cloud?.start(deps.spawner, folder, agent.executable, prompt);
-    if (answer === undefined) return refused("agent-off");
-    return answer.kind === "started"
-      ? { kind: "started", folder, live: null, cloud: answer.cloud }
-      : refused(answer.reason);
-  } catch (error) {
-    return refused(spawnRefusal(error, deps.log));
-  }
+  return { kind: "cloud", folder, executable: agent.executable, prompt };
 }
 // Checks a start against this runner's own config and state; null when `current` turned false.
+// A local start is spawned here; a cloud start is answered with what to run.
 export async function launch(
   deps: DaemonDeps,
   sessions: Sessions,
@@ -153,10 +173,10 @@ export async function launch(
   if (start.mode !== agent.mode) return refused("mode-off");
   const isLocal = start.agent !== "cloud";
   if (isLocal && start.token === null) return refused("malformed");
-  if (isLocal && sessions.full) return refused("limit");
+  if (sessions.full) return refused("limit");
   const pick = await pickFolder(deps.config, start.project, (f) => sessions.busy(f), deps.folders);
   if (pick.kind === "refused") return refused(pick.reason);
   if (!current()) return null;
-  if (!isLocal) return cloud(deps, start, agent, pick.folder);
-  return local(deps, start, agent, pick.folder, start.token as string);
+  if (!isLocal) return cloud(start, agent, pick.folder);
+  return local(deps, sessions, start, agent, pick.folder, start.token as string);
 }

@@ -6,6 +6,8 @@ export class MemoryChild implements Child {
   readonly late: string[] = [];
   inputEnded = false;
   stopped = false;
+  // When set, standard output stays open after exit until `close()`, as when a grandchild holds it.
+  linger = false;
   readonly exited: Promise<number | null>;
   private settle: (code: number | null) => void = () => {};
   private readonly pending: string[] = [];
@@ -26,6 +28,10 @@ export class MemoryChild implements Child {
     this.pending.push(line);
     this.wake?.();
   }
+  close(): void {
+    this.linger = false;
+    this.wake?.();
+  }
   exit(code: number | null): void {
     this.over = true;
     this.wake?.();
@@ -35,7 +41,7 @@ export class MemoryChild implements Child {
     for (;;) {
       const line = this.pending.shift();
       if (line !== undefined) yield line;
-      else if (this.over) return;
+      else if (this.over && !this.linger) return;
       else
         await new Promise<void>((resolve) => {
           this.wake = resolve;

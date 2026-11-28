@@ -182,7 +182,7 @@ test("a_start_whose_link_closes_while_its_folder_is_checked_starts_nothing", asy
   await server.handshake();
   server.send(start());
   await settle();
-  connect(runner);
+  await connect(runner).handshake();
   release();
   await settle();
   expect(memory.spawned).toEqual([]);

@@ -79,7 +79,7 @@ export function memorySpawner(): {
 const MATCHING: FolderSettings = async () => ({ server: SERVER, project: "work" });
 // Lets every pending promise and the chains behind it run; no real time passes.
 export async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 20; i++) await new Promise<void>((resolve) => setImmediate(resolve));
 }
 export interface FakeServer {
   readonly got: FromRunner[];
@@ -91,8 +91,10 @@ export interface FakeServer {
   // Sends the right challenge and the welcome.
   handshake(live?: readonly string[]): Promise<void>;
   drop(): void;
+  // Every later send from the runner answers false.
+  cut(): void;
 }
-export function connect(runner: Daemon): FakeServer {
+export function connect(runner: Daemon, ready?: () => void): FakeServer {
   const [runnerEnd, serverEnd] = linkPair();
   const got: FromRunner[] = [];
   let closed: { code: number; reason: string } | null = null;
@@ -107,7 +109,7 @@ export function connect(runner: Daemon): FakeServer {
       closed = { code, reason };
     },
   });
-  runnerEnd.join(runner.connect(runnerEnd.link));
+  runnerEnd.join(runner.connect(runnerEnd.link, ready));
   const server: FakeServer = {
     got,
     get closed() {
@@ -124,6 +126,7 @@ export function connect(runner: Daemon): FakeServer {
       await settle();
     },
     drop: () => serverEnd.drop(),
+    cut: () => runnerEnd.drop(),
   };
   return server;
 }

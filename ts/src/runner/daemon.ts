@@ -1,7 +1,6 @@
 import {
   type FromRunner,
   frame,
-  isWorkItemId,
   type Link,
   type LinkEvents,
   parseToRunner,
@@ -13,16 +12,20 @@ import {
   serverKey,
   type ToRunner,
 } from "#core";
+import { type CloudOutcome, cloudStarts } from "./cloud-start.ts";
+import { bounded, malformedReason, type Refused, utf8 } from "./frames.ts";
+import { junkLog } from "./junk.ts";
 import { lodgeLine } from "./local-agent.ts";
 import { endLine, refusalLine, startLine } from "./log.ts";
 import { type LiveSession, Sessions } from "./sessions.ts";
-import { available, type DaemonDeps, launch } from "./start.ts";
+import { type DaemonDeps, enabledAgents, launch, ruleProblem } from "./start.ts";
 
 export type { CloudAgent, DaemonDeps } from "./start.ts";
 export interface Daemon {
   // For the Lodge-Nonce header of the next connect.
   nonce(): string;
-  connect(link: Link): LinkEvents;
+  // `ready` runs once the link has proved itself and been welcomed.
+  connect(link: Link, ready?: () => void): LinkEvents;
   stopAll(): Promise<void>;
 }
 // The server's proof is wrong; it never receives the runner key.
@@ -33,46 +36,28 @@ const CLOSE_QUIET = 4004;
 const QUIET = 90_000;
 // How long a session's last replies may still arrive after its process exits.
 const DRAIN = 1_000;
-const REPLY_LIMIT = 256 * 1024;
+// Starts waiting to be decided beyond the machine's limit.
+const PENDING_MORE = 4;
 
 interface Connection {
   readonly link: Link;
   readonly nonce: string;
+  readonly ready: (() => void) | undefined;
   state: "challenge" | "welcome" | "ready" | "closed";
   quiet: () => void;
 }
-function bounded(text: string): string {
-  const size = new TextEncoder().encode(text).length;
-  return size <= REPLY_LIMIT
-    ? text
-    : `lodge: the session's reply of ${size} bytes is over the ${REPLY_LIMIT} a reply may carry, so it was not sent.`;
-}
-// The session of a start frame the parser refused, when it names a well-formed one.
-function refusedStart(text: string, why: string): { session: string; reason: Refusal } | null {
-  if (why.startsWith("frame:")) return null;
-  let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  const fields = value as { type?: unknown; session?: unknown };
-  if (fields.type !== "start" || typeof fields.session !== "string") return null;
-  if (!isWorkItemId("r", fields.session)) return null;
-  const reason: Refusal = why.startsWith("depth:")
-    ? "depth"
-    : why === "brief: over 1 MiB"
-      ? "brief-too-long"
-      : "malformed";
-  return { session: fields.session, reason };
-}
+const name = (error: unknown): string => (error instanceof Error ? error.name : "unknown");
 export function daemon(deps: DaemonDeps): Daemon {
   const { config, log, timers } = deps;
   const sessions = new Sessions(config.limit);
+  const clouds = cloudStarts(deps, sessions);
+  const junk = junkLog(timers, log);
   const following = new Set<Promise<void>>();
   let nonce: string | null = null;
+  // The welcomed link.
   let current: Connection | null = null;
   let starts: Promise<void> = Promise.resolve();
+  let pending = 0;
   let stopping = false;
 
   const ready = (conn: Connection): boolean => current === conn && conn.state === "ready";
@@ -95,24 +80,31 @@ export function daemon(deps: DaemonDeps): Daemon {
     conn.quiet();
     conn.quiet = timers.after(QUIET, () => close(conn, CLOSE_QUIET, "no frame from the server"));
   };
-  const agents = (): Record<string, string> => {
-    const enabled: Record<string, string> = {};
-    for (const kind of ["claude-code", "codex", "cloud"] as const) {
-      const agent = available(deps, kind);
-      if (typeof agent !== "string") enabled[kind] = agent.mode;
-    }
-    return enabled;
+  // A frame nothing acts on; null logs no line of its own.
+  const drop = (conn: Connection, line: string | null): void => {
+    if (junk.drop(line)) close(conn, CLOSE_PROTOCOL, "too many junk frames");
+  };
+  const halt = (entry: LiveSession): void => {
+    void entry.agent.stop().catch((error: unknown) => {
+      log(`stop of ${entry.session} failed: ${name(error)}`);
+    });
   };
   const follow = async (entry: LiveSession): Promise<void> => {
     const { session, task, agent } = entry;
     const pumped = (async () => {
-      for await (const text of agent.replies())
+      for await (const text of agent.replies()) {
+        sessions.replied(session);
         if (!send({ type: "reply", session, text: bounded(text) }))
           log(`reply of ${session} not sent: no link`);
+      }
     })().catch((error: unknown) => {
-      log(`replies of ${session} failed: ${error instanceof Error ? error.name : "unknown"}`);
+      log(`replies of ${session} failed: ${name(error)}`);
     });
-    const code = await agent.exited;
+    const code = await agent.exited.catch((error: unknown) => {
+      log(`session ${session} failed: ${name(error)}`);
+      return null;
+    });
+    sessions.ending(session);
     await new Promise<void>((resolve) => {
       const cancel = timers.after(DRAIN, resolve);
       void pumped.finally(() => {
@@ -124,83 +116,123 @@ export function daemon(deps: DaemonDeps): Daemon {
     log(endLine(session, task, code));
     send({ type: "exited", session, code });
   };
+  // Defined apart from `start`, so the start frame and its token are not kept while a session runs.
+  const began = (conn: Connection, live: LiveSession, mode: string): void => {
+    const sent = sendOn(conn, { type: "started", session: live.session, mode, cloud: null });
+    const followed = follow(live).catch((error: unknown) => {
+      log(`following ${live.session} failed: ${name(error)}`);
+    });
+    following.add(followed);
+    void followed.finally(() => following.delete(followed));
+    if (!sent || stopping) {
+      log(`started ${live.session} not sent or the runner is stopping; session stopped`);
+      halt(live);
+    }
+  };
   const refuse = (conn: Connection, session: string, reason: Refusal, start: Start | null) => {
     log(refusalLine(session, reason, start));
     sendOn(conn, { type: "refused", session, reason });
   };
+  const clouded = (conn: Connection, session: string, outcome: CloudOutcome): void => {
+    if (outcome.kind === "refused") refuse(conn, session, outcome.reason, null);
+    else if (!sendOn(conn, { type: "started", session, mode: "", cloud: outcome.cloud }))
+      log(`cloud session ${session} started, server not told`);
+  };
   const start = async (conn: Connection, message: Start): Promise<void> => {
-    if (stopping) return refuse(conn, message.session, "limit", message);
-    const answer = await launch(deps, sessions, message, () => ready(conn));
+    const answer = await launch(deps, sessions, message, () => ready(conn) && !stopping);
     if (answer === null) {
-      log(`start ${message.session} dropped: the link closed while it was checked`);
-      return;
-    }
-    if (answer.kind === "refused") return refuse(conn, message.session, answer.reason, message);
-    const { live } = answer;
-    if (live !== null) sessions.add(live);
-    log(startLine(message, answer.folder));
-    const sent = sendOn(conn, {
-      type: "started",
-      session: message.session,
-      mode: message.mode,
-      cloud: answer.cloud,
-    });
-    if (live === null) return;
-    const followed = follow(live);
-    following.add(followed);
-    void followed.finally(() => following.delete(followed));
-    if (!sent) {
-      log(`started ${message.session} not sent: no link; session stopped`);
-      void live.agent.stop();
+      if (stopping) refuse(conn, message.session, "limit", message);
+      else log(`start ${message.session} dropped: the link closed while it was checked`);
+    } else if (answer.kind === "refused") refuse(conn, message.session, answer.reason, message);
+    else if (answer.kind === "cloud" && clouds.busy) refuse(conn, message.session, "busy", message);
+    else {
+      log(startLine(message, answer.folder));
+      if (answer.kind === "started") began(conn, answer.live, answer.mode);
+      else {
+        const { session } = message;
+        const { folder, executable, prompt } = answer;
+        clouds.run({ session, folder, executable, prompt }, (o) => clouded(conn, session, o));
+      }
     }
   };
-  const say = (message: Extract<ToRunner, { type: "say" }>): void => {
+  const queue = (conn: Connection, message: Start): void => {
+    if (stopping || pending >= config.limit + PENDING_MORE) {
+      refuse(conn, message.session, "limit", message);
+      if (!stopping) drop(conn, null);
+      return;
+    }
+    junk.good();
+    pending++;
+    starts = starts
+      .then(() => start(conn, message))
+      .catch((error: unknown) => log(`start failed: ${name(error)}`))
+      .finally(() => {
+        pending--;
+      });
+  };
+  const say = (conn: Connection, message: Extract<ToRunner, { type: "say" }>): void => {
     const { session, upTo } = message;
     const entry = sessions.get(session);
-    if (message.cloud !== null) log(`say for ${session} dropped: no cloud follow-ups here`);
-    else if (entry === undefined) log(`say for ${session} dropped: not live here`);
-    else if (!sessions.deliver(session, upTo))
-      log(`say for ${session} at ${upTo} dropped: already delivered`);
-    else
+    const taken =
+      message.cloud !== null || entry === undefined
+        ? "gone"
+        : sessions.take(session, upTo, utf8(message.text));
+    if (message.cloud !== null) drop(conn, `say for ${session} dropped: no cloud follow-ups here`);
+    else if (taken === "gone" || entry === undefined)
+      drop(conn, `say for ${session} dropped: not live here`);
+    else if (taken === "over") drop(conn, `say for ${session} at ${upTo} refused: busy`);
+    else if (taken === "again") {
+      junk.good();
+      send({ type: "relayed", session, upTo });
+    } else {
+      junk.good();
       void entry.agent
         .say(`${lodgeLine(session, entry.task, "message")}\n${message.text}`)
-        .then(() => send({ type: "relayed", session, upTo }));
+        .then(() => send({ type: "relayed", session, upTo }))
+        .catch((error: unknown) => {
+          log(`say to ${session} failed: ${name(error)}; session stopped`);
+          halt(entry);
+        });
+    }
   };
   const welcome = (conn: Connection, message: Extract<ToRunner, { type: "welcome" }>): void => {
     if (message.machine !== config.machine) {
       close(conn, CLOSE_PROTOCOL, "welcome for another machine");
       return;
     }
+    if (current !== null && current !== conn) close(current, CLOSE_PROTOCOL, "a newer link");
+    current = conn;
     conn.state = "ready";
+    junk.good();
     log("connected");
+    conn.ready?.();
     for (const entry of sessions.all())
       if (!message.live.includes(entry.session)) {
         log(`stopping ${entry.session}: the server holds it ended`);
-        void entry.agent.stop();
+        halt(entry);
       }
   };
   const act = (conn: Connection, message: ToRunner): void => {
-    if (message.type === "start") {
-      starts = starts
-        .then(() => start(conn, message))
-        .catch((error: unknown) => {
-          log(`start failed: ${error instanceof Error ? error.name : "unknown"}`);
-        });
-    } else if (message.type === "say") say(message);
+    if (message.type === "start") queue(conn, message);
+    else if (message.type === "say") say(conn, message);
     else if (message.type === "stop") {
       const entry = sessions.get(message.session);
-      if (entry === undefined) log(`stop for ${message.session} dropped: not live here`);
-      else void entry.agent.stop();
-    } else if (message.type === "ping") sendOn(conn, { type: "pong" });
-    else log(`dropped a ${message.type} frame after the handshake`);
+      if (entry === undefined) drop(conn, `stop for ${message.session} dropped: not live here`);
+      else {
+        junk.good();
+        halt(entry);
+      }
+    } else if (message.type === "ping") {
+      junk.good();
+      sendOn(conn, { type: "pong" });
+    } else drop(conn, `dropped a ${message.type} frame after the handshake`);
   };
-  const malformed = (conn: Connection, text: string, why: string): void => {
+  const malformed = (conn: Connection, parsed: Refused): void => {
     if (conn.state !== "ready") close(conn, CLOSE_PROTOCOL, "malformed frame");
-    else {
-      const refused = refusedStart(text, why);
-      if (refused === null) log("dropped a malformed frame");
-      else refuse(conn, refused.session, refused.reason, null);
-    }
+    else if (parsed.type === "start" && parsed.session !== null) {
+      refuse(conn, parsed.session, malformedReason(parsed), null);
+      drop(conn, null);
+    } else drop(conn, "dropped a malformed frame");
   };
   const challenge = (conn: Connection, message: ToRunner): void => {
     if (message.type !== "challenge") close(conn, CLOSE_PROTOCOL, "no challenge first");
@@ -208,12 +240,15 @@ export function daemon(deps: DaemonDeps): Daemon {
       close(conn, CLOSE_PROOF, "the server's proof is wrong");
     else {
       conn.state = "welcome";
+      const problem = ruleProblem(deps);
+      if (problem !== null && Object.hasOwn(config.agents, "claude-code"))
+        log(`claude-code off: ${problem}`);
       conn.link.send(
         frame({
           type: "hello",
           version: deps.version,
           live: [...sessions.ids()],
-          agents: agents(),
+          agents: enabledAgents(deps),
           key: runnerKey(config.token),
         }),
       );
@@ -223,7 +258,7 @@ export function daemon(deps: DaemonDeps): Daemon {
     if (conn.state === "closed") return;
     listen(conn);
     const parsed = parseToRunner(text);
-    if (parsed.kind === "refused") malformed(conn, text, parsed.why);
+    if (parsed.kind === "refused") malformed(conn, parsed);
     else if (conn.state === "challenge") challenge(conn, parsed.message);
     else if (conn.state === "ready") act(conn, parsed.message);
     else if (parsed.message.type !== "welcome")
@@ -235,21 +270,25 @@ export function daemon(deps: DaemonDeps): Daemon {
       nonce = Buffer.from(deps.random(32)).toString("base64url");
       return nonce;
     },
-    connect(link) {
-      const conn: Connection = { link, nonce: nonce ?? "", state: "challenge", quiet: () => {} };
+    connect(link, onReady) {
+      const conn: Connection = {
+        link,
+        nonce: nonce ?? "",
+        ready: onReady,
+        state: "challenge",
+        quiet: () => {},
+      };
       const fresh = nonce !== null;
       nonce = null;
-      if (current !== null) close(current, CLOSE_PROTOCOL, "a newer link");
-      current = conn;
       if (!fresh) close(conn, CLOSE_PROTOCOL, "no fresh nonce");
       else listen(conn);
       return { message: (text) => receive(conn, text), closed: () => end(conn) };
     },
+    // A start still being decided spawns nothing once this begins, so the start chain is not awaited.
     async stopAll() {
       stopping = true;
-      await starts;
-      await Promise.all(sessions.all().map((entry) => entry.agent.stop()));
-      await Promise.all([...following]);
+      for (const entry of sessions.all()) halt(entry);
+      while (following.size > 0) await Promise.all([...following]);
     },
   };
 }

@@ -7,15 +7,37 @@ export interface LiveSession {
   readonly folder: string;
   readonly agent: AgentSession;
 }
+// The says a session may have waiting for their turn, by count and by UTF-8 bytes.
+const WAITING_SAYS = 8;
+const WAITING_BYTES = 4 * 1024 * 1024;
+interface Said {
+  // The position of the last `say` delivered.
+  upTo: number;
+  // The sizes of the says not yet answered, oldest first.
+  readonly waiting: number[];
+  replies: number;
+  ending: boolean;
+}
+type Take = "deliver" | "again" | "over" | "gone";
 
-// The live local sessions of this machine, at most `limit`, one per folder.
+// The live local sessions of this machine and the held slots, at most `limit`; one per folder.
 export class Sessions {
   private readonly live = new Map<string, LiveSession>();
-  // The position of the last `say` delivered to each session.
-  private readonly delivered = new Map<string, number>();
+  private readonly said = new Map<string, Said>();
+  private held = 0;
   constructor(private readonly limit: number) {}
   get full(): boolean {
-    return this.live.size >= this.limit;
+    return this.live.size + this.held >= this.limit;
+  }
+  // A slot with no folder and no session here, as a cloud start takes; the answer releases it once.
+  hold(): () => void {
+    this.held++;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.held--;
+    };
   }
   busy(folder: string): boolean {
     for (const entry of this.live.values()) if (entry.folder === folder) return true;
@@ -26,13 +48,14 @@ export class Sessions {
     if (this.live.has(entry.session)) throw new Error("the session is already live");
     if (this.busy(entry.folder)) throw new Error("the folder is busy");
     this.live.set(entry.session, entry);
+    this.said.set(entry.session, { upTo: -1, waiting: [], replies: 0, ending: false });
   }
   get(session: string): LiveSession | undefined {
     return this.live.get(session);
   }
   remove(session: string): void {
     this.live.delete(session);
-    this.delivered.delete(session);
+    this.said.delete(session);
   }
   ids(): readonly string[] {
     return [...this.live.keys()];
@@ -40,11 +63,27 @@ export class Sessions {
   all(): readonly LiveSession[] {
     return [...this.live.values()];
   }
-  // True, and recorded, when `upTo` is above the last position delivered to a live session.
-  deliver(session: string, upTo: number): boolean {
-    if (!this.live.has(session)) return false;
-    if (upTo <= (this.delivered.get(session) ?? -1)) return false;
-    this.delivered.set(session, upTo);
-    return true;
+  // The session's process exited: no later say reaches it.
+  ending(session: string): void {
+    const said = this.said.get(session);
+    if (said) said.ending = true;
+  }
+  // A reply: the first answers the brief, each later one the oldest waiting say.
+  replied(session: string): void {
+    const said = this.said.get(session);
+    if (!said) return;
+    if (said.replies > 0) said.waiting.shift();
+    said.replies++;
+  }
+  // Whether a say of `bytes` at `upTo` is delivered, was delivered before, or is over the bound.
+  take(session: string, upTo: number, bytes: number): Take {
+    const said = this.said.get(session);
+    if (!said || said.ending) return "gone";
+    if (upTo <= said.upTo) return "again";
+    const waiting = said.waiting.reduce((sum, size) => sum + size, 0);
+    if (said.waiting.length >= WAITING_SAYS || waiting + bytes > WAITING_BYTES) return "over";
+    said.upTo = upTo;
+    said.waiting.push(bytes);
+    return "deliver";
   }
 }

@@ -25,7 +25,7 @@ async function running() {
 }
 const after = (server: FakeServer): FromRunner[] => server.got.slice(2);
 
-test("two_says_at_one_position_deliver_once_and_are_relayed_once", async () => {
+test("two_says_at_one_position_deliver_once_and_are_relayed_twice", async () => {
   const { server, child } = await running();
   child.emit(result("first reply"));
   await settle();
@@ -45,6 +45,7 @@ test("two_says_at_one_position_deliver_once_and_are_relayed_once", async () => {
   ]);
   expect(after(server)).toEqual([
     { type: "reply", session: "r-aaaaaa", text: "first reply" },
+    { type: "relayed", session: "r-aaaaaa", upTo: 7 },
     { type: "relayed", session: "r-aaaaaa", upTo: 7 },
   ]);
 });
@@ -149,5 +150,6 @@ test("the_log_of_a_full_run_holds_neither_token_runner_key_nor_brief", async () 
   ])
     expect(logged.filter((line) => line.includes(secret))).toEqual([]);
   for (const message of server.got.slice(1))
-    expect(JSON.stringify(message).includes(SESSION_TOKEN)).toBe(false);
+    for (const secret of [SESSION_TOKEN, CONFIG.token, BRIEF])
+      expect(JSON.stringify(message).includes(secret)).toBe(false);
 });
