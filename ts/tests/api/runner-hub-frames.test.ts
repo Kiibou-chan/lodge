@@ -43,25 +43,19 @@ test.each([
   );
 });
 
-test("a_machine_speaks_only_for_sessions_placed_on_it", async () => {
+test("reply_and_exited_reach_dispatch_for_a_session_no_longer_live_which_decides_by_machine", async () => {
   const w = world();
-  w.events.placed.add(`${M1} ${S1}`);
   const r = w.connect();
   await r.hello();
-  r.send({ type: "reply", session: S2, text: "not mine" });
+  r.send({ type: "reply", session: S2, text: "the last answer" });
   r.send({ type: "exited", session: S2, code: 0 });
-  r.send({ type: "reply", session: S1, text: "mine" });
-  r.send({ type: "exited", session: S1, code: 0 });
   await flush();
-  expect(w.events.calls.filter((c) => !c.startsWith("placedOn"))).toEqual([
+  expect(w.events.calls).toEqual([
     `welcome ${M1} []`,
-    `reply ${M1} ${S1} mine`,
-    `exited ${M1} ${S1} 0`,
+    `reply ${M1} ${S2} the last answer`,
+    `exited ${M1} ${S2} 0`,
   ]);
-  expect(w.log).toEqual([
-    `runner ${M1}: dropped a reply frame`,
-    `runner ${M1}: dropped a exited frame`,
-  ]);
+  expect(w.log).toEqual([]);
 });
 
 test("a_local_relayed_needs_the_placement_and_a_position_that_was_sent", async () => {

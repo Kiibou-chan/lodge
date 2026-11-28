@@ -45,11 +45,13 @@ interface Said {
   readonly cloud: string | null;
 }
 interface Attached {
-  machine: OnlineMachine;
+  readonly machine: OnlineMachine;
   readonly link: Link;
   saidHello: boolean;
   welcomed: boolean;
   closed: boolean;
+  // The local sessions the runner holds: those the welcome kept, then each started and not yet exited.
+  readonly live: Set<string>;
   queue: Promise<void>;
   queued: number;
   bytes: number;
@@ -124,9 +126,6 @@ export function runnerHub(
     says.set(session, said);
     if (says.size > SAYS) says.delete(says.keys().next().value as string);
   }
-  async function placed(at: Attached, session: string): Promise<boolean> {
-    return events().placedOn(at.machine.id, session);
-  }
   function settle(at: Attached, message: FromRunner & { type: "started" | "refused" }): void {
     const pending = at.pending.get(message.session);
     const fits =
@@ -137,6 +136,15 @@ export function runnerHub(
           : message.cloud === null && message.mode === pending.start.mode));
     if (!pending || !fits) {
       drop(at, message.type);
+      // A local start answered after the server gave it up runs on unplaced, as one missing from
+      // the welcome would; the runner stops it.
+      if (
+        !pending &&
+        message.type === "started" &&
+        message.cloud === null &&
+        !at.live.has(message.session)
+      )
+        send(at, { type: "stop", session: message.session });
       return;
     }
     at.pending.delete(message.session);
@@ -145,7 +153,7 @@ export function runnerHub(
       pending.answer({ kind: "refused", reason: message.reason });
       return;
     }
-    if (message.cloud === null) at.machine = { ...at.machine, live: at.machine.live + 1 };
+    if (message.cloud === null) at.live.add(message.session);
     pending.answer({ kind: "started", mode: message.mode, cloud: message.cloud });
   }
   async function act(at: Attached, message: FromRunner): Promise<void> {
@@ -154,20 +162,19 @@ export function runnerHub(
       case "hello": {
         const live = await events().welcome(id, message.live);
         if (at.closed || !send(at, { type: "welcome", machine: id, live })) return;
-        at.machine = { ...at.machine, live: live.length };
+        for (const session of live) at.live.add(session);
         at.welcomed = true;
         return;
       }
       case "started":
       case "refused":
         return settle(at, message);
+      // Dispatch decides by machine and session, live or ended: a reply is written until `exited`.
       case "reply":
-        if (!(await placed(at, message.session))) return drop(at, message.type);
         return events().reply(id, message.session, message.text);
       case "exited":
-        if (!(await placed(at, message.session))) return drop(at, message.type);
-        says.delete(message.session);
-        at.machine = { ...at.machine, live: Math.max(0, at.machine.live - 1) };
+        if (says.get(message.session)?.machine === id) says.delete(message.session);
+        at.live.delete(message.session);
         return events().exited(id, message.session, message.code);
       case "relayed": {
         const said = says.get(message.session);
@@ -175,7 +182,7 @@ export function runnerHub(
           !said ||
           said.machine !== id ||
           message.upTo > said.upTo ||
-          (said.cloud === null && !(await placed(at, message.session)))
+          (said.cloud === null && !(await events().placedOn(id, message.session)))
         )
           return drop(at, message.type);
         return events().relayed(id, message.session, message.upTo);
@@ -232,6 +239,7 @@ export function runnerHub(
         saidHello: false,
         welcomed: false,
         closed: false,
+        live: new Set(),
         queue: Promise.resolve(),
         queued: 0,
         bytes: 0,
@@ -258,7 +266,7 @@ export function runnerHub(
     online(person) {
       return [...links.values()]
         .filter((at) => at.welcomed && !at.closed && at.machine.person === person)
-        .map((at) => at.machine);
+        .map((at) => ({ ...at.machine, live: at.live.size }));
     },
     start(machine, start) {
       const at = welcomed(machine);
