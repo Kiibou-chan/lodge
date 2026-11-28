@@ -34,7 +34,6 @@ function changerOf(writer: Writer, relayed: boolean): TaskChanger {
   if (writer.kind === "agent") return relayed ? "relayed" : "agent";
   return writer.kind;
 }
-/** @public */
 // A task change run inside tx after the change was written, in the same transaction.
 export type AfterTaskChange = (
   tx: Transaction<Tables>,
