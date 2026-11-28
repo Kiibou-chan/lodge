@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { splitLines } from "#core";
+import { hasHidden, splitLines } from "#core";
 import { project } from "./project.ts";
 import { initialise } from "./support.ts";
 
@@ -67,6 +67,32 @@ test("a_sessions_question_goes_through_the_list_and_a_held_answer_back_to_it", a
   expect((await p.runWith(env, "session", "messages", "--after", String(next))).out).toBe(
     `no new messages\nnext: lodge session messages --after ${next}\n`,
   );
+});
+test("session_messages_prints_a_reply_cleaned_as_a_thread_is", async () => {
+  const p = await project();
+  await initialise(p);
+  const task = (await p.run("task", "new", "Draw the form")).out.split(" ")[1] ?? "";
+  const s = await p.startSession(task, "claude-code");
+  const env = { LODGE_TOKEN: s.token, LODGE_SESSION: s.id };
+  const asked = await p.runWith(
+    env,
+    "session",
+    "ask",
+    "--by",
+    "planner",
+    p.draft("q.txt", "Which?\n"),
+  );
+  const thread = asked.out.split(" ")[1] ?? "";
+  const hostile = p.draft("a.txt", "red\u001b[31m \u202eevil tag\u{e0041} cr\rafter\n");
+  const replied = await p.run("reply", thread, "--by", "coder\u202e", hostile);
+  expect([replied.code, replied.err]).toEqual([0, ""]);
+  const delivered = await p.runWith(env, "session", "messages");
+  const lines = delivered.out.split("\n");
+  expect(lines.filter(hasHidden)).toEqual([]);
+  expect(lines[0]).toMatch(
+    new RegExp(`^${thread} on ${task} · open · #\\d+ · coder at [^,]+$`, "u"),
+  );
+  expect(lines.slice(1, 3)).toEqual(["  red[31m evil tag cr", "  after"]);
 });
 test("session_ask_and_messages_refuse_a_project_token_and_a_bad_cursor", async () => {
   const p = await project();

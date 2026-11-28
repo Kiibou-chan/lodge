@@ -7,6 +7,7 @@ import {
   type ArtefactVersion,
   MAX_ARTEFACT_BYTES,
 } from "#app";
+import { oneLine } from "#core";
 import type { Call } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { fileFailure, readBytes } from "./files.ts";
@@ -15,10 +16,10 @@ import type { ArtefactCommand } from "./grammar-artefacts.ts";
 export type WriteBytes = (path: string | null, bytes: Uint8Array) => void;
 function artefactLine({ id, kind, name, task, versions }: Artefact): string {
   const count = `${versions.length} version${versions.length === 1 ? "" : "s"}`;
-  return `${id} · ${kind} · ${name} · on ${task} · ${count}`;
+  return `${id} · ${oneLine(kind)} · ${oneLine(name)} · on ${task} · ${count}`;
 }
 function versionLine(v: ArtefactVersion): string {
-  return `  version ${v.version} · ${v.size} bytes · ${v.mediaType} · by ${v.by} at ${v.at} · sha256 ${v.sha256}`;
+  return `  version ${v.version} · ${v.size} bytes · ${oneLine(v.mediaType)} · by ${oneLine(v.by)} at ${v.at} · sha256 ${v.sha256}`;
 }
 export async function runArtefact(
   command: ArtefactCommand,

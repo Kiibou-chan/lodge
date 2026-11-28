@@ -79,3 +79,11 @@ test("artefact_help_lists_its_verbs", () => {
   for (const verb of ["add", "list", "show", "get"])
     expect(help.out.split("\n").some((l) => l.trim().startsWith(`${verb} `))).toBe(true);
 });
+test("artefact_get_help_names_its_two_refusals", () => {
+  const help = parse(["artefact", "get", "-h"], "test");
+  if (help.kind !== "exit") throw new Error("expected help");
+  expect(help.out).toContain(
+    "--out FILE            a new file to write; an existing one is refused",
+  );
+  expect(help.out).toContain("standard output, which is refused when it is a terminal");
+});

@@ -185,3 +185,35 @@ test("show_strips_hidden_characters_from_what_the_session_reported", async () =>
     ].join("\n"),
   );
 });
+test("start_prints_the_agent_cleaned_as_the_server_recorded_it", async () => {
+  const r = await invoke(["session", "start", "k-000001", "claude‮-code"], () => ({
+    session: { ...RUN, agent: "claude‮-code", status: null, ended: null },
+    token: "lodge_secret",
+  }));
+  expect(r.out.split("\n")[0]).toBe("started r-000001 · live · claude-code on k-000001");
+});
+test("artefact_show_prints_its_supplied_fields_cleaned", async () => {
+  const version = {
+    version: 1,
+    size: 3,
+    sha256: "0".repeat(64),
+    mediaType: "x/y",
+    by: "ag‮ent\u001b[2J",
+    at: "T1",
+    seq: 1,
+  };
+  const r = await invoke(["artefact", "show", "a-000001"], () => ({
+    id: "a-000001",
+    task: "k-000001",
+    name: "pa​ge.html",
+    kind: "mo‮ck",
+    versions: [version],
+  }));
+  expect(r.out).toBe(
+    [
+      "a-000001 · mock · page.html · on k-000001 · 1 version",
+      `  version 1 · 3 bytes · x/y · by agent[2J at T1 · sha256 ${"0".repeat(64)}`,
+      "",
+    ].join("\n"),
+  );
+});

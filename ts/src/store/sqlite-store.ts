@@ -22,7 +22,14 @@ import { openHold, readTree, touchHead } from "./read-tree.ts";
 import { runRow } from "./run-events.ts";
 import type { LodgeDatabase } from "./schema.ts";
 import { taskRow } from "./task-events.ts";
-import { WORK_APPROVED, WORK_THREAD, type WorkThreadBody } from "./work-thread-events.ts";
+import {
+  holdsWorkThread,
+  WORK_APPROVED,
+  WORK_DECLINED,
+  WORK_HELD,
+  WORK_THREAD,
+  type WorkThreadBody,
+} from "./work-thread-events.ts";
 export class SqliteStore implements Store {
   constructor(
     private readonly database: LodgeDatabase,
@@ -34,8 +41,9 @@ export class SqliteStore implements Store {
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, this.project)))
         throw new NotFound(`no project named ${this.project}`);
+      const kind = (await holdsWorkThread(tx, this.project, held)) ? WORK_HELD : "held";
       return appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
-        { kind: "held", path: null, body: json(held), message: null },
+        { kind, path: null, body: json(held), message: null },
       ]);
     });
   }
@@ -160,8 +168,14 @@ export class SqliteStore implements Store {
         throw new NotFound(`no project named ${this.project}`);
       const held = await openHold(tx, this.project, seq);
       if (!held) throw new NotFound(`nothing is held under number ${seq}`);
+      const work = await holdsWorkThread(tx, this.project, JSON.parse(decodeUtf8(held.body)));
       await appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
-        { kind: "declined", path: null, body: json({ held: seq, reason }), message: null },
+        {
+          kind: work ? WORK_DECLINED : "declined",
+          path: null,
+          body: json({ held: seq, reason }),
+          message: null,
+        },
       ]);
     });
   }

@@ -1,10 +1,29 @@
 import type { Selectable, Transaction } from "kysely";
-import { decodeUtf8, encodeUtf8 } from "#core";
+import { decodeUtf8, encodeUtf8, workItemKind } from "#core";
 import type { Tables } from "./schema.ts";
 
 export const WORK_THREAD = "work-thread";
 // The approval of a held work-thread message, which leaves the tree's head where it is.
 export const WORK_APPROVED = "work-approved";
+// The hold of a work-thread message and its decline, which leave the tree's head where it is too.
+export const WORK_HELD = "work-held";
+export const WORK_DECLINED = "work-declined";
+// Whether a held message's ref is a work item or a stored work thread, so its hold is work-held.
+export async function holdsWorkThread(
+  tx: Transaction<Tables>,
+  project: string,
+  held: { readonly kind: string; readonly ref?: string },
+): Promise<boolean> {
+  if (held.kind !== "message" || held.ref === undefined) return false;
+  if (workItemKind(held.ref) !== null) return true;
+  const row = await tx
+    .selectFrom("work_threads")
+    .select("id")
+    .where("project", "=", project)
+    .where("id", "=", held.ref)
+    .executeTakeFirst();
+  return row !== undefined;
+}
 export interface WorkThreadBody {
   readonly id: string;
   readonly about: string;

@@ -216,7 +216,10 @@ When `LODGE_SERVER` is set, the `lodge` command sends there too, whichever `.lod
 - At each stop it reports the status `stopped` and the usage it totals by model from the session's transcript and those of its subagents, which Claude Code keeps in the `subagents` folder beside it.
 - When the session ends it reports the usage once more, since the transcript can miss the last turn at a stop, and then ends the session, which revokes its token.
   After `/clear` or `/resume` Claude Code goes on in the same process, so the session is not ended then.
-  The server ends it only for the Claude Code session that first reported usage on it, so a `claude` run nested inside the session, which inherits its environment, does not end it.
+  The server takes the end only from the Claude Code session that reported usage on it first, and from any Claude Code session while none has reported usage.
+  So a `claude` run nested inside the session, which inherits its environment, becomes that first session if it stops or ends before the outer session first stops, and its end then ends the lodge session; the outer session's later reports are then refused, and the hook does not say so.
+  If Claude Code gives the session a new ID after `/clear`, the end it reports later comes from that ID and is refused, so the lodge session stays live and its token stays valid.
+  A lodge session left live is ended with `lodge session end --session SESSION` under the project token, which revokes the session's token.
 
 The usage is reported as unknown when a transcript cannot be read, holds no usage, does not end in `.jsonl`, or is larger than 64 MiB, or when there are more than 500 subagent transcripts or all of them pass 256 MiB together.
 An unknown report never replaces usage the server already holds for that Claude Code session.

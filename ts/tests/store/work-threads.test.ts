@@ -102,6 +102,39 @@ test("approving_a_work_thread_message_leaves_the_tree_revision_alone", async () 
   expect(settled).toEqual([{ state: "approved" }]);
 });
 
+test("holding_and_declining_a_work_thread_message_leave_the_tree_revision_alone", async () => {
+  const { store, database } = await setup();
+  await store.publishWorkThread(write("k-aaaaaa", null, FIRST), "ask");
+  const [read] = await store.trees();
+  const opening = await store.hold(HELD);
+  const reply = await store.hold({ ...HELD, operation: "reply", ref: ID });
+  await store.decline(opening, "Not now.");
+  await store.decline(reply, "Not now.");
+  expect((await events(database)).slice(-4).map((e) => e.kind)).toEqual([
+    "work-held",
+    "work-held",
+    "work-declined",
+    "work-declined",
+  ]);
+  expect((await store.trees())[0].rev).toBe(read.rev);
+  expect(await store.publish(read, new Map([["lodge/threads/q-222222.md", "x"]]), "ask")).toBe(
+    PublishOutcome.PUBLISHED,
+  );
+  const settled = await database.db.selectFrom("held").selectAll().orderBy("seq").execute();
+  await rebuild(database);
+  expect(await database.db.selectFrom("held").selectAll().orderBy("seq").execute()).toEqual(
+    settled,
+  );
+  expect(settled.map((row) => row.state)).toEqual(["declined", "declined"]);
+});
+
+test("a_held_message_on_a_record_thread_keeps_the_record_kinds", async () => {
+  const { store, database } = await setup();
+  const held = await store.hold({ ...HELD, operation: "reply", ref: "q-999999" });
+  await store.decline(held, "No.");
+  expect((await events(database)).slice(-2).map((e) => e.kind)).toEqual(["held", "declined"]);
+});
+
 test("a_work_thread_is_refused_under_the_id_of_a_record_thread", async () => {
   const { store } = await setup();
   const [read] = await store.trees();

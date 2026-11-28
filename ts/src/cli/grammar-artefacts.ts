@@ -65,7 +65,8 @@ export const ARTEFACTS: VerbGroup<ArtefactCommand> = {
       [
         ARTEFACT,
         "--version N           the version; the default is the latest",
-        "--out FILE            the file to write; without it, standard output",
+        "--out FILE            a new file to write; an existing one is refused; without it,",
+        "                      standard output, which is refused when it is a terminal",
       ],
     ),
   },

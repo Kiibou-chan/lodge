@@ -1,5 +1,5 @@
 import type { Run, RunStep, SessionMessages, Usage, Written } from "#app";
-import { oneLine } from "#core";
+import { oneLine, suppliedLines } from "#core";
 import type { Call } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { readExact } from "./files.ts";
@@ -72,9 +72,10 @@ function linesOf(path: string): string[] {
 function messagesText({ messages, cursor }: SessionMessages): string {
   const shown = messages.map(
     (m) =>
-      `${m.thread} on ${m.about} · ${m.state} · #${m.seq} · ${m.by} at ${m.when}${m.where === null ? "" : `, ${m.where}`}\n${m.text
-        .split("\n")
-        .map((line) => `  ${line}`)
+      `${m.thread} on ${m.about} · ${m.state} · #${m.seq} · ${oneLine(m.by)} at ${oneLine(m.when)}${m.where === null ? "" : `, ${oneLine(m.where)}`}\n${suppliedLines(
+        m.text,
+      )
+        .map((line) => (line ? `  ${line}` : ""))
         .join("\n")}`,
   );
   return `${shown.join("\n\n") || "no new messages"}\nnext: lodge session messages --after ${cursor}`;
@@ -95,7 +96,7 @@ export async function runSession(
       token: string;
     };
     const id = started.session.id;
-    print(`started ${id} · live · ${agent} on ${task}`);
+    print(`started ${id} · live · ${oneLine(started.session.agent)} on ${started.session.task}`);
     print(started.token);
     print(
       `the token is shown once: set LODGE_TOKEN to it, LODGE_SESSION to ${id}, and LODGE_SERVER to ${place.url}/${place.project} in the session's environment`,
