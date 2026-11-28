@@ -33,6 +33,9 @@ interface Section {
   readonly line: number;
   byHeading: boolean | null;
   content: number;
+  // ended: a line less indented than the last finding's text ended its list; lazy: such a line
+  // came straight after text, so a page may take it as part of the finding.
+  after: "ended" | "lazy" | null;
 }
 interface Reading {
   readonly findings: Finding[];
@@ -73,6 +76,7 @@ function addItem(r: Reading, n: number, text: string, byHeading: boolean, conten
   if (r.place !== "none") {
     section.byHeading ??= byHeading;
     section.content = content;
+    section.after = null;
     r.place = "item";
   }
 }
@@ -86,7 +90,14 @@ function readHeading(r: Reading, n: number, heading: Heading): void {
   const name = r.section?.name;
   if (severity) {
     closeSection(r);
-    r.section = { severity, name: SEVERITY_NAMES[severity], line: n, byHeading: null, content: 0 };
+    r.section = {
+      severity,
+      name: SEVERITY_NAMES[severity],
+      line: n,
+      byHeading: null,
+      content: 0,
+      after: null,
+    };
     r.place = "head";
     r.sawSeverity = true;
   } else if (heading.level === 3 && r.section) addItem(r, n, heading.title, true, 0);
@@ -103,8 +114,24 @@ function readHeading(r: Reading, n: number, heading: Heading): void {
       `a heading under ## ${name} before its first finding; only - lines, ### headings, or No findings. stand there`,
     );
   else if (heading.level <= 2) closeSection(r);
+  else if (r.place === "item" && r.section) r.section.after = "ended";
 }
-function readText(r: Reading, n: number, line: string): void {
+function columnOf(line: string): number {
+  let column = 0;
+  for (const ch of line) {
+    if (ch === " ") column++;
+    else if (ch === "\t") column += 4 - (column % 4);
+    else break;
+  }
+  return column;
+}
+function endsList(r: Reading, line: string, previous: string): void {
+  const section = r.section;
+  if (r.place !== "item" || !section || columnOf(line) >= section.content) return;
+  if (isSpaceOnly(previous)) section.after = "ended";
+  else section.after ??= "lazy";
+}
+function readText(r: Reading, n: number, line: string, previous: string): void {
   const section = r.section;
   const item = listItemOf(line);
   if (isSpaceOnly(line)) return;
@@ -118,8 +145,17 @@ function readText(r: Reading, n: number, line: string): void {
       n,
       `text under ## ${section.name} that is not a finding; a finding is a line starting - or a ### heading`,
     );
-  else if (item && (r.place === "none" || (!section.byHeading && item.indent < section.content)))
+  else if (!item) endsList(r, line, previous);
+  else if (r.place === "none" || (!section.byHeading && item.indent < section.content))
     addItem(r, n, item.text, false, item.content);
+  else if (section.byHeading || item.indent > 3 || section.after === null) return;
+  else if (section.after === "ended") addItem(r, n, item.text, false, item.content);
+  else
+    problem(
+      r,
+      n,
+      "a list line after a line less indented than the finding's text, which a page may read as a new finding or as part of the last; put a blank line before that line or indent it",
+    );
 }
 function indentOf(line: string): number {
   let i = 0;
@@ -137,13 +173,15 @@ function readFence(r: Reading, n: number, line: string): boolean {
         n,
         "a line inside a code fence indented less than the fence; a page may end the fence there",
       );
-    else if (
-      fence &&
-      fence.indent <= 3 &&
-      fence.mark.startsWith(open.mark) &&
-      isSpaceOnly(fence.info)
-    )
-      r.fence = null;
+    else if (fence?.mark.startsWith(open.mark) && isSpaceOnly(fence.info)) {
+      if (fence.indent <= 3) r.fence = null;
+      else
+        problem(
+          r,
+          n,
+          "a line that may close the code fence, indented four or more spaces; a page may end the fence there, so indent it at most three",
+        );
+    }
     return true;
   }
   if (!fence) return false;
@@ -162,6 +200,8 @@ function readFence(r: Reading, n: number, line: string): boolean {
         n,
         `a code fence under ## ${r.section?.name} before its first finding; only - lines, ### headings, or No findings. stand there`,
       );
+    if (r.place === "item" && r.section && fence.indent < r.section.content)
+      r.section.after = "ended";
     r.fence = { ...fence, line: n };
   }
   return true;
@@ -198,7 +238,7 @@ function readLine(r: Reading, n: number, line: string, previous: string): void {
   const heading = headingOf(line);
   if (found) problem(r, n, found);
   else if (heading) readHeading(r, n, heading);
-  else readText(r, n, line);
+  else readText(r, n, line, previous);
 }
 function finish(r: Reading): readonly Finding[] | readonly WorkflowProblem[] {
   if (r.fence) problem(r, r.fence.line, "a code fence that is never closed");

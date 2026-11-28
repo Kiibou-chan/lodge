@@ -102,7 +102,7 @@ export function listItemOf(line: string): ListItem | null {
     gap += line[at] === "\t" ? 4 : 1;
     at++;
   }
-  return { indent, content: end + Math.max(1, Math.min(gap, 4)), text: line.slice(at) };
+  return { indent, content: end + (gap > 4 ? 1 : Math.max(1, gap)), text: line.slice(at) };
 }
 function isThematicBreak(line: string): boolean {
   let mark = "";
@@ -130,6 +130,7 @@ function containerEnd(line: string): number {
     }
   }
 }
+const LINK_DEFINITION = /^\[[^\]]*\]:/u;
 // What a page may read differently from lodge in a line outside a code fence.
 export function blockProblem(line: string, previous: string): string | null {
   const at = containerEnd(line);
@@ -137,6 +138,8 @@ export function blockProblem(line: string, previous: string): string | null {
   if (line.includes("<!--")) return "an HTML comment, which a page does not show";
   if (line[at] === "<" && (next === "/" || next === "!" || next === "?" || isAsciiLetter(next)))
     return "a line starting with an HTML tag, which a page may read as HTML; start lines with text";
+  if (LINK_DEFINITION.test(line.slice(at)))
+    return "a link reference definition, which a page does not show and may read the lines after it into; write links inline";
   if (HTML_HEADING.test(line)) return "an HTML heading; write headings with #";
   let indent = 0;
   while (isBlank(line[indent])) indent++;

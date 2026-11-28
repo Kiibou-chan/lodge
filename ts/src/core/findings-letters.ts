@@ -76,6 +76,8 @@ const NAMED_REFERENCES: Readonly<Record<string, string>> = {
 };
 const REFERENCE = /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|([A-Za-z][A-Za-z0-9]{0,31}));/gu;
 const LOOKS_LIKE = /(?<![\p{L}\p{N}])(?:block|critical|major|important|minor|nit|sever)/u;
+const LOOKS_LIKE_ASCII = /(?<![\p{L}\p{N}])(?:biock|criticai|major|important|minor|nit|sever)/u;
+const ASCII_LOOK_ALIKE = /rn|vv|[l1|0]/gu;
 const EMPHASIS = /[*_`~\\]/gu;
 const TAG = /<[^<>]*>/gu;
 const LINK_TARGET = /\]\([^()]*\)/gu;
@@ -108,7 +110,16 @@ export function severitySpelled(text: string): Severity | null {
 }
 export function looksLikeSeverity(title: string): boolean {
   const folded = casefold(title.normalize("NFKD").replace(MARK, ""));
-  return LOOKS_LIKE.test(folded) || LOOKS_LIKE.test(folded.replace(EMPHASIS, ""));
+  const plain = folded.replace(EMPHASIS, "");
+  return (
+    LOOKS_LIKE.test(folded) || LOOKS_LIKE.test(plain) || LOOKS_LIKE_ASCII.test(asciiFolded(plain))
+  );
+}
+// The text with l, 1, and | read as i, 0 as o, rn as m, and vv as w.
+function asciiFolded(text: string): string {
+  return text.replace(ASCII_LOOK_ALIKE, (s) =>
+    s === "rn" ? "m" : s === "vv" ? "w" : s === "0" ? "o" : "i",
+  );
 }
 // Whether every character is plain ASCII other than &, or a Latin letter carrying marks.
 export function isPlainHeading(text: string): boolean {
