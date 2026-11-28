@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { serverUrl } from "#core";
+import { isLoopbackHost, serverUrl } from "#core";
 
 test.each([
   "http://example.org",
@@ -40,4 +40,9 @@ test.each([
   ["https://lodge.example.org\\", "https://lodge.example.org"],
 ])("server_url_accepts %p", (url, normal) => {
   expect(serverUrl(url)).toBe(normal);
+});
+test("is_loopback_host_names_this_machine_only", () => {
+  for (const host of ["localhost", "127.0.0.1", "[::1]"]) expect(isLoopbackHost(host)).toBe(true);
+  for (const host of ["lodge.example.org", "127.0.0.2", "::1", "LOCALHOST.example"])
+    expect(isLoopbackHost(host)).toBe(false);
 });

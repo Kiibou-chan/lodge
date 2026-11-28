@@ -78,3 +78,17 @@ test("a_cloud_stop_sends_usage_when_sending_the_reply_fails", async () => {
   await report(cloudStop, r.reports);
   expect(r.sent.map(([value]) => value.kind)).toEqual(["reply", "usage"]);
 });
+test("a_cloud_stop_sends_lodges_sentence_in_place_of_a_last_message_over_256_kib", async () => {
+  const r = reporting(MARKED);
+  const big = `${"é".repeat(128 * 1024)}x`;
+  await report({ ...cloudStop, last_assistant_message: big }, r.reports);
+  expect(r.sent[0]?.[0]).toEqual({
+    kind: "reply",
+    claudeSession: CLOUD,
+    text: "lodge left out a reply of 262145 bytes, since a reply holds at most 256 KiB.",
+  });
+  const exact = "x".repeat(256 * 1024);
+  const at = reporting(MARKED);
+  await report({ ...cloudStop, last_assistant_message: exact }, at.reports);
+  expect(at.sent[0]?.[0]).toMatchObject({ kind: "reply", text: exact });
+});

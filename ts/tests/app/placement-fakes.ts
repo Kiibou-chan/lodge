@@ -37,6 +37,11 @@ export class MemoryPlacements implements Placements {
     this.rows.push({ project, placement });
   }
   async started(project: string, session: string, mode: string, cloud: string | null) {
+    const holder = this.live(project).find((p) => cloud !== null && p.cloud === cloud);
+    if (holder && holder.session !== session && this.find(project, session))
+      throw new Conflict(
+        `cloud session ${cloud} is already the cloud ID of session ${holder.session}`,
+      );
     this.change(project, session, (p) => ({ ...p, mode, cloud }));
   }
   async relayedUpTo(project: string, session: string, upTo: number) {

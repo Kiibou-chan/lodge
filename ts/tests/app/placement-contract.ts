@@ -63,6 +63,22 @@ export function placementContract(make: () => Promise<PlacementWorld>): void {
     expect(await placements.ofCloud("storage", "session_abc")).toBeNull();
     expect(await placements.liveCloud()).toEqual([]);
   });
+  test("started_refuses_a_cloud_id_a_live_placement_of_the_project_holds", async () => {
+    const world = await make();
+    const { placements } = world;
+    for (const session of ["r-cloud1", "r-cloud2", "r-cloud3"])
+      await put(world, "storage", placed({ session, kind: "cloud" }));
+    await put(world, "other", placed({ session: "r-cloud4", kind: "cloud" }));
+    await placements.started("storage", "r-cloud1", "", "session_abc");
+    await placements.started("storage", "r-cloud1", "", "session_abc");
+    await expect(placements.started("storage", "r-cloud2", "", "session_abc")).rejects.toThrow(
+      new Conflict("cloud session session_abc is already the cloud ID of session r-cloud1"),
+    );
+    await placements.started("other", "r-cloud4", "", "session_abc");
+    await world.end("storage", "r-cloud1");
+    await placements.started("storage", "r-cloud3", "", "session_abc");
+    expect((await placements.ofCloud("storage", "session_abc"))?.session).toBe("r-cloud3");
+  });
   test("live_on_answers_every_project_of_the_machine", async () => {
     const world = await make();
     const a = placed({ session: "r-aaaaaa" }),

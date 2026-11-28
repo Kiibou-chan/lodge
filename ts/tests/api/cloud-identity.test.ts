@@ -1,34 +1,9 @@
 import { expect, test } from "bun:test";
-import { parseThread } from "#core";
-import { failure, flush, LAPTOP, result, runnerWorld } from "./runner-world.ts";
+import { CLOUD, cloudWorld } from "./cloud-world.ts";
+import { failure, flush, result } from "./runner-world.ts";
 
-const CLOUD = "session_01abc";
 const USAGE = { m: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } };
 
-// A runner world whose laptop is ada's, connected with Claude Code and cloud, and calls made with
-// the project token, as a cloud session's environment makes them.
-async function cloudWorld() {
-  const w = await runnerWorld();
-  await w.register(LAPTOP, "ada");
-  await w.connect();
-  async function launched(agent: string) {
-    const { session } = await result<{ session: string }>(w.launch(agent));
-    const placement = await w.runners.placements.ofSession("work", session);
-    if (placement === null) throw new Error("not placed");
-    return { session, thread: placement.thread };
-  }
-  const token = (operation: string, body: Record<string, unknown>, secret?: string) =>
-    w.fetch(w.request(operation, { project: "work", ...body }, secret ?? w.issued.secret));
-  async function messages(thread: string) {
-    const store = w.options.projects.storeFor("work", { kind: "person", name: "ada" });
-    const row = (await store.workThreads()).find((r) => r.id === thread);
-    const [tree] = await store.trees();
-    const parsed = parseThread("thread", row?.text ?? "", tree?.people ?? new Set(), "work items");
-    return parsed.kind === "thread" ? parsed.messages.map((m) => [m.by, m.text]) : [];
-  }
-  const says = () => w.received.filter((m) => m.type === "say");
-  return { ...w, launched, token, messages, says };
-}
 const NARROWED = {
   kind: "forbidden",
   message:

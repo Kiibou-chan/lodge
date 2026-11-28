@@ -1,7 +1,7 @@
 export { type Applied, applyDrafts, type StaleBase } from "./apply.ts";
 export { checkChange } from "./check-change.ts";
 export { type CheckResult, checkResult, checkState } from "./check-state.ts";
-export { cloudSetupSteps } from "./cloud-setup.ts";
+export { cloudSetup } from "./cloud-setup.ts";
 export {
   behindArea,
   confirmableIds,

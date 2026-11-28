@@ -1,5 +1,5 @@
 import type { SessionReport, Usage } from "#app";
-import { CLOUD_ID } from "#core";
+import { CLOUD_ID, replyBody } from "#core";
 import { totalUsage } from "./usage.ts";
 
 export type Report = SessionReport;
@@ -53,7 +53,7 @@ async function reportCloud(
   if (!CLOUD_ID.test(claudeSession)) return;
   const last = text(payload["last_assistant_message"]);
   if (last !== null && isCloudSession(reporting.env))
-    await send({ kind: "reply", claudeSession, text: last });
+    await send({ kind: "reply", claudeSession, text: replyBody(last) });
   const usage = await usageOf(text(payload["transcript_path"]), reporting);
   await send({ kind: "usage", session: null, claudeSession, usage });
 }

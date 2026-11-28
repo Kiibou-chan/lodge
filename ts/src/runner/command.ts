@@ -1,5 +1,5 @@
 import { isAbsolute, normalize } from "node:path";
-import { cloudSetupSteps, oneLine, PROJECT_NAME } from "#core";
+import { cloudSetup, isLoopbackHost, oneLine, PROJECT_NAME } from "#core";
 import { configPath, type RunnerConfig, RunnerError } from "./config.ts";
 import { readConfig, writeConfig } from "./config-file.ts";
 import type { RunnerIo } from "./io.ts";
@@ -87,11 +87,14 @@ function list(config: RunnerConfig, io: RunnerIo): void {
       `agent ${kind}: mode ${agent.mode || "none"}, runs ${oneLine(agent.executable.join(" "))}`,
     );
 }
-function cloudSetup(config: RunnerConfig, io: RunnerIo): void {
-  const { host, hostname } = new URL(config.server);
-  for (const line of cloudSetupSteps(host)) io.out(line);
-  if (["localhost", "127.0.0.1", "[::1]"].includes(hostname))
-    io.err(`${host} is this machine; a cloud session reaches lodge only by a public name`);
+function printCloudSetup(config: RunnerConfig, io: RunnerIo): void {
+  const { hostname, port } = new URL(config.server);
+  const { steps, notes } = cloudSetup(hostname, port);
+  for (const [i, step] of steps.entries()) io.out(`${i + 1}. ${step}`);
+  io.out("");
+  for (const note of notes) io.out(note);
+  if (isLoopbackHost(hostname))
+    io.err(`${hostname} is this machine; a cloud session reaches lodge only by a public name`);
 }
 async function verb(name: string, args: readonly string[], io: RunnerIo): Promise<void> {
   const path = configPath(io.env, io.home);
@@ -108,7 +111,7 @@ async function verb(name: string, args: readonly string[], io: RunnerIo): Promis
   } else if (name === "add-project") {
     const [project = "", folder = ""] = args;
     await addProject(path, project, folder, io);
-  } else if (name === "cloud-setup") cloudSetup(readConfig(path), io);
+  } else if (name === "cloud-setup") printCloudSetup(readConfig(path), io);
   else list(readConfig(path), io);
 }
 export async function runnerCommand(argv: readonly string[], io: RunnerIo): Promise<number> {
