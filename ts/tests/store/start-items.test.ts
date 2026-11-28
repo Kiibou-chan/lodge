@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { agent, LodgeError, NotFound, PublishOutcome } from "#app";
+import { agent, Conflict, LodgeError, NotFound, PublishOutcome, person } from "#app";
+import { decodeUtf8 } from "#core";
 import { rebuild, SqliteStartItems } from "#store";
 import { events, setup, tasksOf } from "./support.ts";
 
@@ -45,7 +46,7 @@ test("wait_records_an_open_start_item_named_by_the_seq_of_its_event", async () =
   expect(last?.kind).toBe("run-start-waiting");
   expect(id).toBe(String(last?.seq));
   expect(await starts.open("storage")).toEqual([
-    { id, kind: "start", ...WAITING, session: null, at: STAMP },
+    { id, kind: "start", ...WAITING, session: null, person: "author", at: STAMP },
   ]);
 });
 test("flag_records_a_started_item_with_its_session", async () => {
@@ -62,6 +63,7 @@ test("flag_records_a_started_item_with_its_session", async () => {
       root: "k-task00",
       session: "r-sess01",
       reason: null,
+      person: "author",
       at: STAMP,
     },
   ]);
@@ -106,11 +108,11 @@ test("start_items_belong_to_their_project", async () => {
 test("wait_and_flag_refuse_an_unknown_project_or_task", async () => {
   const { starts } = await seeded();
   await expect(starts.wait("nosuch", WAITING)).rejects.toThrow(NotFound);
-  await expect(starts.wait("storage", { ...WAITING, task: "k-nosuch" })).rejects.toThrow(
-    "no task named k-nosuch",
+  await expect(starts.wait("storage", { ...WAITING, task: "k-zzzzzz" })).rejects.toThrow(
+    "no task named k-zzzzzz",
   );
   await expect(
-    starts.flag("storage", "k-nosuch", "codex", "r-sess00", "k-task00", "r-sess01"),
+    starts.flag("storage", "k-zzzzzz", "codex", "r-sess00", "k-task00", "r-sess01"),
   ).rejects.toThrow(NotFound);
 });
 test("rebuild_restores_the_start_items", async () => {
@@ -137,13 +139,18 @@ test("start_item_events_move_no_head_and_reject_no_publish_between_a_read_and_it
     await store.publish(base, new Map([["lodge/attachments/d-aaaaaa/a.txt", "a\n"]]), "a"),
   ).toBe(PublishOutcome.PUBLISHED);
 });
-test("wait_and_flag_refuse_a_starter_root_or_session_that_is_not_an_id", async () => {
+test("wait_and_flag_refuse_a_starter_root_session_agent_or_reason_out_of_bounds", async () => {
   const { starts, database } = await seeded();
   const count = (await events(database)).length;
   for (const given of [
     { ...WAITING, starter: "ada" },
     { ...WAITING, starter: "r-sess00\nx" },
     { ...WAITING, root: "r-sess00" },
+    { ...WAITING, task: "task01" },
+    { ...WAITING, agent: "claude-code\nx" as "codex" },
+    { ...WAITING, agent: "gpt" as "codex" },
+    { ...WAITING, reason: null },
+    { ...WAITING, reason: "later" as "held" },
   ])
     await expect(starts.wait("storage", given)).rejects.toThrow(LodgeError);
   await expect(
@@ -152,5 +159,43 @@ test("wait_and_flag_refuse_a_starter_root_or_session_that_is_not_an_id", async (
   await expect(
     starts.flag("storage", "k-task01", "codex", "r-sess00", "k-task00", "k-task01"),
   ).rejects.toThrow(LodgeError);
+  await expect(
+    starts.flag("storage", "k-task01", "codex\n" as "codex", "r-sess00", "k-task00", "r-sess01"),
+  ).rejects.toThrow(LodgeError);
   expect((await events(database)).length).toBe(count);
+});
+test("a_start_item_is_for_the_task's_assignee_when_written_and_stays_theirs", async () => {
+  const { starts, tasks } = await seeded();
+  const id = await starts.wait("storage", WAITING);
+  await tasks.change("storage", agent(), { change: "assigned", id: "k-task01", assignee: null });
+  expect((await starts.open("storage")).map((i) => [i.id, i.person])).toEqual([[id, "author"]]);
+});
+test("wait_and_flag_refuse_a_task_with_no_assignee", async () => {
+  const { starts, tasks, database } = await seeded();
+  await tasks.change("storage", agent(), { change: "assigned", id: "k-task01", assignee: null });
+  const count = (await events(database)).length;
+  await expect(starts.wait("storage", WAITING)).rejects.toThrow(Conflict);
+  await expect(
+    starts.flag("storage", "k-task01", "codex", "r-sess00", "k-task00", "r-sess01"),
+  ).rejects.toThrow(Conflict);
+  expect((await events(database)).length).toBe(count);
+});
+test("the_event_body_holds_the_start_item's_fields_only", async () => {
+  const { starts, database } = await seeded();
+  await starts.wait("storage", { ...WAITING, token: "lodgea_secret" } as typeof WAITING);
+  const body = JSON.parse(decodeUtf8((await events(database)).at(-1)?.body ?? new Uint8Array()));
+  expect(body).toEqual({ ...WAITING, session: null, person: "author" });
+});
+test("the_server_writes_start_items_and_a_person's_answer_is_written_under_her_name", async () => {
+  const { starts, database } = await seeded();
+  const first = await starts.wait("storage", WAITING);
+  const second = await starts.wait("storage", WAITING);
+  await starts.close("storage", first, "dismissed", person("author"));
+  await starts.close("storage", second, "ended");
+  expect((await events(database)).slice(-4).map((e) => e.actor)).toEqual([
+    "server",
+    "server",
+    "author",
+    "server",
+  ]);
 });

@@ -70,8 +70,11 @@ export { mayStart, ownTask } from "./session-rules.ts";
 export {
   answerStart,
   type StartClose,
+  type StartFields,
   type StartItem,
   type StartItems,
+  type StartRequest,
+  startFields,
 } from "./start-items.ts";
 export {
   ProjectTasks,

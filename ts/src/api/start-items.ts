@@ -21,6 +21,6 @@ export async function startItemOperation(
     item = args.string("item");
   if ((await settingsFor(options, project, actor)) === null)
     throw new ApiError("no-project", `no project named ${project}`);
-  await answerStart(options.startItems, options.tasks, project, actor, item, HOW[operation]);
+  await answerStart(options.startItems, project, actor, item, HOW[operation]);
   return { result: null, checkFailed: false };
 }

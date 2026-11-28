@@ -7,8 +7,8 @@ export const WAITING = "run-start-waiting",
   FLAGGED = "run-start-flagged",
   CLOSED = "run-start-closed";
 export const START_ITEM_EVENTS: readonly string[] = [WAITING, FLAGGED, CLOSED];
-// The server writes start items; the person's answer is in the closing event's how.
-export const ACTOR = "lodge";
+// The actor of a start item the server writes, and of a close no actor asked for.
+export const ACTOR = "server";
 export type Opened = Omit<StartItem, "id" | "kind" | "at">;
 export interface Closed {
   readonly item: number;
@@ -43,6 +43,7 @@ export async function applyStartItemEvent(
       root: opened.root,
       session: opened.session,
       reason: opened.reason,
+      person: opened.person,
       at: row.at,
       state: "open",
     })

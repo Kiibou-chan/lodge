@@ -70,6 +70,7 @@ interface StartItemsTable {
   root: string;
   session: string | null;
   reason: string | null;
+  person: string;
   at: string;
   state: string;
 }
@@ -153,7 +154,7 @@ alter table tasks add column session text;`,
 create table machines(id text primary key, body blob not null, seq integer not null);`,
   `create table start_items(project text not null, id integer not null, kind text not null,
   task text not null, agent text not null, starter text not null, root text not null,
-  session text, reason text, at text not null, state text not null, primary key(project, id));`,
+  session text, reason text, person text not null, at text not null, state text not null, primary key(project, id));`,
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

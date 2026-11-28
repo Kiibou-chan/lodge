@@ -118,6 +118,9 @@ const extras = new Set([
   "StartClose",
   "StartItem",
   "StartItems",
+  "StartFields",
+  "StartRequest",
+  "startFields",
   "withStarts",
 ]);
 

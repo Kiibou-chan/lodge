@@ -42,7 +42,7 @@ function startItem(project: string, person: string, item: StartItem, task: Task)
     answers: answer("start-dismiss"),
   };
 }
-// A source that also lists the open start items of tasks assigned to the person.
+// A source that also lists the open start items that are for the person.
 export function withStarts(
   source: WaitingSource,
   starts: Pick<StartItems, "open">,
@@ -50,16 +50,12 @@ export function withStarts(
 ): WaitingSource {
   return {
     async waitingFor(project, person) {
-      const items = await starts.open(project);
-      const assigned = new Map(
-        (items.length ? await tasks.tasks(project) : [])
-          .filter((t) => t.assignee === person)
-          .map((t) => [t.id, t]),
-      );
+      const items = (await starts.open(project)).filter((item) => item.person === person);
+      const byId = new Map((items.length ? await tasks.tasks(project) : []).map((t) => [t.id, t]));
       return [
         ...(await source.waitingFor(project, person)),
         ...items.flatMap((item) => {
-          const task = assigned.get(item.task);
+          const task = byId.get(item.task);
           return task ? [startItem(project, person, item, task)] : [];
         }),
       ];

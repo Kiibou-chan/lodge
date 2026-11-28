@@ -1,5 +1,5 @@
-import type { AgentKind, Task } from "#core";
-import { Conflict, Forbidden, NotFound } from "./errors.ts";
+import { type AgentKind, isWorkItemId, MODES, type Task } from "#core";
+import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Actor } from "./ports.ts";
 
 export type StartWaitReason = "no-runner" | "held";
@@ -17,7 +17,34 @@ export interface StartItem {
   readonly session: string | null;
   // For "start".
   readonly reason: StartWaitReason | null;
+  // The person the item is for: the task's assignee when the item was written.
+  readonly person: string;
   readonly at: string;
+}
+// What a caller supplies for a waiting start.
+export type StartRequest = Omit<StartItem, "id" | "kind" | "session" | "person" | "at">;
+export type StartFields = Omit<StartItem, "id" | "kind" | "person" | "at">;
+// The supplied fields of a start item, field by field; a LodgeError for a starter, root, task, or
+// session that is not an ID of its kind, an agent kind lodge does not know, or a reason that is not
+// one of the waiting reasons (a started item has none).
+export function startFields(kind: StartItem["kind"], given: StartFields): StartFields {
+  const { task, agent, starter, root, session, reason } = given;
+  if (
+    !(isWorkItemId("r", starter) || (starter === "person" && kind === "start")) ||
+    !isWorkItemId("k", root) ||
+    !isWorkItemId("k", task) ||
+    (kind === "start" ? session !== null : !isWorkItemId("r", session ?? ""))
+  )
+    throw new LodgeError(
+      "a start item names its starter, task, root task, and session by their IDs",
+    );
+  if (typeof agent !== "string" || !Object.hasOwn(MODES, agent))
+    throw new LodgeError("a start item names claude-code, codex, or cloud as its agent");
+  if (kind === "start" ? reason !== "no-runner" && reason !== "held" : reason !== null)
+    throw new LodgeError(
+      "a waiting start is held or waits for a runner; a started one has no reason",
+    );
+  return { task, agent, starter, root, session, reason };
 }
 // The tasks of a project, as Tasks answers them.
 export interface TasksOf {
@@ -27,7 +54,8 @@ export type StartClose = "launched" | "dismissed" | "confirmed" | "stopped" | "e
 // Start items of a project, written as work-item events that leave the tree's head where it is.
 export interface StartItems {
   // A start waiting for the person; answers the item's ID. NotFound for no such project or task.
-  wait(project: string, item: Omit<StartItem, "id" | "kind" | "session" | "at">): Promise<string>;
+  // The item is for the task's assignee; Conflict for a task with no assignee.
+  wait(project: string, item: StartRequest): Promise<string>;
   // A session's start that acted at once, shown as started; answers the item's ID.
   flag(
     project: string,
@@ -37,19 +65,17 @@ export interface StartItems {
     root: string,
     session: string,
   ): Promise<string>;
-  // Close the open item id; false when no open item of the project has that ID.
-  close(project: string, id: string, how: StartClose): Promise<boolean>;
+  // Close the open item id, as by when given; false when no open item of the project has that ID.
+  close(project: string, id: string, how: StartClose, by?: Actor): Promise<boolean>;
   // The open items, oldest first.
   open(project: string): Promise<readonly StartItem[]>;
   // The open items starter asked for, oldest first.
   byStarter(project: string, starter: string): Promise<readonly StartItem[]>;
 }
 const ANSWERS = { dismissed: "start", confirmed: "started" } as const;
-// The person closes a start item of a task assigned to them: dismissing a start, confirming a
-// started one.
+// The person closes a start item that is for them: dismissing a start, confirming a started one.
 export async function answerStart(
   starts: StartItems,
-  tasks: TasksOf,
   project: string,
   actor: Actor,
   id: string,
@@ -58,15 +84,13 @@ export async function answerStart(
   if (actor.kind !== "person") throw new Forbidden("only the signed-in person answers a start");
   const item = (await starts.open(project)).find((i) => i.id === id);
   if (!item) throw new NotFound(`no open start item ${id} in project ${project}`);
-  const assignee = (await tasks.tasks(project)).find((t) => t.id === item.task)?.assignee;
-  if (assignee !== actor.name)
-    throw new Forbidden(`only the assignee of ${item.task} answers this start`);
+  if (item.person !== actor.name) throw new Forbidden(`only ${item.person} answers this start`);
   if (item.kind !== ANSWERS[how])
     throw new Conflict(
       how === "dismissed"
         ? `${id} has started; confirm it or stop its session`
         : `${id} has not started; launch or dismiss it`,
     );
-  if (!(await starts.close(project, id, how)))
+  if (!(await starts.close(project, id, how, actor)))
     throw new NotFound(`no open start item ${id} in project ${project}`);
 }
