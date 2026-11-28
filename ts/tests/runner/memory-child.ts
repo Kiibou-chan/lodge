@@ -1,0 +1,67 @@
+import type { Child, Spawner } from "#runner";
+
+// A Child with no process behind it: the test plays the agent's standard output and exit.
+export class MemoryChild implements Child {
+  readonly written: string[] = [];
+  readonly late: string[] = [];
+  inputEnded = false;
+  stopped = false;
+  readonly exited: Promise<number | null>;
+  private settle: (code: number | null) => void = () => {};
+  private readonly pending: string[] = [];
+  private wake: (() => void) | null = null;
+  private over = false;
+  constructor() {
+    this.exited = new Promise((resolve) => {
+      this.settle = resolve;
+    });
+  }
+  write(line: string): void {
+    (this.over ? this.late : this.written).push(line);
+  }
+  endInput(): void {
+    this.inputEnded = true;
+  }
+  emit(line: string): void {
+    this.pending.push(line);
+    this.wake?.();
+  }
+  exit(code: number | null): void {
+    this.over = true;
+    this.wake?.();
+    this.settle(code);
+  }
+  async *lines(): AsyncIterable<string> {
+    for (;;) {
+      const line = this.pending.shift();
+      if (line !== undefined) yield line;
+      else if (this.over) return;
+      else
+        await new Promise<void>((resolve) => {
+          this.wake = resolve;
+        });
+    }
+  }
+  async stop(): Promise<void> {
+    this.stopped = true;
+    this.exit(null);
+  }
+}
+export interface Spawned {
+  readonly argv: readonly string[];
+  readonly cwd: string;
+  readonly env: Readonly<Record<string, string>>;
+}
+export function recordingSpawner(child: Child): { spawner: Spawner; spawned: Spawned[] } {
+  const spawned: Spawned[] = [];
+  const spawner: Spawner = {
+    pipe(argv, cwd, env) {
+      spawned.push({ argv, cwd, env });
+      return child;
+    },
+    terminal() {
+      throw new Error("a local agent never asks for a terminal");
+    },
+  };
+  return { spawner, spawned };
+}
