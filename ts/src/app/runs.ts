@@ -72,8 +72,8 @@ export class ProjectRuns {
   usage(id: string, claudeSession: string | null, usage: Usage | "unknown"): Promise<Run> {
     return this.report({ change: "usage", id, claudeSession, usage });
   }
-  end(id: string): Promise<Run> {
-    return this.report({ change: "ended", id });
+  end(id: string, claudeSession: string | null = null): Promise<Run> {
+    return this.report({ change: "ended", id, claudeSession });
   }
   async show(id: string): Promise<Run> {
     const run = (await this.port.runs(this.project)).find((r) => r.id === id);

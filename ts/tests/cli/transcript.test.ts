@@ -2,7 +2,14 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readTranscript } from "#cli";
+import { readTranscripts } from "#cli";
+
+// The main transcript alone, as readTranscripts reads it when there are no subagents.
+async function readTranscript(path: string, home: string, largest?: number) {
+  const bounds = largest === undefined ? undefined : { largest, files: 0, total: largest };
+  const texts = await readTranscripts(path, home, bounds);
+  return texts === null ? null : (texts[0] ?? null);
+}
 
 const roots: string[] = [];
 afterEach(() => {

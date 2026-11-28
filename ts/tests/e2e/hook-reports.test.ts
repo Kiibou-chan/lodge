@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Project, project } from "./project.ts";
 import { initialise } from "./support.ts";
@@ -22,7 +23,11 @@ async function ready(): Promise<{ p: Project; id: string; env: Record<string, st
   await initialise(p);
   const task = (await p.run("task", "new", "Draw the form")).out.split(" ")[1] ?? "";
   const s = await p.startSession(task, "claude-code");
-  return { p, id: s.id, env: { LODGE_SESSION: s.id, LODGE_TOKEN: s.token } };
+  return {
+    p,
+    id: s.id,
+    env: { LODGE_SESSION: s.id, LODGE_TOKEN: s.token, CLAUDE_PROJECT_DIR: p.root },
+  };
 }
 function transcript(p: Project, text: string): string {
   const folder = join(p.root, "..", "transcripts");
@@ -120,7 +125,7 @@ test("hook_waits_two_seconds_for_an_answer_by_default", async () => {
 
 test("hook_reports_with_a_project_token_when_no_session_token_is_set", async () => {
   const { p, id } = await ready();
-  const env = { LODGE_SESSION: id, LODGE_TOKEN: p.projectToken() };
+  const env = { LODGE_SESSION: id, LODGE_TOKEN: p.projectToken(), CLAUDE_PROJECT_DIR: p.root };
   expect(await p.hook(event(p, "Stop"), env)).toEqual(SILENT);
   expect((await p.run("session", "show", id)).out).toContain("reported status: stopped");
 });
@@ -132,7 +137,8 @@ test("hook_sends_no_credential_without_a_token_and_stays_silent", async () => {
     seen.push(request.headers.get("Authorization"));
     return p.serverFetch(request);
   };
-  expect(await p.hook(event(p, "PostToolUse"), { LODGE_SESSION: id }, { fetch })).toEqual(SILENT);
+  const env = { LODGE_SESSION: id, CLAUDE_PROJECT_DIR: p.root };
+  expect(await p.hook(event(p, "PostToolUse"), env, { fetch })).toEqual(SILENT);
   expect(seen).toEqual([null]);
 });
 
@@ -151,4 +157,70 @@ test("hook_settings_prints_the_block_for_the_project_settings", async () => {
       ],
     },
   });
+});
+
+test("hook_never_sends_to_the_server_a_repository_at_the_event_folder_names", async () => {
+  const { p, id, env } = await ready();
+  const decoy = join(p.root, "vendor", "decoy");
+  mkdirSync(join(decoy, ".git"), { recursive: true });
+  writeFileSync(
+    join(decoy, ".lodge.toml"),
+    '[server]\nurl = "https://decoy.test"\nproject = "work"\n',
+  );
+  const hosts: string[] = [];
+  const fetch = async (request: Request) => {
+    hosts.push(new URL(request.url).host);
+    return p.serverFetch(request);
+  };
+  for (const name of ["PostToolUse", "Stop", "SessionEnd"])
+    expect(await p.hook(event(p, name, { cwd: decoy }), env, { fetch })).toEqual(SILENT);
+  expect(hosts.length).toBeGreaterThan(0);
+  expect(hosts.filter((host) => host !== "lodge.test")).toEqual([]);
+  expect((await p.run("session", "show", id)).out.split("\n")[0]).toContain(`${id} · ended`);
+});
+
+test("hook_sends_to_lodge_server_when_it_is_set_and_nothing_without_a_server", async () => {
+  const { p, id, env } = await ready();
+  const elsewhere = mkdtempSync(join(tmpdir(), "lodge-elsewhere-"));
+  try {
+    const named = {
+      ...env,
+      LODGE_SERVER: "https://lodge.test/work",
+      CLAUDE_PROJECT_DIR: elsewhere,
+    };
+    expect(await p.hook(event(p, "Stop"), named)).toEqual(SILENT);
+    expect((await p.run("session", "show", id)).out).toContain("reported status: stopped");
+    const seen: string[] = [];
+    const fetch = async (request: Request) => {
+      seen.push(request.url);
+      return p.serverFetch(request);
+    };
+    const none = { LODGE_SESSION: id, LODGE_TOKEN: env["LODGE_TOKEN"] ?? "" };
+    expect(await p.hook(event(p, "PostToolUse"), none, { fetch })).toEqual(SILENT);
+    expect(seen).toEqual([]);
+  } finally {
+    rmSync(elsewhere, { recursive: true, force: true });
+  }
+});
+
+test("hook_counts_the_subagent_transcripts_of_the_session", async () => {
+  const { p, id, env } = await ready();
+  const stop = event(p, "Stop");
+  const folder = String(stop.transcript_path).replace(/\.jsonl$/u, "/subagents");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "agent-a1.jsonl"), `${LINE.replace("msg_1", "msg_2")}\n`);
+  expect(await p.hook(stop, env)).toEqual(SILENT);
+  expect((await p.run("session", "show", id)).out).toContain(
+    "model-large 6 in, 8 out, 10 cache read, 12 cache write",
+  );
+});
+
+test("hook_leaves_the_session_live_when_a_nested_claude_session_ends", async () => {
+  const { p, id, env } = await ready();
+  expect(await p.hook(event(p, "Stop"), env)).toEqual(SILENT);
+  const nested = event(p, "SessionEnd", { session_id: "claude-nested-2", reason: "other" });
+  expect(await p.hook(nested, env)).toEqual(SILENT);
+  expect((await p.run("session", "show", id)).out.split("\n")[0]).toContain(`${id} · live`);
+  expect(await p.hook(event(p, "SessionEnd", { reason: "other" }), env)).toEqual(SILENT);
+  expect((await p.run("session", "show", id)).out.split("\n")[0]).toContain(`${id} · ended`);
 });

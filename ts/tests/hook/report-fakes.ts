@@ -25,19 +25,18 @@ export function reporting(
 ) {
   const sent: [Report, string | null][] = [];
   const read: string[] = [];
-  const folders: (string | null)[] = [];
-  const send: Send = async (value, token, cwd) => {
+  const send: Send = async (value, token) => {
     sent.push([value, token]);
-    folders.push(cwd);
     if (fail(value)) throw new Error("unreachable server");
   };
   const reports: Reporting = {
     env,
-    transcript: async (path) => {
+    transcripts: async (path) => {
       read.push(path);
-      return await transcript(path);
+      const text = await transcript(path);
+      return text === null ? null : [text];
     },
     send,
   };
-  return { reports, sent, read, folders };
+  return { reports, sent, read };
 }

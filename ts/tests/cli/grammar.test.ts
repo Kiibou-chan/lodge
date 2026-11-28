@@ -144,7 +144,7 @@ test.each([
 test("hook_help_and_summary_match_argparse", () => {
   expect(parse(["hook", "-h"], "test")).toMatchObject({
     code: 0,
-    out: "usage: lodge hook [-h] {post-tool-use,stop,session-end,settings}\n\nanswer a Claude Code hook event, or print the settings that install the hooks\n\npositional arguments:\n  {post-tool-use,stop,session-end,settings}\n\noptions:\n  -h, --help            show this help message and exit\n",
+    out: "usage: lodge hook [-h] {post-tool-use,stop,session-end,settings}\n\nanswer a Claude Code hook event, or print the settings that install the hooks\n\npositional arguments:\n  {post-tool-use,stop,session-end,settings}\n\noptions:\n  -h, --help            show this help message and exit\n\nthe hooks report to the server LODGE_SERVER names, set beside LODGE_SESSION and\nLODGE_TOKEN; without it, to the server named in the .lodge.toml of the\nrepository at CLAUDE_PROJECT_DIR; with neither, they send nothing\n",
   });
   expect(parse(["--help"], "test")).toMatchObject({
     out: expect.stringContaining(

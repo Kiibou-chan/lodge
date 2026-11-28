@@ -26,7 +26,7 @@ import {
   shownText,
 } from "./output.ts";
 import { runSession } from "./sessions.ts";
-import { readSettings, repositoryRoot, serverOf, tokenOf } from "./settings.ts";
+import { namedServer, readSettings, repositoryRoot, serverOf, tokenOf } from "./settings.ts";
 import { runTask } from "./tasks.ts";
 import { waitingText } from "./thread-output.ts";
 import { runThread } from "./threads.ts";
@@ -80,7 +80,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
           ])
         : [];
     const settings = readSettings(repositoryRoot(io.cwd)),
-      place = serverOf(settings),
+      place = io.env["LODGE_SERVER"] ? namedServer(io.env["LODGE_SERVER"]) : serverOf(settings),
       call = client(place, tokenOf(io.env), io);
     const print = (text: string) => io.out(`${text}\n`);
     switch (command.kind) {
@@ -157,7 +157,14 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       case "task":
         return await runTask(command, call, io.out, (name) => resolve(io.cwd, name));
       case "session":
-        return await runSession(command, call, io.out, (name) => resolve(io.cwd, name), io.env);
+        return await runSession(
+          command,
+          call,
+          io.out,
+          (name) => resolve(io.cwd, name),
+          io.env,
+          place,
+        );
       default: {
         const resolved =
           "file" in command && command.file !== null

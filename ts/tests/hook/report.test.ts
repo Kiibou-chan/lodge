@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type Reporting, report, run } from "#hook";
+import { type Report, type Reporting, report, run } from "#hook";
 import { reporting, TOKEN, TRANSCRIPT } from "./report-fakes.ts";
 import { context, payload, resolve } from "./support.ts";
 
@@ -107,13 +107,29 @@ test("report_sends_usage_when_sending_the_status_fails", async () => {
 test("report_survives_a_send_that_throws_before_its_promise", async () => {
   const reports: Reporting = {
     env: { LODGE_SESSION: "r-abc123", LODGE_TOKEN: TOKEN },
-    transcript: async () => TRANSCRIPT,
+    transcripts: async () => [TRANSCRIPT],
     send: () => {
       throw new Error("not bound");
     },
   };
   await report(stopEvent, reports);
   await report(toolEvent, reports);
+});
+
+test("report_totals_the_main_and_the_subagent_transcripts", async () => {
+  const agent = TRANSCRIPT.replace("msg_1", "msg_2");
+  const reports: Reporting = {
+    ...reporting().reports,
+    transcripts: async () => [TRANSCRIPT, agent],
+  };
+  const sent: Report[] = [];
+  await report(stopEvent, { ...reports, send: async (value) => void sent.push(value) });
+  expect(sent.at(-1)).toEqual({
+    kind: "usage",
+    session: "r-abc123",
+    claudeSession: "claude-session-1",
+    usage: { "model-large": { input: 6, output: 8, cacheRead: 10, cacheWrite: 12 } },
+  });
 });
 
 test("report_payloads_never_carry_the_token", async () => {
@@ -199,13 +215,6 @@ test.each([
   expect(r.sent).toEqual([[{ kind: "heartbeat", session: "r-abc123" }, null]]);
 });
 
-test("report_hands_send_the_folder_of_the_event", async () => {
-  const r = reporting();
-  await report(toolEvent, r.reports);
-  await report({ ...toolEvent, cwd: 7 }, r.reports);
-  expect(r.folders).toEqual(["/synthetic/project", null]);
-});
-
 test.each(["", "\n", 'not json\n{"message":', `${JSON.stringify({ type: "user" })}\n`])(
   "report_answers_unknown_for_a_transcript_without_usage %#",
   async (text) => {
@@ -229,7 +238,7 @@ test("run_exits_0_when_reporting_itself_throws", async () => {
   });
   const reports: Reporting = {
     env,
-    transcript: async () => TRANSCRIPT,
+    transcripts: async () => [TRANSCRIPT],
     send: async () => {},
   };
   expect(await hook(JSON.stringify(toolEvent), reports)).toEqual([0, ""]);

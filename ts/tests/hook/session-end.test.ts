@@ -25,7 +25,7 @@ test.each(["prompt_input_exit", "logout", "other", undefined])(
         },
         TOKEN,
       ],
-      [{ kind: "end", session: "r-abc123" }, TOKEN],
+      [{ kind: "end", session: "r-abc123", claudeSession: "claude-session-1" }, TOKEN],
     ]);
   },
 );
@@ -43,4 +43,10 @@ test("report_ends_the_session_when_sending_its_usage_fails", async () => {
   const r = reporting(undefined, undefined, (value) => value.kind === "usage");
   await report(endEvent, r.reports);
   expect(r.sent.map(([value]) => value.kind)).toEqual(["usage", "end"]);
+});
+
+test("report_ends_without_a_claude_session_when_the_event_names_none", async () => {
+  const r = reporting();
+  await report({ ...endEvent, session_id: 7 }, r.reports);
+  expect(r.sent.at(-1)?.[0]).toEqual({ kind: "end", session: "r-abc123", claudeSession: null });
 });

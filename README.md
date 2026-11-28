@@ -204,16 +204,24 @@ Print the settings block with `lodge hook settings` and put it in the project's 
 ```
 
 The PostToolUse entry has no matcher, so it runs after every tool call; it replaces the entry above, and the advice on hand edits stays the same.
-Start the session with `lodge session start TASK AGENT`, then set `LODGE_SESSION` to its ID, and `LODGE_TOKEN` to the token it prints, in the environment the agent runs in.
-Where a project token is already in `LODGE_TOKEN`, or a cloud environment adds it on the way to the server, only `LODGE_SESSION` is needed.
+Start the session with `lodge session start TASK AGENT`, then set `LODGE_SESSION` to its ID, `LODGE_TOKEN` to the token it prints, and `LODGE_SERVER` to the server and project it prints, as `https://lodge.example/work`, in the environment the agent runs in.
+Where a project token is already in `LODGE_TOKEN`, or a cloud environment adds it on the way to the server, `LODGE_TOKEN` can be left out.
+
+The hook sends its reports, and the token, only to the server `LODGE_SERVER` names.
+Without it, the hook sends to the server named in the `.lodge.toml` of the repository at `CLAUDE_PROJECT_DIR`, the folder Claude Code started in, and with neither it sends nothing.
+The folder the agent works in never decides where a report goes, so a repository the agent clones or enters cannot redirect the token.
+When `LODGE_SERVER` is set, the `lodge` command sends there too, whichever `.lodge.toml` is nearest.
 
 - After each tool call the hook reports a heartbeat.
-- At each stop it reports the status `stopped` and the usage it totals from the session's transcript, by model.
+- At each stop it reports the status `stopped` and the usage it totals by model from the session's transcript and those of its subagents, which Claude Code keeps in the `subagents` folder beside it.
 - When the session ends it reports the usage once more, since the transcript can miss the last turn at a stop, and then ends the session, which revokes its token.
   After `/clear` or `/resume` Claude Code goes on in the same process, so the session is not ended then.
+  The server ends it only for the Claude Code session that first reported usage on it, so a `claude` run nested inside the session, which inherits its environment, does not end it.
 
-A transcript that cannot be read, holds no usage, does not end in `.jsonl`, or is larger than 64 MiB is reported as unknown usage.
-Each report waits at most two seconds for the server.
+The usage is reported as unknown when a transcript cannot be read, holds no usage, does not end in `.jsonl`, or is larger than 64 MiB, or when there are more than 500 subagent transcripts or all of them pass 256 MiB together.
+An unknown report never replaces usage the server already holds for that Claude Code session.
+A subagent transcript is read only as a regular file in that folder, and no link there is followed.
+All reports of one hook event share one deadline of two seconds, and the hook reads at most 64 KiB of each answer.
 The hook never fails a session: it exits 0 and prints nothing about reporting, whether the server is unreachable, refuses the report, or `LODGE_SESSION` is not set.
 The `timeout` of 10 seconds lets the session-end report finish, since Claude Code otherwise gives SessionEnd hooks 1.5 seconds in all.
 

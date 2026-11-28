@@ -1,7 +1,6 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseHookSettings } from "#app";
-import { readExact } from "./files.ts";
+import { readRegular } from "./files.ts";
 import { table, tomlTable } from "./settings.ts";
 
 export async function hookContextFor(
@@ -19,9 +18,8 @@ export async function hookContextFor(
   try {
     const repoRoot = await git.repoRootOf(edited);
     const path = join(repoRoot, ".lodge.toml");
-    const parsed = existsSync(path)
-      ? tomlTable(readExact(path, "cannot be read: not UTF-8 text"))
-      : {};
+    const text = readRegular(path, "cannot be read: not UTF-8 text");
+    const parsed = text === null ? {} : tomlTable(text);
     const store = Object.hasOwn(parsed, "store") ? parsed["store"] : {};
     if (!table(store)) return null;
     const mode = Object.hasOwn(store, "mode") ? store["mode"] : "checkout";

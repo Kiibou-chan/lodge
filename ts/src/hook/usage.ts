@@ -30,10 +30,11 @@ function parsed(line: string): unknown {
     return null;
   }
 }
-export function totalUsage(transcript: string): Usage {
+// Totals over the main transcript and its subagents', a message counted once by its ID.
+export function totalUsage(transcripts: readonly string[]): Usage {
   const byMessage = new Map<string, { readonly model: string; readonly counts: TokenCounts }>();
   let unnamed = 0;
-  for (const line of transcript.split("\n")) {
+  for (const line of transcripts.flatMap((transcript) => transcript.split("\n"))) {
     const entry = parsed(line);
     if (!mapping(entry) || !mapping(entry["message"])) continue;
     const { id, usage } = entry["message"];

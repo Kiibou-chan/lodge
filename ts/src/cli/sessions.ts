@@ -3,6 +3,7 @@ import type { Call } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { readExact } from "./files.ts";
 import type { SessionCommand } from "./grammar-sessions.ts";
+import type { ServerPlace } from "./settings.ts";
 
 function runLine(run: Run): string {
   const state = run.ended ? "ended" : "live";
@@ -63,6 +64,7 @@ export async function runSession(
   out: (text: string) => void,
   local: (name: string) => string,
   env: Readonly<Record<string, string | undefined>>,
+  place: ServerPlace,
 ): Promise<number> {
   const print = (text: string) => out(`${text}\n`);
   if (command.verb === "start") {
@@ -75,7 +77,7 @@ export async function runSession(
     print(`started ${id} · live · ${agent} on ${task}`);
     print(started.token);
     print(
-      `the token is shown once: set LODGE_TOKEN to it and LODGE_SESSION to ${id} in the session's environment`,
+      `the token is shown once: set LODGE_TOKEN to it, LODGE_SESSION to ${id}, and LODGE_SERVER to ${place.url}/${place.project} in the session's environment`,
     );
     return 0;
   }

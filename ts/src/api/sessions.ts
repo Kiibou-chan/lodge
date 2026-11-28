@@ -20,7 +20,7 @@ export const SESSION_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "session-status": ["session", "status"],
   "session-heartbeat": ["session"],
   "session-usage": ["session", "claudeSession", "usage"],
-  "session-end": ["session"],
+  "session-end": ["session", "claudeSession"],
   "session-show": ["session"],
   "session-list": ["task"],
 };
@@ -103,7 +103,7 @@ export async function sessionOperation(
     case "session-usage":
       return runs.usage(session, args.nullable("claudeSession"), usage(args));
     case "session-end":
-      return runs.end(session);
+      return runs.end(session, args.nullable("claudeSession"));
     case "session-show":
       return runs.show(session);
     default:

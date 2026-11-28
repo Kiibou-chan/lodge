@@ -9,7 +9,7 @@ import {
   LodgeError,
   type Projects,
 } from "#app";
-import { CliError, hookContextFor, hookSender, readTranscript, run, zeroTwoCoreTable } from "#cli";
+import { CliError, hookContextFor, hookSender, readTranscripts, run, zeroTwoCoreTable } from "#cli";
 import { exportStore, isFolder, readStore, repoRootOf, resolvePath } from "#git";
 import { run as runHook } from "#hook";
 import {
@@ -121,8 +121,8 @@ process.exitCode =
             hookCwd(),
             {
               env: process.env,
-              transcript: (path) => readTranscript(path, homedir()),
-              send: hookSender({ fetch, version: pkg.version, cwd: hookCwd() }),
+              transcripts: (path) => readTranscripts(path, homedir()),
+              send: hookSender({ fetch, version: pkg.version, env: process.env }),
             },
           ),
       });

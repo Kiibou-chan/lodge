@@ -112,7 +112,13 @@ test.each(["post-tool-use", "stop", "session-end"])(
     };
     const result = Bun.spawnSync([process.execPath, main, "hook", name], {
       cwd: p.root,
-      env: { ...process.env, LODGE_SESSION: "r-abc123", LODGE_TOKEN: "made-up-token" },
+      env: {
+        ...process.env,
+        LODGE_SESSION: "r-abc123",
+        LODGE_TOKEN: "made-up-token",
+        LODGE_SERVER: "",
+        CLAUDE_PROJECT_DIR: p.root,
+      },
       stdin: Buffer.from(JSON.stringify(event)),
       stdout: "pipe",
       stderr: "pipe",

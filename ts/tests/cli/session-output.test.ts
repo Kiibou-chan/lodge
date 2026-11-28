@@ -69,7 +69,7 @@ test("start_prints_the_token_once_with_what_to_set", async () => {
     out: [
       "started r-000001 · live · claude-code on k-000001",
       "lodge_secret",
-      "the token is shown once: set LODGE_TOKEN to it and LODGE_SESSION to r-000001 in the session's environment",
+      "the token is shown once: set LODGE_TOKEN to it, LODGE_SESSION to r-000001, and LODGE_SERVER to https://lodge.test/work in the session's environment",
       "",
     ].join("\n"),
   });

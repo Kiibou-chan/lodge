@@ -3,11 +3,12 @@ import { totalUsage } from "./usage.ts";
 
 export type Report = SessionReport;
 // The token is null when none is set, as where a cloud environment adds the project token on the
-// way out; cwd is the folder the event names, or null.
-export type Send = (report: Report, token: string | null, cwd: string | null) => Promise<void>;
+// way out. Where a report goes is the sender's to decide, never the event's.
+export type Send = (report: Report, token: string | null) => Promise<void>;
 export interface Reporting {
   readonly env: Readonly<Record<string, string | undefined>>;
-  readonly transcript: (path: string) => Promise<string | null>;
+  // The main transcript and its subagents' transcripts, or null when they cannot all be read.
+  readonly transcripts: (path: string) => Promise<readonly string[] | null>;
   readonly send: Send;
 }
 
@@ -23,9 +24,9 @@ function text(value: unknown): string | null {
 async function usageOf(path: string | null, reporting: Reporting): Promise<Usage | "unknown"> {
   if (path === null) return "unknown";
   try {
-    const transcript = await reporting.transcript(path);
-    if (transcript === null) return "unknown";
-    const usage = totalUsage(transcript);
+    const transcripts = await reporting.transcripts(path);
+    if (transcripts === null) return "unknown";
+    const usage = totalUsage(transcripts);
     return Object.keys(usage).length ? usage : "unknown";
   } catch {
     return "unknown";
@@ -35,17 +36,17 @@ export async function report(payload: unknown, reporting: Reporting): Promise<vo
   const session = text(reporting.env["LODGE_SESSION"]);
   const token = text(reporting.env["LODGE_TOKEN"]);
   if (session === null || !mapping(payload)) return;
-  const cwd = text(payload["cwd"]);
+  const claudeSession = text(payload["session_id"]);
   const send = async (value: Report) => {
     try {
-      await reporting.send(value, token, cwd);
+      await reporting.send(value, token);
     } catch {
       return;
     }
   };
   const usage = async () => {
     const usage = await usageOf(text(payload["transcript_path"]), reporting);
-    await send({ kind: "usage", session, claudeSession: text(payload["session_id"]), usage });
+    await send({ kind: "usage", session, claudeSession, usage });
   };
   const event = payload["hook_event_name"];
   if (event === "PostToolUse") {
@@ -55,6 +56,7 @@ export async function report(payload: unknown, reporting: Reporting): Promise<vo
     await usage();
   } else if (event === "SessionEnd") {
     await usage();
-    if (!CONTINUING.includes(String(payload["reason"]))) await send({ kind: "end", session });
+    if (!CONTINUING.includes(String(payload["reason"])))
+      await send({ kind: "end", session, claudeSession });
   }
 }

@@ -2,7 +2,7 @@ import { afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hookSender, readTranscript, run } from "#cli";
+import { hookSender, readTranscripts, run } from "#cli";
 import { run as runHook } from "#hook";
 import { version } from "../../package.json";
 import { type TestClock, type TestServer, testServer } from "./server.ts";
@@ -85,8 +85,8 @@ export class Project {
     const fetch = options.fetch ?? this.server.fetch;
     const reporting = {
       env,
-      transcript: (path: string) => readTranscript(path, "/synthetic/home"),
-      send: hookSender({ fetch, version, cwd: this.root, timeoutMs: options.timeoutMs }),
+      transcripts: (path: string) => readTranscripts(path, "/synthetic/home"),
+      send: hookSender({ fetch, version, env, timeoutMs: options.timeoutMs }),
     };
     const name = String(event["hook_event_name"]).replace(
       /[A-Z]/gu,

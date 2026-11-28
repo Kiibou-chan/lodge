@@ -7,6 +7,7 @@ export { hookContextFor } from "./hook-context.ts";
 export { hookSender } from "./hook-send.ts";
 export {
   NO_SERVER,
+  namedServer,
   readSettings,
   repositoryRoot,
   serverOf,
@@ -14,6 +15,6 @@ export {
   tomlTable,
 } from "./settings.ts";
 export { runThread } from "./threads.ts";
-export { readTranscript } from "./transcript.ts";
+export { readTranscripts } from "./transcript.ts";
 export { fromWire } from "./wire.ts";
 export { zeroTwoCoreTable } from "./zero-two.ts";
