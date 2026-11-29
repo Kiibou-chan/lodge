@@ -1,4 +1,5 @@
-import type { Positions } from "./workflow-ports.ts";
+import type { Tasks } from "./tasks.ts";
+import type { Positions, Workflows } from "./workflow-ports.ts";
 
 // Notify only after the move transaction commits; an act replay writes no new position.
 export function movingStarts(
@@ -9,11 +10,52 @@ export function movingStarts(
     of: positions.of.bind(positions),
     all: positions.all.bind(positions),
     moves: positions.moves.bind(positions),
-    restore: positions.restore.bind(positions),
+    async restore(project, ...args) {
+      const result = await positions.restore(project, ...args);
+      if (result !== "already") await entered(project, result.task);
+      return result;
+    },
     async move(project, ...args) {
       const result = await positions.move(project, ...args);
       if (result !== "already") await entered(project, result.task);
       return result;
     },
+  };
+}
+
+// Placements become visible to the dispatcher only after their write has committed.
+export function startingWrites(
+  tasks: Tasks,
+  workflows: Workflows,
+  entered: (project: string, task: string) => Promise<unknown>,
+) {
+  const placed = async (project: string) => {
+    for (const task of await tasks.tasks(project)) await entered(project, task.id);
+  };
+  return {
+    tasks: {
+      tasks: tasks.tasks.bind(tasks),
+      creator: tasks.creator.bind(tasks),
+      async change(project, actor, change) {
+        const task = await tasks.change(project, actor, change);
+        if (change.change === "created") await entered(project, task.id);
+        return task;
+      },
+    } satisfies Tasks,
+    workflows: {
+      preview: workflows.preview.bind(workflows),
+      current: workflows.current.bind(workflows),
+      history: workflows.history.bind(workflows),
+      async set(project, ...args) {
+        const result = await workflows.set(project, ...args);
+        if (result !== "already") await placed(project);
+        return result;
+      },
+      async adoptMany(project, ...args) {
+        const result = await workflows.adoptMany(project, ...args);
+        if (result !== "already") await placed(project);
+        return result;
+      },
+    } satisfies Workflows,
   };
 }

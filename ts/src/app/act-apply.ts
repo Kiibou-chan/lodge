@@ -22,8 +22,15 @@ export async function approveAct(
   h: HeldActRow,
 ): Promise<"done" | "already"> {
   const by = w.actor.kind;
-  if (h.state === "flagged")
-    return w.store.mark({ seq: h.seq, event: "act-approved", from: "flagged", by }, null);
+  if (h.state === "flagged") {
+    const result = await w.store.mark(
+      { seq: h.seq, event: "act-approved", from: "flagged", by },
+      null,
+    );
+    if (result !== "already" && h.effect !== undefined)
+      await handlers[h.act]?.confirmed?.(h.project, h.effect);
+    return result;
+  }
   const handler = handlers[h.act];
   if (handler === undefined) throw new LodgeError(NO_HANDLER);
   const problems = await handler.check(h.project, w.actor, h.payload);

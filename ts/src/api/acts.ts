@@ -19,6 +19,16 @@ import { ApiError } from "./errors.ts";
 import { settingsFor } from "./membership.ts";
 import type { ApiOptions } from "./options.ts";
 
+// Confirm releases the unattended consequences of a move after the act is marked approved.
+function confirmingMove(options: ApiOptions, kind: "go" | "send-back" | "reopen"): ActHandler {
+  return {
+    ...moveHandler(options, kind),
+    confirmed: async (project, effect) => {
+      const task = (effect.after as { task: string }).task;
+      await options.runners?.enterStep(project, task);
+    },
+  };
+}
 // The handler of each kind of act, over the project's workflow stores; a kind absent has none yet.
 export const ACT_HANDLERS: Partial<
   Readonly<Record<ActKind, (stores: WorkflowStores, options: ApiOptions) => ActHandler>>
@@ -28,9 +38,9 @@ export const ACT_HANDLERS: Partial<
   "repository-change": (stores) => settingsChange(stores.settings, true),
   "settings-change": (stores) => settingsChange(stores.settings),
   "rules-change": (stores) => rulesChange(stores.settings),
-  go: (_stores, options) => moveHandler(options, "go"),
-  "send-back": (_stores, options) => moveHandler(options, "send-back"),
-  reopen: (_stores, options) => moveHandler(options, "reopen"),
+  go: (_stores, options) => confirmingMove(options, "go"),
+  "send-back": (_stores, options) => confirmingMove(options, "send-back"),
+  reopen: (_stores, options) => confirmingMove(options, "reopen"),
 };
 // The registered handlers over options' workflow stores, with options' own; each must act on the
 // scope its kind does.

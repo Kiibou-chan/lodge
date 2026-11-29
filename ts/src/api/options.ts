@@ -34,6 +34,7 @@ export interface Runners {
   readonly placements: Placements;
   readonly starts: StartsSettings;
   readonly timers: Timers;
+  enterStep(project: string, task: string): Promise<void>;
   // What the person reads before she launches on task: the brief the session would get, and
   // the last event of the task it shows, read first.
   read(project: string, task: string): Promise<{ readonly seen: number; readonly brief: string }>;

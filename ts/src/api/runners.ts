@@ -13,6 +13,7 @@ import {
   SESSION_STEP_RUNS_OFF,
   type StartGate,
   type StartsSettings,
+  startingWrites,
   startRules,
   taskBrief,
   workflowStartGate,
@@ -82,6 +83,7 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
     );
   const dispatch = dispatcher({
     hub,
+    starts,
     placements,
     items: options.startItems,
     rules: (project) =>
@@ -143,22 +145,61 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
     placements,
     starts,
     timers,
+    enterStep: entered,
     async read(project, task) {
       const seen = await ports.lastEvent(project, task);
       return { seen, brief: await brief(project, task) };
     },
   };
-  const workflow = options.workflow && {
-    ...options.workflow,
-    positions: movingStarts(options.workflow.positions, async (project, task) => {
+  // Gate dependencies are the task, its parent, and its earlier siblings.
+  // Flagged moves become eligible for unattended consequences only on Confirm.
+  async function entered(project: string, id: string) {
+    const stores = options.workflow;
+    if (!stores) return;
+    const tasks = await options.tasks.tasks(project);
+    const moved = tasks.find((t) => t.id === id);
+    const candidates = tasks.filter(
+      (t) => t.id === id || t.parent === id || (moved?.parent != null && t.parent === moved.parent),
+    );
+    const history = await options.projects.storeFor(project, LODGE).actHistory();
+    for (const task of candidates) {
+      const earlier = tasks.slice(0, tasks.indexOf(task));
+      const dependencies = [
+        task.id,
+        ...(task.parent === null
+          ? []
+          : [task.parent, ...earlier.filter((t) => t.parent === task.parent).map((t) => t.id)]),
+      ];
+      const moves = await Promise.all(dependencies.map((t) => stores.positions.moves(project, t)));
+      if (
+        moves.some((ms) => {
+          const relayed = ms.at(-1)?.relayed;
+          return relayed != null && history.some((h) => h.seq === relayed && h.state === "flagged");
+        })
+      )
+        continue;
       try {
-        const answer = await dispatch.enterStep(project, task);
+        const answer = await dispatch.enterStep(project, task.id);
         if (answer?.kind === "refused") options.log(`${answer.why}\n`);
         if (answer) await restarted(project, answer);
       } catch (error) {
-        options.log(`step start on ${task} failed: ${String(error)}\n`);
+        options.log(`step start on ${task.id} failed: ${String(error)}\n`);
       }
-    }),
+    }
+  }
+  const writes =
+    options.workflow && startingWrites(options.tasks, options.workflow.workflows, entered);
+  const workflow = options.workflow &&
+    writes && {
+      ...options.workflow,
+      workflows: writes.workflows,
+      positions: movingStarts(options.workflow.positions, entered),
+    };
+  return {
+    ...options,
+    ...(writes ? { tasks: writes.tasks } : {}),
+    ...(workflow ? { workflow } : {}),
+    lodgeFor,
+    runners,
   };
-  return { ...options, ...(workflow ? { workflow } : {}), lodgeFor, runners };
 }

@@ -15,6 +15,7 @@ function verdictFor(
   kind: AgentKind,
   only: string | null,
   assignee: string,
+  hold: boolean,
 ): Allowed {
   const machines = deps.hub.online(assignee);
   const machine = machines.find(
@@ -29,7 +30,7 @@ function verdictFor(
     machine: machine?.id ?? null,
     mode: machine?.agents[kind] ?? "",
     flag: false,
-    hold: false,
+    hold,
   };
 }
 export async function lodgeStart(
@@ -87,11 +88,18 @@ export async function lodgeStart(
   }
   if (live >= MAX_LIVE_PER_ROOT)
     return refused("the task's chain has reached the live session limit");
-  const verdict = verdictFor(deps, id, kind, run.only, task.assignee ?? "");
+  const verdict = verdictFor(
+    deps,
+    id,
+    kind,
+    run.only,
+    task.assignee ?? "",
+    (await deps.starts.get(project)) === "held",
+  );
   const start = { project, actor: LODGE, task, step: run.step, depth: 0, live };
   const problems = await deps.steps.gate.beforeStart(start);
   if (problems.length) return refused(problems.join("; "));
-  if ((!accepting && chosen.starts === "suggest") || verdict.machine === null) {
+  if ((!accepting && (chosen.starts === "suggest" || verdict.hold)) || verdict.machine === null) {
     if (accepting)
       return refused("no runner for this step is online; start one, then accept again");
     const reason = verdict.machine === null ? "no-runner" : "held";

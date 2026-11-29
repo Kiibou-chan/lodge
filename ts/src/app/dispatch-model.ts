@@ -7,7 +7,7 @@ import type { SessionReply } from "./run-model.ts";
 import type { HubEvents, RunnerHub } from "./runner-hub.ts";
 import type { Runs } from "./runs.ts";
 import type { StartItems, StartWaitReason } from "./start-items.ts";
-import type { MayStart } from "./start-rules.ts";
+import type { MayStart, StartsSettings } from "./start-rules.ts";
 import type { StepRunDeps } from "./step-runs.ts";
 import type { ProjectTasks } from "./tasks.ts";
 
@@ -58,6 +58,7 @@ type WriteAs = (
 ) => Promise<Written>;
 export interface DispatchDeps {
   readonly hub: RunnerHub;
+  readonly starts: StartsSettings;
   readonly placements: Placements;
   readonly items: StartItems;
   readonly rules: (project: string) => MayStart;

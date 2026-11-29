@@ -135,6 +135,8 @@ export interface ActHandler {
     stamp: ActStamp,
     context?: { readonly person: string; readonly task?: string | null },
   ): Promise<ActEffect | "already">;
+  // Consequences after a flagged act has been confirmed and its write committed.
+  confirmed?(project: string, effect: ActEffect): Promise<void>;
   // A reason the effect can no longer be reversed; null when it can.
   reversible(project: string, effect: ActEffect): Promise<string | null>;
   reverse(

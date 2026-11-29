@@ -131,6 +131,7 @@ export async function dispatchWorld(
   );
   const dispatch = dispatcher({
     hub,
+    starts,
     placements,
     items,
     rules: () => async (actor, on, kind, only) => {
