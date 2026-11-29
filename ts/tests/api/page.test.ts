@@ -69,7 +69,9 @@ test("every_operation_the_script_names_exists", async () => {
   const names = [...new Set([...script.matchAll(/\/api\/v1\/([a-z-]+)/gu)].map((m) => m[1]))];
   expect(names.sort()).toEqual([
     "approve",
+    "back",
     "decline",
+    "go",
     "held",
     "launch-read",
     "machine-code",

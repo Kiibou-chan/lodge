@@ -1,4 +1,4 @@
-import type { AgentKind } from "#core";
+import type { AgentKind, Basis, Flag } from "#core";
 import type { HeldState } from "./act-model.ts";
 import type { StartWaitReason } from "./start-items.ts";
 
@@ -6,6 +6,8 @@ export const WaitingKind = {
   HELD: "held draft",
   CONFIRM: "decision to confirm",
   THREAD: "thread",
+  GO: "go",
+  FLAG: "flag",
   START: "start",
   STARTED: "started",
 } as const;
@@ -50,11 +52,23 @@ export type WaitingItem =
       // The session that asked, or null.
       readonly session: string | null;
     })
+  | (WaitingCommon & {
+      readonly kind: typeof WaitingKind.GO;
+      readonly basis: Basis | null;
+      readonly relayed: number | null;
+    })
+  | (WaitingCommon & {
+      readonly kind: typeof WaitingKind.FLAG;
+      readonly flags: readonly Flag[];
+      readonly basis: Basis | null;
+      readonly relayed: number | null;
+    })
   | (WaitingStart & { readonly kind: typeof WaitingKind.START; readonly reason: StartWaitReason })
   | (WaitingStart & { readonly kind: typeof WaitingKind.STARTED; readonly session: string });
 // A start item: its ID, and the agent kind, starter, and root task of the start.
 interface WaitingStart extends WaitingCommon {
   readonly item: string;
+  readonly step?: string | null;
   readonly agent: AgentKind;
   readonly starter: string;
   readonly root: string;

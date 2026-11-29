@@ -82,6 +82,9 @@ function key(item: WaitingItem): string {
       return item.decision;
     case WaitingKind.THREAD:
       return item.thread;
+    case WaitingKind.GO:
+    case WaitingKind.FLAG:
+      return item.task?.id ?? "";
     case WaitingKind.START:
     case WaitingKind.STARTED:
       return item.item.padStart(16, "0");

@@ -109,6 +109,7 @@ export { taskUsage } from "./usage-totals.ts";
 export { waitingAcross } from "./waiting-across.ts";
 export { WaitingKind } from "./waiting-model.ts";
 export { withStarts } from "./waiting-starts.ts";
+export { withSteps } from "./waiting-steps.ts";
 export * from "./workflow-ports.ts";
 export {
   processSettingsProblem,

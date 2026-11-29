@@ -117,20 +117,16 @@ function hold(parent, project, item) {
     await waiting();
   });
   if (flagged && item.reversible) return;
-  const form = element("form", "", controls);
-  const label = element("label", `Reason for ${flagged ? "reversing" : "declining"} `, form);
-  const reason = element("input", "", label);
-  reason.required = true;
-  const decline = element("button", flagged ? "Reverse" : "Decline", form);
-  decline.type = "submit";
-  form.addEventListener(
-    "submit",
-    action(async () => {
-      await result(api.decline({ project, seq: item.seq, reason: reason.value }));
+  reasonForm(
+    controls,
+    `Reason for ${flagged ? "reversing" : "declining"} `,
+    flagged ? "Reverse" : "Decline",
+    async (reason) => {
+      await result(api.decline({ project, seq: item.seq, reason }));
       element("p", flagged ? "Reversed" : "Declined", entry);
       controls.remove();
       await waiting();
-    }),
+    },
   );
 }
 async function waiting() {
@@ -149,6 +145,8 @@ async function waiting() {
     if (item.about) detail(entry, "About", `${item.about.id} ${item.about.title ?? ""}`.trim());
     detail(entry, "Asked by", `${item.by} at ${item.at}`);
     if (item.options.length) detail(entry, "Options", item.options.join(", "));
+    if (item.kind === "go") goControls(entry, item);
+    if (item.kind === "flag") flagLink(entry, item);
     if (item.kind === "start") startControls(entry, item);
     if (item.kind === "started") startedControls(entry, item);
   }
