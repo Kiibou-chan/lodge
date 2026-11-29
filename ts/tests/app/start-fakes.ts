@@ -46,6 +46,17 @@ export class MemoryStartItems implements StartItems {
     item.closed = how;
     return true;
   }
+  async dismissed(project: string, task: string, step: string, entry: number): Promise<boolean> {
+    return this.items.some(
+      (i) =>
+        i.project === project &&
+        i.task === task &&
+        i.step === step &&
+        i.entry === entry &&
+        i.kind === "start" &&
+        i.closed === "dismissed",
+    );
+  }
   async open(project: string): Promise<readonly StartItem[]> {
     return this.items
       .filter((i) => i.project === project && !i.closed)

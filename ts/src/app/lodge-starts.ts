@@ -39,6 +39,7 @@ export async function lodgeStart(
   id: string,
   gaveUp: (project: string, session: string) => void,
   accepting: { readonly item: StartItem; readonly actor: Actor } | null = null,
+  restored = false,
 ): Promise<LaunchAnswer | null> {
   const item = accepting?.item;
   const task = await launchable(deps, project, id, null);
@@ -68,6 +69,12 @@ export async function lodgeStart(
     (await deps.items.open(project)).some(
       (i) => i.task === id && i.step === position.step && i.entry === position.entry,
     )
+  )
+    return null;
+  if (
+    !accepting &&
+    !restored &&
+    (await deps.items.dismissed(project, id, position.step, position.entry))
   )
     return null;
   const online = deps.hub.online(task.assignee ?? "");

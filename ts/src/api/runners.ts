@@ -153,7 +153,7 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
   };
   // Gate dependencies are the task, its parent, and its earlier siblings.
   // Flagged moves become eligible for unattended consequences only on Confirm.
-  async function entered(project: string, id: string) {
+  async function entered(project: string, id: string, restored = false) {
     const stores = options.workflow;
     if (!stores) return;
     const tasks = await options.tasks.tasks(project);
@@ -179,7 +179,7 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
       )
         continue;
       try {
-        const answer = await dispatch.enterStep(project, task.id);
+        const answer = await dispatch.enterStep(project, task.id, restored && task.id === id);
         if (answer?.kind === "refused") options.log(`${answer.why}\n`);
         if (answer) await restarted(project, answer);
       } catch (error) {
@@ -188,7 +188,8 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
     }
   }
   const writes =
-    options.workflow && startingWrites(options.tasks, options.workflow.workflows, entered);
+    options.workflow &&
+    startingWrites(options.tasks, options.workflow.workflows, options.workflow.positions, entered);
   const workflow = options.workflow &&
     writes && {
       ...options.workflow,

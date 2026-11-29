@@ -114,6 +114,8 @@ export interface StartItems {
   ): Promise<string>;
   // Close the open item id, as by when given; false when no open item of the project has that ID.
   close(project: string, id: string, how: StartClose, by?: Actor): Promise<boolean>;
+  // Whether this task, step, and entry has an offer the person dismissed.
+  dismissed(project: string, task: string, step: string, entry: number): Promise<boolean>;
   // The open items, oldest first.
   open(project: string): Promise<readonly StartItem[]>;
   // The open items starter asked for, oldest first.

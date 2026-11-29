@@ -131,3 +131,17 @@ test("a_suggest_offer_dismissed_during_acceptance_starts_no_run", async () => {
   ).rejects.toThrow("no open start item");
   expect(w.hub.starts).toEqual([]);
 });
+
+test("dismissal_blocks_repeated_notifications_but_not_a_new_entry", async () => {
+  const { s, w, move } = await world("suggest");
+  await move();
+  const [item] = await w.items.open("work");
+  if (!item) throw new Error("missing start item");
+  await w.items.close("work", item.id, "dismissed");
+  await move();
+  expect(await w.items.open("work")).toEqual([]);
+  s.positions.set(ROOT, at(ROOT, "review", 2));
+  expect(await w.dispatch.enterStep("work", ROOT)).toMatchObject({ kind: "waiting" });
+  expect(await w.items.open("work")).toMatchObject([{ task: ROOT, step: "review", entry: 2 }]);
+  expect(w.hub.starts).toEqual([]);
+});

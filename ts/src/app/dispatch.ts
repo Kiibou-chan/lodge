@@ -41,7 +41,7 @@ function cleanedReason(reason: EndReason | null): EndReason | null {
   return text === "" ? null : { by: "agent", text };
 }
 export function dispatcher(deps: DispatchDeps): Dispatch & {
-  enterStep(project: string, task: string): Promise<LaunchAnswer | null>;
+  enterStep(project: string, task: string, restored?: boolean): Promise<LaunchAnswer | null>;
 } {
   // A session's reply, cleaned and bounded, written in its thread as the session; blank writes none.
   async function writeReply(project: string, placement: Placement, text: string): Promise<void> {
@@ -161,8 +161,8 @@ export function dispatcher(deps: DispatchDeps): Dispatch & {
     return (await deps.placements.liveOn(machine)).find((l) => l.placement.session === session);
   }
   return {
-    enterStep: (project, task) =>
-      inChain(project, task, () => lodgeStart(deps, project, task, exitOf)),
+    enterStep: (project, task, restored = false) =>
+      inChain(project, task, () => lodgeStart(deps, project, task, exitOf, null, restored)),
     async launch(actor, given) {
       const request = checkedRequest(actor, given);
       const { project } = request;

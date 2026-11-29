@@ -247,3 +247,30 @@ test("the_server_writes_start_items_and_a_person's_answer_is_written_under_her_n
     "server",
   ]);
 });
+
+test("dismissal_is_scoped_to_project_task_step_and_entry_and_survives_rebuild", async () => {
+  const { starts, database } = await seeded();
+  const request = { ...WAITING, starter: "lodge", step: "build", role: "builder", entry: 1 };
+  const id = await starts.wait("storage", request);
+  expect(await starts.dismissed("storage", WAITING.task, "build", 1)).toBe(false);
+  await starts.close("storage", id, "dismissed", person("author"));
+  expect(await starts.dismissed("storage", WAITING.task, "build", 1)).toBe(true);
+  expect(await starts.dismissed("other", WAITING.task, "build", 1)).toBe(false);
+  expect(await starts.dismissed("storage", WAITING.root, "build", 1)).toBe(false);
+  expect(await starts.dismissed("storage", WAITING.task, "review", 1)).toBe(false);
+  expect(await starts.dismissed("storage", WAITING.task, "build", 2)).toBe(false);
+  const ended = await starts.wait("storage", { ...request, entry: 2 });
+  await starts.close("storage", ended, "ended");
+  expect(await starts.dismissed("storage", WAITING.task, "build", 2)).toBe(false);
+  const legacy = await starts.wait("storage", {
+    ...WAITING,
+    starter: "lodge",
+    step: "build",
+    role: "builder",
+  });
+  await starts.close("storage", legacy, "dismissed");
+  expect(await starts.dismissed("storage", WAITING.task, "build", 2)).toBe(false);
+  await rebuild(database);
+  expect(await starts.dismissed("storage", WAITING.task, "build", 1)).toBe(true);
+  expect(await starts.dismissed("storage", WAITING.task, "build", 2)).toBe(false);
+});

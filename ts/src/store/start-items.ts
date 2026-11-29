@@ -97,6 +97,23 @@ export class SqliteStartItems implements StartItems {
       return true;
     });
   }
+  async dismissed(project: string, task: string, step: string, entry: number): Promise<boolean> {
+    const rows = await this.database.db
+      .selectFrom("start_items")
+      .innerJoin("events", (join) =>
+        join
+          .onRef("events.project", "=", "start_items.project")
+          .onRef("events.seq", "=", "start_items.id"),
+      )
+      .select("events.body as source")
+      .where("start_items.project", "=", project)
+      .where("start_items.task", "=", task)
+      .where("start_items.step", "=", step)
+      .where("start_items.state", "=", "dismissed")
+      .where("start_items.kind", "=", "start")
+      .execute();
+    return rows.some((row) => (JSON.parse(decodeUtf8(row.source)) as Opened).entry === entry);
+  }
   private async rows(project: string, starter: string | null): Promise<readonly StartItem[]> {
     let query = this.database.db
       .selectFrom("start_items")
