@@ -1,4 +1,10 @@
-import { effectiveBasis, type ReviewVersion, type Task, type TaskFacts } from "#core";
+import {
+  effectiveBasis,
+  type ReviewVersion,
+  type StepMove,
+  type Task,
+  type TaskFacts,
+} from "#core";
 import type { Artefacts } from "./artefacts.ts";
 import { Forbidden, LodgeError, NotFound } from "./errors.ts";
 import { type Actor, type Clock, type Projects, person } from "./ports.ts";
@@ -15,6 +21,16 @@ export interface MoveDeps {
   readonly runs: Runs;
   readonly artefacts: Artefacts;
   readonly clock: Clock;
+}
+// A reversal restores the entry boundary from before the move it undoes.
+export function entryBoundary(moves: readonly (StepMove & { readonly seq: number })[]): number {
+  const before = new Map<number, number>();
+  let seq = 0;
+  for (const move of moves) {
+    before.set(move.seq, seq);
+    seq = move.reverses === null ? move.seq : (before.get(move.reverses) ?? 0);
+  }
+  return seq;
 }
 export async function moveFacts(deps: MoveDeps, project: string, id: string) {
   const stores = deps.workflow;
@@ -65,13 +81,7 @@ export async function moveFacts(deps: MoveDeps, project: string, id: string) {
     });
   }
   const moves = await stores.positions.moves(project, id);
-  // A reversal restores the entry boundary from before the move it undoes.
-  const before = new Map<number, number>();
-  let seq = 0;
-  for (const move of moves) {
-    before.set(move.seq, seq);
-    seq = move.reverses === null ? move.seq : (before.get(move.reverses) ?? 0);
-  }
+  const seq = entryBoundary(moves);
   const gives = new Set(
     (await deps.artefacts.artefacts(project, id))
       .filter((a) => a.versions.some((v) => v.seq > seq))

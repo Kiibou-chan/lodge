@@ -66,6 +66,8 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
     briefText(
       await taskBrief(
         {
+          clock: options.clock,
+          workflow: options.workflow,
           tasks: options.tasks,
           runs: options.runs,
           artefacts: options.artefacts,

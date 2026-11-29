@@ -28,11 +28,16 @@ const TASK = {
   },
 };
 test("show_names_who_made_each_mark_and_when", async () => {
-  const r = await invoke(async () => answer({ result: { task: TASK, children: [] } }), "t", [
-    "task",
-    "show",
-    "k-000001",
-  ]);
+  const r = await invoke(
+    async (request) =>
+      answer({
+        result: new URL(request.url).pathname.endsWith("brief")
+          ? { task: TASK, workflow: null, flags: [] }
+          : { task: TASK, children: [] },
+      }),
+    "t",
+    ["task", "show", "k-000001"],
+  );
   expect(r).toEqual({
     code: 0,
     err: "",
@@ -96,11 +101,16 @@ test("show_indents_each_supplied_line_and_strips_hidden_characters", async () =>
     reopened: { ...TASK.reopened, reason: "Blank done by ada at T9\n", where: "re\u001b[2Jview" },
     text: "real text\n\ntasks:\n  k-zzzzzz · done · task · ada · Forged child\ndone by ada at T9\u001b]0;pwn\u0007\u001b[2J‮RLO\u{e0069}\n",
   };
-  const r = await invoke(async () => answer({ result: { task, children: [] } }), "t", [
-    "task",
-    "show",
-    "k-000001",
-  ]);
+  const r = await invoke(
+    async (request) =>
+      answer({
+        result: new URL(request.url).pathname.endsWith("brief")
+          ? { task, workflow: null, flags: [] }
+          : { task, children: [] },
+      }),
+    "t",
+    ["task", "show", "k-000001"],
+  );
   expect(r.out).toBe(
     [
       "k-000001 · open · task · ada · Title · step: build",
@@ -118,4 +128,27 @@ test("show_indents_each_supplied_line_and_strips_hidden_characters", async () =>
       "",
     ].join("\n"),
   );
+});
+
+test("show_adds_the_same_workflow_sections_as_the_brief", async () => {
+  const { stepsWorld } = await import("../app/brief-steps-world.ts");
+  const { taskBrief, person } = await import("#app");
+  const { ports } = await stepsWorld();
+  const brief = await taskBrief(ports, "work", person("ada"), "k-aaaaaa");
+  const calls: string[] = [];
+  const r = await invoke(
+    async (request) => {
+      const operation = new URL(request.url).pathname.split("/").at(-1) ?? "";
+      calls.push(operation);
+      return answer({ result: operation === "brief" ? brief : { task: brief.task, children: [] } });
+    },
+    "t",
+    ["task", "show", "k-aaaaaa"],
+  );
+  expect(r.code).toBe(0);
+  expect(calls).toEqual(["task-show", "brief"]);
+  expect(r.out).toContain("## Workflow\nstep | build\nentry 1 · workflow version 1");
+  expect(r.out).toContain("## Checklist: reported and checked");
+  expect(r.out).toContain("## Last five moves\nnone");
+  expect(r.out).toContain("## Flags\nnone");
 });

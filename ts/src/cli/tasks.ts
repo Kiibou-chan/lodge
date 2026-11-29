@@ -3,6 +3,7 @@ import { oneLine, suppliedLines, type Task } from "#core";
 import type { Call } from "./client.ts";
 import { readExact } from "./files.ts";
 import type { TaskCommand } from "./grammar-tasks.ts";
+import { showSteps } from "./task-show-steps.ts";
 import { runCheck } from "./task-verbs-check.ts";
 import { runMove } from "./task-verbs-moves.ts";
 import { runUsage } from "./task-verbs-usage.ts";
@@ -75,6 +76,7 @@ export async function runTask(
     }
     case "show":
       print(shownText((await call("task-show", { id: command.id })) as TaskShown));
+      await showSteps(call, command.id, out);
       break;
     case "list":
       print(listedText((await call("task-list", {})) as TaskListed));
