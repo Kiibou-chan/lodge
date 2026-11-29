@@ -10,6 +10,7 @@ import {
   person,
   relaying,
   SESSION_STEP_RUNS_OFF,
+  type StartGate,
   type StartsSettings,
   startRules,
   taskBrief,
@@ -20,6 +21,7 @@ import { runnerHub } from "./runner-hub.ts";
 import { minter } from "./sessions.ts";
 
 export interface RunnerPorts {
+  readonly gate?: StartGate;
   readonly placements: Placements;
   readonly starts: StartsSettings;
   readonly lastEvent: (project: string, task: string) => Promise<number>;
@@ -84,7 +86,7 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
         project,
       ),
     steps: {
-      gate: SESSION_STEP_RUNS_OFF,
+      gate: ports.gate ?? SESSION_STEP_RUNS_OFF,
       workflow: options.workflow ?? null,
       facts: options.facts ?? null,
     },

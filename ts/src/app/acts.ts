@@ -74,7 +74,10 @@ export async function relayAct(w: Wiring, ports: ActPorts, request: ActRequest):
   if (why !== null) return refused([why]);
   const handler = ports.handlers[clean.act];
   if (handler === undefined) return refused(["nothing handles this act yet"]);
-  const problems = await handler.check(clean.project, w.actor, clean.payload);
+  const problems = await handler.check(clean.project, w.actor, clean.payload, {
+    person: clean.person,
+    task: clean.task,
+  });
   if (problems.length) return refused(problems);
   const { project, act, person, task, words, where, when, payload } = clean;
   const by = author(w.actor, ports.token);
@@ -94,7 +97,7 @@ export async function relayAct(w: Wiring, ports: ActPorts, request: ActRequest):
     return { seq, state: "open", problems: [] };
   try {
     const stamp = { seq, event: "act-applied", from: "open", by: "agent" } as const;
-    if ((await handler.apply(project, w.actor, payload, stamp)) !== "already")
+    if ((await handler.apply(project, w.actor, payload, stamp, { person, task })) !== "already")
       return { seq, state: "flagged", problems: [] };
   } catch (error) {
     if (!(error instanceof LodgeError)) throw error;

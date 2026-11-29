@@ -15,6 +15,7 @@ import {
   exportingProjects,
   LodgeError,
   type Projects,
+  workflowStartGate,
 } from "#app";
 import {
   CliError,
@@ -155,7 +156,11 @@ process.exitCode =
               log: err,
             };
             return {
-              options: withRunners(options, { ...runnerStores(database, clock), timers }),
+              options: withRunners(options, {
+                ...runnerStores(database, clock),
+                timers,
+                gate: workflowStartGate(options),
+              }),
             };
           },
         })

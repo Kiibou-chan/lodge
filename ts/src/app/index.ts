@@ -57,6 +57,8 @@ export {
   machineKeysFor,
   registerMachine,
 } from "./machines.ts";
+export type { MoveDeps } from "./move-actors.ts";
+export { back, go, moveHandler, settleAfterMove, settleTask } from "./moves.ts";
 export { chainOf, type Placement, type Placements } from "./placements.ts";
 export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
@@ -76,6 +78,7 @@ export type {
 export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
 export type { SessionMessages } from "./session-questions.ts";
 export { mayRecordSession, mayReportOn, ownTask } from "./session-rules.ts";
+export { workflowStartGate } from "./start-gate.ts";
 export {
   answerStart,
   type StartClose,

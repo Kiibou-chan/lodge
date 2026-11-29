@@ -128,6 +128,8 @@ export class SqlitePositions implements Positions {
       const task = reversed.move.task;
       const last = (await stepEvents(tx, project, task)).at(-1);
       if (last?.seq !== move) throw new Conflict(`${task} has moved since move ${move}`);
+      if (await windowClosed(tx, project, task, move))
+        throw new Conflict("no longer reversible: send it back instead");
       const restored = reversed.before;
       const stored = await workflowRow(tx, project, reversed.after.kind);
       if (!stored || stored.version > move)
@@ -193,4 +195,33 @@ function undoneTask(task: string, from: string, to: string, reason: string): Tas
   if (from === END_STEP)
     return { change: "reopened", id: task, reason, where: "reversal", when: null };
   return null;
+}
+
+// Repeat the read-side window check under the restore write's transaction.
+async function windowClosed(tx: Tx, project: string, task: string, move: number) {
+  const run = await tx
+    .selectFrom("runs")
+    .select("id")
+    .where("project", "=", project)
+    .where("task", "=", task)
+    .where("created", ">", move)
+    .executeTakeFirst();
+  const upload = await tx
+    .selectFrom("artefacts")
+    .select("id")
+    .where("project", "=", project)
+    .where("task", "=", task)
+    .where("seq", ">", move)
+    .executeTakeFirst();
+  if (run || upload) return true;
+  const moves = await tx
+    .selectFrom("events")
+    .select("body")
+    .where("project", "=", project)
+    .where("kind", "=", STEP_MOVED)
+    .where("seq", ">", move)
+    .execute();
+  return moves.some((row) =>
+    (JSON.parse(decodeUtf8(row.body)) as StepBody).move.rests.includes(move),
+  );
 }

@@ -4,6 +4,7 @@ import {
   coreSettings,
   presentHeld,
   reversibility,
+  settleAfterMove,
   waitingAcross,
   withStarts,
 } from "#app";
@@ -12,6 +13,7 @@ import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { isMachineOperation, machineOperation } from "./machines.ts";
 import { settingsFor } from "./membership.ts";
+import { isMoveOperation, moveOperation } from "./move-ops.ts";
 import { exportTargetOperation, importOperation } from "./moving.ts";
 import type { ApiOptions } from "./options.ts";
 import { isRunnerOperation, runnerOperation } from "./runner-operations.ts";
@@ -39,7 +41,8 @@ export function isPersonOperation(operation: string): boolean {
     isStartItemOperation(operation) ||
     isRunnerOperation(operation) ||
     isTaskBranchOperation(operation) ||
-    isActPersonOperation(operation)
+    isActPersonOperation(operation) ||
+    isMoveOperation(operation)
   );
 }
 export interface PersonAnswer {
@@ -59,6 +62,7 @@ export async function personOperation(
   if (isRunnerOperation(operation)) return runnerOperation(options, operation, body, actor);
   if (isTaskBranchOperation(operation)) return taskBranchOperation(options, body, actor);
   if (isActPersonOperation(operation)) return actPersonOperation(options, operation, body, actor);
+  if (isMoveOperation(operation)) return moveOperation(options, operation, body, actor);
   const args = new Args(operation, body);
   args.known(fields[operation] ?? []);
   if (operation === "import") return importOperation(options, actor.name, body);
@@ -131,8 +135,16 @@ export async function personOperation(
   if (typeof seq !== "number" || !Number.isSafeInteger(seq) || seq < 1)
     return args.fail("seq", "a positive whole number");
   if (operation === "approve") {
+    const held = (await lodge.held()).find((h) => h.seq === seq);
     const result = await lodge.approve(seq, handlers);
-    if (result.kind === "act") return { result, checkFailed: false };
+    if (result.kind === "act")
+      return {
+        result:
+          held?.kind === "act" && held.task !== null
+            ? { ...result, settled: await settleAfterMove(options, project, held.task) }
+            : result,
+        checkFailed: false,
+      };
     const outcome = result.kind === "add" ? result.added : result.written;
     return { result, checkFailed: outcome.outcome === AddOutcome.CHECK_FAILED };
   }

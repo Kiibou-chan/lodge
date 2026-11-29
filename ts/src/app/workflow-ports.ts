@@ -106,12 +106,18 @@ export interface StartGate {
 }
 export interface ActHandler {
   readonly scope: "task" | "project";
-  check(project: string, actor: Actor, payload: unknown): Promise<readonly string[]>;
+  check(
+    project: string,
+    actor: Actor,
+    payload: unknown,
+    context?: { readonly person: string; readonly task?: string | null },
+  ): Promise<readonly string[]>;
   apply(
     project: string,
     actor: Actor,
     payload: unknown,
     stamp: ActStamp,
+    context?: { readonly person: string; readonly task?: string | null },
   ): Promise<ActEffect | "already">;
   // A reason the effect can no longer be reversed; null when it can.
   reversible(project: string, effect: ActEffect): Promise<string | null>;
