@@ -1,8 +1,10 @@
+import { CHECK_VERBS, type CheckCommand } from "./task-verbs-check.ts";
 import { MOVE_VERBS, type MoveCommand, moveCommand } from "./task-verbs-moves.ts";
 import { USAGE_VERBS, type UsageCommand, usageCommand } from "./task-verbs-usage.ts";
 import { flag, option, positional, type VerbGroup, verb } from "./verbs.ts";
 
 export type TaskCommand =
+  | CheckCommand
   | MoveCommand
   | UsageCommand
   | ({ readonly kind: "task" } & (
@@ -35,6 +37,7 @@ export const TASKS: VerbGroup<TaskCommand> = {
   verbs: {
     ...MOVE_VERBS,
     ...USAGE_VERBS,
+    ...CHECK_VERBS,
     new: verb(
       "task",
       "new [-h] [--kind {plan,task}] [--parent PLAN] [--assignee PERSON] [--step STEP] [--built-from ARTEFACT] [--text FILE] TITLE",
@@ -115,6 +118,7 @@ export const TASKS: VerbGroup<TaskCommand> = {
     const text = (key: string) => a[key] as string;
     const nullable = (key: string) => (a[key] ?? null) as string | null;
     const id = text("id");
+    if (name === "check") return { kind: "task", verb: name, id };
     if (Object.hasOwn(USAGE_VERBS, name)) return usageCommand(name, a);
     switch (name) {
       case "new":

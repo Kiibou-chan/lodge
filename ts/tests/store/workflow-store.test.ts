@@ -85,6 +85,34 @@ test("a_repository_withdrawal_reaches_later_versions_with_the_same_repository", 
     context.settings.set("storage", AUTHOR, settingsOf("/srv/a"), 99_999, null),
   ).rejects.toThrow("no settings version 99999");
 });
+test("late_claims_keep_unreversed_versions_and_withdraw_reversed_versions_after_rebuild", async () => {
+  const w = await adopted();
+  await w.create(created("k-task00"));
+  await w.settings.set("storage", AUTHOR, settingsOf("/synthetic/a"), null, null);
+  const first = (await w.settings.of("storage")).seq;
+  await w.settings.set("storage", AUTHOR, settingsOf("/synthetic/b"), null, null);
+  const reversed = (await w.settings.of("storage")).seq;
+  await w.settings.set("storage", AUTHOR, settingsOf("/synthetic/b", 45), null, null);
+  const later = (await w.settings.of("storage")).seq;
+  await w.settings.set("storage", AUTHOR, settingsOf("/synthetic/a"), reversed, null);
+  await w.settings.set("storage", AUTHOR, settingsOf("/synthetic/b"), null, null);
+  const fresh = (await w.settings.of("storage")).seq;
+  const record = (version: number) => w.claims.record("storage", AUTHOR, check(version, "late"));
+  for (const replay of [false, true]) {
+    if (replay) await rebuild(w.database);
+    const checks = await Promise.all([0, first, reversed, later, fresh].map(record));
+    expect(checks.map((c) => [c.settings, c.withdrawn, c.outcome])).toEqual([
+      [0, false, "confirmed"],
+      [first, false, "confirmed"],
+      [reversed, true, "unknown"],
+      [later, true, "unknown"],
+      [fresh, false, "confirmed"],
+    ]);
+    const before = await w.claims.of("storage", "k-task00");
+    await rebuild(w.database);
+    expect(await w.claims.of("storage", "k-task00")).toEqual(before);
+  }
+});
 test("a_stamped_settings_write_happens_once", async () => {
   const context = await adopted();
   const seq = await heldAct(context);

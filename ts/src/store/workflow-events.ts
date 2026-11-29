@@ -19,7 +19,7 @@ export const STEP_MOVED = "step-moved";
 export const CLAIM_CHECKED = "claim-checked";
 export const PROCESS_SET = "process-set";
 export const ACT_RULES_SET = "act-rules-set";
-const WITHDRAWN_REASON = "checked against a reversed setting";
+export const WITHDRAWN_REASON = "checked against a reversed setting";
 type Row = Selectable<Tables["events"]>;
 type Apply = (tx: Transaction<Tables>, row: Row) => Promise<void>;
 interface WorkflowSetBody {
@@ -37,6 +37,8 @@ export interface StepBody {
 export interface ProcessSetBody {
   readonly settings: ProcessSettings;
   readonly withdraw: readonly number[];
+  // Settings versions invalidated by this reversal, including checks still in flight.
+  readonly withdrawnSettings?: readonly number[];
 }
 // A project's settings row: settings null and version 0 until the first process-set.
 export interface SettingsRow {

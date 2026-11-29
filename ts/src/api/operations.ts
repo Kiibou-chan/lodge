@@ -4,6 +4,7 @@ import { ACT_FIELDS, actOperation, isActOperation } from "./acts.ts";
 import { LAUNCH_FIELDS, launchOperation } from "./agent-launch.ts";
 import { Args, isObject } from "./args.ts";
 import { ARTEFACT_FIELDS, artefactOperation, isArtefactOperation } from "./artefacts.ts";
+import { CLAIM_FIELDS, claimOperation, isClaimOperation } from "./claim-ops.ts";
 import { ApiError } from "./errors.ts";
 import { settingsFor } from "./membership.ts";
 import type { ApiOptions } from "./options.ts";
@@ -38,6 +39,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   ...ACT_FIELDS,
   ...WORKFLOW_FIELDS,
   ...USAGE_FIELDS,
+  ...CLAIM_FIELDS,
 };
 export function operationArgs(operation: string, body: Record<string, unknown>): Args {
   if (!Object.hasOwn(fields, operation))
@@ -104,6 +106,7 @@ export async function operate(
   if (args.operation === "project-create") return createProject(options, project, args);
   const settings = await settingsFor(options, project, actor);
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
+  if (isClaimOperation(args.operation)) return claimOperation(options, args, project);
   if (isUsageOperation(args.operation)) return usageOperation(options, args, project);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
   if (isWorkflowOperation(args.operation)) return workflowOperation(options, args, project, actor);

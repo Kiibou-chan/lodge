@@ -89,6 +89,7 @@ const extras = new Set([
   "exportingProjects",
   "WaitingKind",
   "presentHeld",
+  "checkTask",
   "waitingAcross",
   "ProjectTasks",
   "reopenTask",
