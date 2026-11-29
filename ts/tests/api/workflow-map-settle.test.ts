@@ -28,7 +28,7 @@ for (const boundary of ["direct", "held"] as const) {
       };
       const fetch = handler({ ...w.options, workflow: { ...w.workflow, positions } });
       const payload = { text, map: { finish: "done" } };
-      let answer;
+      let answer: Awaited<ReturnType<typeof w.call>>;
       if (boundary === "direct") answer = await w.call("workflow-set", payload, true, fetch);
       else {
         const relay = await w.call(

@@ -196,11 +196,16 @@ test("a_repeated_adoption_apply_answers_already", async () => {
   const make = ACT_HANDLERS["workflow-change"];
   if (!make) throw new Error("no workflow handler");
   expect(
-    await make(w.workflow, { ...w.options, workflow: w.workflow }).apply("work", person("ada"), payload, {
-      seq: r.result.seq,
-      event: "act-approved",
-      from: "open",
-      by: "person",
-    }),
+    await make(w.workflow, { ...w.options, workflow: w.workflow }).apply(
+      "work",
+      person("ada"),
+      payload,
+      {
+        seq: r.result.seq,
+        event: "act-approved",
+        from: "open",
+        by: "person",
+      },
+    ),
   ).toBe("already");
 });

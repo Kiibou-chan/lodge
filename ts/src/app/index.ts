@@ -75,6 +75,7 @@ export type {
   /** @public */
   StartAnswer,
 } from "./runner-hub.ts";
+export type { RunEvent } from "./runs.ts";
 export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
 export type { SessionMessages } from "./session-questions.ts";
 export { mayRecordSession, mayReportOn, ownTask } from "./session-rules.ts";
@@ -94,6 +95,7 @@ export {
   runPlace,
   type StepRunDeps,
 } from "./step-runs.ts";
+export { type TaskFlags, taskFlags } from "./task-flags.ts";
 export {
   ProjectTasks,
   reopenTask,
@@ -103,6 +105,7 @@ export {
   taskError,
 } from "./tasks.ts";
 export * from "./time.ts";
+export { taskUsage } from "./usage-totals.ts";
 export { waitingAcross } from "./waiting-across.ts";
 export { WaitingKind } from "./waiting-model.ts";
 export { withStarts } from "./waiting-starts.ts";

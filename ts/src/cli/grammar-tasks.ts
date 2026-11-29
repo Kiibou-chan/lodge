@@ -1,8 +1,10 @@
 import { MOVE_VERBS, type MoveCommand, moveCommand } from "./task-verbs-moves.ts";
+import { USAGE_VERBS, type UsageCommand, usageCommand } from "./task-verbs-usage.ts";
 import { flag, option, positional, type VerbGroup, verb } from "./verbs.ts";
 
 export type TaskCommand =
   | MoveCommand
+  | UsageCommand
   | ({ readonly kind: "task" } & (
       | {
           readonly verb: "new";
@@ -32,6 +34,7 @@ export const TASKS: VerbGroup<TaskCommand> = {
   summary: "tasks of the project: plans and the tasks inside them, one level deep",
   verbs: {
     ...MOVE_VERBS,
+    ...USAGE_VERBS,
     new: verb(
       "task",
       "new [-h] [--kind {plan,task}] [--parent PLAN] [--assignee PERSON] [--step STEP] [--built-from ARTEFACT] [--text FILE] TITLE",
@@ -112,6 +115,7 @@ export const TASKS: VerbGroup<TaskCommand> = {
     const text = (key: string) => a[key] as string;
     const nullable = (key: string) => (a[key] ?? null) as string | null;
     const id = text("id");
+    if (Object.hasOwn(USAGE_VERBS, name)) return usageCommand(name, a);
     switch (name) {
       case "new":
         return {

@@ -70,6 +70,7 @@ test("the_start_rules_use_the_runs_role_and_apply_chain_bounds", async () => {
   const runs: Runs = {
     start: real.start.bind(real),
     change: real.change.bind(real),
+    history: real.history.bind(real),
     runs: async () => [
       {
         id: "r-own000",
