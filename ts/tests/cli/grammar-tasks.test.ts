@@ -87,6 +87,7 @@ test("the_task_group_answers_help_and_names_its_verbs", () => {
     "back",
     "usage",
     "flags",
+    "check",
     "new",
     "show",
     "list",
@@ -106,11 +107,11 @@ test.each([
   [["task"], "lodge task: error: the following arguments are required: VERB"],
   [
     ["task", "nosuch"],
-    "lodge task: error: argument VERB: invalid choice: 'nosuch' (choose from go, back, usage, flags, new, show, list, assign, step, built-from, done, reopen)",
+    "lodge task: error: argument VERB: invalid choice: 'nosuch' (choose from go, back, usage, flags, check, new, show, list, assign, step, built-from, done, reopen)",
   ],
   [
     ["task", "constructor"],
-    "lodge task: error: argument VERB: invalid choice: 'constructor' (choose from go, back, usage, flags, new, show, list, assign, step, built-from, done, reopen)",
+    "lodge task: error: argument VERB: invalid choice: 'constructor' (choose from go, back, usage, flags, check, new, show, list, assign, step, built-from, done, reopen)",
   ],
   [["task", "show"], "lodge task show: error: the following arguments are required: TASK"],
   [

@@ -3,6 +3,7 @@ import { oneLine, suppliedLines, type Task } from "#core";
 import type { Call } from "./client.ts";
 import { readExact } from "./files.ts";
 import type { TaskCommand } from "./grammar-tasks.ts";
+import { runCheck } from "./task-verbs-check.ts";
 import { runMove } from "./task-verbs-moves.ts";
 import { runUsage } from "./task-verbs-usage.ts";
 
@@ -57,6 +58,8 @@ export async function runTask(
   const changed = async (operation: string, body: Readonly<Record<string, unknown>>) =>
     print(taskLine((await call(operation, body)) as Task));
   switch (command.verb) {
+    case "check":
+      return runCheck(command, call, out);
     case "go":
     case "back":
       return runMove(command, call, out);
