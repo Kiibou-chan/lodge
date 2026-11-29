@@ -7,6 +7,7 @@ import {
   settleAfterMove,
   waitingAcross,
   withStarts,
+  withSteps,
 } from "#app";
 import { actHandlers, actPersonOperation, isActPersonOperation } from "./acts.ts";
 import { Args } from "./args.ts";
@@ -101,16 +102,20 @@ export async function personOperation(
         result: await waitingAcross(
           options.projects,
           async (project) =>
-            withStarts(
-              options
-                .lodgeFor(
-                  project,
-                  coreSettings((await options.projects.settings(project)) ?? {}),
-                  actor,
-                )
-                .acting(actHandlers(options)),
-              options.startItems,
-              options.tasks,
+            withSteps(
+              withStarts(
+                options
+                  .lodgeFor(
+                    project,
+                    coreSettings((await options.projects.settings(project)) ?? {}),
+                    actor,
+                  )
+                  .acting(actHandlers(options)),
+                options.startItems,
+                options.tasks,
+                options,
+              ),
+              options,
             ),
           actor.name,
         ),

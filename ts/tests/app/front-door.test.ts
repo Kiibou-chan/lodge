@@ -138,6 +138,7 @@ const extras = new Set([
   "StartRequest",
   "startFields",
   "withStarts",
+  "withSteps",
   ...["Dispatch", "dispatcher", "LaunchAnswer", "launchRuns", "relaying"],
   "launchable",
   "StartWaitReason",

@@ -64,7 +64,10 @@ test("waiting_across_answers_start_items_written_through_the_port_for_their_pers
       root: "k-tap000",
       reason: "held",
       task: { id: "k-sab000", title: "Draw the page", step: "sketch" },
-      answers: [{ operation: "start-dismiss", fields: { project: "work", item: held } }],
+      answers: [
+        { operation: "start-accept", fields: { project: "work", item: held } },
+        { operation: "start-dismiss", fields: { project: "work", item: held } },
+      ],
     },
     { project: "work", kind: "start", starter: "person", by: "ada", reason: "no-runner" },
     {

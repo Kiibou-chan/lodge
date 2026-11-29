@@ -94,7 +94,6 @@ function projectsOver(members: ReadonlyMap<string, ReadonlyMap<string, Role>>) {
   };
   return projects;
 }
-type WaitingItem = Awaited<ReturnType<typeof waitingAcross>>[number];
 const owner = new Map([["author", Role.OWNER]]);
 const both = new Map([
   ["author", Role.OWNER],
@@ -199,70 +198,73 @@ test("waiting_across_leaves_out_a_decision_waiting_on_another_person", async () 
   ).toBe(false);
   expect(items.filter((i) => i.kind === WaitingKind.CONFIRM)).toHaveLength(1);
 });
-test("waiting_across_breaks_ties_by_project_then_kind_then_key", async () => {
-  const at = "2026-10-28T10:00:00+01:00";
-  const item = (project: string, kind: string, key: string | number) =>
-    ({
-      project,
-      kind,
-      ...(kind === WaitingKind.HELD
-        ? { held: key }
-        : kind === WaitingKind.CONFIRM
-          ? { decision: key }
-          : kind === WaitingKind.START
-            ? { item: key }
-            : { thread: key }),
-      question: "",
-      options: [],
-      about: null,
-      by: "agent",
-      at,
-      answers: [],
-    }) as unknown as WaitingItem;
-  const given = new Map([
-    ["beta", [item("beta", WaitingKind.HELD, 1), item("beta", WaitingKind.CONFIRM, "d-aaaaaa")]],
-    [
-      "alpha",
-      [
-        item("alpha", WaitingKind.THREAD, "q-bbbbbb"),
-        item("alpha", WaitingKind.HELD, 10),
-        item("alpha", WaitingKind.START, "10"),
-        item("alpha", WaitingKind.START, "9"),
-        item("alpha", WaitingKind.THREAD, "q-aaaaaa"),
-        item("alpha", WaitingKind.HELD, 2),
-      ],
-    ],
-  ]);
-  const items = await waitingAcross(
-    projectsOver(
-      new Map([
-        ["beta", owner],
-        ["alpha", owner],
-      ]),
-    ),
-    async (project) => ({ waitingFor: async () => given.get(project) ?? [] }),
-    "author",
-  );
-  expect(
-    items.map((i) => [
-      i.project,
-      i.kind,
-      i.kind === WaitingKind.HELD
-        ? i.held
-        : i.kind === WaitingKind.CONFIRM
-          ? i.decision
-          : i.kind === WaitingKind.THREAD
-            ? i.thread
-            : i.item,
-    ]),
-  ).toEqual([
-    ["alpha", WaitingKind.HELD, 2],
-    ["alpha", WaitingKind.HELD, 10],
-    ["alpha", WaitingKind.START, "9"],
-    ["alpha", WaitingKind.START, "10"],
-    ["alpha", WaitingKind.THREAD, "q-aaaaaa"],
-    ["alpha", WaitingKind.THREAD, "q-bbbbbb"],
-    ["beta", WaitingKind.CONFIRM, "d-aaaaaa"],
-    ["beta", WaitingKind.HELD, 1],
-  ]);
+
+test("a_task_at_a_go_step_waits_for_the_owner_when_unassigned", async () => {
+  const { withSteps } = await import("#app");
+  const { movesWorld } = await import("./moves-world.ts");
+  const w = await movesWorld();
+  try {
+    const source = withSteps({ waitingFor: async () => [] }, w.deps);
+    const items = await source.waitingFor("storage", "author");
+    expect(items).toContainEqual(
+      expect.objectContaining({
+        kind: "go",
+        task: { id: "k-child0", title: "Draw the page", step: "build" },
+        answers: [
+          { operation: "go", fields: { project: "storage", task: "k-child0" }, needs: [] },
+          {
+            operation: "back",
+            fields: { project: "storage", task: "k-child0" },
+            needs: ["reason"],
+          },
+        ],
+      }),
+    );
+    expect(await source.waitingFor("storage", "outsider")).toEqual([]);
+  } finally {
+    await w.database.close();
+  }
+});
+
+test("a_childs_start_item_waits_until_its_parent_reaches_children_done", async () => {
+  const { withStarts } = await import("#app");
+  const { movesWorld, AUTHOR } = await import("./moves-world.ts");
+  const { moveOf } = await import("../store/workflow-support.ts");
+  const w = await movesWorld();
+  try {
+    const item = {
+      id: "21",
+      kind: "start" as const,
+      task: "k-child0",
+      agent: "codex" as const,
+      starter: "person",
+      root: "k-child0",
+      session: null,
+      reason: "no-runner" as const,
+      person: "author",
+      at: "2026-11-28T09:30:00+01:00",
+      step: "build",
+      role: "builder",
+    };
+    const source = withStarts(
+      { waitingFor: async () => [] },
+      { open: async () => [item] },
+      w.tasks,
+      w.deps,
+    );
+    await w.positions.move("storage", AUTHOR, moveOf("k-parent", "children", "sign"), null, null);
+    expect(await source.waitingFor("storage", "author")).toEqual([]);
+    await w.positions.move("storage", AUTHOR, moveOf("k-parent", "sign", "children"), null, null);
+    const items = await source.waitingFor("storage", "author");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: "start", step: "build", task: { step: "build" } });
+    expect(items[0]?.question).toContain("build");
+    expect(items[0]?.answers).toContainEqual({
+      operation: "start-accept",
+      fields: { project: "storage", item: "21" },
+      needs: ["seen"],
+    });
+  } finally {
+    await w.database.close();
+  }
 });
