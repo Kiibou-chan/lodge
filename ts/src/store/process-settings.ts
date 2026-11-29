@@ -44,7 +44,11 @@ function sameRules(stored: StoredActRules, read: StoredActRules): boolean {
 }
 const KINDS: ReadonlySet<string> = new Set(Object.values(ActKind));
 // The claim checks run under version from, or under a later version with its repository.
-async function withdrawnFrom(tx: Tx, project: string, from: number): Promise<number[]> {
+async function withdrawnFrom(
+  tx: Tx,
+  project: string,
+  from: number,
+): Promise<Pick<ProcessSetBody, "withdraw" | "withdrawnSettings">> {
   const versions = await tx
     .selectFrom("events")
     .select(["seq", "body"])
@@ -68,12 +72,13 @@ async function withdrawnFrom(tx: Tx, project: string, from: number): Promise<num
     .where("project", "=", project)
     .orderBy("seq", "asc")
     .execute();
-  return claims
+  const withdraw = claims
     .filter((row) => {
       const check = JSON.parse(decodeUtf8(row.body)) as ClaimCheck;
       return !check.withdrawn && same.has(check.settings);
     })
     .map((row) => row.seq);
+  return { withdraw, withdrawnSettings: [...same] };
 }
 export class SqliteSettings implements Settings {
   constructor(
@@ -109,11 +114,12 @@ export class SqliteSettings implements Settings {
       const keys = ["repository", "remote", "base", "silentAfter"] as const;
       if (read && keys.some((key) => stored[key] !== read[key]))
         throw new Conflict("the settings changed meanwhile; nothing was written");
-      const withdraw = withdrawFrom === null ? [] : await withdrawnFrom(tx, project, withdrawFrom);
+      const withdrawal =
+        withdrawFrom === null ? { withdraw: [] } : await withdrawnFrom(tx, project, withdrawFrom);
       const { repository, remote, base, silentAfter } = settings;
       const body: ProcessSetBody = {
         settings: { repository, remote, base, silentAfter },
-        withdraw,
+        ...withdrawal,
       };
       const at = stampOf(this.clock.now());
       const seq = await appendEvents(tx, project, actorText(writer), at, [

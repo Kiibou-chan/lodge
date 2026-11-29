@@ -3,14 +3,19 @@ import { type ClaimCheck, decodeUtf8 } from "#core";
 import { appendEvents, json } from "./events.ts";
 import { touchHead } from "./read-tree.ts";
 import type { LodgeDatabase } from "./schema.ts";
-import { CLAIM_CHECKED, PROCESS_SET } from "./workflow-events.ts";
+import {
+  CLAIM_CHECKED,
+  PROCESS_SET,
+  type ProcessSetBody,
+  WITHDRAWN_REASON,
+} from "./workflow-events.ts";
 
 export class SqliteClaims implements Claims {
   constructor(
     private readonly database: LodgeDatabase,
     private readonly clock: Clock,
   ) {}
-  // The store sets the check's at; a new check is never withdrawn; settings 0 is the defaults.
+  // The store sets the check's at and withdraws checks under reversed settings; 0 is the defaults.
   async record(
     project: string,
     writer: Writer,
@@ -36,7 +41,24 @@ export class SqliteClaims implements Claims {
           .executeTakeFirst());
       if (!version) throw new NotFound(`no settings version ${check.settings}`);
       const at = stampOf(this.clock.now());
-      const recorded = { ...check, withdrawn: false, at };
+      const changes = await tx
+        .selectFrom("events")
+        .select("body")
+        .where("project", "=", project)
+        .where("kind", "=", PROCESS_SET)
+        .where("seq", ">", check.settings)
+        .execute();
+      const withdrawn = changes.some((row) =>
+        (JSON.parse(decodeUtf8(row.body)) as ProcessSetBody).withdrawnSettings?.includes(
+          check.settings,
+        ),
+      );
+      const recorded: Omit<ClaimCheck, "seq"> = {
+        ...check,
+        ...(withdrawn ? { outcome: "unknown", reason: WITHDRAWN_REASON } : {}),
+        withdrawn,
+        at,
+      };
       const seq = await appendEvents(tx, project, actorText(writer), at, [
         { kind: CLAIM_CHECKED, path: null, body: json(recorded), message: null },
       ]);
