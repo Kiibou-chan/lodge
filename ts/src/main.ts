@@ -1,6 +1,5 @@
 import { homedir } from "node:os";
 import {
-  ACT_HANDLERS,
   type ApiOptions,
   listen,
   lodgesOver,
@@ -16,6 +15,7 @@ import {
   exportingProjects,
   LodgeError,
   type Projects,
+  workflowStartGate,
 } from "#app";
 import {
   CliError,
@@ -148,9 +148,6 @@ process.exitCode =
             const options: ApiOptions = {
               workflow,
               facts: gitFacts,
-              acts: Object.fromEntries(
-                Object.entries(ACT_HANDLERS).map(([kind, make]) => [kind, make(workflow)]),
-              ),
               moving: {
                 targets,
                 exporters,
@@ -180,7 +177,11 @@ process.exitCode =
               log: err,
             };
             return {
-              options: withRunners(options, { ...runnerStores(database, clock), timers }),
+              options: withRunners(options, {
+                ...runnerStores(database, clock),
+                timers,
+                gate: workflowStartGate(options),
+              }),
             };
           },
         })

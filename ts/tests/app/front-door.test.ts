@@ -27,6 +27,15 @@ const names = [...all.matchAll(/"([A-Za-z_][A-Za-z_0-9]*)"/gu)].map((m) => {
 });
 const expected = new Set(names);
 const extras = new Set([
+  ...[
+    "MoveDeps",
+    "go",
+    "back",
+    "settleTask",
+    "settleAfterMove",
+    "moveHandler",
+    "workflowStartGate",
+  ],
   "parseHookSettings",
   "Accounts",
   "AgentToken",

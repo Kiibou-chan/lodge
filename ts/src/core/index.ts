@@ -75,7 +75,6 @@ export {
 export {
   effectiveBasis,
   goMove,
-  /** @public */
   type Settled,
   sendBack,
   settle,

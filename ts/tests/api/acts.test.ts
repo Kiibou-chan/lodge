@@ -1,17 +1,27 @@
 import { expect, test } from "bun:test";
 import { handler } from "#api";
-import { type ActHandlers, person, type WorkflowStores } from "#app";
+import { type ActHandlers, person } from "#app";
+import { SqliteClaims, SqlitePositions, SqliteWorkflows } from "#store";
 import { MemorySettings, MovingHandler } from "../app/act-fakes.ts";
 import { SESSION_COOKIE, world } from "./world.ts";
 
 type World = Awaited<ReturnType<typeof world>>;
 
-// The act rules are the only workflow store an act reads before B1.
+// Act rules and workflow reads share the in-memory project's stores.
 async function served(withWorkflow = true, acts: (w: World) => ActHandlers = () => ({})) {
   const w = await world();
   const settings = new MemorySettings(w.options.projects.storeFor("work", person("ada")));
   const options = withWorkflow
-    ? { ...w.options, workflow: { settings } as unknown as WorkflowStores, acts: acts(w) }
+    ? {
+        ...w.options,
+        workflow: {
+          settings,
+          workflows: new SqliteWorkflows(w.database, w.options.clock),
+          positions: new SqlitePositions(w.database, w.options.clock),
+          claims: new SqliteClaims(w.database, w.options.clock),
+        },
+        acts: acts(w),
+      }
     : w.options;
   const fetch = handler(options);
   await w.asPerson("projects");
@@ -113,7 +123,12 @@ test("an_act_relayed_at_once_is_reversed_by_her_decline", async () => {
   const relayed = (
     await asAgent("relay", { ...RULES_CHANGE, act: "go", task, payload: { to: "review" } })
   ).result;
-  expect(relayed).toEqual({ seq: expect.any(Number), state: "flagged", problems: [] });
+  expect(relayed).toEqual({
+    seq: expect.any(Number),
+    state: "flagged",
+    problems: [],
+    settled: "stay",
+  });
   expect(go.position).toBe("review");
   expect((await asPerson("held", {})).result).toMatchObject([
     { act: "go", by: `agent (token ${issued.token.id})`, state: "flagged", reversible: null },

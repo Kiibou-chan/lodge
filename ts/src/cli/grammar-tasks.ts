@@ -1,33 +1,37 @@
+import { MOVE_VERBS, type MoveCommand, moveCommand } from "./task-verbs-moves.ts";
 import { flag, option, positional, type VerbGroup, verb } from "./verbs.ts";
 
-export type TaskCommand = { readonly kind: "task" } & (
-  | {
-      readonly verb: "new";
-      readonly title: string;
-      readonly taskKind: "plan" | "task";
-      readonly parent: string | null;
-      readonly assignee: string | null;
-      readonly step: string;
-      readonly builtFrom: string | null;
-      readonly file: string | null;
-    }
-  | { readonly verb: "show" | "done"; readonly id: string }
-  | { readonly verb: "list" }
-  | { readonly verb: "assign"; readonly id: string; readonly assignee: string | null }
-  | { readonly verb: "step"; readonly id: string; readonly step: string }
-  | { readonly verb: "built-from"; readonly id: string; readonly builtFrom: string | null }
-  | {
-      readonly verb: "reopen";
-      readonly id: string;
-      readonly file: string;
-      readonly where: string | null;
-      readonly when: string | null;
-    }
-);
+export type TaskCommand =
+  | MoveCommand
+  | ({ readonly kind: "task" } & (
+      | {
+          readonly verb: "new";
+          readonly title: string;
+          readonly taskKind: "plan" | "task";
+          readonly parent: string | null;
+          readonly assignee: string | null;
+          readonly step: string;
+          readonly builtFrom: string | null;
+          readonly file: string | null;
+        }
+      | { readonly verb: "show" | "done"; readonly id: string }
+      | { readonly verb: "list" }
+      | { readonly verb: "assign"; readonly id: string; readonly assignee: string | null }
+      | { readonly verb: "step"; readonly id: string; readonly step: string }
+      | { readonly verb: "built-from"; readonly id: string; readonly builtFrom: string | null }
+      | {
+          readonly verb: "reopen";
+          readonly id: string;
+          readonly file: string;
+          readonly where: string | null;
+          readonly when: string | null;
+        }
+    ));
 const TASK = "TASK                  the task's ID, k- and six characters";
 export const TASKS: VerbGroup<TaskCommand> = {
   summary: "tasks of the project: plans and the tasks inside them, one level deep",
   verbs: {
+    ...MOVE_VERBS,
     new: verb(
       "task",
       "new [-h] [--kind {plan,task}] [--parent PLAN] [--assignee PERSON] [--step STEP] [--built-from ARTEFACT] [--text FILE] TITLE",
@@ -104,6 +108,7 @@ export const TASKS: VerbGroup<TaskCommand> = {
     ),
   },
   command(name, a) {
+    if (name === "go" || name === "back") return moveCommand(name, a);
     const text = (key: string) => a[key] as string;
     const nullable = (key: string) => (a[key] ?? null) as string | null;
     const id = text("id");

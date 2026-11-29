@@ -4,9 +4,11 @@ import {
   type Actor,
   actScope,
   type Lodge,
+  moveHandler,
   rulesChange,
   setRules,
   settingsChange,
+  settleAfterMove,
   type WorkflowStores,
   workflowChange,
 } from "#app";
@@ -19,13 +21,16 @@ import type { ApiOptions } from "./options.ts";
 
 // The handler of each kind of act, over the project's workflow stores; a kind absent has none yet.
 export const ACT_HANDLERS: Partial<
-  Readonly<Record<ActKind, (stores: WorkflowStores) => ActHandler>>
+  Readonly<Record<ActKind, (stores: WorkflowStores, options: ApiOptions) => ActHandler>>
 > = {
   "workflow-change": (stores) => workflowChange(stores.workflows),
   "start-rules-change": (stores) => workflowChange(stores.workflows, true),
   "repository-change": (stores) => settingsChange(stores.settings, true),
   "settings-change": (stores) => settingsChange(stores.settings),
   "rules-change": (stores) => rulesChange(stores.settings),
+  go: (_stores, options) => moveHandler(options, "go"),
+  "send-back": (_stores, options) => moveHandler(options, "send-back"),
+  reopen: (_stores, options) => moveHandler(options, "reopen"),
 };
 // The registered handlers over options' workflow stores, with options' own; each must act on the
 // scope its kind does.
@@ -33,7 +38,9 @@ export function actHandlers(options: ApiOptions): ActHandlers {
   const stores = options.workflow;
   if (stores === undefined) return {};
   const handlers: ActHandlers = {
-    ...Object.fromEntries(Object.entries(ACT_HANDLERS).map(([kind, make]) => [kind, make(stores)])),
+    ...Object.fromEntries(
+      Object.entries(ACT_HANDLERS).map(([kind, make]) => [kind, make(stores, options)]),
+    ),
     ...options.acts,
   };
   for (const [kind, handler] of Object.entries(handlers)) {
@@ -64,7 +71,7 @@ export async function actOperation(
     members: await options.projects.members(project),
     token: projectTokenOf(actor),
   };
-  return lodge.relay(ports, {
+  const answer = await lodge.relay(ports, {
     project,
     act: args.choice("act", Object.values(ActKind)),
     person: args.string("person"),
@@ -74,6 +81,9 @@ export async function actOperation(
     when: args.nullable("when"),
     payload: args.body["payload"] ?? null,
   });
+  return answer.state === "flagged" && args.nullable("task") !== null
+    ? { ...answer, settled: await settleAfterMove(options, project, args.string("task")) }
+    : answer;
 }
 export function isActPersonOperation(operation: string): boolean {
   return operation === "rules-set";

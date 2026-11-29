@@ -1,4 +1,4 @@
-import { type Actor, ArtefactKind, ProjectArtefacts } from "#app";
+import { type Actor, ArtefactKind, ProjectArtefacts, settleTask } from "#app";
 import type { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import type { ApiOptions } from "./options.ts";
@@ -42,13 +42,18 @@ export async function artefactOperation(
   switch (args.operation) {
     case "artefact-add": {
       const kinds = Object.values(ArtefactKind);
-      return artefacts.add({
+      const added = await artefacts.add({
         task: args.string("task"),
         name: args.string("name"),
         kind: args.body["kind"] == null ? null : args.choice("kind", kinds),
         mediaType: args.nullable("mediaType"),
         bytes: bytesOf(args),
       });
+      return {
+        ...added,
+        settled:
+          added.review === null ? "stay" : await settleTask(options, project, added.artefact.task),
+      };
     }
     case "artefact-list":
       return artefacts.list(args.nullable("task"));

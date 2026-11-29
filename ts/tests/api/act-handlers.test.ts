@@ -1,14 +1,18 @@
 import { expect, test } from "bun:test";
 import { ACT_HANDLERS, handler } from "#api";
-import { agent, coreSettings, type WorkflowStores } from "#app";
+import { person, type WorkflowStores } from "#app";
 import { type ActKind, FIXED_HOLD } from "#core";
 import { SqliteClaims, SqlitePositions, SqliteSettings, SqliteWorkflows } from "#store";
+import { created, moveOf, workflowOf } from "../store/workflow-support.ts";
 import { SESSION_COOKIE, world } from "./world.ts";
 
 // A payload each registered kind that may act at once applies; a new handler adds its own here.
 const AT_ONCE: Partial<Readonly<Record<ActKind, unknown>>> = {
   "repository-change": { repository: "/synthetic/repository" },
   "settings-change": { silentAfter: 45 },
+  go: { task: "k-mves00" },
+  "send-back": { task: "k-mves00", target: "work", reason: "Fix it" },
+  reopen: { task: "k-mves00", target: "work", reason: "Fix it" },
 };
 
 test("every_act_that_may_apply_at_once_keeps_its_effect_on_its_row", async () => {
@@ -22,6 +26,15 @@ test("every_act_that_may_apply_at_once_keeps_its_effect_on_its_row", async () =>
     claims: new SqliteClaims(w.database, clock),
     settings: new SqliteSettings(w.database, clock),
   };
+  await w.options.tasks.change("work", person("ada"), created("k-mves00"));
+  await workflow.workflows.set(
+    "work",
+    person("ada"),
+    "flow",
+    workflowOf("task", ["work", "sign"]),
+    {},
+    null,
+  );
   const fetch = handler({ ...w.options, workflow });
   await w.asPerson("projects");
   const call = async (r: Request) => JSON.parse(await (await fetch(r)).text());
@@ -34,12 +47,26 @@ test("every_act_that_may_apply_at_once_keeps_its_effect_on_its_row", async () =>
   const rules = Object.fromEntries(kinds.map((kind) => [kind, "at-once"]));
   if (kinds.length > 0) expect(await asPerson("rules-set", { rules })).toEqual({ result: rules });
   for (const kind of kinds) {
+    const from = (await workflow.positions.of("work", "k-mves00"))?.step ?? "work";
+    const to = kind === "reopen" ? "done" : "work";
+    if (from !== to)
+      await workflow.positions.move(
+        "work",
+        person("ada"),
+        moveOf("k-mves00", from, to),
+        to === "done"
+          ? { change: "done", id: "k-mves00" }
+          : from === "done"
+            ? { change: "reopened", id: "k-mves00", reason: "Again", where: "test", when: null }
+            : null,
+        null,
+      );
     const relayed = await call(
       w.request("relay", {
         project: "work",
         act: kind,
         person: "ada",
-        task: null,
+        task: ["go", "send-back", "reopen"].includes(kind) ? "k-mves00" : null,
         words: "Do it now.",
         where: "chat",
         when: null,
@@ -47,9 +74,8 @@ test("every_act_that_may_apply_at_once_keeps_its_effect_on_its_row", async () =>
       }),
     );
     expect(relayed.result).toMatchObject({ state: "flagged", problems: [] });
-    const held = await w.options.lodgeFor("work", coreSettings({}), agent("reader")).held();
-    const row = held.find((row) => row.seq === relayed.result.seq);
-    expect(row?.kind === "act" ? row.effect : undefined).toBeDefined();
+    const held = await w.projects.storeFor("work", person("ada")).held();
+    expect(held.find((row) => row.seq === relayed.result.seq)?.effect).toBeDefined();
   }
 });
 test("a_relayed_rules_change_against_the_real_settings_store_applies_on_her_approval", async () => {

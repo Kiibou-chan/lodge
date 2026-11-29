@@ -4,6 +4,7 @@ import {
   coreSettings,
   presentHeld,
   reversibility,
+  settleAfterMove,
   waitingAcross,
   withStarts,
 } from "#app";
@@ -12,6 +13,7 @@ import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { isMachineOperation, machineOperation } from "./machines.ts";
 import { settingsFor } from "./membership.ts";
+import { isMoveOperation, moveOperation } from "./move-ops.ts";
 import { exportTargetOperation, importOperation } from "./moving.ts";
 import type { ApiOptions } from "./options.ts";
 import { isRunnerOperation, runnerOperation } from "./runner-operations.ts";
@@ -19,7 +21,11 @@ import { isStartItemOperation, startItemOperation } from "./start-items.ts";
 import { isTaskBranchOperation, taskBranchOperation } from "./task-branch.ts";
 import { issueToken } from "./tokens.ts";
 
-import { isWorkflowPersonOperation, workflowPersonOperation } from "./workflow-ops.ts";
+import {
+  isWorkflowPersonOperation,
+  settleWorkflowMap,
+  workflowPersonOperation,
+} from "./workflow-ops.ts";
 
 const fields: Readonly<Record<string, readonly string[]>> = {
   import: ["project", "repository", "rev", "settingsRev"],
@@ -42,7 +48,8 @@ export function isPersonOperation(operation: string): boolean {
     isRunnerOperation(operation) ||
     isTaskBranchOperation(operation) ||
     isActPersonOperation(operation) ||
-    isWorkflowPersonOperation(operation)
+    isWorkflowPersonOperation(operation) ||
+    isMoveOperation(operation)
   );
 }
 export interface PersonAnswer {
@@ -64,6 +71,7 @@ export async function personOperation(
   if (isRunnerOperation(operation)) return runnerOperation(options, operation, body, actor);
   if (isTaskBranchOperation(operation)) return taskBranchOperation(options, body, actor);
   if (isActPersonOperation(operation)) return actPersonOperation(options, operation, body, actor);
+  if (isMoveOperation(operation)) return moveOperation(options, operation, body, actor);
   const args = new Args(operation, body);
   args.known(fields[operation] ?? []);
   if (operation === "import") return importOperation(options, actor.name, body);
@@ -136,11 +144,34 @@ export async function personOperation(
   if (typeof seq !== "number" || !Number.isSafeInteger(seq) || seq < 1)
     return args.fail("seq", "a positive whole number");
   if (operation === "approve") {
+    const held = (await lodge.held()).find((h) => h.seq === seq);
+    const before =
+      held?.kind === "act" && held.state === "open" && held.act === "workflow-change"
+        ? ((await options.workflow?.positions.all(project)) ?? [])
+        : [];
     const result = await lodge.approve(seq, handlers);
-    if (result.kind === "act") return { result, checkFailed: false };
+    const mapped = await settleWorkflowMap(options, project, before);
+    if (result.kind === "act")
+      return {
+        result:
+          held?.kind === "act" && held.task !== null
+            ? { ...result, settled: await settleAfterMove(options, project, held.task) }
+            : mapped
+              ? { ...result, settled: mapped }
+              : result,
+        checkFailed: false,
+      };
     const outcome = result.kind === "add" ? result.added : result.written;
     return { result, checkFailed: outcome.outcome === AddOutcome.CHECK_FAILED };
   }
+  const held = (await lodge.held()).find((h) => h.seq === seq);
   await lodge.decline(seq, args.string("reason"), handlers);
-  return { result: null, checkFailed: false };
+  const settled =
+    held?.kind === "act" && held.state === "flagged" && held.act === "reopen" && held.task !== null
+      ? await settleAfterMove(options, project, held.task)
+      : "stay";
+  return {
+    result: settled === "conflict" || settled === "failed" ? { settled } : null,
+    checkFailed: false,
+  };
 }

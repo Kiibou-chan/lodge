@@ -3,6 +3,7 @@ import { oneLine, suppliedLines, type Task } from "#core";
 import type { Call } from "./client.ts";
 import { readExact } from "./files.ts";
 import type { TaskCommand } from "./grammar-tasks.ts";
+import { runMove } from "./task-verbs-moves.ts";
 
 function taskLine(task: Task): string {
   const step = task.step ? ` · step: ${oneLine(task.step)}` : "";
@@ -55,6 +56,9 @@ export async function runTask(
   const changed = async (operation: string, body: Readonly<Record<string, unknown>>) =>
     print(taskLine((await call(operation, body)) as Task));
   switch (command.verb) {
+    case "go":
+    case "back":
+      return runMove(command, call, out);
     case "new": {
       const text = command.file === null ? "" : readExact(local(command.file), "not UTF-8 text");
       const { title, taskKind: kind, parent, assignee, step, builtFrom } = command;

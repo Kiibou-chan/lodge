@@ -1,5 +1,5 @@
-import { type Actor, NotFound, setWorkflow, setWorkflowSettings } from "#app";
-import { startRuleProblems } from "#core";
+import { type Actor, NotFound, settleAfterMove, setWorkflow, setWorkflowSettings } from "#app";
+import { type StepPosition, startRuleProblems } from "#core";
 import { Args } from "./args.ts";
 import { ApiError } from "./errors.ts";
 import { settingsFor } from "./membership.ts";
@@ -77,6 +77,7 @@ export async function workflowPersonOperation(
   if ((await settingsFor(options, project, actor)) === null)
     throw new ApiError("no-project", `no project named ${project}`);
   const w = stores(options);
+  const before = operation === "workflow-set" ? await w.positions.all(project) : [];
   const result =
     operation === "settings-set"
       ? await setWorkflowSettings(w.settings, project, actor, args.object("settings"))
@@ -85,5 +86,22 @@ export async function workflowPersonOperation(
           map: args.object("map", {}),
           adopt: operation === "workflow-adopt",
         });
-  return { result, checkFailed: false };
+  const settled = await settleWorkflowMap(options, project, before);
+  return { result: settled ? { ...(result as object), settled } : result, checkFailed: false };
+}
+
+// A mapped child's write stands when its parent's separate settle cannot finish.
+export async function settleWorkflowMap(
+  options: ApiOptions,
+  project: string,
+  before: readonly StepPosition[],
+): Promise<"conflict" | "failed" | null> {
+  let problem: "conflict" | "failed" | null = null;
+  for (const position of before) {
+    if (position.step === "done") continue;
+    if ((await options.workflow?.positions.of(project, position.task))?.step !== "done") continue;
+    const settled = await settleAfterMove(options, project, position.task);
+    if (settled === "conflict" || settled === "failed") problem ??= settled;
+  }
+  return problem;
 }
