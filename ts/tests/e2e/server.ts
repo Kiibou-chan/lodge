@@ -1,15 +1,21 @@
 import { expect } from "bun:test";
 import { type ApiOptions, handler, issueSetupCode, lodgesOver, withRunners } from "#api";
-import { type Approved, agent, type Clock, type Now } from "#app";
+import { type Approved, agent, type Clock, type GitFacts, type Now } from "#app";
 import { fromWire } from "#cli";
 import {
+  type LodgeDatabase,
   openDatabase,
+  placeOnCreate,
   runnerStores,
   SqliteAccounts,
   SqliteArtefacts,
+  SqliteClaims,
+  SqlitePositions,
   SqliteProjects,
   SqliteRuns,
+  SqliteSettings,
   SqliteStartItems,
+  SqliteWorkflows,
   taskPlace,
   tasksCheckingArtefacts,
 } from "#store";
@@ -22,6 +28,9 @@ export interface TestClock extends Clock {
   readonly slept: number[];
 }
 export interface TestServer {
+  readonly options: ApiOptions;
+  readonly database: LodgeDatabase;
+  person(op: string, body: unknown): Promise<unknown>;
   readonly fetch: (request: Request) => Promise<Response>;
   readonly origin: string;
   readonly token: string;
@@ -40,7 +49,7 @@ export interface TestServer {
     agent: string,
   ): Promise<{ id: string; token: string }>;
 }
-export async function testServer(): Promise<TestServer> {
+export async function testServer(workflows = false, facts?: GitFacts): Promise<TestServer> {
   let at = START.epochMs,
     moving = false;
   const slept: number[] = [];
@@ -70,8 +79,24 @@ export async function testServer(): Promise<TestServer> {
   await accounts.setUp({ origin, person: "author", at: "2026-10-29T09:30:00+01:00" });
   let random = 0;
   const artefacts = new SqliteArtefacts(database, clock, taskPlace);
-  const tasks = tasksCheckingArtefacts(database, clock, artefacts);
+  const tasks = tasksCheckingArtefacts(
+    database,
+    clock,
+    artefacts,
+    workflows ? placeOnCreate(clock) : null,
+  );
   const base: ApiOptions = {
+    ...(facts ? { facts } : {}),
+    ...(workflows
+      ? {
+          workflow: {
+            workflows: new SqliteWorkflows(database, clock),
+            positions: new SqlitePositions(database, clock),
+            claims: new SqliteClaims(database, clock),
+            settings: new SqliteSettings(database, clock),
+          },
+        }
+      : {}),
     accounts,
     projects,
     tasks,
@@ -80,7 +105,12 @@ export async function testServer(): Promise<TestServer> {
     artefacts,
     clock,
     lodgeFor: lodgesOver(projects, clock, new CountingIds()),
-    random: (n) => new Uint8Array(n).fill(++random),
+    random: (n) => {
+      const value = ++random;
+      return workflows
+        ? Uint8Array.from({ length: n }, (_, i) => Math.floor(value / 32 ** i) % 32)
+        : new Uint8Array(n).fill(value);
+    },
     version: "0.3.0",
     log: () => {},
   };
@@ -114,6 +144,9 @@ export async function testServer(): Promise<TestServer> {
   clock.minutes();
   const store = (project: string) => projects.storeFor(project, agent("hand"));
   return {
+    options,
+    database,
+    person,
     fetch,
     origin,
     token: issued.secret,
