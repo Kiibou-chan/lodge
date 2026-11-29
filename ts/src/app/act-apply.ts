@@ -23,6 +23,14 @@ export async function approveAct(
 ): Promise<"done" | "already"> {
   const by = w.actor.kind;
   if (h.state === "flagged") {
+    const handler = handlers[h.act];
+    if (handler?.confirm && h.effect !== undefined)
+      return handler.confirm(h.project, w.actor, h.effect, {
+        seq: h.seq,
+        event: "act-approved",
+        from: "flagged",
+        by,
+      });
     const result = await w.store.mark(
       { seq: h.seq, event: "act-approved", from: "flagged", by },
       null,
@@ -33,10 +41,10 @@ export async function approveAct(
   }
   const handler = handlers[h.act];
   if (handler === undefined) throw new LodgeError(NO_HANDLER);
-  const problems = await handler.check(h.project, w.actor, h.payload);
+  const problems = await handler.check(h.project, w.actor, h.payload, h);
   if (problems.length) throw new LodgeError(`${problems.join("; ")}; nothing was written`);
   const stamp: ActStamp = { seq: h.seq, event: "act-approved", from: "open", by };
-  return (await handler.apply(h.project, w.actor, h.payload, stamp)) === "already"
+  return (await handler.apply(h.project, w.actor, h.payload, stamp, h)) === "already"
     ? "already"
     : "done";
 }

@@ -1,5 +1,5 @@
-import { agent, person } from "#app";
-import { Raises } from "#core";
+import { AddOutcome, agent, person } from "#app";
+import { checkResult, Raises } from "#core";
 import { CountingIds, FixedClock, MemoryStore } from "./fakes.ts";
 import { AREA, ENTRY, FIRST, wired } from "./support.ts";
 
@@ -20,9 +20,26 @@ export async function setup(by = "reviewer") {
   store.publishes.length = 0;
   const id = question.ids[0] as string;
   const relay = async (where = "chat") => {
-    const result = await lodge.reply(id, "ada", "  Yes.  ", { where, when: "2026-10-29 09:00" });
-    if (result.held === null) throw new Error("expected a held message");
-    return { ...result, held: result.held };
+    const held = await store.hold({
+      kind: "message",
+      person: "ada",
+      by: "agent coordinator",
+      operation: "reply",
+      ref: id,
+      raises: null,
+      text: "Yes.",
+      where,
+      when: "2026-10-29 09:00",
+    });
+    return {
+      ids: [id],
+      about: "s-aaaaaa",
+      outcome: AddOutcome.HELD,
+      awaits: "ada",
+      held,
+      check: checkResult([], []),
+      committed: null,
+    };
   };
   return { store, lodge, ada, bo, id, relay };
 }

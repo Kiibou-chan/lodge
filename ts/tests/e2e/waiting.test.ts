@@ -1,5 +1,4 @@
 import { afterAll, expect, test } from "bun:test";
-import { splitLines } from "#core";
 import { cleanupProjects, project } from "./project.ts";
 import { decisionText, firstDecision, QUOTE, seed } from "./support.ts";
 
@@ -55,7 +54,7 @@ test("waiting", async () => {
 test("waiting_groups_threads", async () => {
   const p = await project(),
     entry = (await seed(p)).entry;
-  const author = await p.run(
+  const author = await p.runAsPerson(
     "ask",
     entry,
     "--kind",
@@ -69,13 +68,9 @@ test("waiting_groups_threads", async () => {
     p.draft("author.txt", "Why?"),
   );
   expect([author.code, author.err]).toEqual([0, ""]);
-  const held = splitLines(author.out)
-    .at(-1)
-    ?.match(
-      /^held for approval by author as hold (\d+); nothing is current until they approve it$/u,
-    );
-  expect(held).not.toBeNull();
-  const id = (await p.approve(Number(held?.[1])))[0] as string;
+  const published = /published (q-[a-z0-9]{6})/u.exec(author.out);
+  expect(published).not.toBeNull();
+  const id = published?.[1] as string;
   const agent = await p.run(
     "ask",
     entry,

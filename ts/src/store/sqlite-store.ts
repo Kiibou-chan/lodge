@@ -112,6 +112,7 @@ export class SqliteStore implements Store {
     write: WorkThreadWrite,
     message: string,
     approves: number | null = null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome> {
     const { id, base } = write;
     const body: WorkThreadBody = {
@@ -149,6 +150,8 @@ export class SqliteStore implements Store {
       if (approves !== null && !(await openHold(tx, this.project, approves)))
         return PublishOutcome.REJECTED;
       const at = stampOf(this.clock.now());
+      if (stamp && (await stampAct(tx, this.project, this.actor, at, stamp, null)) === "already")
+        return PublishOutcome.ALREADY;
       await appendEvents(tx, this.project, this.actor, at, [
         { kind: WORK_THREAD, path: null, body: encoded, message },
       ]);
@@ -236,6 +239,7 @@ export class SqliteStore implements Store {
     writes: ReadonlyMap<string, string>,
     message: string,
     approves: number | null = null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome> {
     if (base.rev === null || String(Number(base.rev)) !== base.rev) return PublishOutcome.REJECTED;
     const events: { kind: string; path: string; body: Uint8Array; message: string }[] = [];
@@ -274,6 +278,8 @@ export class SqliteStore implements Store {
         if (!held) return PublishOutcome.REJECTED;
       }
       const at = stampOf(this.clock.now());
+      if (stamp && (await stampAct(tx, this.project, this.actor, at, stamp, null)) === "already")
+        return PublishOutcome.ALREADY;
       await appendEvents(tx, this.project, this.actor, at, events);
       if (approves !== null)
         await appendEvents(tx, this.project, this.actor, at, [

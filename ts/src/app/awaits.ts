@@ -12,6 +12,10 @@ export function awaitsPerson(before: Snapshot, after: Snapshot, actor: Actor): s
     )
       people.add(decision.decidedBy);
   }
+  if (people.size && actor.kind === "agent")
+    throw new LodgeError(
+      "record it under your own role with her quote; she confirms it with lodge confirm",
+    );
   if (people.size > 1)
     throw new LodgeError(
       "an add holds the decisions of one person at a time; split the drafts by person",

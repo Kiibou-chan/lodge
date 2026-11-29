@@ -120,21 +120,47 @@ export interface StartGate {
   beforeStart(start: StepStart): Promise<readonly string[]>;
   started(start: StepStart, run: string): Promise<void>;
 }
+export interface ActPorts {
+  readonly handlers: ActHandlers;
+  readonly settings: Pick<Settings, "acts">;
+  // The members of the request's project.
+  readonly members: { has(person: string): boolean };
+  // The ID of the project token the actor holds; null for a session token or none.
+  readonly token: string | null;
+}
 export interface ActHandler {
   readonly scope: "task" | "project";
   check(
     project: string,
     actor: Actor,
     payload: unknown,
-    context?: { readonly person: string; readonly task?: string | null },
+    context?: {
+      readonly person: string;
+      readonly task?: string | null;
+      readonly words?: string;
+      readonly where?: string;
+      readonly when?: string | null;
+    },
   ): Promise<readonly string[]>;
   apply(
     project: string,
     actor: Actor,
     payload: unknown,
     stamp: ActStamp,
-    context?: { readonly person: string; readonly task?: string | null },
+    context?: {
+      readonly person: string;
+      readonly task?: string | null;
+      readonly words?: string;
+      readonly where?: string;
+      readonly when?: string | null;
+    },
   ): Promise<ActEffect | "already">;
+  confirm?(
+    project: string,
+    actor: Actor,
+    effect: ActEffect,
+    stamp: ActStamp,
+  ): Promise<"done" | "already">;
   // Consequences after a flagged act has been confirmed and its write committed.
   confirmed?(project: string, effect: ActEffect): Promise<void>;
   // A reason the effect can no longer be reversed; null when it can.

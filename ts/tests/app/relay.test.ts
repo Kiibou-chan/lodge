@@ -5,6 +5,7 @@ import { openDatabase, SqliteProjects, SqliteStore } from "#store";
 import { CountingIds, FixedClock } from "./fakes.ts";
 import { MemoryPlacements } from "./placement-fakes.ts";
 import { FakeHub, machine } from "./relay-fakes.ts";
+import { storedMessage } from "./stored-message.ts";
 
 const TASK = "k-aaaaaa",
   OTHER_TASK = "k-bbbbbb",
@@ -109,9 +110,7 @@ test("an_agent_s_message_as_the_person_and_the_session_s_own_reply_are_not_sent"
 });
 test("a_held_message_is_sent_once_approved_with_the_approval_s_cursor", async () => {
   const w = await relayWorld();
-  const held = await w.as(agent("coordinator")).reply(w.thread, "ada", "Approve me.", {
-    where: "chat",
-  });
+  const held = await storedMessage(w.store, w.thread, "Approve me.");
   expect(w.hub.says).toEqual([]);
   await w.ada.approve(held.held as number, {});
   const cursor = (await w.cursors())[1] ?? -1;
@@ -155,9 +154,7 @@ test("resend_sends_only_the_owner_s_messages_past_relayed", async () => {
 test("a_held_message_approved_while_the_runner_was_offline_is_resent_once", async () => {
   const w = await relayWorld();
   w.hub.machines = [];
-  const held = await w.as(agent("coordinator")).reply(w.thread, "ada", "While away.", {
-    where: "chat",
-  });
+  const held = await storedMessage(w.store, w.thread, "While away.");
   await w.ada.approve(held.held as number, {});
   expect(w.hub.says).toEqual([]);
   w.hub.machines = [machine(LAPTOP, "ada")];

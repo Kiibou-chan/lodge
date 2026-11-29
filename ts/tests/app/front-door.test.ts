@@ -34,6 +34,7 @@ const extras = new Set([
     "settleTask",
     "settleAfterMove",
     "moveHandler",
+    "messageHandler",
     "workflowStartGate",
     "movingStarts",
     "startingWrites",
@@ -148,7 +149,7 @@ const extras = new Set([
   ...["Workflows", "Positions", "Claims", "Settings", "FactAnswer", "GitFacts"],
   ...["StepStart", "StartGate", "ActEffect", "ActHandler", "WorkflowStores", "ALLOW_ALL"],
   ...["runPlace", "StepRunDeps", "stampedChange", "RunPlace", "RunStamp", "SESSION_STEP_RUNS_OFF"],
-  ...["ActHistory", "ActHandlers", "ActRequest", "HeldCount", "reversibility"],
+  ...["ActHistory", "ActHandlers", "ActPorts", "ActRequest", "HeldCount", "reversibility"],
   ...["rulesChange", "setRules", "actScope"],
   ...[
     "workflowChange",

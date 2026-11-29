@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { storedReply } from "./person-fixtures.ts";
 import { world } from "./world.ts";
 
 type World = Awaited<ReturnType<typeof world>>;
@@ -169,8 +170,8 @@ test("a_held_reply_reaches_the_session_only_once_the_person_approves_it", async 
       (await ok(w, "session-ask", ask({ options: ["A", "B"] }), session.token))["ids"] as string[]
     )[0] ?? "";
   const answer = { thread, by: "ada", where: "chat", text: "B, please." };
-  const held = (await ok(w, "reply", answer))["held"] as number;
-  const declined = (await ok(w, "reply", { ...answer, text: "A." }))["held"] as number;
+  const held = (await storedReply(w, answer)).held as number;
+  const declined = (await storedReply(w, { ...answer, text: "A." })).held as number;
   expect((await messages(w, session.token)).messages).toEqual([]);
   await person(w, "decline", { seq: declined, reason: "not my words" });
   expect((await messages(w, session.token)).messages).toEqual([]);
@@ -236,7 +237,9 @@ test("an_option_on_several_lines_is_one_line_through_the_one_cleaner", async () 
 test("a_cursor_taken_before_an_approval_delivers_the_approved_reply_once", async () => {
   const { w, session } = await ready();
   const thread = ((await ok(w, "session-ask", ask(), session.token))["ids"] as string[])[0];
-  const held = (await ok(w, "reply", { thread, by: "ada", where: "chat", text: "Two." }))["held"];
+  const held = (
+    await storedReply(w, { thread: thread ?? "", by: "ada", where: "chat", text: "Two." })
+  ).held;
   const before = (await messages(w, session.token)).cursor;
   const other = (await ok(w, "task-new", { title: "Other" }))["id"];
   await ok(w, "ask", { ref: other, raises: "question", by: "planner", text: "Elsewhere?" });
@@ -251,7 +254,7 @@ test("two_held_replies_approved_out_of_order_are_each_delivered_once", async () 
   const { w, session } = await ready();
   const thread = ((await ok(w, "session-ask", ask(), session.token))["ids"] as string[])[0];
   const reply = async (text: string) =>
-    (await ok(w, "reply", { thread, by: "ada", where: "chat", text }))["held"];
+    (await storedReply(w, { thread: thread ?? "", by: "ada", where: "chat", text })).held;
   const first = await reply("first held");
   const second = await reply("second held");
   const before = (await messages(w, session.token)).cursor;

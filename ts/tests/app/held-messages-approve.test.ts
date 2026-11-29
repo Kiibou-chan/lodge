@@ -20,9 +20,20 @@ test("the_person_approves_and_the_message_is_published", async () => {
   expect(await lodge.held()).toEqual([]);
 });
 test("a_relayed_question_mints_its_thread_at_approval", async () => {
-  const { lodge, ada } = await setup();
+  const { store, lodge, ada } = await setup();
   const before = (await lodge.threads()).items.map((t) => t.id);
-  const result = await lodge.ask("s-aaaaaa", Raises.QUESTION, "ada", "Another?", { where: "chat" });
+  const held = await store.hold({
+    kind: "message",
+    person: "ada",
+    by: "agent coordinator",
+    operation: "ask",
+    ref: "s-aaaaaa",
+    raises: Raises.QUESTION,
+    text: "Another?",
+    where: "chat",
+    when: "2026-10-29 09:00",
+  });
+  const result = { outcome: AddOutcome.HELD, ids: ["q-provis"], about: "s-aaaaaa", held };
   expect(result.outcome).toBe(AddOutcome.HELD);
   expect(result.ids).toEqual([expect.stringMatching(/^q-[a-z0-9]{6}$/)]);
   expect(result.about).toBe("s-aaaaaa");

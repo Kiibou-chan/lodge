@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { person, Role } from "#app";
 import { hookSender, readTranscripts, run } from "#cli";
 import { writeBytes } from "#git";
 import { run as runHook } from "#hook";
@@ -31,6 +32,21 @@ export class Project {
   async run(...argv: string[]): Promise<Result> {
     return this.runIn(this.root, ...argv);
   }
+  async runAsPerson(...argv: string[]): Promise<Result> {
+    const { code, out, err } = await this.execute(
+      this.root,
+      { LODGE_TOKEN: this.server.token },
+      argv,
+      this.server.fetchAsPerson,
+    );
+    return { code, out, err };
+  }
+  async member(name: string) {
+    await this.server.options.projects.addMember("work", name, Role.OWNER, person("author"));
+  }
+  confirmMessage(seq: number) {
+    return this.server.person("approve", { project: "work", seq });
+  }
   async runIn(cwd: string, ...argv: string[]): Promise<Result> {
     const { code, out, err } = await this.execute(cwd, { LODGE_TOKEN: this.server.token }, argv);
     return { code, out, err };
@@ -52,8 +68,9 @@ export class Project {
     cwd: string,
     env: Readonly<Record<string, string>>,
     argv: readonly string[],
+    fetchAsPerson?: (request: Request) => Promise<Response>,
   ): Promise<Ran> {
-    if (this.binary) {
+    if (this.binary && !fetchAsPerson) {
       const child = Bun.spawn([this.binary, ...argv], {
         cwd,
         env: { PATH: process.env["PATH"], ...env },
@@ -77,7 +94,7 @@ export class Project {
         ? async () => {
             throw new TypeError("Unable to connect");
           }
-        : this.server.fetch,
+        : (fetchAsPerson ?? this.server.fetch),
       version,
       out: (text) => {
         out += text;

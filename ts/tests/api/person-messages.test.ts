@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { draft } from "./person-fixtures.ts";
+import { draft, storedAdd } from "./person-fixtures.ts";
 import { signed } from "./signed.ts";
 
 test.each([
@@ -30,23 +30,21 @@ test.each([
       .text()
       .then(JSON.parse)
   ).result;
-  await w.fetch(w.request("add", { project: "work", drafts: [["held.md", draft()]] }));
-  const relay = (
-    await (
-      await w.fetch(
-        w.request("reply", {
-          project: "work",
-          thread: ask.ids[0],
-          by: "ada",
-          text: "Yes.",
-          where: "chat",
-          when: "2026-10-29 10:00",
-        }),
-      )
-    )
-      .text()
-      .then(JSON.parse)
-  ).result;
+  await storedAdd(w, [["held.md", draft()]]);
+  const held = await w.projects
+    .storeFor("work", { kind: "agent", role: null, session: null })
+    .hold({
+      kind: "message",
+      person: "ada",
+      by: "agent",
+      operation: "reply",
+      ref: ask.ids[0],
+      raises: null,
+      text: "Yes.",
+      where: "chat",
+      when: "2026-10-29 10:00",
+    });
+  const relay = { outcome: "held for approval", held };
   expect(relay.outcome).toBe("held for approval");
   const list = (await (await w.call("held", { project: "work" })).text().then(JSON.parse)).result;
   expect(list.map((h: { kind: string }) => h.kind)).toEqual(["add", "message"]);

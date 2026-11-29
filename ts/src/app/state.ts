@@ -20,9 +20,10 @@ import { LodgeError, NotFound } from "./errors.ts";
 import type { Actor, Clock, IdSource, Store } from "./ports.ts";
 import { type Read, read } from "./results.ts";
 import { stampOf } from "./time.ts";
-import type { ActHandlers } from "./workflow-ports.ts";
+import type { ActHandlers, ActPorts } from "./workflow-ports.ts";
 
 export interface Wiring {
+  readonly relay?: { readonly project: string; readonly ports: ActPorts };
   readonly actor: Actor;
   readonly store: Store;
   readonly clock: Clock;

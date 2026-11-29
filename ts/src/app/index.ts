@@ -59,6 +59,7 @@ export {
   machineKeysFor,
   registerMachine,
 } from "./machines.ts";
+export { messageHandler } from "./message-act.ts";
 export type { MoveDeps } from "./move-actors.ts";
 export { movingStarts, startingWrites } from "./move-starts.ts";
 export { back, go, moveHandler, settleAfterMove, settleTask } from "./moves.ts";

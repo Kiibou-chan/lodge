@@ -6,6 +6,7 @@ import {
   ThreadState,
   workItemKind,
 } from "#core";
+import type { ActStamp } from "./act-model.ts";
 import { Forbidden, NotFound } from "./errors.ts";
 import type { Actor, PublishOutcome, Store, WorkThreadRow } from "./ports.ts";
 import { ownTask } from "./session-rules.ts";
@@ -73,6 +74,7 @@ export function publishWork(
   message: string,
   approves: number | null,
   options: readonly string[] | null,
+  stamp?: ActStamp,
 ): Promise<PublishOutcome> {
   return w.store.publishWorkThread(
     {
@@ -86,5 +88,12 @@ export function publishWork(
     },
     message,
     approves,
+    stamp,
   );
+}
+
+// The task owning a work-item thread, or null for a plain session thread.
+export async function taskOf(store: Store, about: string): Promise<string | null> {
+  const item = await store.workItem(about);
+  return workItemKind(about) === "task" ? about : (item?.parent ?? null);
 }

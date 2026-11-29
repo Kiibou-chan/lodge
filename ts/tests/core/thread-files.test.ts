@@ -47,7 +47,7 @@ test.each([
   const t = thread({ state: closed ? "closed" : "open" });
   let text = writeThread(t).replaceAll("A message.", "");
   if (first) text += `\n## Message 2\n\nby: coordinator\nwhen: ${at(1)}\n\nEnd.\n`;
-  expect(parseThread(threadPath(t.id), text).kind).toBe("problem");
+  expect(parseThread(threadPath(t.id), text).kind).toBe(closed ? "thread" : "problem");
 });
 const EXAMPLE = `---
 id: q-4kq1zm

@@ -29,7 +29,7 @@ In `changes`, use `create`, `edit`, `link`, or `retire`; dependencies use `rests
 When a dependency changes but the entry still holds, list the entry with `edit`, unchanged text, and the reason; corrections use new decisions with `replaces: [d-xxxxxx]` or `narrows: [d-xxxxxx]`, never edits.
 Numbers need `numbers: [{value: "40 %", handle: "a command, or a record and key"}]`; evidence uses `attachments: [<name>]` and `lodge add --attach PATH FILE...`, repeated for more files, stored at `lodge/attachments/<decision id>/<name>` using each file's own name.
 lodge dates decisions at its clock, waiting up to three seconds for the latest decision's second; a later future date is not waited for and related changes fail check 1; `feedback:` and `note:` advise, while `check` lines block publishing.
-`decided_by: author` needs the author's verbatim `quote: {text, where, when}` and prints `held for approval`; without those words use your own role, never a role containing author; an author's confirmation uses `confirms: [d-xxxxxx]`.
+An agent records the author's decision under its own role with the author's verbatim `quote: {text, where, when}`; the author confirms it with `lodge confirm`, never a role containing author.
 
 ## Workflows and tasks
 
@@ -53,7 +53,7 @@ Checks answer confirmed or unknown with reasons; missing or stale repositories c
 
 For workflow and task commands, `--by PERSON` names whose request you relay and `--words 'WORDS'` carries their exact words; this records you as their agent, without authenticating you as them; relay only words actually said.
 A session token is limited to its task and cannot relay project settings or workflow changes.
-A held act has not taken effect and waits for approval or decline on the server's page; workflow, start-rule, and act-rule changes always wait because they can widen agent rights, and existing held record additions and author messages still wait.
+A held act has not taken effect and is held for approval or decline on the server's page; workflow, start-rule, and act-rule changes always wait because they can widen agent rights, and old held drafts still wait; new messages in the author's name are the agent's, flagged for Confirm or Reverse.
 A flagged act has taken effect as the agent's act for the person and awaits confirmation or reversal; repository and ordinary settings changes, go, send-back, and reopen are flagged by default.
 Reversal is allowed only before later work or a parent's move depends on the act, otherwise lodge explains its refusal; reversing repository settings withdraws their checks to unknown.
 The server's page lists waiting and flagged acts; `lodge held counts` separates held waiting times from flagged confirmation times and counts confirmations and reversals.

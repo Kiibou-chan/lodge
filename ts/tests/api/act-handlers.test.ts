@@ -10,6 +10,7 @@ import { SESSION_COOKIE, world } from "./world.ts";
 const AT_ONCE: Partial<Readonly<Record<ActKind, unknown>>> = {
   "repository-change": { repository: "/synthetic/repository" },
   "settings-change": { silentAfter: 45 },
+  message: { ref: "k-mves00", raises: "question" },
   go: { task: "k-mves00" },
   "send-back": { task: "k-mves00", target: "work", reason: "Fix it" },
   reopen: { task: "k-mves00", target: "work", reason: "Fix it" },
@@ -66,7 +67,7 @@ test("every_act_that_may_apply_at_once_keeps_its_effect_on_its_row", async () =>
         project: "work",
         act: kind,
         person: "ada",
-        task: ["go", "send-back", "reopen"].includes(kind) ? "k-mves00" : null,
+        task: ["go", "send-back", "reopen", "message"].includes(kind) ? "k-mves00" : null,
         words: "Do it now.",
         where: "chat",
         when: null,

@@ -3,7 +3,9 @@ import {
   type ActHandlers,
   type Actor,
   actScope,
+  coreSettings,
   type Lodge,
+  messageHandler,
   moveHandler,
   rulesChange,
   setRules,
@@ -41,12 +43,30 @@ export const ACT_HANDLERS: Partial<
   go: (_stores, options) => confirmingMove(options, "go"),
   "send-back": (_stores, options) => confirmingMove(options, "send-back"),
   reopen: (_stores, options) => confirmingMove(options, "reopen"),
+  message: (_stores, options) =>
+    messageHandler(async (project, actor) =>
+      options.lodgeFor(
+        project,
+        coreSettings((await options.projects.settings(project)) ?? {}),
+        actor,
+      ),
+    ),
 };
 // The registered handlers over options' workflow stores, with options' own; each must act on the
 // scope its kind does.
 export function actHandlers(options: ApiOptions): ActHandlers {
   const stores = options.workflow;
-  if (stores === undefined) return {};
+  if (stores === undefined)
+    return {
+      message: messageHandler(async (project, actor) =>
+        options.lodgeFor(
+          project,
+          coreSettings((await options.projects.settings(project)) ?? {}),
+          actor,
+        ),
+      ),
+      ...options.acts,
+    };
   const handlers: ActHandlers = {
     ...Object.fromEntries(
       Object.entries(ACT_HANDLERS).map(([kind, make]) => [kind, make(stores, options)]),

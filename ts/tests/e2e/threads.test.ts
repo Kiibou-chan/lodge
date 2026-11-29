@@ -107,19 +107,18 @@ test("author_words_are_recorded_exactly", async () => {
     p.draft("words.txt", "  a\rb\r\nc\r\nd  "),
   );
   expect(r.code).toBe(0);
-  const held = splitLines(r.out)
-    .at(-1)
-    ?.match(
-      /^held for approval by author as hold (\d+); nothing is current until they approve it$/u,
-    );
-  expect(held).toBeDefined();
-  expect(held).not.toBeNull();
-  const ids = await p.approve(Number(held?.[1]));
-  const q = ids.find((id) => id.startsWith("q-"));
+  const flagged = /published (q-[a-z0-9]{6})/u.exec(r.out);
+  expect(flagged).toBeDefined();
+  expect(flagged).not.toBeNull();
+  const q = flagged?.[1];
+  const items = await p.waitingAcross();
+  const row = items.find((item) => item["state"] === "flagged");
+  await p.confirmMessage(Number(row?.["held"]));
   expect(q).toBeDefined();
   const shown = await p.run("thread", q ?? "");
   expect([shown.code, shown.err]).toEqual([0, ""]);
-  expect(shown.out).toContain("author · 2026-10-31 12:00 · chat\n  a\n  b\n  c\n  d");
+  expect(shown.out).toContain("  a\n  b\n  c\n  d");
+  expect(shown.out).toContain("I confirm message 1, written for me by agent.");
   const path = `lodge/threads/${q}.md`,
     raw = await p.stored(path);
   expect(raw).not.toBeNull();

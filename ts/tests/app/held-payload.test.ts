@@ -5,7 +5,7 @@ import { draft, setup } from "./held-support.ts";
 import { wired } from "./support.ts";
 
 test.each([false, true])("a_held_add_keeps_its_payload (importing %s)", async (importing) => {
-  const { store, clock, lodge } = setup();
+  const { store, clock, lodge } = setup(person("bo"));
   const drafts = [
     ["d.md", draft().replace("scope: process", "scope: process\nattachments: [a.txt]")],
   ] as const;

@@ -29,7 +29,7 @@ test("read_back_fields_cover_model", () => {
   for (const record of [
     EXAMPLE,
     thread(),
-    { kind: "message", ...message() },
+    { kind: "message", ...message(), for: "author" },
     specEntry({ id: "s-4kq1zm", area: "storage", title: "T", statement: "S." }),
     area({ name: "storage", title: "T", intro: "", order: [] }),
   ]) {

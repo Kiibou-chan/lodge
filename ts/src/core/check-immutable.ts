@@ -27,7 +27,11 @@ const FIELDS: readonly (readonly [keyof Decision, string])[] = [
   ["attachments", "attachments"],
   ["importedFrom", "imported_from"],
 ];
-export function checkImmutable(published: Snapshot, after: Snapshot): Problem[] {
+export function checkImmutable(
+  published: Snapshot,
+  after: Snapshot,
+  closedThreadAppend?: string,
+): Problem[] {
   const problems: Problem[] = [];
   for (const id of [...published.decisions.keys()]
     .filter((id) => after.decisions.has(id))
@@ -57,7 +61,10 @@ export function checkImmutable(published: Snapshot, after: Snapshot): Problem[] 
       messages.push("a published message was changed or removed; messages are only appended");
     if (old.state === ThreadState.CLOSED) {
       if (now.state === ThreadState.OPEN) messages.push("a closed thread was opened again");
-      if (now.messages.length > old.messages.length)
+      if (
+        now.messages.length > old.messages.length &&
+        !(id === closedThreadAppend && now.messages.length === old.messages.length + 1)
+      )
         messages.push("a message was added after the thread was closed");
     } else if (now.state === ThreadState.CLOSED && now.messages.length <= old.messages.length)
       messages.push("a thread was closed without a closing message");

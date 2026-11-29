@@ -73,9 +73,11 @@ test("a_relay_without_where_is_refused_as_lodge_0_2_refuses_it", async () => {
   expect(await lodge.held()).toEqual([]);
 });
 test("a_relay_to_a_closed_thread_is_refused", async () => {
-  const { lodge, id, relay } = await setup();
+  const { lodge, id } = await setup();
   await lodge.close(id, "reviewer");
-  await expect(relay()).rejects.toThrow(`${id} is closed`);
+  await expect(lodge.reply(id, "ada", "Yes.", { where: "chat" })).rejects.toThrow(
+    `${id} is closed`,
+  );
   expect(await lodge.held()).toEqual([]);
 });
 
@@ -85,5 +87,6 @@ test("a_relayed_question_holds_the_resolved_code_reference", async () => {
   });
   const lodge = wired(store, undefined, undefined, agent());
   await lodge.ask("ITEM-1", Raises.QUESTION, "ada", "Why?", { where: "mail" });
-  expect(await lodge.held()).toMatchObject([{ ref: "s-aaaaaa" }]);
+  expect(await lodge.held()).toMatchObject([{ payload: { ref: "s-aaaaaa" } }]);
+  expect((await lodge.threads()).items[0]?.about).toBe("s-aaaaaa");
 });
