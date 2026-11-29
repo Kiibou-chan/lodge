@@ -82,7 +82,18 @@ test("the_task_group_answers_help_and_names_its_verbs", () => {
   expect(help).toMatchObject({ kind: "exit", code: 0, err: "" });
   const out = help.kind === "exit" ? help.out : "";
   expect(out.startsWith("usage: lodge task [-h] VERB ...\n")).toBe(true);
-  for (const verb of ["new", "show", "list", "assign", "step", "built-from", "done", "reopen"])
+  for (const verb of [
+    "usage",
+    "flags",
+    "new",
+    "show",
+    "list",
+    "assign",
+    "step",
+    "built-from",
+    "done",
+    "reopen",
+  ])
     expect(out).toContain(`\n    ${verb} `);
   expect(parse(["task", "new", "-h"], "test")).toMatchObject({
     code: 0,
@@ -93,11 +104,11 @@ test.each([
   [["task"], "lodge task: error: the following arguments are required: VERB"],
   [
     ["task", "nosuch"],
-    "lodge task: error: argument VERB: invalid choice: 'nosuch' (choose from new, show, list, assign, step, built-from, done, reopen)",
+    "lodge task: error: argument VERB: invalid choice: 'nosuch' (choose from usage, flags, new, show, list, assign, step, built-from, done, reopen)",
   ],
   [
     ["task", "constructor"],
-    "lodge task: error: argument VERB: invalid choice: 'constructor' (choose from new, show, list, assign, step, built-from, done, reopen)",
+    "lodge task: error: argument VERB: invalid choice: 'constructor' (choose from usage, flags, new, show, list, assign, step, built-from, done, reopen)",
   ],
   [["task", "show"], "lodge task show: error: the following arguments are required: TASK"],
   [

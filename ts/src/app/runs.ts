@@ -14,7 +14,20 @@ export interface SessionCredential {
   readonly hash: string;
   readonly secret: string;
 }
+// A run event as recorded, including old reports with no workflow stamp.
+export interface RunEvent {
+  readonly seq: number;
+  readonly at: string;
+  readonly run: string;
+  readonly change: RunStart["change"] | RunChange["change"];
+  readonly step: string | null;
+  readonly entry: number | null;
+  readonly claudeSession: string | null;
+  readonly usage: Usage | "unknown" | null;
+}
 export interface Runs {
+  // Events of the task's runs in seq order, without writing.
+  history(project: string, task: string): Promise<readonly RunEvent[]>;
   // Every session of the project in the order of start; NotFound when there is no project.
   runs(project: string): Promise<readonly Run[]>;
   // Record the start and issue its token in one write; refuse a missing or done task.

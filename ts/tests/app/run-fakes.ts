@@ -7,6 +7,7 @@ import {
   NotFound,
   type Run,
   type RunChange,
+  type RunEvent,
   type RunStart,
   type Runs,
   runRefusal,
@@ -32,6 +33,27 @@ export class MemoryRuns implements Runs {
   // Whether a run of that ID in any project has ended.
   hasEnded(id: string): boolean {
     return [...this.held.values()].some((runs) => runs.get(id)?.ended);
+  }
+  async history(project: string, task: string): Promise<readonly RunEvent[]> {
+    const ids = new Set(
+      [...this.of(project).values()].filter((r) => r.task === task).map((r) => r.id),
+    );
+    return this.changes.flatMap((row, index) => {
+      const c = row.change;
+      if (row.project !== project || !ids.has(c.id)) return [];
+      return [
+        {
+          seq: index + 1,
+          at: c.change === "started" ? "2026-10-29T09:30:00+01:00" : "2026-10-29T09:31:00+01:00",
+          run: c.id,
+          change: c.change,
+          step: "step" in c ? c.step : null,
+          entry: "entry" in c ? c.entry : null,
+          claudeSession: c.change === "usage" ? c.claudeSession : null,
+          usage: c.change === "usage" ? c.usage : null,
+        },
+      ];
+    });
   }
   async runs(project: string): Promise<readonly Run[]> {
     return [...this.of(project).values()];

@@ -20,6 +20,7 @@ import {
 import { issueTokenIn, revokeTokenIn, tokenLiveIn } from "./accounts.ts";
 import { appendEvents, json } from "./events.ts";
 import { runEventKind, runRow, storedRun } from "./run-events.ts";
+import { runHistory } from "./run-history.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 import { taskRow } from "./task-events.ts";
 import { eventBody } from "./tasks.ts";
@@ -37,6 +38,12 @@ export class SqliteRuns implements Runs {
     private readonly database: LodgeDatabase,
     private readonly clock: Clock,
   ) {}
+  history(project: string, task: string) {
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await hasProject(tx, project))) throw new NotFound(`no project named ${project}`);
+      return runHistory(tx, project, task);
+    });
+  }
   async runs(project: string): Promise<readonly Run[]> {
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await hasProject(tx, project))) throw new NotFound(`no project named ${project}`);

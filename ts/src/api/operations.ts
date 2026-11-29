@@ -9,6 +9,7 @@ import { settingsFor } from "./membership.ts";
 import type { ApiOptions } from "./options.ts";
 import { isSessionOperation, SESSION_FIELDS, sessionOperation } from "./sessions.ts";
 import { isTaskOperation, TASK_FIELDS, taskOperation } from "./tasks.ts";
+import { isUsageOperation, USAGE_FIELDS, usageOperation } from "./usage-ops.ts";
 
 const fields: Readonly<Record<string, readonly string[]>> = {
   search: ["query", "filters", "limit"],
@@ -33,6 +34,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   ...ARTEFACT_FIELDS,
   ...LAUNCH_FIELDS,
   ...ACT_FIELDS,
+  ...USAGE_FIELDS,
 };
 export function operationArgs(operation: string, body: Record<string, unknown>): Args {
   if (!Object.hasOwn(fields, operation))
@@ -99,6 +101,7 @@ export async function operate(
   if (args.operation === "project-create") return createProject(options, project, args);
   const settings = await settingsFor(options, project, actor);
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
+  if (isUsageOperation(args.operation)) return usageOperation(options, args, project);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
   if (isTaskOperation(args.operation)) return taskOperation(options, args, project, actor, lodge);
   if (isSessionOperation(args.operation))
