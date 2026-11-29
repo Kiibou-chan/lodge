@@ -16,7 +16,7 @@ export interface StartItem {
   readonly kind: "start" | "started";
   readonly task: string;
   readonly agent: AgentKind;
-  // "person" or an r- ID.
+  // "person", "lodge", or an r- ID.
   readonly starter: string;
   // The root task of the asking chain.
   readonly root: string;
@@ -31,6 +31,8 @@ export interface StartItem {
   // both null for a plain start.
   readonly step: string | null;
   readonly role: string | null;
+  // The workflow entry offered by Lodge; absent on older or manually requested items.
+  readonly entry?: number | null;
 }
 type ItemStep = Partial<Pick<StartItem, "step" | "role">>;
 // What a caller supplies for a waiting start.
@@ -50,6 +52,8 @@ export function startFields(
   given: StartFields,
 ): Omit<StartItem, "id" | "kind" | "person" | "at"> {
   const { task, agent, starter, root, session, reason } = given;
+  if (given.entry != null && (!Number.isSafeInteger(given.entry) || given.entry < 1))
+    throw new LodgeError("a start item entry is a positive whole number");
   const step = given.step ?? null,
     role = given.role ?? null;
   if (
@@ -59,7 +63,10 @@ export function startFields(
   )
     throw new LodgeError("a start item names both its step and its role, or neither");
   if (
-    !(isWorkItemId("r", starter) || (starter === "person" && kind === "start")) ||
+    !(
+      isWorkItemId("r", starter) ||
+      ((starter === "person" || starter === "lodge") && kind === "start")
+    ) ||
     !isWorkItemId("k", root) ||
     !isWorkItemId("k", task) ||
     (kind === "start" ? session !== null : !isWorkItemId("r", session ?? ""))
@@ -73,7 +80,17 @@ export function startFields(
     throw new LodgeError(
       "a waiting start is held or waits for a runner; a started one has no reason",
     );
-  return { task, agent, starter, root, session, reason, step, role };
+  return {
+    task,
+    agent,
+    starter,
+    root,
+    session,
+    reason,
+    step,
+    role,
+    ...(given.entry === undefined ? {} : { entry: given.entry }),
+  };
 }
 // The tasks of a project, as Tasks answers them.
 export interface TasksOf {

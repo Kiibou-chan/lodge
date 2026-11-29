@@ -4,7 +4,6 @@ import {
   type AgentToken,
   ALLOW_ALL,
   agent,
-  type Dispatch,
   dispatcher,
   launchRuns,
   NotFound,
@@ -130,7 +129,7 @@ export async function dispatchWorld(
     },
     "work",
   );
-  const dispatch: Dispatch = dispatcher({
+  const dispatch = dispatcher({
     hub,
     placements,
     items,
@@ -139,7 +138,7 @@ export async function dispatchWorld(
       return rules(actor, on, kind, only);
     },
     steps,
-    runs,
+    runs: { ...runs, all: memoryRuns.runs.bind(memoryRuns) },
     brief: async () => brief,
     tasks: () => ({
       show: async (id) => {

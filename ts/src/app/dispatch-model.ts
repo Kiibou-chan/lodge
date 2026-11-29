@@ -5,6 +5,7 @@ import type { Actor } from "./ports.ts";
 import type { Written } from "./results.ts";
 import type { SessionReply } from "./run-model.ts";
 import type { HubEvents, RunnerHub } from "./runner-hub.ts";
+import type { Runs } from "./runs.ts";
 import type { StartItems, StartWaitReason } from "./start-items.ts";
 import type { MayStart } from "./start-rules.ts";
 import type { StepRunDeps } from "./step-runs.ts";
@@ -61,7 +62,12 @@ export interface DispatchDeps {
   readonly items: StartItems;
   readonly rules: (project: string) => MayStart;
   readonly steps: StepRunDeps;
-  readonly runs: { readonly startRun: StartRun; readonly endRun: EndRun; readonly runOf: RunOf };
+  readonly runs: {
+    readonly all: Runs["runs"];
+    readonly startRun: StartRun;
+    readonly endRun: EndRun;
+    readonly runOf: RunOf;
+  };
   readonly brief: (project: string, task: string) => Promise<string>;
   readonly tasks: (project: string) => Pick<ProjectTasks, "show">;
   readonly lastEvent: (project: string, task: string) => Promise<number>;

@@ -19,6 +19,7 @@ import {
 import type { Dispatch, DispatchDeps, LaunchAnswer, LaunchRequest } from "./dispatch-model.ts";
 import { endTree } from "./dispatch-tree.ts";
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
+import { lodgeStart } from "./lodge-starts.ts";
 import type { Placement } from "./placements.ts";
 import { type Actor, agent } from "./ports.ts";
 import { openItemFor, type StartWaitReason } from "./start-items.ts";
@@ -39,7 +40,9 @@ function cleanedReason(reason: EndReason | null): EndReason | null {
   const text = reason === null ? "" : oneLine(reason.text).slice(0, REASON_LIMIT).trim();
   return text === "" ? null : { by: "agent", text };
 }
-export function dispatcher(deps: DispatchDeps): Dispatch {
+export function dispatcher(deps: DispatchDeps): Dispatch & {
+  enterStep(project: string, task: string): Promise<LaunchAnswer | null>;
+} {
   // A session's reply, cleaned and bounded, written in its thread as the session; blank writes none.
   async function writeReply(project: string, placement: Placement, text: string): Promise<void> {
     const cleaned = suppliedLines(text).join("\n");
@@ -158,6 +161,8 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
     return (await deps.placements.liveOn(machine)).find((l) => l.placement.session === session);
   }
   return {
+    enterStep: (project, task) =>
+      inChain(project, task, () => lodgeStart(deps, project, task, exitOf)),
     async launch(actor, given) {
       const request = checkedRequest(actor, given);
       const { project } = request;
@@ -179,6 +184,11 @@ export function dispatcher(deps: DispatchDeps): Dispatch {
         if (!("id" in task)) return task;
         if (task.assignee !== item.person)
           return refused(`${task.id} is now assigned to ${task.assignee}; dismiss this start`);
+        if (item.starter === "lodge")
+          return (
+            (await lodgeStart(deps, project, item.task, exitOf, { item, actor })) ??
+            refused("this step no longer offers a start")
+          );
         let asker = actor;
         if (item.starter !== "person") {
           const run = await deps.runs.runOf(project, item.starter);

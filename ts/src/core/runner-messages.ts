@@ -90,9 +90,9 @@ const START: { readonly [field: string]: Check } = {
         : "must be a session token for Claude Code",
   mode: (v, m) => (modeOf(m["agent"] as AgentKind, v) ? null : "must be a mode of the agent"),
   starter: (v) =>
-    v === "person" || (typeof v === "string" && isWorkItemId("r", v))
+    v === "person" || v === "lodge" || (typeof v === "string" && isWorkItemId("r", v))
       ? null
-      : "must be person or an r- ID",
+      : "must be person, lodge, or an r- ID",
   root: task,
   depth: (v) =>
     Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_DEPTH

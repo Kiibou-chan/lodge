@@ -14,7 +14,7 @@ export interface Placement {
   readonly thread: string;
   // Cursor (event seq) of the last relayed message, 0 for none.
   readonly relayed: number;
-  // "person" or an r- ID.
+  // "person", "lodge", or an r- ID.
   readonly starter: string;
   readonly parent: string | null;
   // The task of the person's start at the top of the chain.

@@ -35,6 +35,7 @@ const extras = new Set([
     "settleAfterMove",
     "moveHandler",
     "workflowStartGate",
+    "movingStarts",
   ],
   ...["taskUsage", "taskFlags", "TaskFlags", "RunEvent"],
   "parseHookSettings",

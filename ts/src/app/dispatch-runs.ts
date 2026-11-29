@@ -1,5 +1,5 @@
 import type { AgentKind, EndReason } from "#core";
-import { type Actor, type IdSource, person } from "./ports.ts";
+import { type Actor, type IdSource, LODGE, type Writer } from "./ports.ts";
 import type { RunPlace, RunStamp } from "./run-model.ts";
 import { type Runs, recordRun, type SessionCredential } from "./runs.ts";
 
@@ -10,7 +10,7 @@ export type StartRun = (
   project: string,
   task: string,
   agent: AgentKind,
-  actor: Actor,
+  actor: Writer,
   options: {
     readonly token: boolean;
     readonly place?: RunPlace | null;
@@ -42,7 +42,6 @@ export interface LaunchRunsDeps {
   // Revoke the token by its ID; false when there is none.
   readonly revoke: (token: string) => Promise<boolean>;
 }
-const LODGE = person("server");
 // End the session's run by lodge, after a failure whose error is the one to answer.
 export async function endQuietly(endRun: EndRun, project: string, session: string): Promise<void> {
   try {

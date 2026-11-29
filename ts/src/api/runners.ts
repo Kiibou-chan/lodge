@@ -5,6 +5,7 @@ import {
   dispatcher,
   type LaunchAnswer,
   launchRuns,
+  movingStarts,
   type Placements,
   ProjectTasks,
   person,
@@ -14,6 +15,7 @@ import {
   type StartsSettings,
   startRules,
   taskBrief,
+  workflowStartGate,
 } from "#app";
 import type { Timers } from "#core";
 import type { ApiOptions, Runners } from "./options.ts";
@@ -86,11 +88,12 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
         project,
       ),
     steps: {
-      gate: ports.gate ?? SESSION_STEP_RUNS_OFF,
+      gate: ports.gate ?? (options.workflow ? workflowStartGate(options) : SESSION_STEP_RUNS_OFF),
       workflow: options.workflow ?? null,
       facts: options.facts ?? null,
     },
     runs: {
+      all: options.runs.runs.bind(options.runs),
       startRun: (project, ...rest) => runsOf(project).startRun(project, ...rest),
       endRun: (project, ...rest) => runsOf(project).endRun(project, ...rest),
       runOf: (project, session) => runsOf(project).runOf(project, session),
@@ -143,5 +146,17 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
       return { seen, brief: await brief(project, task) };
     },
   };
-  return { ...options, lodgeFor, runners };
+  const workflow = options.workflow && {
+    ...options.workflow,
+    positions: movingStarts(options.workflow.positions, async (project, task) => {
+      try {
+        const answer = await dispatch.enterStep(project, task);
+        if (answer?.kind === "refused") options.log(`${answer.why}\n`);
+        if (answer) await restarted(project, answer);
+      } catch (error) {
+        options.log(`step start on ${task} failed: ${String(error)}\n`);
+      }
+    }),
+  };
+  return { ...options, ...(workflow ? { workflow } : {}), lodgeFor, runners };
 }

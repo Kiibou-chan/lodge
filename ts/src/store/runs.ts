@@ -1,6 +1,5 @@
 import type { Transaction } from "kysely";
 import {
-  type Actor,
   type AgentToken,
   actorText,
   type Clock,
@@ -16,6 +15,7 @@ import {
   stampedChange,
   stampOf,
   taskError,
+  type Writer,
 } from "#app";
 import { issueTokenIn, revokeTokenIn, tokenLiveIn } from "./accounts.ts";
 import { appendEvents, json } from "./events.ts";
@@ -59,7 +59,7 @@ export class SqliteRuns implements Runs {
   private async record(
     tx: Transaction<Tables>,
     project: string,
-    actor: Actor,
+    actor: Writer,
     at: string,
     change: RunStart | RunChange,
     before?: Run,
@@ -79,7 +79,7 @@ export class SqliteRuns implements Runs {
   }
   async start(
     project: string,
-    actor: Actor,
+    actor: Writer,
     start: RunStart,
     credential: { readonly token: AgentToken; readonly hash: string },
   ): Promise<Run> {
@@ -98,7 +98,7 @@ export class SqliteRuns implements Runs {
       return this.record(tx, project, actor, at, start);
     });
   }
-  async change(project: string, actor: Actor, change: RunChange): Promise<Run> {
+  async change(project: string, actor: Writer, change: RunChange): Promise<Run> {
     const at = stampOf(this.clock.now());
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await hasProject(tx, project))) throw new NotFound(`no project named ${project}`);

@@ -18,7 +18,7 @@ export function workflowStartGate(deps: MoveDeps): StartGate {
       const problems = [
         ...startRuleProblems(
           read.workflow.start,
-          { person: actor.kind === "person", role: place?.role ?? null },
+          { person: actor.kind !== "agent", role: place?.role ?? null },
           chosen.acts.role,
           depth,
           live,

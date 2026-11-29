@@ -1,5 +1,4 @@
 import {
-  type Actor,
   type AgentToken,
   actorText,
   changedRun,
@@ -13,6 +12,7 @@ import {
   runRefusal,
   stampedChange,
   taskError,
+  type Writer,
 } from "#app";
 
 export class MemoryRuns implements Runs {
@@ -60,7 +60,7 @@ export class MemoryRuns implements Runs {
   }
   async start(
     project: string,
-    actor: Actor,
+    actor: Writer,
     start: RunStart,
     credential: { readonly token: AgentToken; readonly hash: string },
   ): Promise<Run> {
@@ -73,7 +73,7 @@ export class MemoryRuns implements Runs {
     this.changes.push({ project, actor: actorText(actor), change: start });
     return run;
   }
-  async change(project: string, actor: Actor, change: RunChange): Promise<Run> {
+  async change(project: string, actor: Writer, change: RunChange): Promise<Run> {
     const runs = this.of(project);
     const before = runs.get(change.id);
     const refusal = runRefusal(before, change);

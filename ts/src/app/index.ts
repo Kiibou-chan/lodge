@@ -58,6 +58,7 @@ export {
   registerMachine,
 } from "./machines.ts";
 export type { MoveDeps } from "./move-actors.ts";
+export { movingStarts } from "./move-starts.ts";
 export { back, go, moveHandler, settleAfterMove, settleTask } from "./moves.ts";
 export { chainOf, type Placement, type Placements } from "./placements.ts";
 export * from "./ports.ts";
