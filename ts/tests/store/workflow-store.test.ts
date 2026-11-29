@@ -92,7 +92,7 @@ test("a_stamped_settings_write_happens_once", async () => {
   const builder = agent("builder");
   expect(
     await context.settings.set("storage", builder, settingsOf("/srv/a"), null, applied),
-  ).toEqual(settingsOf("/srv/a"));
+  ).toEqual({ ...settingsOf("/srv/a"), seq: expect.any(Number) });
   expect(await heldState(context, seq)).toBe("flagged");
   expect(await context.settings.set("storage", builder, settingsOf("/srv/b"), null, applied)).toBe(
     "already",

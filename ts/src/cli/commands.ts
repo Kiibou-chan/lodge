@@ -34,6 +34,7 @@ import { namedServer, readSettings, repositoryRoot, serverOf, tokenOf } from "./
 import { runTask } from "./tasks.ts";
 import { waitingText } from "./thread-output.ts";
 import { runThread } from "./threads.ts";
+import { runWorkflow } from "./workflow.ts";
 export interface Io {
   readonly cwd: string;
   readonly env: Readonly<Record<string, string | undefined>>;
@@ -177,6 +178,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
           io.env,
           place,
         );
+      case "workflow":
+        return await runWorkflow(command, call, io.out, (name) => resolve(io.cwd, name));
       case "held":
         return await runHeld(command, call, io.out);
       case "artefact":

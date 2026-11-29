@@ -1,12 +1,15 @@
 import { expect, test } from "bun:test";
 import { ACT_HANDLERS, handler } from "#api";
-import type { WorkflowStores } from "#app";
+import { agent, coreSettings, type WorkflowStores } from "#app";
 import { type ActKind, FIXED_HOLD } from "#core";
 import { SqliteClaims, SqlitePositions, SqliteSettings, SqliteWorkflows } from "#store";
 import { SESSION_COOKIE, world } from "./world.ts";
 
 // A payload each registered kind that may act at once applies; a new handler adds its own here.
-const AT_ONCE: Partial<Readonly<Record<ActKind, unknown>>> = {};
+const AT_ONCE: Partial<Readonly<Record<ActKind, unknown>>> = {
+  "repository-change": { repository: "/synthetic/repository" },
+  "settings-change": { silentAfter: 45 },
+};
 
 test("every_act_that_may_apply_at_once_keeps_its_effect_on_its_row", async () => {
   const kinds = (Object.keys(ACT_HANDLERS) as ActKind[]).filter((kind) => !FIXED_HOLD.has(kind));
@@ -44,8 +47,9 @@ test("every_act_that_may_apply_at_once_keeps_its_effect_on_its_row", async () =>
       }),
     );
     expect(relayed.result).toMatchObject({ state: "flagged", problems: [] });
-    const held = (await asPerson("held", {})).result as { seq: number; effect?: unknown }[];
-    expect(held.find((row) => row.seq === relayed.result.seq)?.effect).toBeDefined();
+    const held = await w.options.lodgeFor("work", coreSettings({}), agent("reader")).held();
+    const row = held.find((row) => row.seq === relayed.result.seq);
+    expect(row?.kind === "act" ? row.effect : undefined).toBeDefined();
   }
 });
 test("a_relayed_rules_change_against_the_real_settings_store_applies_on_her_approval", async () => {

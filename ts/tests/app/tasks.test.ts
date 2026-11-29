@@ -138,6 +138,7 @@ function adopted(kinds: readonly TaskKind[] = [TaskKind.PLAN, TaskKind.TASK]): W
     current: async (_project, kind) => (kinds.includes(kind) ? stored : null),
     history: async () => [],
     set: async () => stored,
+    adoptMany: async () => [stored],
   };
 }
 const FOLLOWS = "this project follows a workflow: use lodge task back or a go";

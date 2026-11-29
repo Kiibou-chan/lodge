@@ -23,6 +23,7 @@ import {
   afterMove,
   appendStep,
   appendWorkflow,
+  branchPlan,
   hasStep,
   own,
   placeTask,
@@ -90,6 +91,39 @@ export class SqliteWorkflows implements Workflows {
       return stored;
     });
   }
+  async adoptMany(
+    project: string,
+    writer: Writer,
+    documents: readonly { readonly text: string; readonly workflow: Workflow }[],
+    map: Map,
+    stamp: ActStamp | null,
+  ): Promise<readonly StoredWorkflow[] | "already"> {
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await touchHead(tx, project))) throw new NotFound(`no project named ${project}`);
+      const at = stampOf(this.clock.now());
+      if ((await stamped(tx, project, writer, at, stamp, null)) === "already") return "already";
+      const result: StoredWorkflow[] = [];
+      for (const { text, workflow } of documents) {
+        if (await workflowRow(tx, project, workflow.kind))
+          throw new LodgeError(
+            `the ${workflow.kind} workflow is already adopted; use lodge workflow set`,
+          );
+        await appendWorkflow(tx, project, writer, at, text, workflow);
+        await this.adopt(
+          tx,
+          project,
+          writer,
+          workflow,
+          map,
+          await tasksOfKind(tx, project, workflow.kind),
+        );
+        const stored = await workflowRow(tx, project, workflow.kind);
+        if (!stored) throw new Error("the workflow was not recorded");
+        result.push(stored);
+      }
+      return result;
+    });
+  }
   private async adopt(
     tx: Tx,
     project: string,
@@ -147,6 +181,7 @@ export class SqliteWorkflows implements Workflows {
         at,
       } as const;
       await appendStep(tx, project, writer, at, { move, before, after });
+      await branchPlan(tx, project, task, this.clock);
       if (to === END_STEP)
         await writeTaskChange(
           tx,

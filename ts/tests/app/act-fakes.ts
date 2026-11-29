@@ -23,11 +23,41 @@ export class MemorySettings implements Settings {
   rules: StoredActRules = {};
   writes: [Writer, StoredActRules][] = [];
   constructor(private readonly store: Store) {}
+  private current: ProcessSettings & { readonly seq: number } = {
+    repository: null,
+    remote: "origin",
+    base: "main",
+    silentAfter: 30,
+    seq: 0,
+  };
   async of(_project: string): Promise<ProcessSettings & { readonly seq: number }> {
-    return { repository: null, remote: "origin", base: "main", silentAfter: 30, seq: 0 };
+    return this.current;
   }
-  async set(): Promise<ProcessSettings | "already"> {
-    throw new Error("process settings are not kept here");
+  async set(
+    _project: string,
+    _writer: Writer,
+    settings: ProcessSettings,
+    _withdrawFrom: number | null,
+    stamp: ActStamp | null,
+    read?: ProcessSettings,
+  ): Promise<(ProcessSettings & { readonly seq: number }) | "already"> {
+    const keys = ["repository", "remote", "base", "silentAfter"] as const;
+    if (read && keys.some((key) => this.current[key] !== read[key]))
+      throw new Conflict("the settings changed meanwhile; nothing was written");
+    const seq = this.current.seq + 1;
+    const enriched =
+      stamp?.effect === undefined
+        ? stamp
+        : {
+            ...stamp,
+            effect: {
+              ...stamp.effect,
+              after: { ...(stamp.effect.after as Record<string, unknown>), settingsVersion: seq },
+            },
+          };
+    if (enriched && (await this.store.mark(enriched, null)) === "already") return "already";
+    this.current = { ...settings, seq };
+    return this.current;
   }
   // The rules the next acts() answers, as a read made before another writer's change.
   stale: StoredActRules | null = null;

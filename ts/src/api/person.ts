@@ -19,6 +19,8 @@ import { isStartItemOperation, startItemOperation } from "./start-items.ts";
 import { isTaskBranchOperation, taskBranchOperation } from "./task-branch.ts";
 import { issueToken } from "./tokens.ts";
 
+import { isWorkflowPersonOperation, workflowPersonOperation } from "./workflow-ops.ts";
+
 const fields: Readonly<Record<string, readonly string[]>> = {
   import: ["project", "repository", "rev", "settingsRev"],
   "export-target": ["project", "target"],
@@ -39,7 +41,8 @@ export function isPersonOperation(operation: string): boolean {
     isStartItemOperation(operation) ||
     isRunnerOperation(operation) ||
     isTaskBranchOperation(operation) ||
-    isActPersonOperation(operation)
+    isActPersonOperation(operation) ||
+    isWorkflowPersonOperation(operation)
   );
 }
 export interface PersonAnswer {
@@ -54,6 +57,8 @@ export async function personOperation(
 ): Promise<PersonAnswer> {
   if (actor.kind !== "person")
     throw new ApiError("forbidden", `only the signed-in person may ${operation}`);
+  if (isWorkflowPersonOperation(operation))
+    return workflowPersonOperation(options, operation, body, actor);
   if (isMachineOperation(operation)) return machineOperation(options, operation, body, actor);
   if (isStartItemOperation(operation)) return startItemOperation(options, operation, body, actor);
   if (isRunnerOperation(operation)) return runnerOperation(options, operation, body, actor);

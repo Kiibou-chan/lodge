@@ -1,6 +1,5 @@
 export { exportStore } from "./export.ts";
 export {
-  /** @public */
   gitFacts,
   gitFactsWith,
 } from "./facts.ts";

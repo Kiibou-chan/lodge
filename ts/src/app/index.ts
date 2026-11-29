@@ -104,3 +104,9 @@ export { waitingAcross } from "./waiting-across.ts";
 export { WaitingKind } from "./waiting-model.ts";
 export { withStarts } from "./waiting-starts.ts";
 export * from "./workflow-ports.ts";
+export {
+  processSettingsProblem,
+  settingsChange,
+  setWorkflowSettings,
+} from "./workflow-settings.ts";
+export { setWorkflow, workflowChange } from "./workflows.ts";
