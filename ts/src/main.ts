@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import {
+  ACT_HANDLERS,
   type ApiOptions,
   listen,
   lodgesOver,
@@ -26,18 +27,31 @@ import {
   zeroTwoCoreTable,
 } from "#cli";
 import type { Timers } from "#core";
-import { exportStore, isFolder, readStore, repoRootOf, resolvePath, writeBytes } from "#git";
+import {
+  exportStore,
+  gitFacts,
+  isFolder,
+  readStore,
+  repoRootOf,
+  resolvePath,
+  writeBytes,
+} from "#git";
 import { run as runHook } from "#hook";
 import { runnerCommand } from "#runner";
 import {
   openDatabase,
+  placeOnCreate,
   runnerStores,
   SqliteAccounts,
   SqliteArtefacts,
+  SqliteClaims,
   SqliteExportTargets,
+  SqlitePositions,
   SqliteProjects,
   SqliteRuns,
+  SqliteSettings,
   SqliteStartItems,
+  SqliteWorkflows,
   taskPlace,
   tasksCheckingArtefacts,
 } from "#store";
@@ -125,7 +139,18 @@ process.exitCode =
                 .catch((error: unknown) => err(exportFailedLine(project, error)));
             });
             serving = { exporters, projects };
+            const workflow = {
+              workflows: new SqliteWorkflows(database, clock),
+              positions: new SqlitePositions(database, clock),
+              claims: new SqliteClaims(database, clock),
+              settings: new SqliteSettings(database, clock),
+            };
             const options: ApiOptions = {
+              workflow,
+              facts: gitFacts,
+              acts: Object.fromEntries(
+                Object.entries(ACT_HANDLERS).map(([kind, make]) => [kind, make(workflow)]),
+              ),
               moving: {
                 targets,
                 exporters,
@@ -146,7 +171,7 @@ process.exitCode =
               projects,
               runs: new SqliteRuns(database, clock),
               startItems: new SqliteStartItems(database, clock),
-              tasks: tasksCheckingArtefacts(database, clock, artefacts),
+              tasks: tasksCheckingArtefacts(database, clock, artefacts, placeOnCreate(clock)),
               artefacts,
               lodgeFor: lodgesOver(projects, clock, ids),
               clock,

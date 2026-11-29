@@ -135,6 +135,13 @@ const extras = new Set([
   ...["runPlace", "StepRunDeps", "stampedChange", "RunPlace", "RunStamp", "SESSION_STEP_RUNS_OFF"],
   ...["ActHistory", "ActHandlers", "ActRequest", "HeldCount", "reversibility"],
   ...["rulesChange", "setRules", "actScope"],
+  ...[
+    "workflowChange",
+    "setWorkflow",
+    "settingsChange",
+    "setWorkflowSettings",
+    "processSettingsProblem",
+  ],
 ]);
 
 test("front_door_exports_every_python_name", () => {

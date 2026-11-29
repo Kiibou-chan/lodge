@@ -18,6 +18,19 @@ import type { Actor, Writer } from "./ports.ts";
 // Every write taking a stamp is the one write of an act's moment: "already" when the act is not at
 // the stamp's from state, and then it writes nothing.
 export interface Workflows {
+  // Read-only placement validation; writes validate again inside their transaction.
+  preview(
+    project: string,
+    workflow: Workflow,
+    map: Readonly<Record<string, string>>,
+  ): Promise<void>;
+  adoptMany(
+    project: string,
+    writer: Writer,
+    documents: readonly { readonly text: string; readonly workflow: Workflow }[],
+    map: Readonly<Record<string, string>>,
+    stamp: ActStamp | null,
+  ): Promise<readonly StoredWorkflow[] | "already">;
   current(project: string, kind: TaskKind): Promise<StoredWorkflow | null>;
   history(project: string, kind: TaskKind): Promise<readonly StoredWorkflow[]>;
   set(
@@ -56,6 +69,8 @@ export interface Claims {
 }
 export interface Settings {
   of(project: string): Promise<ProcessSettings & { readonly seq: number }>;
+  // A stamped effect.after gains settingsVersion, the process-set seq written atomically.
+  // read, when supplied, must equal the stored settings or the write answers Conflict.
   // withdrawFrom: a settings version whose claim checks, and those of later versions with the
   // same repository, are withdrawn by this write.
   set(
@@ -64,7 +79,8 @@ export interface Settings {
     settings: ProcessSettings,
     withdrawFrom: number | null,
     stamp: ActStamp | null,
-  ): Promise<ProcessSettings | "already">;
+    read?: ProcessSettings,
+  ): Promise<(ProcessSettings & { readonly seq: number }) | "already">;
   acts(project: string): Promise<StoredActRules>;
   // read: the rules the write was made from; a Conflict, writing nothing, when they have moved.
   setActs(

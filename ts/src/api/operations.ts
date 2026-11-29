@@ -10,6 +10,8 @@ import type { ApiOptions } from "./options.ts";
 import { isSessionOperation, SESSION_FIELDS, sessionOperation } from "./sessions.ts";
 import { isTaskOperation, TASK_FIELDS, taskOperation } from "./tasks.ts";
 
+import { isWorkflowOperation, WORKFLOW_FIELDS, workflowOperation } from "./workflow-ops.ts";
+
 const fields: Readonly<Record<string, readonly string[]>> = {
   search: ["query", "filters", "limit"],
   show: ["ref", "reasoning", "provenance"],
@@ -33,6 +35,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   ...ARTEFACT_FIELDS,
   ...LAUNCH_FIELDS,
   ...ACT_FIELDS,
+  ...WORKFLOW_FIELDS,
 };
 export function operationArgs(operation: string, body: Record<string, unknown>): Args {
   if (!Object.hasOwn(fields, operation))
@@ -100,6 +103,7 @@ export async function operate(
   const settings = await settingsFor(options, project, actor);
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
+  if (isWorkflowOperation(args.operation)) return workflowOperation(options, args, project, actor);
   if (isTaskOperation(args.operation)) return taskOperation(options, args, project, actor, lodge);
   if (isSessionOperation(args.operation))
     return sessionOperation(options, args, project, actor, lodge);

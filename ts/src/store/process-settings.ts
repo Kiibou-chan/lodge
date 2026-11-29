@@ -4,10 +4,10 @@ import {
   actorText,
   type Clock,
   Conflict,
-  exportTargetProblem,
   Forbidden,
   LodgeError,
   NotFound,
+  processSettingsProblem,
   type Settings,
   stampOf,
   type Writer,
@@ -33,12 +33,6 @@ const DEFAULT_SETTINGS: ProcessSettings = {
   base: "main",
   silentAfter: 30,
 };
-// A remote or base is one line, not empty, and not an option.
-function refProblem(field: string, value: string): string | null {
-  if (value === "" || /\p{Cc}/u.test(value) || value.startsWith("-"))
-    return `the ${field} is one line, not empty, and does not start with -`;
-  return null;
-}
 function sameRules(stored: StoredActRules, read: StoredActRules): boolean {
   const kinds = Object.keys(stored);
   return (
@@ -47,14 +41,6 @@ function sameRules(stored: StoredActRules, read: StoredActRules): boolean {
       (kind) => Object.hasOwn(read, kind) && read[kind as ActKind] === stored[kind as ActKind],
     )
   );
-}
-function settingsProblem(settings: ProcessSettings): string | null {
-  const { repository, remote, base, silentAfter } = settings;
-  const target =
-    repository === null ? null : exportTargetProblem({ repository, branch: "main", remote });
-  if (!Number.isInteger(silentAfter) || silentAfter < 1 || silentAfter > 1440)
-    return "silentAfter is a whole number of minutes from 1 to 1440";
-  return target ?? refProblem("remote", remote) ?? refProblem("base", base);
 }
 const KINDS: ReadonlySet<string> = new Set(Object.values(ActKind));
 // The claim checks run under version from, or under a later version with its repository.
@@ -104,17 +90,47 @@ export class SqliteSettings implements Settings {
     settings: ProcessSettings,
     withdrawFrom: number | null,
     stamp: ActStamp | null,
-  ): Promise<ProcessSettings | "already"> {
-    const problem = settingsProblem(settings);
+    read?: ProcessSettings,
+  ): Promise<(ProcessSettings & { readonly seq: number }) | "already"> {
+    const problem = processSettingsProblem(settings);
     if (problem) throw new LodgeError(problem);
-    return this.write(project, writer, stamp, async (tx) => {
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await touchHead(tx, project))) throw new NotFound(`no project named ${project}`);
+      if (stamp !== null) {
+        const row = await tx
+          .selectFrom("held")
+          .select("state")
+          .where("project", "=", project)
+          .where("seq", "=", stamp.seq)
+          .executeTakeFirst();
+        if (row?.state !== stamp.from) return "already";
+      }
+      const stored = (await settingsRow(tx, project)).settings ?? DEFAULT_SETTINGS;
+      const keys = ["repository", "remote", "base", "silentAfter"] as const;
+      if (read && keys.some((key) => stored[key] !== read[key]))
+        throw new Conflict("the settings changed meanwhile; nothing was written");
       const withdraw = withdrawFrom === null ? [] : await withdrawnFrom(tx, project, withdrawFrom);
       const { repository, remote, base, silentAfter } = settings;
       const body: ProcessSetBody = {
         settings: { repository, remote, base, silentAfter },
         withdraw,
       };
-      return { kind: PROCESS_SET, body, answer: body.settings };
+      const at = stampOf(this.clock.now());
+      const seq = await appendEvents(tx, project, actorText(writer), at, [
+        { kind: PROCESS_SET, path: null, body: json(body), message: null },
+      ]);
+      const enriched =
+        stamp?.effect === undefined
+          ? stamp
+          : {
+              ...stamp,
+              effect: {
+                ...stamp.effect,
+                after: { ...(stamp.effect.after as Record<string, unknown>), settingsVersion: seq },
+              },
+            };
+      await stamped(tx, project, writer, at, enriched, null);
+      return { ...body.settings, seq };
     });
   }
   async acts(project: string): Promise<StoredActRules> {

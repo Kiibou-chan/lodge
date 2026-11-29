@@ -6,7 +6,9 @@ import {
   type Lodge,
   rulesChange,
   setRules,
+  settingsChange,
   type WorkflowStores,
+  workflowChange,
 } from "#app";
 import { ActKind } from "#core";
 import { Args } from "./args.ts";
@@ -19,6 +21,10 @@ import type { ApiOptions } from "./options.ts";
 export const ACT_HANDLERS: Partial<
   Readonly<Record<ActKind, (stores: WorkflowStores) => ActHandler>>
 > = {
+  "workflow-change": (stores) => workflowChange(stores.workflows),
+  "start-rules-change": (stores) => workflowChange(stores.workflows, true),
+  "repository-change": (stores) => settingsChange(stores.settings, true),
+  "settings-change": (stores) => settingsChange(stores.settings),
   "rules-change": (stores) => rulesChange(stores.settings),
 };
 // The registered handlers over options' workflow stores, with options' own; each must act on the

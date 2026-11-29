@@ -92,7 +92,7 @@ export async function appendStep(
   ]);
 }
 // A plan placed with no branch takes lodge/<plan id>, named by lodge.
-async function branchPlan(tx: Tx, project: string, task: Task, clock: Clock): Promise<void> {
+export async function branchPlan(tx: Tx, project: string, task: Task, clock: Clock): Promise<void> {
   if (task.kind !== Kinds.PLAN || task.branch !== null) return;
   const change = { change: "branch", id: task.id, branch: `lodge/${task.id}` } as const;
   await writeTaskChange(tx, project, LODGE, change, clock, false);
