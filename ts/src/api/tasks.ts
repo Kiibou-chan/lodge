@@ -36,6 +36,8 @@ export async function taskOperation(
     case "brief":
       return taskBrief(
         {
+          clock: options.clock,
+          workflow: options.workflow,
           tasks: options.tasks,
           runs: options.runs,
           artefacts: options.artefacts,
