@@ -63,7 +63,8 @@ interface BriefThread extends Thread {
   readonly byPerson: readonly boolean[];
 }
 // The parts of a brief whose change since the person read the task refuses her launch; the
-// last event of a task covers exactly these.
+// last event of a task covers their event-backed dependencies.
+// Time alone may change an advisory silent flag without invalidating the read.
 export const BRIEF_PARTS = [
   "task",
   "parent",
@@ -72,6 +73,8 @@ export const BRIEF_PARTS = [
   "decisions",
   "threads",
   "sessions",
+  "workflow",
+  "flags",
 ] as const;
 export type BriefPart = (typeof BRIEF_PARTS)[number];
 // What a session reads first about a task: the task with its parent and children, the newest

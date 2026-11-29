@@ -29,6 +29,7 @@ export {
 export { BRIEF_PARTS, type Brief, type BriefPart, taskBrief } from "./brief.ts";
 export { briefStepsText, briefText } from "./brief-text.ts";
 export { type Dispatch, dispatcher, type LaunchAnswer } from "./dispatch.ts";
+export { launchable } from "./dispatch-launch.ts";
 export { launchRuns } from "./dispatch-runs.ts";
 export * from "./errors.ts";
 export {

@@ -138,6 +138,7 @@ const extras = new Set([
   "startFields",
   "withStarts",
   ...["Dispatch", "dispatcher", "LaunchAnswer", "launchRuns", "relaying"],
+  "launchable",
   "StartWaitReason",
   ...["ActStamp", "HeldAct", "HeldState", "LODGE", "Writer"],
   ...["Workflows", "Positions", "Claims", "Settings", "FactAnswer", "GitFacts"],

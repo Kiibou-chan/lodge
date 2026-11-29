@@ -47,7 +47,7 @@ export function checkedSeen(actor: Actor, seen: number | null): void {
 }
 // The task, when it may be launched on now: assigned, open, and unchanged since seen.
 export async function launchable(
-  deps: DispatchDeps,
+  deps: Pick<DispatchDeps, "tasks" | "lastEvent">,
   project: string,
   id: string,
   seen: number | null,

@@ -162,7 +162,7 @@ test("the_brief_says_whether_a_person_wrote_each_message_and_decision_without_na
 test("the_brief_shows_exactly_the_parts_the_last_event_check_covers_and_what_lodge_could_not_read", async () => {
   const { ports } = await world();
   const brief = await taskBrief(ports, "work", ADA, PLAN);
-  expect(Object.keys(brief).sort()).toEqual([...BRIEF_PARTS, "unread", "workflow", "flags"].sort());
+  expect(Object.keys(brief).sort()).toEqual([...BRIEF_PARTS, "unread"].sort());
 });
 
 test("a_reported_commit_and_its_unknown_check_show_side_by_side", async () => {
