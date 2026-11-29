@@ -65,7 +65,13 @@ export async function moveFacts(deps: MoveDeps, project: string, id: string) {
     });
   }
   const moves = await stores.positions.moves(project, id);
-  const seq = moves.at(-1)?.seq ?? 0;
+  // A reversal restores the entry boundary from before the move it undoes.
+  const before = new Map<number, number>();
+  let seq = 0;
+  for (const move of moves) {
+    before.set(move.seq, seq);
+    seq = move.reverses === null ? move.seq : (before.get(move.reverses) ?? 0);
+  }
   const gives = new Set(
     (await deps.artefacts.artefacts(project, id))
       .filter((a) => a.versions.some((v) => v.seq > seq))

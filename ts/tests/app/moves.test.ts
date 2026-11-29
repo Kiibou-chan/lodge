@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { back, go, moveHandler, settleAfterMove, workflowStartGate } from "#app";
+import { rebuild } from "#store";
 import { moveOf } from "../store/workflow-support.ts";
 import { AUTHOR, BUILDER, movesWorld } from "./moves-world.ts";
 
@@ -110,4 +111,59 @@ test("a_reversed_send_back_restores_the_fix_round_count", async () => {
     by: "person",
   });
   expect(await w.positions.of("storage", "k-child0")).toEqual(before);
+});
+
+test("reversing_a_go_retains_the_restored_entry_outputs", async () => {
+  const w = await movesWorld();
+  const stored = await w.workflows.current("storage", "task");
+  if (!stored) throw new Error("missing flow");
+  const flow = stored.workflow;
+  await w.workflows.set(
+    "storage",
+    AUTHOR,
+    "outputs",
+    {
+      ...flow,
+      steps: flow.steps.map((s) => (s.name === "build" ? { ...s, gives: ["report"] } : s)),
+    },
+    {},
+    null,
+  );
+  await w.artefacts.upload("storage", AUTHOR, {
+    id: "a-report",
+    task: "k-child0",
+    name: "report.txt",
+    kind: "report",
+    mediaType: "text/plain",
+    bytes: new Uint8Array(),
+    review: null,
+  });
+  const handler = moveHandler(w.deps, "go");
+  const check = () => handler.check("storage", BUILDER, { task: "k-child0" }, { person: "author" });
+  expect(await check()).toEqual([]);
+  const beforePosition = await w.positions.of("storage", "k-child0");
+  const applied = await w.relay();
+  const effect = await handler.apply("storage", BUILDER, { task: "k-child0" }, applied, {
+    person: "author",
+  });
+  if (effect === "already") throw new Error("not applied");
+  await handler.reverse("storage", AUTHOR, effect, "Undo", {
+    ...applied,
+    event: "act-reversed",
+    from: "flagged",
+    by: "person",
+  });
+  expect(await w.positions.of("storage", "k-child0")).toEqual(beforePosition);
+  const snapshot = async () => ({
+    positions: await w.positions.all("storage"),
+    tasks: await w.tasks.tasks("storage"),
+    acts: await w.store.actHistory(),
+  });
+  const before = await snapshot();
+  await rebuild(w.database);
+  expect(await snapshot()).toEqual(before);
+  expect(await check()).toEqual([]);
+  await go(w.deps, "storage", AUTHOR, "k-child0");
+  await back(w.deps, "storage", AUTHOR, "k-child0", "build", "New entry");
+  expect((await check()).join(" ")).toContain("report");
 });

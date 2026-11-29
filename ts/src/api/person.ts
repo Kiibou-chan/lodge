@@ -148,6 +148,14 @@ export async function personOperation(
     const outcome = result.kind === "add" ? result.added : result.written;
     return { result, checkFailed: outcome.outcome === AddOutcome.CHECK_FAILED };
   }
+  const held = (await lodge.held()).find((h) => h.seq === seq);
   await lodge.decline(seq, args.string("reason"), handlers);
-  return { result: null, checkFailed: false };
+  const settled =
+    held?.kind === "act" && held.state === "flagged" && held.act === "reopen" && held.task !== null
+      ? await settleAfterMove(options, project, held.task)
+      : "stay";
+  return {
+    result: settled === "conflict" || settled === "failed" ? { settled } : null,
+    checkFailed: false,
+  };
 }
