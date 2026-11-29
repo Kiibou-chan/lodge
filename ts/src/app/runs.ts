@@ -1,7 +1,7 @@
 import type { Usage } from "#core";
 import type { AgentToken } from "./accounts.ts";
 import { Conflict, Forbidden, NotFound } from "./errors.ts";
-import type { Actor, Clock, IdSource } from "./ports.ts";
+import type { Actor, Clock, IdSource, Writer } from "./ports.ts";
 import type { Run, RunChange, RunPlace, RunStamp, RunStart, RunStep } from "./run-model.ts";
 import { mayRecordSession } from "./session-rules.ts";
 import type { Tasks } from "./tasks.ts";
@@ -33,13 +33,13 @@ export interface Runs {
   // Record the start and issue its token in one write; refuse a missing or done task.
   start(
     project: string,
-    actor: Actor,
+    actor: Writer,
     start: RunStart,
     credential: { readonly token: AgentToken; readonly hash: string },
   ): Promise<Run>;
   // Refuse the change with taskError, or record it as actor and answer the session after it;
   // a heartbeat within a minute of the last is not recorded; an end revokes the token.
-  change(project: string, actor: Actor, change: RunChange): Promise<Run>;
+  change(project: string, actor: Writer, change: RunChange): Promise<Run>;
 }
 // Record a session's run as actor under a fresh r- ID and issue its token in the same write; place
 // is null for a plain run, and stamp the step and entry its events are credited to.
@@ -48,7 +48,7 @@ export async function recordRun(
     readonly port: Runs;
     readonly ids: IdSource;
     readonly project: string;
-    readonly actor: Actor;
+    readonly actor: Writer;
   },
   task: string,
   agent: string,

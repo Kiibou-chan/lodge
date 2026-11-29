@@ -13,13 +13,14 @@ import {
   stampOf,
   startFields,
 } from "#app";
-import type { AgentKind } from "#core";
+import { type AgentKind, decodeUtf8 } from "#core";
 import { appendEvents, json } from "./events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 import { ACTOR, CLOSED, type Closed, FLAGGED, type Opened, WAITING } from "./start-item-events.ts";
 import { taskRow } from "./task-events.ts";
 
-function item(row: Selectable<Tables["start_items"]>): StartItem {
+function item(row: Selectable<Tables["start_items"]> & { source: Uint8Array }): StartItem {
+  const { entry } = JSON.parse(decodeUtf8(row.source)) as StartItem;
   return {
     id: String(row.id),
     kind: row.kind === "started" ? "started" : "start",
@@ -33,6 +34,7 @@ function item(row: Selectable<Tables["start_items"]>): StartItem {
     at: row.at,
     step: row.step,
     role: row.role,
+    ...(entry === undefined ? {} : { entry }),
   };
 }
 export class SqliteStartItems implements StartItems {
@@ -98,8 +100,14 @@ export class SqliteStartItems implements StartItems {
   private async rows(project: string, starter: string | null): Promise<readonly StartItem[]> {
     let query = this.database.db
       .selectFrom("start_items")
-      .selectAll()
-      .where("project", "=", project)
+      .innerJoin("events", (join) =>
+        join
+          .onRef("events.project", "=", "start_items.project")
+          .onRef("events.seq", "=", "start_items.id"),
+      )
+      .selectAll("start_items")
+      .select("events.body as source")
+      .where("start_items.project", "=", project)
       .where("state", "=", "open");
     if (starter !== null) query = query.where("starter", "=", starter);
     return (await query.orderBy("id", "asc").execute()).map(item);

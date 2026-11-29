@@ -12,7 +12,7 @@ import type { DispatchDeps, LaunchAnswer, LaunchRequest } from "./dispatch-model
 import { endQuietly } from "./dispatch-runs.ts";
 import { neverStarted, unstarted } from "./dispatch-unstarted.ts";
 import { LodgeError } from "./errors.ts";
-import { type Actor, agent } from "./ports.ts";
+import { type Actor, agent, type Writer } from "./ports.ts";
 import type { RunPlace, RunStamp } from "./run-model.ts";
 import type { StartAnswer } from "./runner-hub.ts";
 import { MAX_TOTAL_PER_ROOT, type StartVerdict } from "./start-rules.ts";
@@ -81,7 +81,7 @@ export async function overLimit(
 }
 export interface Begin {
   readonly project: string;
-  readonly actor: Actor;
+  readonly actor: Writer;
   readonly task: string;
   readonly agent: AgentKind;
   readonly subject: string | null;
@@ -181,7 +181,11 @@ async function placedAndAsked(
     root,
     depth,
   });
-  if (starter !== "person" && !(await deps.placements.ofSession(b.project, starter))?.live)
+  if (
+    starter !== "person" &&
+    starter !== "lodge" &&
+    !(await deps.placements.ofSession(b.project, starter))?.live
+  )
     return null;
   return deps.hub.start(b.machine, {
     type: "start",

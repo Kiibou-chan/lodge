@@ -109,7 +109,7 @@ export interface GitFacts {
 // runs not ended in its chain.
 export interface StepStart {
   readonly project: string;
-  readonly actor: Actor;
+  readonly actor: Writer;
   readonly task: Task;
   readonly step: string;
   readonly depth: number;
