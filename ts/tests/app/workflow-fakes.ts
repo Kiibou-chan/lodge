@@ -3,6 +3,8 @@ import type { StoredWorkflow, TaskKind, Workflow } from "#core";
 
 export class MemoryWorkflows implements Workflows {
   private rows: StoredWorkflow[] = [];
+  // This fixture has no tasks or positions to validate.
+  async preview() {}
   async current(project: string, kind: TaskKind) {
     return (await this.history(project, kind)).at(-1) ?? null;
   }

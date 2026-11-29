@@ -6,6 +6,43 @@ import { workflowServer as ready } from "./workflow-support.ts";
 
 const TEXT = "kind: plan\nsteps:\n  - name: draft\n    acts: owner\n    moves_on: go\n";
 
+test("an_impossible_workflow_remap_is_refused_before_it_is_held", async () => {
+  const w = await ready();
+  const task = (await w.call("task-new", { title: "Existing", kind: "plan" })).result;
+  await w.call("workflow-adopt", { text: TEXT }, true);
+  expect(await w.workflow.positions.of("work", task.id)).toMatchObject({ step: "draft" });
+  const before = await w.database.db.selectFrom("events").selectAll().execute();
+  const r = await w.relay("workflow-change", { text: TEXT.replace("draft", "other") });
+  expect(r.result.problems).toEqual([`the map names no step for draft, which holds ${task.id}`]);
+  expect(r.result.seq).toBeNull();
+  expect((await w.call("held", {}, true)).result).toEqual([]);
+  expect(await w.database.db.selectFrom("events").selectAll().execute()).toEqual(before);
+  const valid = await w.relay("workflow-change", {
+    text: TEXT.replace("draft", "other"),
+    map: { draft: "other" },
+  });
+  expect(valid.result).toMatchObject({ state: "open", problems: [] });
+  expect((await w.call("approve", { seq: valid.result.seq }, true)).status).toBe(200);
+  expect(await w.workflow.positions.of("work", task.id)).toMatchObject({ step: "other" });
+});
+
+test("an_adoption_mapping_an_open_task_to_done_is_refused_before_it_is_held", async () => {
+  const w = await ready();
+  const task = (await w.call("task-new", { title: "Existing", kind: "plan" })).result;
+  const before = await w.database.db.selectFrom("events").selectAll().execute();
+  const r = await w.relay("workflow-change", {
+    adopt: true,
+    text: TEXT,
+    map: { "": "done" },
+  });
+  expect(r.result.problems).toEqual(["the map sends  to done; an open task is placed at a step"]);
+  expect(r.result.seq).toBeNull();
+  expect((await w.call("held", {}, true)).result).toEqual([]);
+  expect(await w.database.db.selectFrom("events").selectAll().execute()).toEqual(before);
+  expect(await w.workflow.positions.of("work", task.id)).toBeNull();
+  expect(await w.workflow.workflows.current("work", "plan")).toBeNull();
+});
+
 test("an_agents_workflow_set_waits_and_applies_on_approve", async () => {
   const w = await ready();
   expect((await w.call("workflow-adopt", {}, true)).status).toBe(200);

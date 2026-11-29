@@ -137,6 +137,7 @@ function adopted(kinds: readonly TaskKind[] = [TaskKind.PLAN, TaskKind.TASK]): W
   return {
     current: async (_project, kind) => (kinds.includes(kind) ? stored : null),
     history: async () => [],
+    preview: async () => {},
     set: async () => stored,
     adoptMany: async () => [stored],
   };

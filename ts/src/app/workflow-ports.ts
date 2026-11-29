@@ -18,6 +18,12 @@ import type { Actor, Writer } from "./ports.ts";
 // Every write taking a stamp is the one write of an act's moment: "already" when the act is not at
 // the stamp's from state, and then it writes nothing.
 export interface Workflows {
+  // Read-only placement validation; writes validate again inside their transaction.
+  preview(
+    project: string,
+    workflow: Workflow,
+    map: Readonly<Record<string, string>>,
+  ): Promise<void>;
   adoptMany(
     project: string,
     writer: Writer,

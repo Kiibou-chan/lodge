@@ -91,7 +91,11 @@ export function workflowChange(workflows: Workflows, startOnly = false): ActHand
     scope: "project",
     async check(project, _actor, payload) {
       try {
-        return await problems(workflows, project, change(payload), startOnly);
+        const c = change(payload);
+        const refused = await problems(workflows, project, c, startOnly);
+        if (refused.length) return refused;
+        for (const d of c.documents) await workflows.preview(project, d.workflow, c.map);
+        return [];
       } catch (error) {
         if (error instanceof LodgeError) return [error.message];
         throw error;
