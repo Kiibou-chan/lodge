@@ -22,6 +22,7 @@ import { appendEvents, json } from "./events.ts";
 import { runEventKind, runRow, storedRun } from "./run-events.ts";
 import { runHistory } from "./run-history.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
+import { positionRow } from "./step-writes.ts";
 import { taskRow } from "./task-events.ts";
 import { eventBody } from "./tasks.ts";
 
@@ -89,6 +90,12 @@ export class SqliteRuns implements Runs {
       const task = await taskRow(tx, project, start.task);
       if (!task) throw new NotFound(`no task named ${start.task}`);
       if (task.state === "done") throw new Conflict(`${task.id} is done; reopen it first`);
+      // Check Lodge's expected entry under the same transaction as the run and token writes.
+      if (actor.kind === "lodge" && start.place) {
+        const position = await positionRow(tx, project, start.task);
+        if (position?.step !== start.place.step || position?.entry !== start.place.entry)
+          throw new Conflict("the task has moved since this start was offered; dismiss it");
+      }
       const refusal = runRefusal(await runRow(tx, project, start.id), start);
       if (refusal) throw taskError(refusal);
       const minter = credential.token.mintedBy;
