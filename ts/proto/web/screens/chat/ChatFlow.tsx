@@ -2,19 +2,22 @@ import { type Chat, markSeen } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { Entry, Notice, Working } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
-import { Memory } from "../../parts/Memory.tsx";
-import { ActionCard } from "./ActionCard.tsx";
-import { RecordCard } from "./RecordCard.tsx";
+import { ActionLine } from "./ActionLine.tsx";
+import { blocksOf } from "./blocks.ts";
+import { RecordLine } from "./RecordLine.tsx";
 import { useSeen } from "./useSeen.ts";
 
 interface Props {
   readonly chat: Chat;
   readonly records: ReadonlyMap<string, Shown>;
+  // The chat item of the record that is open beside the chat.
+  readonly picked: string | null;
+  readonly onPick: (item: string) => void;
   readonly onChanged: () => void;
 }
-// The talk, oldest first: what was said, the headings the session gave it, and the records and
-// proposals where they came up. It opens at its end and follows what arrives while it shows it.
-export function ChatFlow({ chat, records, onChanged }: Props) {
+// The chat, oldest first: what was said, the headings the session gave it, and and a line for each record
+// and proposal where it came up. It opens at its end and follows what arrives while it shows it.
+export function ChatFlow({ chat, records, picked, onPick, onChanged }: Props) {
   const { project, items } = chat;
   const { box, content } = useFollowEnd<HTMLDivElement, HTMLOListElement>();
   const watch = useSeen((ids) => void markSeen(project, ids));
@@ -29,7 +32,7 @@ export function ChatFlow({ chat, records, onChanged }: Props) {
         </p>
       )}
       <ol class="log" ref={content}>
-        {items.map((item) => {
+        {blocksOf(items).map((item) => {
           switch (item.kind) {
             case "topic":
               return (
@@ -49,23 +52,28 @@ export function ChatFlow({ chat, records, onChanged }: Props) {
                   <Notice text={item.text} at={item.at} />
                 </li>
               );
-            case "record":
+            case "records":
               return (
-                <li key={item.id} id={item.id} ref={item.seen ? null : watch}>
-                  <Memory at={`card/${item.id}`}>
-                    <RecordCard
-                      project={project}
-                      item={item}
-                      shown={records.get(item.record)}
-                      onChanged={onChanged}
-                    />
-                  </Memory>
+                <li key={item.id} class="record-lines">
+                  <span class="label">Recorded</span>
+                  <div>
+                    {item.items.map((each) => (
+                      <RecordLine
+                        key={each.id}
+                        item={each}
+                        shown={records.get(each.record)}
+                        picked={picked === each.id}
+                        onPick={() => onPick(each.id)}
+                        watch={each.seen ? null : watch}
+                      />
+                    ))}
+                  </div>
                 </li>
               );
             default:
               return (
-                <li key={item.id} id={item.id}>
-                  <ActionCard project={project} item={item} onChanged={onChanged} />
+                <li key={item.id}>
+                  <ActionLine project={project} item={item} onChanged={onChanged} />
                 </li>
               );
           }

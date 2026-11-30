@@ -1,6 +1,6 @@
 .chat-screen {
   display: grid;
-  grid-template-columns: 14rem minmax(0, 1fr) 19rem;
+  grid-template-columns: 14rem minmax(0, 1fr) 22rem;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
 }
@@ -66,7 +66,7 @@
   gap: 0.1rem;
 }
 .outline-topics button,
-.recorded-rows button {
+.recorded-rows > li > button {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
@@ -87,10 +87,10 @@
   border-radius: 0;
 }
 .outline-topics button:hover,
-.recorded-rows button:hover {
+.recorded-rows > li > button:hover {
   background: var(--raised);
 }
-.recorded-rows svg {
+.recorded-rows > li > button svg {
   margin-top: 0.2em;
   color: var(--tone, var(--ink-soft));
 }
@@ -162,48 +162,103 @@
 .chat-chooser {
   flex-basis: 100%;
 }
-.record-card,
-.action-card {
+.record-lines {
   display: grid;
-  gap: 0.4rem;
-  min-height: 3rem;
-  padding: 0.6rem 0.75rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--tone, var(--line));
-  border-radius: var(--radius);
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 0.6rem;
 }
-.card-head {
+.record-lines > div {
+  display: grid;
+  border-left: 1px solid var(--line);
+}
+.record-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.15rem 0.5rem;
+  font: inherit;
+  font-size: var(--text-small);
+  text-align: left;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  cursor: pointer;
+  scroll-margin-block: 3rem;
+}
+.record-line svg {
+  flex: none;
+  align-self: center;
+  color: var(--tone, var(--ink-soft));
+}
+.record-line:hover,
+.record-line[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--raised);
+}
+.record-line .meta {
+  color: var(--tone, var(--ink-soft));
+  white-space: nowrap;
+}
+.action-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.2rem 0.6rem;
+  gap: 0.3rem 0.6rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
 }
-.card-head .ref {
-  margin-left: auto;
+.action-line svg {
+  flex: none;
+  color: var(--tone, var(--ink-soft));
 }
-.card-title {
+.action-line[data-tone] {
+  padding: 0.4rem 0.6rem;
+  font-size: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone);
+  border-radius: var(--radius);
+}
+.action-line[data-tone] > p {
+  flex: 1 1 14rem;
+}
+.action-line .btn {
+  font-size: var(--text-small);
+}
+.recorded-rows li[data-open] {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.recorded-rows li[data-open] > button {
   font-weight: 600;
 }
-.card-quote {
+.record-detail {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.2rem 0.5rem 0.6rem;
+}
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 0.6rem;
+}
+.detail-quote {
   padding-left: 0.6rem;
   border-left: 2px solid var(--accent);
   color: var(--ink-soft);
   font-style: italic;
 }
-.card-moves .btn {
+.detail-moves .btn {
   font-size: var(--text-small);
 }
-.card-threads summary {
-  cursor: pointer;
+.record-detail .threads h3 {
   font-size: var(--text-small);
-  color: var(--ink-soft);
-}
-.card-threads .threads {
-  margin-top: 0.5rem;
-}
-.card-threads .threads h3 {
-  display: none;
 }
 .sheet-shade {
   display: none;
@@ -231,7 +286,7 @@
 /* Below this width the outline is a sheet; on a phone what was recorded is one too. */
 @media (max-width: 1100px) {
   .chat-screen {
-    grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-columns: minmax(0, 1fr) 22rem;
   }
   .chat-sheets {
     display: inline-flex;
@@ -251,7 +306,7 @@
   [data-sheet="outline"] .chat-outline {
     transform: none;
   }
-  [data-sheet] .sheet-shade {
+  [data-sheet="outline"] .sheet-shade {
     display: block;
     position: fixed;
     inset: 0;
@@ -285,6 +340,17 @@
   }
   [data-sheet="recorded"] .chat-recorded {
     transform: none;
+  }
+  [data-sheet="recorded"] .sheet-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgb(0 0 0 / 0.4);
+    border: 0;
+  }
+  .record-lines {
+    grid-template-columns: minmax(0, 1fr);
   }
   .new-project {
     display: none;

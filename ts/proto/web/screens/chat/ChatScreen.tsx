@@ -23,7 +23,7 @@ async function readRecords(project: string, ids: readonly string[]) {
 }
 const NONE: ReadonlyMap<string, Shown> = new Map();
 
-// A project's chat, where its work begins: the talk in the middle, its outline on the left, and
+// A project's chat, where its work begins: the chat in the middle, its outline on the left, and
 // what it recorded on the right. On a narrow screen the two sides open as sheets.
 interface Props {
   readonly project: string;
@@ -39,6 +39,7 @@ export function ChatScreen({ project, chooser }: Props) {
     "The chat did not load",
   );
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const chat = loaded.data?.project === project ? loaded.data : null;
   const ids = chat?.items.flatMap((item) => (item.kind === "record" ? [item.record] : [])) ?? [];
   const records = useLoad(
@@ -57,6 +58,16 @@ export function ChatScreen({ project, chooser }: Props) {
   const goTo = (item: string) => {
     setSheet(null);
     document.getElementById(item)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  // Opens a record beside the chat, with its line in the chat and its row beside it both in view.
+  const pick = (item: string | null) => {
+    setPicked(item);
+    if (!item) return;
+    setSheet("recorded");
+    const show = (id: string) =>
+      document.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    show(item);
+    requestAnimationFrame(() => show(`beside-${item}`));
   };
   const toggle = (which: Sheet) => setSheet(sheet === which ? null : which);
   const cards = ids.length;
@@ -92,7 +103,13 @@ export function ChatScreen({ project, chooser }: Props) {
         <ChatOutline chat={chat} onGo={goTo} />
       </aside>
       <div class="chat-middle">
-        <ChatFlow chat={chat} records={records.data ?? NONE} onChanged={changed} />
+        <ChatFlow
+          chat={chat}
+          records={records.data ?? NONE}
+          picked={picked}
+          onPick={pick}
+          onChanged={changed}
+        />
         <ChatField
           who={agentName(chat.agent)}
           working={chat.state === "working"}
@@ -107,7 +124,14 @@ export function ChatScreen({ project, chooser }: Props) {
         />
       </div>
       <aside class="chat-side chat-recorded" aria-label="What the chat recorded">
-        <Recorded chat={chat} records={records.data ?? NONE} onGo={goTo} />
+        <Recorded
+          chat={chat}
+          records={records.data ?? NONE}
+          picked={picked}
+          onPick={pick}
+          onGo={goTo}
+          onChanged={changed}
+        />
       </aside>
       {sheet && (
         <button

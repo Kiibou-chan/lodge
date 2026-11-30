@@ -2,6 +2,7 @@ import { Zap } from "lucide-preact";
 import type { Recorded as Card, Chat, Proposed } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { count } from "../../parts/count.ts";
+import { RecordDetail } from "./RecordDetail.tsx";
 import { standingOf } from "./standing.ts";
 
 const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
@@ -13,11 +14,15 @@ const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
 interface Props {
   readonly chat: Chat;
   readonly records: ReadonlyMap<string, Shown>;
+  // The chat item of the record that is open here.
+  readonly picked: string | null;
+  readonly onPick: (item: string | null) => void;
   readonly onGo: (item: string) => void;
+  readonly onChanged: () => void;
 }
-// Everything the talk produced: its records by area, each with how far it stands, and the work
-// it proposed. A row leads to its card in the talk.
-export function Recorded({ chat, records, onGo }: Props) {
+// Everything the chat produced: its records by area, each with how far it stands, and the work
+// it proposed. A record's row opens the record in place, with its threads.
+export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Props) {
   const cards = chat.items.filter((item) => item.kind === "record");
   const proposals = chat.items.filter((item) => item.kind === "action");
   const areas = [...new Set(cards.map((card) => card.area))];
@@ -30,12 +35,20 @@ export function Recorded({ chat, records, onGo }: Props) {
     const shown = records.get(card.record);
     const standing = standingOf(card, shown);
     return (
-      <li key={card.id}>
-        <button type="button" data-tone={standing.tone} onClick={() => onGo(card.id)}>
+      <li key={card.id} id={`beside-${card.id}`} data-open={picked === card.id || undefined}>
+        <button
+          type="button"
+          data-tone={standing.tone}
+          aria-expanded={picked === card.id}
+          onClick={() => onPick(picked === card.id ? null : card.id)}
+        >
           <standing.icon size={14} aria-label={standing.title} />
           <span>{shown?.level1.title ?? card.record}</span>
           {!card.seen && <span class="fresh">New</span>}
         </button>
+        {picked === card.id && shown && (
+          <RecordDetail project={chat.project} item={card} shown={shown} onChanged={onChanged} />
+        )}
       </li>
     );
   };

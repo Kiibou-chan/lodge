@@ -17,38 +17,38 @@ interface Props {
   readonly onChanged: () => void;
 }
 // An action with an effect that the session proposes: it happens on her yes, and not before.
-export function ActionCard({ project, item, onChanged }: Props) {
+// Once answered it is a quiet line that says how it ended.
+export function ActionLine({ project, item, onChanged }: Props) {
   const action = useAction("The proposal was not answered");
   const answer = (accept: boolean) =>
     action.run(async () => {
       await answerProposal(project, item.id, accept);
       onChanged();
     });
-  return (
-    <div class="action-card" data-tone={item.state === "asks" ? "start" : undefined}>
-      <p class="card-head">
-        <span class="kind" data-tone={item.state === "asks" ? "start" : undefined}>
-          <Zap size={14} aria-hidden="true" />
-          {item.state === "asks" ? "Waiting for your answer" : OUTCOME[item.state]}
+  if (item.state !== "asks")
+    return (
+      <p class="action-line" id={item.id}>
+        <Zap size={14} aria-hidden="true" />
+        <span>
+          {item.title} <span class="meta">· {OUTCOME[item.state]}</span>
         </span>
+        {item.made && <Ref project={project} id={item.made} />}
       </p>
-      <p class="card-title">{item.title}</p>
-      <p>{item.text}</p>
-      {item.state === "asks" && (
-        <div class="button-row">
-          <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
-            {ACCEPT[item.act]}
-          </Button>
-          <Button disabled={action.pending} onClick={() => void answer(false)}>
-            Not now
-          </Button>
-        </div>
-      )}
-      {item.made && (
-        <p>
-          <Ref project={project} id={item.made} />
-        </p>
-      )}
+    );
+  return (
+    <div class="action-line" id={item.id} data-tone="start">
+      <Zap size={14} aria-hidden="true" />
+      <p>
+        <strong>{item.title}</strong> <span class="meta">{item.text}</span>
+      </p>
+      <span class="button-row">
+        <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
+          {ACCEPT[item.act]}
+        </Button>
+        <Button disabled={action.pending} onClick={() => void answer(false)}>
+          Not now
+        </Button>
+      </span>
       <Failure of={action} />
     </div>
   );

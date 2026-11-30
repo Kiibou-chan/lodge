@@ -337,8 +337,22 @@ What is built:
 Not built from gloss's chat: questions as cards with numbered options and an answer chip, the list for `@` and for `/`, pictures, the box with a turn's progress, session notices folded together, the compaction line, rewind, and the column's width edges.
 Not built from gloss's threads: titles, drafts kept while typing, undo, proposals with their diffs, and the keys between cards.
 
-Not checked on the rendered page: the thread cards and the phone rail with five places, since screenshots stopped working during this round.
+Checked on the rendered page afterwards: the thread cards and the phone rail with five places.
 Not applied yet: the judge's findings on the strings.
+
+## Records as lines in the chat, and the record beside it
+
+Her reaction to the cards (2026-11-30): "inline threads in the chat don't make sense I think. And the inline cards are breaking up the chat a bit too much for my liking."
+This replaces the cards and the folded threads described in the two sections above.
+
+- **A record in the chat is one line**: a mark for how far it stands, its title, and words only while it does not stand ("Not confirmed", "Open thread"); records written one after another share a block labelled "Recorded".
+- **The record opens beside the chat**: a click on the line or on its row in the right column unfolds the row in place, with the statement, her words it rests on, Confirm, Mark as wrong, Mark as confusing, and its threads.
+  On a phone the same click opens the sheet.
+- **Threads are no longer in the chat**; they are with the record in the right column and on its page in Records.
+- **A proposal is one line with its two buttons**, and a quiet line with its outcome once answered.
+- The interface text was judged against [UI-TEXT.md](UI-TEXT.md) by a subagent (about 140 findings in about 640 strings) and rewritten; the parts `Failure`, `sentence`, `stamp`, and `count` came out of that.
+
+Not done: the second pass of the judge for rules 16 to 23, and the judge has not seen the strings of this section.
 
 ## Not there yet
 
