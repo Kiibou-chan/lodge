@@ -13,6 +13,58 @@
   display: flex;
   justify-content: flex-end;
 }
+.own-entry {
+  display: grid;
+  justify-items: end;
+  gap: 0.4rem;
+}
+.own-entry-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  width: 100%;
+}
+.rewind {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  opacity: 0;
+}
+.own-entry-row:hover .rewind,
+.rewind:focus-visible,
+.rewind[aria-expanded="true"] {
+  opacity: 1;
+}
+.rewind:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+@media (hover: none) {
+  .rewind {
+    opacity: 1;
+  }
+}
+.rewind-ask {
+  display: grid;
+  gap: 0.45rem;
+  max-width: min(100%, 30rem);
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: var(--text-small);
+}
+.answers {
+  display: grid;
+  gap: 0.45rem;
+}
+.answers dt {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
 .entry-author {
   max-width: min(80%, 38rem);
   padding: 0.45rem 0.9rem;

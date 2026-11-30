@@ -8,11 +8,26 @@ interface Placed {
 }
 // The operation a proposal would run on her yes.
 export type Proposable = "project-rename" | "task-new";
+export interface Answer {
+  readonly point: string;
+  readonly text: string;
+}
 type Call =
   // The session heads the stretch of the chat that follows.
   | { readonly tool: "heading"; readonly title: string }
-  // The session replaces its list of what the chat has not settled.
-  | { readonly tool: "open-points"; readonly points: readonly string[] }
+  // The session notes one thing the chat has not settled, with the answers it sees where it
+  // sees some. The event's ID names the point from then on.
+  | {
+      readonly tool: "open-point";
+      readonly text: string;
+      readonly choices?: readonly string[];
+      // The choice the session would take.
+      readonly recommended?: string;
+    }
+  // The session settles a point that no record settles, with its reason.
+  | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
+  // The person's answers to open points, sent together.
+  | { readonly tool: "respond"; readonly answers: readonly Answer[] }
   // The session added a decision with the entry it creates. said: restated from her words and
   // confirmed with them; inferred: concluded or chosen by the session.
   | {
@@ -22,6 +37,8 @@ type Call =
       readonly entry: string;
       // The earlier record of this chat that this one replaces.
       readonly replaces?: string;
+      // The open points this record settles.
+      readonly settles?: readonly string[];
       readonly title: string;
       readonly area: string;
       readonly basis: "said" | "inferred";
@@ -67,4 +84,6 @@ export interface Chat {
   readonly events: readonly ChatEvent[];
   // The events she had on her screen.
   readonly seen: readonly string[];
+  // The person's messages and sets of answers that the chat can go back to.
+  readonly rewindable: readonly string[];
 }

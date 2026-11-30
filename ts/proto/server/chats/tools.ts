@@ -15,6 +15,8 @@ export interface Note {
   readonly quote?: string;
   // The earlier record this one replaces, with the entry it edits.
   readonly replaces?: { readonly record: string; readonly entry: string };
+  // The open points the record settles.
+  readonly settles?: readonly string[];
 }
 
 // What a session can do in a project's chat, each as one call that the chat's log keeps. `add`
@@ -24,7 +26,16 @@ export function sessionTools(s: Seeder, log: ChatLog) {
   return {
     say: (text: string) => log.put({ kind: "message", by: "session", text }),
     heading: (title: string) => log.put({ ...call, tool: "heading", title }),
-    openPoints: (points: readonly string[]) => log.put({ ...call, tool: "open-points", points }),
+    openPoint: (text: string, choices: readonly string[] = [], recommended?: string) =>
+      log.put({
+        ...call,
+        tool: "open-point",
+        text,
+        ...(choices.length > 0 ? { choices } : {}),
+        ...(recommended !== undefined ? { recommended } : {}),
+      }),
+    settlePoint: (point: string, reason: string) =>
+      log.put({ ...call, tool: "settle-point", point, reason }),
     propose: (operation: Proposable, title: string, text: string, value: string) =>
       log.put({ ...call, tool: "propose", operation, title, text, value }),
     // Adds a decision with the entry it creates, or with the entry it edits where it replaces an
@@ -35,7 +46,7 @@ export function sessionTools(s: Seeder, log: ChatLog) {
       const first = !log.events.some(
         (event) => event.kind === "call" && event.tool === "add" && event.area === title,
       );
-      const when = log.now().slice(0, 16).replace("T", " ");
+      const when = new Date(log.now()).toLocaleString("sv").slice(0, 16);
       const record = await s.add(
         decision(
           {
@@ -58,6 +69,7 @@ export function sessionTools(s: Seeder, log: ChatLog) {
         record,
         entry: id,
         ...(n.replaces ? { replaces: n.replaces.record } : {}),
+        ...(n.settles?.length ? { settles: n.settles } : {}),
         title: n.title,
         area: title,
         basis: n.quote ? "said" : "inferred",

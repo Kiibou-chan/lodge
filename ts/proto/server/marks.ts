@@ -12,6 +12,7 @@ export function markDesk() {
   // The name a project is shown under once it was renamed; the server's key stays its first name.
   const labels = new Map<string, string>();
   return {
+    label: (project: string) => labels.get(project),
     rename: (project: string, label: string) => void labels.set(project, label),
     // The desk's answer to one of its operations, or undefined for any other.
     answer(operation: string, body: Record<string, unknown>): unknown {

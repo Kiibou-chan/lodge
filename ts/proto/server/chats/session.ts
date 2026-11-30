@@ -21,16 +21,34 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
       throw new Error(`${String(tool)} needs "${name}" as text`);
     return value;
   };
+  const texts = (name: string) => {
+    const value = body[name] ?? [];
+    if (!Array.isArray(value) || value.some((each) => typeof each !== "string"))
+      throw new Error(`${String(tool)} takes "${name}" as a list of texts`);
+    return value as string[];
+  };
+  // The ID of an open point of this chat, or a refusal.
+  const point = (id: string) => {
+    if (!log.events.some((e) => e.id === id && e.kind === "call" && e.tool === "open-point"))
+      throw new Error(`no open point ${id} in this chat`);
+    return id;
+  };
   switch (tool) {
     case "say":
       return { id: tools.say(text("text")).id };
     case "heading":
       return { id: tools.heading(text("title")).id };
-    case "open-points": {
-      const points = body["points"];
-      if (!Array.isArray(points)) throw new Error('open-points needs "points" as a list of texts');
-      return { id: tools.openPoints(points.map(String)).id };
+    case "open-point": {
+      const choices = texts("choices");
+      const recommended = body["recommended"];
+      if (recommended !== undefined && !choices.includes(recommended as string))
+        throw new Error('"recommended" must be one of "choices", word for word');
+      return {
+        point: tools.openPoint(text("text"), choices, recommended as string | undefined).id,
+      };
     }
+    case "settle-point":
+      return { id: tools.settlePoint(point(text("point")), text("reason")).id };
     case "propose": {
       const operation = text("operation");
       if (!PROPOSABLE.includes(operation))
@@ -65,6 +83,7 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
         why: text("why"),
         ...(typeof quote === "string" && quote !== "" ? { quote } : {}),
         ...(replaced ? { replaces: { record: replaced.record, entry: replaced.entry } } : {}),
+        settles: texts("settles").map(point),
       });
       return { record };
     }

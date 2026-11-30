@@ -1,7 +1,7 @@
 import { Braces, ListTree, NotebookPen } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { useMemo, useState } from "preact/hooks";
-import { readChat, sayInChat, stopTurn } from "../../api/chat.ts";
+import { readChat, rewindChat, sayInChat, stopTurn } from "../../api/chat.ts";
 import { type Shown, showRecord } from "../../api/records.ts";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { SessionDot } from "../../parts/chat/SessionDot.tsx";
@@ -14,6 +14,7 @@ import { agentName } from "../sessions/states.ts";
 import { ChatCalls } from "./ChatCalls.tsx";
 import { ChatFlow } from "./ChatFlow.tsx";
 import { ChatOutline } from "./ChatOutline.tsx";
+import { POINT_DRAFTS, type PointDrafts } from "./PointsForm.tsx";
 import { Recorded } from "./Recorded.tsx";
 import { viewOf } from "./view.ts";
 
@@ -44,6 +45,8 @@ export function ChatScreen({ project, chooser }: Props) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [calls, setCalls] = useRemembered("calls", false);
   const [picked, setPicked] = useState<string | null>(null);
+  const [, setDraft] = useRemembered("draft/chat", "");
+  const [, setPointDrafts] = useRemembered<PointDrafts>(POINT_DRAFTS, {});
   const read = loaded.data?.project === project ? loaded.data : null;
   const chat = useMemo(() => read && viewOf(read), [read]);
   const ids = chat?.items.flatMap((item) => (item.kind === "record" ? [item.record] : [])) ?? [];
@@ -73,6 +76,14 @@ export function ChatScreen({ project, chooser }: Props) {
       document.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     show(item);
     requestAnimationFrame(() => show(`beside-${item}`));
+  };
+  // Goes back to just before one of her entries, and hands her what she had written there.
+  const rewind = async (item: string) => {
+    const written = await rewindChat(project, item);
+    setDraft(written.text);
+    setPointDrafts(Object.fromEntries(written.answers.map((each) => [each.point, each.text])));
+    setPicked(null);
+    changed();
   };
   const toggle = (which: Sheet) => setSheet(sheet === which ? null : which);
   const cards = ids.length;
@@ -114,7 +125,7 @@ export function ChatScreen({ project, chooser }: Props) {
         {chooser && <div class="chat-chooser">{chooser}</div>}
       </header>
       <aside class="chat-side chat-outline" aria-label="Outline of the chat">
-        <ChatOutline chat={chat} onGo={goTo} />
+        <ChatOutline chat={chat} onGo={goTo} onPick={pick} />
       </aside>
       <div class="chat-middle">
         {calls && read ? (
@@ -126,6 +137,7 @@ export function ChatScreen({ project, chooser }: Props) {
             picked={picked}
             onPick={pick}
             onChanged={changed}
+            onRewind={rewind}
           />
         )}
         <ChatField

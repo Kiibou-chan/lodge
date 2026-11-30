@@ -19,6 +19,8 @@ import {
   tasksCheckingArtefacts,
 } from "#store";
 
+import { projectRows } from "./rows.ts";
+
 const SESSION = "prototype-session";
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -43,6 +45,8 @@ export type World = Awaited<ReturnType<typeof openWorld>>;
 // The real server over a database in memory, with `person` signed in already.
 export async function openWorld(origin: string, person: string) {
   const database = await openDatabase(":memory:");
+  const rows = projectRows(database.db);
+  await rows.prepare(Date.now());
   const accounts = new SqliteAccounts(database, clock);
   const projects = new SqliteProjects(database, clock);
   const artefacts = new SqliteArtefacts(database, clock, taskPlace);
@@ -85,6 +89,7 @@ export async function openWorld(origin: string, person: string) {
   return {
     person,
     options,
+    rows,
     projects,
     // A call as the signed-in person, as the browser's cookie would make it.
     asPerson: (operation: string, body: unknown) =>

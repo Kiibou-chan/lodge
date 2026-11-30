@@ -1,33 +1,33 @@
-// The project chats of the prototype: each a list of messages and calls in memory. The session's
-// side is made up; what its calls write and what its proposals make are real records and tasks.
+// The project chats of the prototype: each a list of messages and calls. The session's side is
+// made up unless a real one is started; what its calls write and what its proposals make are
+// real records and tasks.
+import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
+import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
-import type { Turn } from "./runner.ts";
+import { rewind } from "./rewind.ts";
 import { sessionCall } from "./session.ts";
 import { sessionTools } from "./tools.ts";
-import type { Chat, ChatEvent } from "./types.ts";
+import { chatTurns, type RunTurn } from "./turns.ts";
+import type { Answer, Chat, ChatEvent } from "./types.ts";
 
-// How long a made-up session takes to answer.
-const ANSWER_MS = 4000;
 const AGENT = "claude-code";
-const TITLE_LENGTH = 70;
-const FROM_CHAT = [
-  "chat",
-  "From the chat",
-  "What the project chat wrote down in your words.",
-] as const;
+// How long the desk waits after a change before it writes a chat to its file.
+const SAVE_MS = 800;
 // The local date, as a new project's default name carries it.
 const today = () => new Date().toLocaleDateString("sv");
-const firstSentence = (text: string) =>
-  (text.split(/(?<=[.!?])\s+/u)[0] ?? text).replaceAll("\n", " ").trim();
 
 interface Deps {
   // The calls of a project the desk may write to; an imported project has none.
   readonly seeders: Map<string, Seeder>;
   readonly create: (name: string) => Promise<Seeder>;
   readonly rename: (project: string, label: string) => void;
-  // Starts a real session for a turn; without it the desk makes the session's turn up.
-  readonly runTurn?: (project: string, input: readonly ChatEvent[]) => Promise<Turn>;
+  readonly label: (project: string) => string | undefined;
+  readonly rows: ProjectRows;
+  readonly keep: ChatKeep;
+  // An operation as the person; null where the server refuses it.
+  readonly person: (operation: string, body: Record<string, unknown>) => Promise<unknown>;
+  readonly runTurn?: RunTurn | undefined;
 }
 type Proposal = Extract<ChatEvent, { tool: "propose" }>;
 const calls = <T extends string>(log: ChatLog, tool: T) =>
@@ -42,25 +42,44 @@ const unanswered = (log: ChatLog) => {
 
 export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const logs = new Map(initial.map((log) => [log.project, log]));
-  // The status line of the turn that runs in a project's chat.
-  const working = new Map<string, string>();
-  const turns = new Map<string, ReturnType<typeof setTimeout>>();
-  // The real session's turn that runs in a project's chat, and how far each chat was handed over.
-  const running = new Map<string, Turn>();
-  const handed = new Map<string, number>();
+  const turns = chatTurns(deps);
+  // The projects made here, whose chats are kept between runs.
+  const made = new Set<string>();
+  const saves = new Map<string, ReturnType<typeof setTimeout>>();
   const logOf = (project: string) => {
     const kept = logs.get(project) ?? chatLog(project);
     logs.set(project, kept);
     return kept;
   };
+  const save = async (project: string) => {
+    const log = logs.get(project);
+    if (!log) return;
+    await deps.keep.save({
+      project,
+      label: deps.label(project) ?? null,
+      log: log.kept(),
+      rows: await deps.rows.take(project),
+    });
+  };
+  // Writes a kept chat to its file once what changes it has gone quiet.
+  const touched = (project: string) => {
+    if (!made.has(project)) return;
+    clearTimeout(saves.get(project));
+    saves.set(
+      project,
+      setTimeout(() => void save(project), SAVE_MS),
+    );
+  };
   const view = (log: ChatLog): Chat => {
-    const status = working.get(log.project);
+    const status = turns.status(log.project);
     const waits = unanswered(log).length;
     return {
       project: log.project,
       agent: AGENT,
       events: log.events,
       seen: [...log.seen],
+      // The person's events the chat can go back to.
+      rewindable: [...log.marks.keys()],
       ...(status !== undefined
         ? { state: "working", status }
         : waits > 0
@@ -73,71 +92,25 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   };
   const says = (log: ChatLog, text: string) => log.put({ kind: "message", by: "session", text });
 
-  const stop = (log: ChatLog) => {
-    const turn = turns.get(log.project);
-    const real = running.get(log.project);
-    if (turn === undefined && real === undefined) return {};
-    clearTimeout(turn);
-    turns.delete(log.project);
-    real?.stop();
-    working.delete(log.project);
-    log.put({ kind: "call", by: "person", tool: "stop" });
+  // Puts what the person wrote, with the project's rows as they were before it, and starts the
+  // turn that answers it.
+  const hears = async (log: ChatLog, event: Parameters<ChatLog["put"]>[0], text: string) => {
+    const rows = deps.seeders.has(log.project) ? await deps.rows.take(log.project) : null;
+    const put = log.put(event);
+    if (rows) log.marks.set(put.id, rows);
+    turns.start(log, text);
     return {};
   };
-  // A real session's turn: it is handed everything the person said and did since the last one.
-  // What arrives while it runs starts the next turn once it has ended.
-  const realTurn = async (log: ChatLog, run: NonNullable<Deps["runTurn"]>) => {
-    if (running.has(log.project)) return;
-    const input = log.events
-      .slice(handed.get(log.project) ?? 0)
-      .filter((event) => event.by === "person");
-    handed.set(log.project, log.events.length);
-    working.set(log.project, "Working");
-    const turn = await run(log.project, input);
-    running.set(log.project, turn);
-    const failed = await turn.ended;
-    running.delete(log.project);
-    working.delete(log.project);
-    const stopped = log.events.at(-1)?.kind === "call" && log.events.at(-1)?.by === "person";
-    if (failed !== null && !stopped) says(log, `The session's turn failed: ${failed}`);
-    const waits = log.events
-      .slice(handed.get(log.project))
-      .some((event) => event.kind === "message" && event.by === "person");
-    if (waits) void realTurn(log, run);
+  const respond = (log: ChatLog, answers: readonly Answer[]) => {
+    const points = new Map(calls(log, "open-point").map((point) => [point.id, point.text]));
+    const given = answers.filter((answer) => points.has(answer.point) && answer.text.trim() !== "");
+    if (given.length === 0) return Promise.resolve({});
+    return hears(
+      log,
+      { kind: "call", by: "person", tool: "respond", answers: given },
+      given[0]?.text ?? "",
+    );
   };
-  // The session's made-up turn: it works for a moment, answers, and adds her first sentence as a
-  // record in her words, to show how one forms.
-  const takeTurn = (log: ChatLog, text: string) => {
-    clearTimeout(turns.get(log.project));
-    working.set(log.project, "Reading your message");
-    const turn = setTimeout(async () => {
-      turns.delete(log.project);
-      const seeder = deps.seeders.get(log.project);
-      const said = firstSentence(text);
-      let failed: string | null = seeder ? null : "this project is read only here";
-      if (seeder)
-        await sessionTools(seeder, log)
-          .add({
-            area: FROM_CHAT,
-            title: said.replace(/[.!?]+$/u, "").slice(0, TITLE_LENGTH),
-            text: said,
-            why: "Said in the project chat.",
-            quote: said,
-          })
-          .catch((error: unknown) => {
-            failed = error instanceof Error ? error.message : String(error);
-          });
-      says(
-        log,
-        failed === null
-          ? "This is the prototype: a real session would answer here.\nTo show how a record forms, it added your first sentence as you said it."
-          : `This is the prototype: a real session would answer here.\nIt could not add a record: ${failed}`,
-      );
-      working.delete(log.project);
-    }, ANSWER_MS);
-    turns.set(log.project, turn);
-  };
-
   // Runs the operation a proposal names; answers with the ID of what it made.
   const carryOut = async (log: ChatLog, proposal: Proposal): Promise<string | null> => {
     if (proposal.operation === "project-rename") {
@@ -149,24 +122,24 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       throw new Error(
         "This prototype cannot create a plan in this project. Create it in a new project instead.",
       );
-    const made = await seeder.agent("task-new", {
+    const task = await seeder.agent("task-new", {
       title: proposal.value,
       text: proposal.text,
       kind: "plan",
       assignee: seeder.w.person,
     });
-    return made["id"] as string;
+    return task["id"] as string;
   };
   const answer = async (log: ChatLog, id: string, accept: boolean) => {
     const proposal = unanswered(log).find((each) => each.id === id);
     if (!proposal) return {};
-    const made = accept ? await carryOut(log, proposal) : null;
-    log.put({ kind: "call", by: "person", tool: "answer", proposal: id, accept, made });
+    const result = accept ? await carryOut(log, proposal) : null;
+    log.put({ kind: "call", by: "person", tool: "answer", proposal: id, accept, made: result });
     if (!accept) return {};
     says(
       log,
-      made
-        ? `Created the plan ${made}. It stands at its first step and waits there.`
+      result
+        ? `Created the plan ${result}. It stands at its first step and waits there.`
         : `Renamed to ${proposal.value}.\nIn this prototype, the project's address keeps its old name.`,
     );
     return {};
@@ -179,8 +152,74 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     deps.rename(name, `New ${name.slice("new-".length)}`);
     await seeder.person("workflow-adopt");
     deps.seeders.set(name, seeder);
+    made.add(name);
     logOf(name);
+    touched(name);
     return { project: name };
+  };
+  // A call by a real session. A refusal is its answer, not a failure of the request, so that the
+  // session can read it.
+  const sessionCalls = async (log: ChatLog, body: Record<string, unknown>) => {
+    const seeder = deps.seeders.get(log.project);
+    const refusal = seeder ? turns.refusal(log.project) : "this project is read only here";
+    if (!seeder || refusal !== null) return { error: refusal };
+    try {
+      const result = await sessionCall(sessionTools(seeder, log), log, body);
+      if (body["tool"] === "say") turns.replied(log.project);
+      return result;
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  };
+  // Notes in a chat what the person did, beside it, to a record the chat added or in a thread
+  // on one, so that the chat's list holds everything a session reading it back has to know.
+  const witness = (operation: string, body: Record<string, unknown>, result: unknown) => {
+    const log = logs.get(body["project"] as string);
+    if (!log) return;
+    const records = new Set(calls(log, "add").map((added) => added.record));
+    const threads = new Map(calls(log, "ask").map((asked) => [asked.thread, asked.ref]));
+    const note = (event: Parameters<ChatLog["put"]>[0]) =>
+      log.beside.push({ event: log.put(event).id, operation, body });
+    const call = { kind: "call", by: "person" } as const;
+    const thread = body["thread"] as string;
+    const ref = (body["ref"] as string | undefined) ?? threads.get(thread);
+    if (operation === "confirm")
+      for (const record of body["ids"] as string[])
+        if (records.has(record)) note({ ...call, tool: "confirm", record });
+    if (ref === undefined || !records.has(ref)) return;
+    const text = body["text"] as string;
+    if (operation === "ask")
+      note({ ...call, tool: "ask", ref, thread: (result as { ids: string[] }).ids[0] ?? "", text });
+    if (operation === "reply") note({ ...call, tool: "reply", ref, thread, text });
+    if (operation === "close") note({ ...call, tool: "close", ref, thread });
+  };
+  const act = (log: ChatLog, operation: string, body: Record<string, unknown>) => {
+    switch (operation) {
+      case "chat-say":
+        return hears(
+          log,
+          { kind: "message", by: "person", text: body["text"] as string },
+          body["text"] as string,
+        );
+      case "chat-respond":
+        return respond(log, body["answers"] as Answer[]);
+      case "chat-call":
+        return sessionCalls(log, body);
+      case "chat-stop":
+        if (turns.halt(log)) log.put({ kind: "call", by: "person", tool: "stop" });
+        return Promise.resolve({});
+      case "chat-rewind":
+        turns.halt(log);
+        return rewind(log, body["to"] as string, { ...deps, witness });
+      case "chat-act":
+        return answer(log, body["item"] as string, body["accept"] === true);
+      case "chat-seen": {
+        for (const id of body["items"] as string[]) log.seen.add(id);
+        return Promise.resolve({});
+      }
+      default:
+        return undefined;
+    }
   };
 
   return {
@@ -189,61 +228,21 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       if (operation === "project-new") return create();
       if (!operation.startsWith("chat-")) return undefined;
       const log = logOf(body["project"] as string);
-      switch (operation) {
-        case "chat-read":
-          return Promise.resolve(view(log));
-        case "chat-say": {
-          log.put({ kind: "message", by: "person", text: body["text"] as string });
-          if (deps.runTurn && deps.seeders.has(log.project)) void realTurn(log, deps.runTurn);
-          else takeTurn(log, body["text"] as string);
-          return Promise.resolve({});
-        }
-        // A call by a real session. A refusal is its answer, not a
-        // failure of the request, so that the session can read it.
-        case "chat-call": {
-          const seeder = deps.seeders.get(log.project);
-          if (!seeder) return Promise.resolve({ error: "this project is read only here" });
-          return sessionCall(sessionTools(seeder, log), log, body).catch((error: unknown) => ({
-            error: error instanceof Error ? error.message : String(error),
-          }));
-        }
-        case "chat-stop":
-          return Promise.resolve(stop(log));
-        case "chat-act":
-          return answer(log, body["item"] as string, body["accept"] === true);
-        case "chat-seen": {
-          for (const id of body["items"] as string[]) log.seen.add(id);
-          return Promise.resolve({});
-        }
-        default:
-          return undefined;
-      }
+      if (operation === "chat-read") return Promise.resolve(view(log));
+      return act(log, operation, body)?.finally(() => touched(log.project));
     },
-    // Notes in a chat what the person did, beside it, to a record the chat added or in a thread
-    // on one, so that the chat's list holds everything a session reading it back has to know.
-    witness(operation: string, body: Record<string, unknown>, result: unknown) {
-      const log = logs.get(body["project"] as string);
-      if (!log) return;
-      const records = new Set(calls(log, "add").map((added) => added.record));
-      const threads = new Map(calls(log, "ask").map((asked) => [asked.thread, asked.ref]));
-      const call = { kind: "call", by: "person" } as const;
-      const thread = body["thread"] as string;
-      const ref = (body["ref"] as string | undefined) ?? threads.get(thread);
-      if (operation === "confirm")
-        for (const record of body["ids"] as string[])
-          if (records.has(record)) log.put({ ...call, tool: "confirm", record });
-      if (ref === undefined || !records.has(ref)) return;
-      const text = body["text"] as string;
-      if (operation === "ask")
-        log.put({
-          ...call,
-          tool: "ask",
-          ref,
-          thread: ((result as { ids: string[] }).ids[0] ?? "") as string,
-          text,
-        });
-      if (operation === "reply") log.put({ ...call, tool: "reply", ref, thread, text });
-      if (operation === "close") log.put({ ...call, tool: "close", ref, thread });
+    witness,
+    touched,
+    // Brings back the chats kept from earlier runs, each with its project as it stood.
+    async resume() {
+      for (const kept of await deps.keep.all()) {
+        const seeder = await deps.create(kept.project);
+        await deps.rows.put(kept.project, kept.rows);
+        if (kept.label !== null) deps.rename(kept.project, kept.label);
+        deps.seeders.set(kept.project, seeder);
+        made.add(kept.project);
+        logs.set(kept.project, chatLog(kept.project, kept.log));
+      }
     },
   };
 }

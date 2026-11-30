@@ -1,5 +1,6 @@
 import index from "../web/index.html";
 import { chatDesk } from "./chats/desk.ts";
+import { chatKeep } from "./chats/keep.ts";
 import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
 import { markDesk } from "./marks.ts";
@@ -23,11 +24,16 @@ const chats = chatDesk(
     seeders: seeded.seeders,
     create: (name) => seedProject(world, name),
     rename: marks.rename,
+    label: marks.label,
+    rows: world.rows,
+    keep: chatKeep(),
+    person: (operation, body) => ask(operation, body).catch(() => null),
     // A real session answers in the chats only where the prototype is started to.
     ...(process.env["LODGE_PROTO_SESSION"] === "claude" ? { runTurn } : {}),
   },
   initialChats(seeded.sessions, seeded.shelf),
 );
+await chats.resume();
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 
@@ -70,6 +76,7 @@ async function api(operation: string, body: Record<string, unknown>): Promise<Re
       result: await runAsSession(ask, body["project"] as string, body["session"] as string),
     });
   const response = (await world.asPerson(operation, body)) as Response;
+  if (response.ok) chats.touched(body["project"] as string);
   if (response.ok && WITNESSED.has(operation))
     chats.witness(operation, body, ((await response.clone().json()) as { result: unknown }).result);
   if (operation !== "waiting-across" || !response.ok) return response;

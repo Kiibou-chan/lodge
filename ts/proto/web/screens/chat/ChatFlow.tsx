@@ -2,8 +2,11 @@ import { markSeen } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { Entry, Notice, Working } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
+import { stamp } from "../../parts/stamp.ts";
 import { ActionLine } from "./ActionLine.tsx";
 import { blocksOf } from "./blocks.ts";
+import { OwnEntry } from "./OwnEntry.tsx";
+import { PointsForm } from "./PointsForm.tsx";
 import { RecordLine } from "./RecordLine.tsx";
 import { useSeen } from "./useSeen.ts";
 import type { ChatView } from "./view.ts";
@@ -15,11 +18,17 @@ interface Props {
   readonly picked: string | null;
   readonly onPick: (item: string) => void;
   readonly onChanged: () => void;
+  // Takes the chat back to just before one of the person's entries.
+  readonly onRewind: (item: string) => Promise<unknown>;
 }
-// The chat, oldest first: what was said, the headings the session gave it, and and a line for each record
-// and proposal where it came up. It opens at its end and follows what arrives while it shows it.
-export function ChatFlow({ chat, records, picked, onPick, onChanged }: Props) {
+// The chat, oldest first: what was said, the headings the session gave it, and a line for each
+// record and proposal where it came up; at its end, the open points as a form. It opens at its
+// end and follows what arrives while it shows it.
+export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }: Props) {
   const { project, items } = chat;
+  const open = chat.points.filter((point) => point.state === "open");
+  const back = (item: { id: string; rewindable: boolean }) =>
+    item.rewindable ? () => onRewind(item.id) : undefined;
   const { box, content } = useFollowEnd<HTMLDivElement, HTMLOListElement>();
   const watch = useSeen((ids) => void markSeen(project, ids));
   return (
@@ -42,9 +51,30 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged }: Props) {
                 </li>
               );
             case "message":
-              return (
+              return item.by === "session" ? (
                 <li key={item.id} id={item.id}>
                   <Entry project={project} by={item.by} text={item.text} at={item.at} />
+                </li>
+              ) : (
+                <li key={item.id} id={item.id}>
+                  <OwnEntry onRewind={back(item)}>
+                    <Entry project={project} by={item.by} text={item.text} at={item.at} />
+                  </OwnEntry>
+                </li>
+              );
+            case "answers":
+              return (
+                <li key={item.id} id={item.id}>
+                  <OwnEntry onRewind={back(item)}>
+                    <dl class="entry entry-author answers" title={stamp(item.at)}>
+                      {item.answers.map((answer) => (
+                        <div key={answer.question}>
+                          <dt>{answer.question}</dt>
+                          <dd>{answer.text}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </OwnEntry>
                 </li>
               );
             case "notice":
@@ -82,6 +112,11 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged }: Props) {
         {chat.state === "working" && (
           <li>
             <Working text={chat.status} />
+          </li>
+        )}
+        {open.length > 0 && (
+          <li>
+            <PointsForm project={project} points={open} onChanged={onChanged} />
           </li>
         )}
       </ol>

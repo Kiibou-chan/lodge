@@ -373,7 +373,7 @@ Not built: a session that answers in a thread, or reacts to what she did beside 
 
 Her question on the list of calls (2026-11-30): "if an agent would actually make these calls - if this is what realistically would happen, not if it hypothetically could happen."
 
-- **`bun run proto:session`** (launch entry `lodge-prototype-session`) starts the prototype so that a real session answers in the chats of the made-up and the new projects: the Claude command line on Sonnet, one continued conversation per project, started for each turn (`server/chats/runner.ts`).
+- **`bun run proto:session`** (launch entry `lodge-prototype-session`) starts the prototype so that a real session answers in the chats of the made-up and the new projects: the Claude command line on Sonnet, started for each turn, each turn continuing the conversation the turn before it left (`server/chats/runner.ts`).
   Without it the session's turn is made up as before.
 - **Its instructions** are [SESSION-CHAT.md](SESSION-CHAT.md), in place of a system prompt; the shell with `curl` is its only tool, and it runs outside the repository.
 - **A turn's input** is everything she said and did since the session's last turn; what arrives while a turn runs starts the next one.
@@ -384,6 +384,28 @@ First real turns, on a made-up seed swap and a made-up word counter: the session
 The hand-written chat differs in each of these points but the proposal.
 
 Nothing typed by her in a real run is kept in the repository.
+
+## Open points, going back, and a chat that is still there after a restart
+
+From her first real chat (2026-11-30): "some of the questions should be settled now but they are not marked as such?", "it would be nice to have something to work better with these questions with multiple items. Structuring that myself in the chat is a bit tedious", "a rewind (gloss has it too) which also rewinds all tool calls in between would be good to have", and "the chat should be resumable? At least lodge should be able to resume chats..".
+
+- **An open point is one call with an ID** (`open-point`), in place of a list the session replaced each turn.
+  A record names the points it settles (`settles` on `add` and `replace`), and `settle-point` settles one that no record does, with a reason.
+- **The open points are a form at the end of the chat** (`web/screens/chat/PointsForm.tsx`): each takes one of the session's choices, by click or by its number key, or her own words.
+  What she answers is sent together as one call (`respond`); a point she leaves empty stays open.
+- **The outline lists the open points, then the settled ones**; a settled point opens the record that settled it.
+- **Going back** (`OwnEntry.tsx`, `server/chats/rewind.ts`): each of her messages and sets of answers has a way back to just before it.
+  The project is then as it was at that moment, the session's calls since are undone, the session's conversation continues from the turn before, and what she had written returns to the field or the form.
+  What she did beside the chat since (a confirmation, a thread) is done again where its record is still there.
+- **How it goes back**: before each of her messages the prototype copies the project's rows out of the database, and going back puts the copy in (`server/rows.ts`).
+  lodge's server has no such operation, and its events cannot be deleted; the prototype lifts that rule on its own database.
+- **A chat of a project made in the prototype is kept between runs**, with the project as it stood (`server/chats/keep.ts`), in the cache folder of the machine and never in the repository.
+  The made-up projects and their chats start anew with every run.
+- **A session's call after its reply is refused**: the first real chat showed a reply that came before its records.
+- **The session's instructions name nobody**: "the author", and records worded about the project (her, 2026-11-30: "the tool should assume a neutral identity on an author unless otherwise stated somewhere. And possibly not even write points like "She uses the ..." but reword it differently?").
+
+First real turn with the form, on the made-up seed swap: three answers came back as three records, each settling its point, an earlier record that one answer contradicted was replaced, and the reply came last.
+It also asked a new question in its reply and not as an open point, so the instructions now say that a reply holds no question.
 
 ## Not there yet
 

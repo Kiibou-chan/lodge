@@ -1,0 +1,124 @@
+import type { Seeder } from "../seed/agent.ts";
+import type { ChatLog } from "./log.ts";
+import type { Turn } from "./runner.ts";
+import { sessionTools } from "./tools.ts";
+import type { ChatEvent } from "./types.ts";
+
+// How long a made-up session takes to answer.
+const ANSWER_MS = 4000;
+const TITLE_LENGTH = 70;
+const FROM_CHAT = [
+  "chat",
+  "From the chat",
+  "What the project chat wrote down in your words.",
+] as const;
+const firstSentence = (text: string) =>
+  (text.split(/(?<=[.!?])\s+/u)[0] ?? text).replaceAll("\n", " ").trim();
+
+export type RunTurn = (
+  project: string,
+  input: readonly ChatEvent[],
+  from: string | null,
+) => Promise<Turn>;
+interface Deps {
+  readonly seeders: ReadonlyMap<string, Seeder>;
+  // Starts a real session for a turn; without it the session's turn is made up.
+  readonly runTurn?: RunTurn | undefined;
+}
+
+// The session's turns in the project chats: which one runs, and how one starts and ends.
+export function chatTurns(deps: Deps) {
+  // The status line of the turn that runs in a project's chat.
+  const working = new Map<string, string>();
+  const madeUp = new Map<string, ReturnType<typeof setTimeout>>();
+  const real = new Map<string, Turn>();
+  // The chats whose running turn has given its reply.
+  const spoke = new Set<string>();
+  const says = (log: ChatLog, text: string) => log.put({ kind: "message", by: "session", text });
+
+  // A real session's turn: it is handed everything the person said and did since the last one.
+  // What arrives while it runs starts the next turn once it has ended.
+  const realTurn = async (log: ChatLog, run: RunTurn) => {
+    if (real.has(log.project)) return;
+    const from = log.turns.at(-1) ?? null;
+    const input = log.events.slice(from?.upTo ?? 0).filter((event) => event.by === "person");
+    const upTo = log.events.length;
+    working.set(log.project, "Working");
+    spoke.delete(log.project);
+    const turn = await run(log.project, input, from?.conversation ?? null);
+    log.turns.push({ upTo, conversation: turn.conversation });
+    real.set(log.project, turn);
+    const failed = await turn.ended;
+    // A turn that was stopped or rewound away is no longer the one that runs.
+    if (real.get(log.project) !== turn) return;
+    real.delete(log.project);
+    working.delete(log.project);
+    if (failed !== null) says(log, `The session's turn failed: ${failed}`);
+    const waits = log.events
+      .slice(log.turns.at(-1)?.upTo)
+      .some(
+        (event) => event.by === "person" && (event.kind === "message" || event.tool === "respond"),
+      );
+    if (waits) void realTurn(log, run);
+  };
+  // The session's made-up turn: it works for a moment, answers, and adds the first sentence of
+  // what she wrote as a record in her words, to show how one forms.
+  const madeUpTurn = (log: ChatLog, text: string) => {
+    clearTimeout(madeUp.get(log.project));
+    working.set(log.project, "Reading your message");
+    const turn = setTimeout(async () => {
+      madeUp.delete(log.project);
+      const seeder = deps.seeders.get(log.project);
+      const said = firstSentence(text);
+      let failed: string | null = seeder ? null : "this project is read only here";
+      if (seeder)
+        await sessionTools(seeder, log)
+          .add({
+            area: FROM_CHAT,
+            title: said.replace(/[.!?]+$/u, "").slice(0, TITLE_LENGTH),
+            text: said,
+            why: "Said in the project chat.",
+            quote: said,
+          })
+          .catch((error: unknown) => {
+            failed = error instanceof Error ? error.message : String(error);
+          });
+      says(
+        log,
+        failed === null
+          ? "This is the prototype: a real session would answer here.\nTo show how a record forms, it added your first sentence as you said it."
+          : `This is the prototype: a real session would answer here.\nIt could not add a record: ${failed}`,
+      );
+      working.delete(log.project);
+    }, ANSWER_MS);
+    madeUp.set(log.project, turn);
+  };
+
+  return {
+    status: (project: string) => working.get(project),
+    // Starts the turn that answers what the person just wrote, given as text.
+    start(log: ChatLog, text: string) {
+      if (deps.runTurn && deps.seeders.has(log.project)) void realTurn(log, deps.runTurn);
+      else madeUpTurn(log, text);
+    },
+    // Ends the turn that runs, and says whether one ran.
+    halt(log: ChatLog) {
+      const made = madeUp.get(log.project);
+      const turn = real.get(log.project);
+      clearTimeout(made);
+      madeUp.delete(log.project);
+      real.delete(log.project);
+      turn?.stop();
+      working.delete(log.project);
+      return made !== undefined || turn !== undefined;
+    },
+    // Why a real session may not make a call now, or null where it may: a turn's reply ends it.
+    refusal(project: string): string | null {
+      if (!deps.runTurn) return null;
+      if (!real.has(project)) return "no turn of yours runs in this chat";
+      if (spoke.has(project)) return "your reply ended this turn; wait for the next one";
+      return null;
+    },
+    replied: (project: string) => void spoke.add(project),
+  };
+}

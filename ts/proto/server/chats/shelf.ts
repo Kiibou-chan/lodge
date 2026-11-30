@@ -129,10 +129,13 @@ export async function seedShelfChat(s: Seeder): Promise<ChatLog> {
     "The list of seeds on offer. It starts at its mock step, and nothing is built before your go.",
     "The list of seeds on offer",
   );
-  tools.openPoints([
-    "What happens to a listing once its packets are gone",
-    "Whether people who are not members may look",
-  ]);
+  tools.openPoint(
+    "What happens to a listing once its packets are gone?",
+    ["It disappears", "It stays, marked as gone"],
+    "It stays, marked as gone",
+  );
+  tools.openPoint("May people who are not members look at the listings?", ["Yes", "No"]);
+  tools.openPoint("What should a member see first when the page opens?");
   log.backdate(null);
   for (const event of log.events) if (event.id !== unseen?.id) log.seen.add(event.id);
   return log;

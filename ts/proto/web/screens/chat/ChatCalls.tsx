@@ -12,7 +12,9 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   propose: "partly",
   answer: "partly",
   heading: "no",
-  "open-points": "no",
+  "open-point": "no",
+  "settle-point": "no",
+  respond: "no",
   stop: "no",
 };
 const GAP = { yes: null, partly: "Partly in lodge", no: "Not in lodge yet" } as const;

@@ -1,0 +1,41 @@
+import type { ProjectRows } from "../rows.ts";
+import type { ChatLog } from "./log.ts";
+
+interface Deps {
+  readonly rows: ProjectRows;
+  // An operation as the person; null where the server refuses it.
+  readonly person: (operation: string, body: Record<string, unknown>) => Promise<unknown>;
+  readonly witness: (operation: string, body: Record<string, unknown>, result: unknown) => void;
+}
+
+// Takes a chat back to just before one of the person's messages or sets of answers: the project
+// is as it was then, and the session's calls since are undone with it. What she did beside the
+// chat since is hers, so it is done again where its record is still there. Answers with what she
+// had written, for her to send again or change.
+export async function rewind(log: ChatLog, to: string, deps: Deps) {
+  const index = log.events.findIndex((event) => event.id === to);
+  const target = log.events[index];
+  const rows = log.marks.get(to);
+  if (target === undefined || rows === undefined)
+    throw new Error("The chat cannot go back to this message.");
+  await deps.rows.put(log.project, rows);
+  const undone = log.cut(index);
+  // A thread she opened in the undone stretch gets a new ID when it is opened again.
+  const reopened = new Map<string, string>();
+  for (const act of undone) {
+    const thread = reopened.get(act.body["thread"] as string);
+    const body = thread === undefined ? { ...act.body } : { ...act.body, thread };
+    const result = await deps.person(act.operation, body);
+    if (result === null) continue;
+    const before = log.events.length;
+    deps.witness(act.operation, body, result);
+    const again = log.events[before];
+    if (act.noted.kind === "call" && act.noted.tool === "ask")
+      if (again?.kind === "call" && again.tool === "ask")
+        reopened.set(act.noted.thread, again.thread);
+  }
+  return {
+    text: target.kind === "message" ? target.text : "",
+    answers: target.kind === "call" && target.tool === "respond" ? target.answers : [],
+  };
+}

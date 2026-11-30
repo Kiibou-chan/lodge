@@ -96,12 +96,84 @@
   margin-top: 0.2em;
   color: var(--tone, var(--ink-soft));
 }
-.outline-open {
+.outline-points {
   display: grid;
-  gap: 0.35rem;
-  padding-left: 1.1rem;
-  list-style: disc;
+  gap: 0.4rem;
+}
+.outline-points li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem;
   color: var(--ink-soft);
+}
+.outline-points svg {
+  margin-top: 0.25em;
+}
+.outline-settled svg {
+  color: var(--good, var(--ink-soft));
+}
+.outline-points button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+.outline-points button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.points-form {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.points-form ol {
+  display: grid;
+  gap: 0.9rem;
+}
+.points-form li {
+  display: grid;
+  gap: 0.4rem;
+  border-radius: 6px;
+}
+.point-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.point-choices button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font: inherit;
+  font-size: var(--text-small);
+  color: inherit;
+}
+.point-choices kbd {
+  color: var(--ink-soft);
+}
+.point-choices button:hover {
+  background: var(--raised);
+}
+.point-choices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.points-form input {
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font: inherit;
+  color: inherit;
 }
 .fresh {
   padding: 0 0.4em;

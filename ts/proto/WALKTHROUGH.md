@@ -125,7 +125,9 @@ The calls the prototype's chat uses, as the agent proposes them; the list is her
 | `propose` | session | Names an operation and its arguments, and waits for her yes; nothing happens before | Partly: a held draft and a relayed act exist, a proposal for any operation does not |
 | `answer` | her | Yes or no to a proposal; on yes the server runs the named operation and notes what it made | Partly, with `propose` |
 | `heading` | session | Heads the stretch of the chat that follows; the outline lists the headings | No |
-| `open-points` | session | Replaces the session's list of what the chat has not settled | No |
+| `open-point` | session | Notes one thing the chat has to settle, with the answers the session sees; its ID names the point | No |
+| `respond` | her | Her answers to open points, sent together; a point she skips stays open | No |
+| `settle-point` | session | Settles a point that no record settles, with a reason; a record settles points through `settles` on `add` | No |
 | `stop` | her | Stops the reply that runs | No |
 
 Three things are not calls:
@@ -133,6 +135,11 @@ Three things are not calls:
 - **The conversation itself.** The server stores no messages; a chat needs them kept, with the calls between them in order.
 - **What she has seen.** The page reports which records were on her screen; a session can read that, and nothing else writes it.
 - **What she does beside the chat.** Confirming a record or writing in a thread on one happens on the record, not in the chat, so the server notes it in the chat's list where the record came from it. In the chat it shows as a quiet line.
+
+Two things a chat needs that are not calls of the session either:
+
+- **Going back.** She takes the chat back to just before one of her messages; the session's calls since are undone and its conversation continues from the turn before. lodge cannot take a record back, only replace it, and its events are never deleted, so this is the largest gap: the prototype copies the project's rows and puts the copy back.
+- **Resuming.** A chat is there again after the server restarts, and its session continues its conversation. The prototype keeps the list, and the conversation each turn left, in a file.
 
 Operations a proposal names in the prototype: `task-new` exists; `project-rename` does not, since a project's name is its key.
 
