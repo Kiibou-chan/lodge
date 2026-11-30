@@ -106,7 +106,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const hears = async (log: ChatLog, event: Parameters<ChatLog["put"]>[0], text: string) => {
     const rows = deps.seeders.has(log.project) ? await deps.rows.take(log.project) : null;
     const put = log.put(event);
-    if (rows) log.marks.set(put.id, rows);
+    if (rows)
+      log.marks.set(put.id, { rows, project: log.project, label: deps.label(log.project) ?? null });
     turns.start(log, text);
     return {};
   };
@@ -120,16 +121,19 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       given[0]?.text ?? "",
     );
   };
-  // Gives a project the name its new label makes, with everything it holds. The server has no
-  // rename, since a project's name is its key: the project is made anew under the new name and
-  // its rows are moved over. Answers with the name it has afterwards.
-  const move = async (log: ChatLog, label: string) => {
-    const old = log.project;
-    const seeder = deps.seeders.get(old);
+  // The name a label makes for a project, which no other project has; empty where it makes none.
+  const freeName = (label: string) => {
     const base = slug(label);
-    if (!seeder || base === "" || base === old) return old;
     let name = base;
     for (let n = 2; deps.seeders.has(name); n += 1) name = `${base}-${n}`;
+    return name;
+  };
+  // Gives a project another name, with everything it holds. The server has no rename, since a
+  // project's name is its key: the project is made anew under the new name and its rows are
+  // moved over. Answers with the name it has afterwards.
+  const move = async (log: ChatLog, name: string) => {
+    const old = log.project;
+    if (!deps.seeders.has(old) || name === "" || name === old || deps.seeders.has(name)) return old;
     const rows = await deps.rows.take(old);
     deps.seeders.set(name, await deps.create(name));
     // The old rows go first: an event's number may be held by one row only.
@@ -139,6 +143,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     logs.set(name, chatLog(name, log.kept()));
     logs.delete(old);
     for (const [earlier, now] of moved) if (now === old) moved.set(earlier, name);
+    moved.delete(name);
     moved.set(old, name);
     if (made.delete(old)) {
       made.add(name);
@@ -151,7 +156,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   // Runs the operation a proposal names; answers with the ID of what it made.
   const carryOut = async (log: ChatLog, proposal: Proposal): Promise<string | null> => {
     if (proposal.operation === "project-rename") {
-      const name = await move(log, proposal.value).catch(() => log.project);
+      const name = await move(log, freeName(proposal.value)).catch(() => log.project);
       deps.rename(name, proposal.value);
       return null;
     }
@@ -234,6 +239,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     if (operation === "reply") note({ ...call, tool: "reply", ref, thread, text });
     if (operation === "close") note({ ...call, tool: "close", ref, thread });
   };
+  // Takes a chat back to before one of the person's entries, and the project to the name and
+  // the label it had then.
+  const goBack = async (log: ChatLog, to: string) => {
+    turns.halt(log);
+    const mark = log.marks.get(to);
+    const written = await rewind(log, to, { ...deps, witness });
+    const name = mark ? await move(log, mark.project) : log.project;
+    if (mark?.label != null) deps.rename(name, mark.label);
+    touched(name);
+    return written;
+  };
   const act = (log: ChatLog, operation: string, body: Record<string, unknown>) => {
     switch (operation) {
       case "chat-say":
@@ -250,8 +266,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         if (turns.halt(log)) log.put({ kind: "call", by: "person", tool: "stop" });
         return Promise.resolve({});
       case "chat-rewind":
-        turns.halt(log);
-        return rewind(log, body["to"] as string, { ...deps, witness });
+        return goBack(log, body["to"] as string);
       case "chat-act":
         return answer(log, body["item"] as string, body["accept"] === true);
       case "chat-seen": {
@@ -296,7 +311,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           kept.project.startsWith("new-") &&
           !kept.label.startsWith("New ")
         )
-          deps.rename(await move(log, kept.label), kept.label);
+          deps.rename(await move(log, freeName(kept.label)), kept.label);
       }
     },
   };

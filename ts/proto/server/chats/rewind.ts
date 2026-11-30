@@ -15,16 +15,17 @@ interface Deps {
 export async function rewind(log: ChatLog, to: string, deps: Deps) {
   const index = log.events.findIndex((event) => event.id === to);
   const target = log.events[index];
-  const rows = log.marks.get(to);
-  if (target === undefined || rows === undefined)
+  const mark = log.marks.get(to);
+  if (target === undefined || mark === undefined)
     throw new Error("The chat cannot go back to this point. Reload the page and try again.");
-  await deps.rows.put(log.project, rows);
+  await deps.rows.put(log.project, mark.rows);
   const undone = log.cut(index);
   // A thread she opened in the undone stretch gets a new ID when it is opened again.
   const reopened = new Map<string, string>();
   for (const act of undone) {
     const thread = reopened.get(act.body["thread"] as string);
-    const body = thread === undefined ? { ...act.body } : { ...act.body, thread };
+    // The project may have been renamed since she did it.
+    const body = { ...act.body, project: log.project, ...(thread === undefined ? {} : { thread }) };
     const result = await deps.person(act.operation, body);
     if (result === null) continue;
     const before = log.events.length;

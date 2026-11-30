@@ -14,11 +14,23 @@ interface Beside {
 }
 // One of those that a rewind undid, with the event that noted it.
 export type Undone = Beside & { readonly noted: ChatEvent };
+// The project as it was just before one of the person's messages: its rows, and what it was
+// called.
+export interface Mark {
+  readonly rows: Rows;
+  readonly project: string;
+  readonly label: string | null;
+}
+// A mark kept before marks held the project's name is the rows alone.
+const markOf = (project: string, kept: Mark | Rows): Mark =>
+  "rows" in kept && "project" in kept
+    ? (kept as Mark)
+    : { rows: kept as Rows, project, label: null };
 // A chat as it is kept between runs of the prototype.
 export interface KeptLog {
   readonly events: readonly ChatEvent[];
   readonly seen: readonly string[];
-  readonly marks: Readonly<Record<string, Rows>>;
+  readonly marks: Readonly<Record<string, Mark | Rows>>;
   readonly turns: readonly TurnMark[];
   readonly beside: readonly Beside[];
 }
@@ -27,7 +39,9 @@ export interface KeptLog {
 export function chatLog(project: string, kept?: KeptLog) {
   const events: ChatEvent[] = [...(kept?.events ?? [])];
   const seen = new Set(kept?.seen);
-  const marks = new Map(Object.entries(kept?.marks ?? {}));
+  const marks = new Map(
+    Object.entries(kept?.marks ?? {}).map(([id, mark]) => [id, markOf(project, mark)]),
+  );
   const turns: TurnMark[] = [...(kept?.turns ?? [])];
   const beside: Beside[] = [...(kept?.beside ?? [])];
   // The time the next events carry, while a seed replays a past chat.
@@ -37,7 +51,7 @@ export function chatLog(project: string, kept?: KeptLog) {
     project,
     events: events as readonly ChatEvent[],
     seen,
-    // The project's rows as they were just before each message or set of answers of the person.
+    // The project as it was just before each message or set of answers of the person.
     marks,
     turns,
     beside,
