@@ -1,0 +1,151 @@
+.frame {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  height: 100dvh;
+}
+.main {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  background: var(--rail-bg);
+  border-right: 1px solid var(--line);
+  padding: 1rem 0.6rem;
+  gap: 1rem;
+}
+.brand {
+  font-family: var(--font-head);
+  font-weight: var(--head-weight);
+  font-size: 1.25rem;
+  padding: 0 0.6rem;
+}
+.places {
+  display: grid;
+  gap: 0.15rem;
+}
+.place {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+.place:hover {
+  color: var(--ink);
+}
+.place.active {
+  background: var(--raised);
+  color: var(--ink);
+}
+.badge {
+  margin-left: auto;
+  min-width: 1.5em;
+  padding: 0 0.4em;
+  border-radius: 1em;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-small);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rail-foot {
+  margin-top: auto;
+  padding: 0 0.6rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.look-switch {
+  position: fixed;
+  top: 0.6rem;
+  right: 0.75rem;
+  z-index: 10;
+  font-size: var(--text-small);
+}
+.look-switch summary {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  width: fit-content;
+  padding: 0.25rem 0.6rem;
+  border: 1px dashed var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+  list-style: none;
+}
+.look-panel {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.15);
+}
+
+.screen-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: var(--pad);
+  padding-right: 6rem;
+}
+.screen-head h1 {
+  font-size: var(--head-size);
+}
+.stub {
+  height: 100%;
+  overflow: auto;
+}
+.stub-body {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 34rem;
+  padding: var(--pad);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 760px) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .rail {
+    order: 2;
+    flex-direction: row;
+    padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+    border-right: 0;
+    border-top: 1px solid var(--line);
+  }
+  .brand,
+  .rail-foot,
+  .places .minor {
+    display: none;
+  }
+  .places {
+    display: flex;
+    flex: 1;
+    justify-content: space-around;
+  }
+  .place {
+    position: relative;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.35rem 0.6rem;
+    font-size: var(--text-small);
+  }
+  .badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+  }
+}

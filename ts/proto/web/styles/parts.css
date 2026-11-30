@@ -1,0 +1,143 @@
+.btn {
+  font: inherit;
+  font-size: var(--text);
+  padding: 0.45em 0.9em;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-soft);
+}
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.label,
+legend,
+dt {
+  display: block;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-track);
+  font-style: var(--label-style);
+}
+.text-form {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+.text-form label {
+  width: 100%;
+}
+.text-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5em 0.65em;
+  resize: vertical;
+}
+
+.age,
+.project,
+.meta,
+.hint,
+.count {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.project {
+  font-family: var(--font-mono);
+}
+.error {
+  color: var(--tone-flag);
+}
+.empty {
+  padding: var(--pad);
+  color: var(--ink-soft);
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: var(--text-small);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-track);
+  font-weight: 600;
+  color: var(--tone);
+}
+[data-tone="question"] {
+  --tone: var(--tone-question);
+}
+[data-tone="confirm"] {
+  --tone: var(--tone-confirm);
+}
+[data-tone="held"] {
+  --tone: var(--tone-held);
+}
+[data-tone="go"] {
+  --tone: var(--tone-go);
+}
+[data-tone="flag"] {
+  --tone: var(--tone-flag);
+}
+[data-tone="start"] {
+  --tone: var(--tone-start);
+}
+
+.chips,
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.chips legend,
+.segments legend {
+  float: left;
+  margin-right: 0.5rem;
+  padding: 0;
+}
+.chips button,
+.segments button {
+  font: inherit;
+  font-size: var(--text-small);
+  padding: 0.2em 0.7em;
+  border-radius: calc(var(--radius) * 3);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.chips button.on,
+.segments button.on {
+  background: var(--raised);
+  border-color: var(--accent);
+  color: var(--ink);
+}

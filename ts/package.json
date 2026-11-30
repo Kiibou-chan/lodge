@@ -15,13 +15,19 @@
   },
   "scripts": {
     "check": "biome check --error-on-warnings . && tsc --noEmit -p . && depcruise src tests scripts --config .dependency-cruiser.cjs && knip && bun test",
+    "proto": "bun --hot proto/server/main.ts",
+    "proto:check": "biome check proto && tsc --noEmit -p proto",
     "build": "bun build --compile src/main.ts --outfile dist/lodge"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
+    "@preact/signals": "2.11.4",
     "@simplewebauthn/server": "14.0.3",
     "kysely": "0.29.7",
+    "lucide-preact": "1.73.0",
+    "preact": "11.2.0",
     "smol-toml": "1.9.1",
+    "wouter-preact": "3.13.0",
     "yaml": "2.9.1"
   },
   "devDependencies": {

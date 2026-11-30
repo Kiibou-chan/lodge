@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lodge-prototype",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["--cwd=ts", "run", "proto"],
+      "port": 4600
+    }
+  ]
+}

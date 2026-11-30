@@ -1,5 +1,12 @@
 {
-  "entry": ["tests/**/*.test.ts", "tests/fixtures/*.ts", "scripts/*.ts", "src/main.ts"],
-  "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
+  "entry": [
+    "tests/**/*.test.ts",
+    "tests/fixtures/*.ts",
+    "scripts/*.ts",
+    "src/main.ts",
+    "proto/server/main.ts",
+    "proto/web/main.tsx"
+  ],
+  "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "proto/**/*.{ts,tsx}"],
   "includeEntryExports": true
 }

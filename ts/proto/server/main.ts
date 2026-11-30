@@ -1,0 +1,35 @@
+import index from "../web/index.html";
+import { sampleDesk } from "./samples.ts";
+import { seed } from "./seed.ts";
+import { openWorld } from "./world.ts";
+
+const port = Number(process.env["PORT"] ?? 4600);
+const origin = `http://localhost:${port}`;
+const world = await openWorld(origin, "mira");
+await seed(world);
+const samples = sampleDesk();
+
+async function api(operation: string, body: Record<string, unknown>): Promise<Response> {
+  const sampled = samples.answer(operation, body);
+  if (sampled !== undefined) return Response.json({ result: sampled });
+  const response = (await world.asPerson(operation, body)) as Response;
+  if (operation !== "waiting-across" || !response.ok) return response;
+  const real = (await response.json()) as { result: { at: string }[] };
+  const all = [...real.result, ...samples.items()] as { at: string }[];
+  all.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return Response.json({ result: all });
+}
+
+Bun.serve({
+  port,
+  hostname: "localhost",
+  development: true,
+  routes: {
+    "/api/v1/:operation": {
+      POST: async (request) =>
+        api(request.params.operation, (await request.json()) as Record<string, unknown>),
+    },
+    "/*": index,
+  },
+});
+console.log(`lodge prototype on ${origin}`);

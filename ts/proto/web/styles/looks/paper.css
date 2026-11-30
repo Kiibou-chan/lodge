@@ -1,0 +1,56 @@
+/* Paper: a document. Serif type, hairline rules, no boxes, one warm accent. */
+:root[data-look="paper"] {
+  --font-body: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-head: var(--font-body);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text: 1.0625rem;
+  --text-small: 0.875rem;
+  --head-size: 1.75rem;
+  --head-weight: 500;
+  --question-size: 1.5rem;
+  --label-case: none;
+  --label-track: 0;
+  --label-style: italic;
+  --radius: 2px;
+  --pad: 0.9rem 1.25rem;
+  --gap: 1.25rem;
+  --row-gap: 0;
+  --row-border: 0 solid transparent;
+  --row-rule: 1px solid var(--line);
+  --row-shadow: none;
+  --mark: 3px;
+  --rail-w: 12rem;
+  --bg: #f7f2e8;
+  --rail-bg: #f1eadc;
+  --surface: #fbf8f1;
+  --row-bg: transparent;
+  --raised: #efe7d6;
+  --ink: #2a2520;
+  --ink-soft: #6d6456;
+  --line: #d9cfbb;
+  --accent: #8f3d14;
+  --on-accent: #fffaf2;
+  --tone-question: #1f5f7a;
+  --tone-confirm: #4a6b1f;
+  --tone-held: #8a5a00;
+  --tone-go: #8f3d14;
+  --tone-flag: #a3262e;
+  --tone-start: #5b4a8a;
+}
+:root[data-look="paper"][data-scheme="dark"] {
+  --bg: #1e1b17;
+  --rail-bg: #191613;
+  --surface: #24201b;
+  --raised: #2e2922;
+  --ink: #ebe3d3;
+  --ink-soft: #a39884;
+  --line: #3c352b;
+  --accent: #e08a55;
+  --on-accent: #1e1b17;
+  --tone-question: #7fc0db;
+  --tone-confirm: #a9cc78;
+  --tone-held: #e0b25a;
+  --tone-go: #e08a55;
+  --tone-flag: #ee8088;
+  --tone-start: #b3a3e6;
+}
