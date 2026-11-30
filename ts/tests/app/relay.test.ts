@@ -19,7 +19,6 @@ afterAll(() => database.close());
 const clock = new FixedClock();
 const projects = new SqliteProjects(database, clock);
 let made = 0;
-
 class TaskStore extends SqliteStore {
   override async workItem(id: string) {
     return id === TASK || id === OTHER_TASK
@@ -28,7 +27,6 @@ class TaskStore extends SqliteStore {
   }
 }
 const OWNERS: Readonly<Record<string, string>> = { [LAPTOP]: "ada", [DESK]: "ada", [BEAS]: "bea" };
-
 // A project of ada's, a live session of hers on TASK placed on `on`, and its opened thread.
 async function relayWorld(on = LAPTOP, kind: Placement["kind"] = "claude-code") {
   const project = `relay${++made}`;
@@ -277,4 +275,26 @@ test("a_failed_pass_is_logged_by_session_without_the_text", async () => {
   });
   await relay.afterPublish(w.project, w.thread);
   expect(w.logs).toEqual([`relaying to ${SESSION} failed`]);
+});
+test("a_legacy_collision_message_with_for_is_never_sent_as_the_person", async () => {
+  const w = await relayWorld();
+  w.hub.accepts = false;
+  await w.reply("Legacy agent words.");
+  w.hub.accepts = true;
+  class LegacyCollision extends TaskStore {
+    override async workThreads() {
+      return (await super.workThreads()).map((r) => ({
+        ...r,
+        text: r.text.replace("by: ada", 'by: ada\nfor: "ada"'),
+      }));
+    }
+  }
+  await relaying({
+    hub: w.hub,
+    placements: w.placements,
+    store: (p) => new LegacyCollision(database, p, "lodge", clock),
+    personOf: async () => "ada",
+    log: (line) => w.logs.push(line),
+  }).afterPublish(w.project, w.thread);
+  expect(w.hub.says).toEqual([]);
 });

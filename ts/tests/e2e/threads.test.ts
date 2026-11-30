@@ -34,7 +34,8 @@ test("ask_reply_close_round_trip", async () => {
   expect((await p.run("close", q, "--by", "coordinator")).code).toBe(0);
   expect((await p.run("threads")).out).toBe("no open threads\n");
   shown = (await p.run("thread", q)).out;
-  expect(splitLines(shown).at(-1)).toMatch(/^closed by coordinator · .+/u);
+  expect(splitLines(shown).at(-1)).toMatch(/^coordinator · .+/u);
+  expect(shown).toContain(" · closed · ");
   expect(shown).not.toContain("Closed.");
 });
 test("author_message_needs_where_and_when_exit_2", async () => {

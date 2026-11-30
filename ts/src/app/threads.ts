@@ -68,9 +68,18 @@ export async function writeMessage(
         ...(w.actor.kind === "agent" && w.relay?.ports.members.has(by) ? [by] : []),
       ]),
       original = message(now, people, by, text, where, when, close),
+      role = w.actor.kind === "agent" ? (w.actor.role ?? "agent") : by,
+      agentBy =
+        people.has(role) || w.relay?.ports.members.has(role) || isLodgeName(role)
+          ? `agent ${role}`
+          : role,
       msg =
         people.has(by) && w.actor.kind === "agent"
-          ? { ...original, by: w.actor.role ?? "agent", for: forPerson ?? by, when: stampOf(now) }
+          ? {
+              ...message(now, people, agentBy, text, null, null, close),
+              where: original.where,
+              for: forPerson ?? by,
+            }
           : people.has(by) && !state.snapshot.people.has(by)
             ? { ...original, when: stampOf(now) }
             : original,
@@ -112,8 +121,10 @@ export async function writeMessage(
     await works.sessionMayWriteAbout(w.store, w.actor, thread.about);
     if (s.people.has(by) && w.actor.kind === "person" && w.actor.name !== by)
       throw new Forbidden(`only ${by} writes as ${by}; nothing was written`);
-    if (w.actor.kind === "agent" && isLodgeName(by))
-      throw new Forbidden(`an agent never writes as ${by}; nothing was written`);
+    if (w.actor.kind === "agent" && (isLodgeName(by) || isLodgeName(msg.by)))
+      throw new Forbidden(
+        `an agent never writes as ${isLodgeName(by) ? by : msg.by}; nothing was written`,
+      );
     const path = threadPath(thread.id),
       work = workItemKind(thread.about) !== null;
     let content: string;
