@@ -1,10 +1,10 @@
 import type { FlagItem, StartedItem, StartItem } from "../../../api/types.ts";
 import { confirmStarted, dismissStart, launch, stopSession } from "../../../api/waiting.ts";
 import { Button } from "../../../parts/Button.tsx";
+import { BriefReader } from "../../../parts/brief/BriefReader.tsx";
 import { useAction } from "../../../parts/useAction.ts";
 import { answered } from "../../../state/waiting.ts";
 import { ActionError } from "./ActionError.tsx";
-import { BriefReader } from "./BriefReader.tsx";
 
 export function FlagAnswer({ item }: { readonly item: FlagItem }) {
   const action = useAction();

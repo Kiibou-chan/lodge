@@ -3,6 +3,7 @@ import { useEffect } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { titleOf, wantTitle } from "../state/titles.ts";
 import { recordPath } from "./RecordLink.tsx";
+import { sessionPath } from "./sessionPaths.ts";
 import { taskPath } from "./taskPaths.ts";
 
 interface Kind {
@@ -17,7 +18,7 @@ const KINDS: Readonly<Record<string, Kind>> = {
   s: { name: "Specification entry", icon: FileText, path: recordPath },
   k: { name: "Task", icon: SquareCheck, path: taskPath },
   q: { name: "Thread", icon: MessageCircle, path: null },
-  r: { name: "Session", icon: Bot, path: null },
+  r: { name: "Session", icon: Bot, path: sessionPath },
 };
 const kindOf = (id: string) => (id[1] === "-" ? KINDS[id[0] ?? ""] : undefined);
 

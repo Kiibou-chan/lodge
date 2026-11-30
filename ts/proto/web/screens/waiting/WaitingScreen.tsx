@@ -5,13 +5,13 @@ import { ListGroup } from "../../parts/group/ListGroup.tsx";
 import { useGroups } from "../../parts/group/useGroups.ts";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { Split } from "../../parts/Split.tsx";
+import { useListKeys } from "../../parts/useListKeys.ts";
 import { ALL, useScope } from "../../state/scope.ts";
 import { items, loadError, loaded } from "../../state/waiting.ts";
 import { FilterBar } from "./FilterBar.tsx";
 import { present, projectChoices } from "./filters.ts";
 import { itemKey } from "./kinds.ts";
 import { grouped } from "./needs.ts";
-import { useListKeys } from "./useListKeys.ts";
 import { WaitingDetail } from "./WaitingDetail.tsx";
 import { WaitingRow } from "./WaitingRow.tsx";
 

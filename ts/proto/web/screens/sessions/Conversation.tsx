@@ -1,0 +1,38 @@
+import { useEffect, useRef } from "preact/hooks";
+import type { Message } from "../../api/sessions.ts";
+import { Age } from "../../parts/Age.tsx";
+import { Markdown } from "../../parts/Markdown.tsx";
+import { person } from "../../state/person.ts";
+
+interface Props {
+  readonly project: string;
+  readonly agent: string;
+  readonly messages: readonly Message[];
+}
+// What the session and the person wrote to each other, oldest first; a new message is scrolled to.
+export function Conversation({ project, agent, messages }: Props) {
+  const end = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length]);
+  if (messages.length === 0)
+    return <p class="meta">Nothing was written in this session's thread.</p>;
+  return (
+    <ol class="conversation">
+      {messages.map((message) => (
+        <li key={message.at + message.by} class="turn" data-by={message.by}>
+          <span class="meta">
+            <strong>{message.by === "person" ? (person.value ?? "You") : agent}</strong> ·{" "}
+            <Age at={message.at} />
+          </span>
+          {message.by === "person" ? (
+            <p class="message-text">{message.text}</p>
+          ) : (
+            <Markdown text={message.text} project={project} />
+          )}
+        </li>
+      ))}
+      <li ref={end} aria-hidden="true" />
+    </ol>
+  );
+}

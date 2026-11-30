@@ -1,6 +1,8 @@
+import { Link } from "wouter-preact";
 import type { Session } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
 import { Ref } from "../../parts/Ref.tsx";
+import { launchPath } from "../../parts/sessionPaths.ts";
 
 const MARK: Readonly<Record<string, string>> = { done: "✓", doing: "▸" };
 
@@ -35,13 +37,17 @@ function SessionCard({ project, session }: CardProps) {
 }
 interface Props {
   readonly project: string;
+  readonly task: string;
   readonly sessions: readonly Session[];
 }
-export function Sessions({ project, sessions }: Props) {
+export function Sessions({ project, task, sessions }: Props) {
   const newestFirst = [...sessions].reverse();
   return (
     <section>
       <h3>Sessions</h3>
+      <Link href={launchPath(project, task)} class="btn btn-plain start-session">
+        Start a session on this task
+      </Link>
       {sessions.length === 0 ? (
         <p class="meta">No session has worked on this task.</p>
       ) : (

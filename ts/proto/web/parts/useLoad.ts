@@ -30,3 +30,19 @@ export function useLoad<T>(read: () => Promise<T>, deps: readonly unknown[]): Lo
   }, [...deps, turn]);
   return { data, error, reload: () => setTurn((n) => n + 1) };
 }
+
+// Like `useLoad`, and reads again every `ms` milliseconds while `live`.
+export function usePolled<T>(
+  read: () => Promise<T>,
+  deps: readonly unknown[],
+  ms: number,
+  live = true,
+): Loaded<T> {
+  const loaded = useLoad(read, deps);
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(loaded.reload, ms);
+    return () => clearInterval(timer);
+  }, [live, ms]);
+  return loaded;
+}

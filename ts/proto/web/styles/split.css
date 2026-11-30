@@ -333,6 +333,12 @@
 .markdown ol {
   padding-left: 1.4em;
 }
+.markdown ul {
+  list-style: disc;
+}
+.markdown ol {
+  list-style: decimal;
+}
 .markdown pre {
   overflow-x: auto;
 }

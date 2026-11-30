@@ -38,7 +38,7 @@ Samples: a flag, a start, and a started session, each about a seeded task, and e
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
 | `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, agent text with its check line (`check/`, word diffs by the `diff` library), and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the open project dialogue, the look switch |
-| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `board/` the columns and cards, `tasks/` the task page that Board opens |
+| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `board/` the columns and cards, `sessions/` the list of sessions, a session's page, and the form that starts one, `tasks/` the task page that Board opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
 
 A look is a set of CSS variables selected by `data-look` and `data-scheme` on the root element, so a new look is one file and no screen changes.
@@ -51,7 +51,7 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 | 2 | Record pages (decision, entry, thread) and confirming | built 2026-11-30, awaiting the author's look |
 | 3 | The task page, with a plain task list to reach it | built 2026-11-30, awaiting the author's look |
 | 4 | The project board by step | built 2026-11-30, awaiting the author's look |
-| 5 | Talking to a session in its thread, launching one | |
+| 5 | Talking to a session in its thread, launching one, and the project chat | built 2026-11-30, awaiting the author's look |
 | 6 | The workflow view and changing it | |
 
 ## Step 1: what is there
@@ -116,6 +116,26 @@ After those, gloss comes in as a real, busy project (GLOSS-1, A: converted from 
 For the common parts: "I would like you to consider reusing parts of gloss' code for common parts."
 
 Not in this step: dragging a card to another step (a task moves by Go and Send back on its page), a filter by assignee, who acts at a column's step, and a link from "Waits for you" to the waiting item.
+
+## Step 5: what is there
+
+- Sessions, a place of its own: the sessions lodge launched, grouped by what they need, the one that asks you first: Ask you, At work, Wait for your next message, and Ended (folded at first).
+- A session's page (s-anc255): what it works on, the agent and machine, its steps, and the conversation with it, the session's text set as Markdown with record and task IDs as links under their titles.
+- A line above the field says what the session is doing now, as it last reported.
+- A question's options answer it with one click; the field below takes an answer in her own words.
+- A message written while the session works is read when its turn is over.
+- Stop the session ends it; an ended session says why it ended and offers to start another on the same task.
+- Start a session (New, or from a task's page): the project, a task or the project alone, the agent (Claude Code, Codex, or a cloud session), and a note; on a task, the brief is read before Launch.
+- A project chat is a session that belongs to a project and no task: it is started with a first message and listed with the others.
+- A session chip anywhere opens that session's page; a session the server knows only by its reports has a page with its status and steps and no conversation.
+
+Made up in the prototype's server, since the real one launches nothing without a runner on a machine: the sessions and their conversations (`server/sessions/`), the answer a session gives (it says that it is made up), the brief of a task outside the sample start items, and the project chat, which the server does not have yet.
+The conversation here is the session's own; on the real server it is the thread of its task, so the questions of the session on the booking form show both here and as threads in Waiting, and answering in one place does not answer the other.
+
+For the chat, gloss's code was read (`src/features/chat`): it is written against Electron's process messages and its own log format, about 5,000 lines, so nothing of it is copied.
+Taken from it as ideas: the status line above the field, sending while the session works, and answering a question by its options or in own words.
+
+Not in this step: live updates (the page asks again every few seconds), pictures and files in a message, stopping only the running turn, going back to an earlier point of a conversation, the session's tool calls, usage, and an artefact's own thread (s-xakcm0).
 
 ## A real project beside the made-up ones
 

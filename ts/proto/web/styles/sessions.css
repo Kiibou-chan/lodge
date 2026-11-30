@@ -1,0 +1,105 @@
+.screen-head .new-session {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  padding: 0.2em 0.6em;
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+.session-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.session-page .conversation {
+  flex: 1;
+}
+.session-head {
+  display: grid;
+  gap: 0.3rem;
+}
+.session-steps summary {
+  cursor: pointer;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.session-steps .run-steps {
+  padding: 0.35rem 0 0 0.9rem;
+}
+.conversation {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.turn {
+  display: grid;
+  gap: 0.2rem;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--line);
+}
+.turn[data-by="person"] {
+  border-left-color: var(--accent);
+}
+.turn .markdown {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-small);
+  color: var(--tone, var(--ink-soft));
+}
+.status-line .btn {
+  margin-left: auto;
+  font-size: var(--text-small);
+}
+.composer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.6rem 0 0.75rem;
+  background: var(--bg);
+}
+.session-end {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+.session-end .btn,
+.start-session {
+  text-decoration: none;
+  justify-self: start;
+}
+.launch label {
+  display: grid;
+  gap: 0.25rem;
+}
+.launch select,
+.launch textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.4em 0.55em;
+}
+.launch textarea {
+  resize: vertical;
+}
+.launch > .btn {
+  justify-self: start;
+}
+.composer fieldset {
+  border: 0;
+  padding: 0;
+}

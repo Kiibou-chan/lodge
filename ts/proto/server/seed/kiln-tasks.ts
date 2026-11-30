@@ -56,6 +56,9 @@ export async function seedKilnTasks(s: Seeder): Promise<{
   // Tasks the sample waiting items are about.
   readonly price: string;
   readonly remind: string;
+  // Tasks the sample sessions work on.
+  readonly store: string;
+  readonly booking: string;
 }> {
   const t = taskCalls(s);
   await s.person("workflow-adopt");
@@ -157,5 +160,5 @@ export async function seedKilnTasks(s: Seeder): Promise<{
       assignee: s.w.person,
     }),
   );
-  return { form, price, remind };
+  return { form, price, remind, store, booking };
 }

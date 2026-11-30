@@ -16,10 +16,16 @@ function ageOf(at: string, now = Date.now()): string {
   return at;
 }
 
-export function Age({ at }: { readonly at: string }) {
+interface Props {
+  readonly at: string;
+  // Says "3 h ago" where the age follows a verb, and "just now" for the shortest.
+  readonly ago?: boolean;
+}
+export function Age({ at, ago }: Props) {
+  const age = ageOf(at);
   return (
     <time class="age" dateTime={at} title={new Date(at).toLocaleString("en-GB")}>
-      {ageOf(at)}
+      {ago ? (age === "now" ? "just now" : `${age} ago`) : age}
     </time>
   );
 }

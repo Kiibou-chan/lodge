@@ -24,16 +24,7 @@ export const PLACES: readonly Place[] = [
   { path: "/waiting", label: "Waiting", icon: Inbox },
   { path: "/records", label: "Records", icon: BookOpen },
   { path: "/board", label: "Board", icon: Kanban },
-  {
-    path: "/sessions",
-    label: "Sessions",
-    icon: Bot,
-    stub: {
-      what: "Running sessions, talking to one in its thread, and launching one.",
-      step: 5,
-      spec: "s-anc255, s-18jj1r",
-    },
-  },
+  { path: "/sessions", label: "Sessions", icon: Bot },
   {
     path: "/workflow",
     label: "Workflow",

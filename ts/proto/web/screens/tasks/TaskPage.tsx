@@ -99,7 +99,7 @@ export function TaskPage({ project, id }: Props) {
           {workflow && <History moves={workflow.moves} />}
         </div>
         <aside class="task-side">
-          <Sessions project={project} sessions={view.sessions} />
+          <Sessions project={project} task={task.id} sessions={view.sessions} />
           <Artefacts project={project} artefacts={view.artefacts} />
           <TaskDecisions project={project} decisions={view.decisions} />
         </aside>

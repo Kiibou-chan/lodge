@@ -6,6 +6,7 @@ import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
 import { RulesScreen } from "./screens/rules/RulesScreen.tsx";
 import { StubScreen } from "./screens/StubScreen.tsx";
+import { SessionsScreen } from "./screens/sessions/SessionsScreen.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
 import { loadMarks } from "./state/marks.ts";
@@ -34,6 +35,32 @@ export function App() {
           </Route>
           <Route path="/board/:project?/:task?">
             {(params) => <BoardScreen project={params.project} task={params.task} />}
+          </Route>
+          <Route path="/sessions/new/:project?/:task?">
+            {(params) => (
+              <SessionsScreen
+                open={{
+                  kind: "new",
+                  ...(params.project ? { project: decodeURIComponent(params.project) } : {}),
+                  ...(params.task ? { task: params.task } : {}),
+                }}
+              />
+            )}
+          </Route>
+          <Route path="/sessions/:project?/:id?">
+            {(params) => (
+              <SessionsScreen
+                open={
+                  params.project && params.id
+                    ? {
+                        kind: "session",
+                        project: decodeURIComponent(params.project),
+                        id: params.id,
+                      }
+                    : null
+                }
+              />
+            )}
           </Route>
           <Route path="/rules/:rule?">{(params) => <RulesScreen marked={params.rule} />}</Route>
           <Route path="/settings">

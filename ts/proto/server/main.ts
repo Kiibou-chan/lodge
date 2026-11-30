@@ -2,6 +2,8 @@ import index from "../web/index.html";
 import { markDesk } from "./marks.ts";
 import { sampleDesk } from "./samples.ts";
 import { seed } from "./seed/index.ts";
+import { sessionDesk } from "./sessions/desk.ts";
+import { runAsSession } from "./sessions/runs.ts";
 import { openWorld } from "./world.ts";
 import { writingDesk } from "./writing/desk.ts";
 
@@ -11,15 +13,44 @@ const world = await openWorld(origin, "mira");
 const marks = markDesk();
 const seeded = await seed(world);
 const samples = sampleDesk(seeded.tasks);
+const sessions = sessionDesk(seeded.sessions);
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 
+// The brief a session on a task would get, put together from the task: the server writes one only
+// with a runner.
+async function briefFor(body: Record<string, unknown>) {
+  const view = (await ask("brief", body)) as BriefSource;
+  const step = view.workflow ? ` (${view.workflow.position.step} step)` : "";
+  return { seen: 0, brief: [`Task: ${view.task.title}${step}.`, view.task.text].join("\n") };
+}
+interface BriefSource {
+  readonly task: { readonly title: string; readonly text: string };
+  readonly workflow: { readonly position: { readonly step: string } } | null;
+}
+
+// The real server's answer to an operation, unwrapped.
+async function ask(operation: string, body: Record<string, unknown>): Promise<unknown> {
+  const response = (await world.asPerson(operation, body)) as Response;
+  const answer = (await response.json()) as { result?: unknown; error?: { message?: string } };
+  if (!response.ok) throw new Error(answer.error?.message ?? `${operation} failed`);
+  return answer.result;
+}
+
 async function api(operation: string, body: Record<string, unknown>): Promise<Response> {
+  // A stop reaches both desks: the session ends, and the waiting item about it closes.
+  const fromSessions = sessions.answer(operation, body);
   const sampled =
     samples.answer(operation, body) ??
+    fromSessions ??
     writing.answer(operation, body) ??
     marks.answer(operation, body);
   if (sampled !== undefined) return Response.json({ result: sampled });
+  if (operation === "launch-read") return Response.json({ result: await briefFor(body) });
+  if (operation === "session-read")
+    return Response.json({
+      result: await runAsSession(ask, body["project"] as string, body["session"] as string),
+    });
   const response = (await world.asPerson(operation, body)) as Response;
   if (operation !== "waiting-across" || !response.ok) return response;
   const real = (await response.json()) as { result: { at: string; thread?: string }[] };
