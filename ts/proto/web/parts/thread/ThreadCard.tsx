@@ -7,8 +7,10 @@ import { answered } from "../../state/waiting.ts";
 import { Age } from "../Age.tsx";
 import { ChatField } from "../chat/ChatField.tsx";
 import { CheckedText } from "../check/CheckedText.tsx";
+import { Failure } from "../Failure.tsx";
 import { Fold } from "../Fold.tsx";
 import { Linked, Ref } from "../Ref.tsx";
+import { stamp } from "../stamp.ts";
 import { useAction } from "../useAction.ts";
 
 interface Props {
@@ -18,7 +20,6 @@ interface Props {
 }
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && ["TEXTAREA", "INPUT", "BUTTON"].includes(target.tagName);
-const when = (at: string) => new Date(at).toLocaleString("en-GB");
 
 // What a thread waits for, said in a line: its state is words, not a colour.
 function Status({ thread }: { readonly thread: Thread }) {
@@ -28,7 +29,7 @@ function Status({ thread }: { readonly thread: Thread }) {
   const mine = last.by === person.value || last.for === person.value;
   return (
     <>
-      {mine ? "Sent, waits for an answer" : "Replied"} · <Age at={last.when} ago />
+      {mine ? "Waiting for an answer" : "Answered"} · <Age at={last.when} ago />
     </>
   );
 }
@@ -45,7 +46,7 @@ function Turns({ project, thread }: Omit<Props, "onWritten">) {
         );
         return (
           <li key={message.when + message.by} class={`turn ${mine ? "you" : "other"}`}>
-            <span class="who" title={when(message.when)}>
+            <span class="who" title={stamp(message.when)}>
               <span class="ini" aria-hidden="true">
                 {speaker.slice(0, 1).toUpperCase()}
               </span>
@@ -75,7 +76,7 @@ function Turns({ project, thread }: Omit<Props, "onWritten">) {
 // right, and a field to reply in. A resolved thread folds to one line.
 // On the card, Enter goes to the reply and R resolves.
 export function ThreadCard({ project, thread, onWritten }: Props) {
-  const action = useAction();
+  const action = useAction("The thread was not changed");
   const card = useRef<HTMLElement>(null);
   const me = person.value ?? "";
   const write = (task: () => Promise<unknown>) =>
@@ -140,7 +141,7 @@ export function ThreadCard({ project, thread, onWritten }: Props) {
           </button>
         }
       />
-      {action.error && <p class="error">{action.error}</p>}
+      <Failure of={action} />
     </article>
   );
 }

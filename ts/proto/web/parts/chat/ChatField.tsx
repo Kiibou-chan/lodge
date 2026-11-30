@@ -1,6 +1,7 @@
 import { ArrowUp, Square } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { Failure } from "../Failure.tsx";
 import { useRemembered } from "../Memory.tsx";
 import { useAction } from "../useAction.ts";
 
@@ -36,7 +37,7 @@ export function ChatField({
 }: Props) {
   const label = placeholder ?? `Message ${who}`;
   const [text, setText] = useRemembered("draft/chat", "");
-  const action = useAction();
+  const action = useAction("The message was not sent and is back in the field");
   const input = useRef<HTMLTextAreaElement>(null);
   const ready = text.trim() !== "";
   const stops = working && !ready && onStop !== undefined;
@@ -90,8 +91,8 @@ export function ChatField({
         <button
           type="button"
           class={`chat-send${ready || stops ? " ready" : ""}`}
-          title={stops ? "Stop the turn (Esc)" : "Send (Enter)"}
-          aria-label={stops ? "Stop the turn" : "Send"}
+          title={stops ? "Stop the reply (Esc)" : "Send (Enter)"}
+          aria-label={stops ? "Stop the reply" : "Send"}
           disabled={action.pending}
           onClick={stops ? stop : send}
         >
@@ -100,16 +101,16 @@ export function ChatField({
       </div>
       {!quiet && (
         <p class="chat-keys">
-          <kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line
+          Send <kbd>Enter</kbd> · New line <kbd>Shift</kbd>+<kbd>Enter</kbd>
           {onStop && (
             <>
               {" "}
-              · <kbd>Esc</kbd> stop a running turn
+              · Stop <kbd>Esc</kbd>
             </>
           )}
         </p>
       )}
-      {action.error && <p class="error">The message was not sent: {action.error}</p>}
+      <Failure of={action} />
     </div>
   );
 }

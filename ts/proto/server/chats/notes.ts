@@ -32,11 +32,11 @@ export async function writeDown(s: Seeder, text: string): Promise<Note> {
           },
         },
         said,
-        "She said it in the project chat.",
+        "Said in the project chat.",
       ),
       entry(id, AREA.name, title, said),
       ...(first
-        ? [area(AREA.name, AREA.title, "What the project chat wrote down in her words.", [id])]
+        ? [area(AREA.name, AREA.title, "What the project chat wrote down in your words.", [id])]
         : []),
     );
     hasArea.add(s.project);

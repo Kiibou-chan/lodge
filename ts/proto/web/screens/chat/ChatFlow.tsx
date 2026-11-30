@@ -22,10 +22,10 @@ export function ChatFlow({ chat, records, onChanged }: Props) {
     <div class="chat-flow" ref={box}>
       {items.length === 0 && (
         <p class="chat-blank">
-          Nothing has been said yet.
+          No messages yet.
           <br />
-          Say what this project is for. The session writes down what you settle as you go, and asks
-          before it does anything with an effect.
+          Say what this project is for. The session records what you settle, and asks before it
+          changes anything.
         </p>
       )}
       <ol class="log" ref={content}>

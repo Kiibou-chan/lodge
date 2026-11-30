@@ -1,11 +1,11 @@
 import type { CheckedRun } from "../../api/writing.ts";
+import { count } from "../count.ts";
+import { Failure } from "../Failure.tsx";
 import { Fold } from "../Fold.tsx";
 import { TextForm } from "../TextForm.tsx";
 import { useAction } from "../useAction.ts";
 import { Findings } from "./Findings.tsx";
 import { WordDiff } from "./WordDiff.tsx";
-
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 // One check in the order it ran: each draft with what was found in it, then the published text and
 // what still stands. A draft is marked against the one before it.
@@ -16,7 +16,7 @@ interface Props {
   readonly onRevise: (text: string) => Promise<unknown>;
 }
 export function CheckRun({ check, text, onRevise }: Props) {
-  const revising = useAction();
+  const revising = useAction("The revision was not saved");
   const drafts = check.rounds.map((round) => round.text);
   const last = drafts.at(-1) ?? check.final;
   return (
@@ -40,7 +40,7 @@ export function CheckRun({ check, text, onRevise }: Props) {
         <Findings findings={check.left} />
         <ul class="meta">
           {check.left.length > 0 && (
-            <li>The agent had used its {count(check.limit, "redraft")}.</li>
+            <li>The limit of {count(check.limit, "redraft")} is used up.</li>
           )}
           {check.kept.map((line) => (
             <li key={line}>{line}</li>
@@ -58,7 +58,7 @@ export function CheckRun({ check, text, onRevise }: Props) {
             action={revising}
             onSubmit={onRevise}
           />
-          {revising.error && <p class="error">{revising.error}</p>}
+          <Failure of={revising} />
         </Fold>
       ) : (
         <section>

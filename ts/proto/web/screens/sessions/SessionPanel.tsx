@@ -4,6 +4,8 @@ import { Age } from "../../parts/Age.tsx";
 import { Button } from "../../parts/Button.tsx";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { Working } from "../../parts/chat/Entry.tsx";
+import { count } from "../../parts/count.ts";
+import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { RunSteps, StepBar } from "../../parts/RunSteps.tsx";
 import { useAction } from "../../parts/useAction.ts";
@@ -20,10 +22,10 @@ function Steps({ session }: { readonly session: Session }) {
     <Fold name="steps" open={session.ended === null} class="session-steps">
       <summary>
         <ChevronRight size={14} aria-hidden="true" />
-        Its steps
+        Checklist
         <StepBar steps={session.steps} />
         <span>
-          {done} of {session.steps.length}
+          {done} of {count(session.steps.length, "step")} done
         </span>
       </summary>
       <RunSteps steps={session.steps} />
@@ -33,7 +35,7 @@ function Steps({ session }: { readonly session: Session }) {
 // One session where it belongs, on its task or in the project chat: who runs it, its steps, the
 // conversation with it, and, while it lives, what it is doing and a field to write to it.
 export function SessionPanel({ session, onChanged }: Props) {
-  const action = useAction();
+  const action = useAction("The session was not stopped");
   const state = stateOf(session);
   const options = session.state === "asks" ? (session.messages.at(-1)?.options ?? []) : [];
   const say = async (text: string) => {
@@ -88,7 +90,7 @@ export function SessionPanel({ session, onChanged }: Props) {
           />
         </>
       )}
-      {action.error && <p class="error">{action.error}</p>}
+      <Failure of={action} />
     </div>
   );
 }

@@ -1,12 +1,13 @@
 import { Zap } from "lucide-preact";
 import type { Recorded as Card, Chat, Proposed } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
+import { count } from "../../parts/count.ts";
 import { standingOf } from "./standing.ts";
 
 const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
-  asks: "waits for you",
-  done: "done",
-  declined: "not done",
+  asks: "Waiting for your answer",
+  done: "Done",
+  declined: "Not done",
 };
 
 interface Props {
@@ -33,7 +34,7 @@ export function Recorded({ chat, records, onGo }: Props) {
         <button type="button" data-tone={standing.tone} onClick={() => onGo(card.id)}>
           <standing.icon size={14} aria-label={standing.title} />
           <span>{shown?.level1.title ?? card.record}</span>
-          {!card.seen && <span class="fresh">new</span>}
+          {!card.seen && <span class="fresh">New</span>}
         </button>
       </li>
     );
@@ -43,9 +44,9 @@ export function Recorded({ chat, records, onGo }: Props) {
       <h2 class="label">Recorded</h2>
       <p class="meta">
         {cards.length === 0
-          ? "Nothing yet."
+          ? "No records yet. The session lists them here as it writes them down."
           : [
-              `${cards.length} ${cards.length === 1 ? "record" : "records"}`,
+              count(cards.length, "record"),
               open > 0 && `${open} not confirmed`,
               unseen > 0 && `${unseen} not yet seen`,
             ]

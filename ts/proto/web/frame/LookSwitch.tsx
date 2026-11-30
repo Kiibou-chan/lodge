@@ -1,5 +1,6 @@
 import type { Signal } from "@preact/signals";
 import { Palette } from "lucide-preact";
+import { sentence } from "../parts/sentence.ts";
 import { LOOKS, look, SCHEMES, scheme } from "../state/prefs.ts";
 
 function Segments<T extends string>(props: {
@@ -20,7 +21,7 @@ function Segments<T extends string>(props: {
             props.chosen.value = value;
           }}
         >
-          {value}
+          {sentence(value)}
         </button>
       ))}
     </fieldset>
@@ -37,7 +38,7 @@ export function LookSwitch() {
       </summary>
       <div class="look-panel">
         <Segments name="Look" values={LOOKS} chosen={look} />
-        <Segments name="Scheme" values={SCHEMES} chosen={scheme} />
+        <Segments name="Colour scheme" values={SCHEMES} chosen={scheme} />
       </div>
     </details>
   );

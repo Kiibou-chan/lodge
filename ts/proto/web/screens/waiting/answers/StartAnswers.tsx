@@ -2,29 +2,29 @@ import type { FlagItem, StartedItem, StartItem } from "../../../api/types.ts";
 import { confirmStarted, dismissStart, launch, stopSession } from "../../../api/waiting.ts";
 import { Button } from "../../../parts/Button.tsx";
 import { BriefReader } from "../../../parts/brief/BriefReader.tsx";
+import { Failure } from "../../../parts/Failure.tsx";
 import { useAction } from "../../../parts/useAction.ts";
 import { answered } from "../../../state/waiting.ts";
-import { ActionError } from "./ActionError.tsx";
 
 export function FlagAnswer({ item }: { readonly item: FlagItem }) {
-  const action = useAction();
+  const action = useAction("The answer was not recorded");
   return (
     <div class="answer">
       {item.task && (
         <BriefReader
           project={item.project}
           task={item.task.id}
-          label="Read the task"
+          label="Read the brief"
           action={action}
         />
       )}
-      <ActionError action={action} />
+      <Failure of={action} />
     </div>
   );
 }
 
 export function StartAnswer({ item }: { readonly item: StartItem }) {
-  const action = useAction();
+  const action = useAction("The answer was not recorded");
   return (
     <div class="answer">
       {item.task && (
@@ -39,7 +39,7 @@ export function StartAnswer({ item }: { readonly item: StartItem }) {
               disabled={action.pending}
               onClick={() => void action.run(() => answered(launch(item, brief.seen)))}
             >
-              Launch
+              Start the session
             </Button>
           )}
         />
@@ -51,13 +51,13 @@ export function StartAnswer({ item }: { readonly item: StartItem }) {
       >
         Dismiss
       </Button>
-      <ActionError action={action} />
+      <Failure of={action} />
     </div>
   );
 }
 
 export function StartedAnswer({ item }: { readonly item: StartedItem }) {
-  const action = useAction();
+  const action = useAction("The answer was not recorded");
   return (
     <div class="answer">
       <div class="button-row">
@@ -66,7 +66,7 @@ export function StartedAnswer({ item }: { readonly item: StartedItem }) {
           disabled={action.pending}
           onClick={() => void action.run(() => answered(confirmStarted(item)))}
         >
-          Confirm
+          Keep it running
         </Button>
         <Button
           disabled={action.pending}
@@ -75,7 +75,7 @@ export function StartedAnswer({ item }: { readonly item: StartedItem }) {
           Stop the session
         </Button>
       </div>
-      <ActionError action={action} />
+      <Failure of={action} />
     </div>
   );
 }

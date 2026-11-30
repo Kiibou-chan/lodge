@@ -14,11 +14,11 @@ const openThreads = (shown: Shown) =>
 // concluded stays unconfirmed until she confirms it, and an open thread outranks both.
 export function standingOf(item: Recorded, shown: Shown | undefined): Standing {
   if (shown && openThreads(shown) > 0)
-    return { title: "Thread open", icon: MessageCircleWarning, tone: "held" };
+    return { title: "Has an open thread", icon: MessageCircleWarning, tone: "held" };
   if (shown?.confirmable)
-    return { title: "Its reading, not confirmed", icon: CircleDashed, tone: "question" };
+    return { title: "Written by the session, not confirmed", icon: CircleDashed, tone: "question" };
   return {
-    title: item.basis === "said" ? "In your words" : "Its reading, confirmed",
+    title: item.basis === "said" ? "In your words" : "Written by the session, confirmed",
     icon: CircleCheck,
     tone: "confirm",
   };

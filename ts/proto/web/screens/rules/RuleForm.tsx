@@ -2,6 +2,7 @@ import type { Rule, RuleKind } from "../../api/writing.ts";
 import { Button } from "../../parts/Button.tsx";
 import { useForget, useRemembered } from "../../parts/Memory.tsx";
 import type { Action } from "../../parts/useAction.ts";
+import { labelOf } from "../../state/marks.ts";
 import { KINDS } from "./kinds.ts";
 
 const words = (text: string) =>
@@ -38,7 +39,7 @@ export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Pr
     action.run(async () => {
       await onSave({
         id: rule?.id ?? "",
-        from: rule?.from ?? "written by you on this page",
+        from: rule?.from ?? "you, on this page",
         applies: rule?.applies ?? null,
         name: name.trim(),
         kind,
@@ -77,7 +78,7 @@ export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Pr
           <option value={ALL}>All projects</option>
           {projects.map((each) => (
             <option key={each} value={each}>
-              {each}
+              {labelOf(each)}
             </option>
           ))}
         </select>
@@ -87,7 +88,7 @@ export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Pr
         <textarea rows={2} value={text} onInput={(event) => setText(event.currentTarget.value)} />
       </label>
       <label>
-        <span class="label">Words to avoid, with commas between</span>
+        <span class="label">Words to avoid, separated by commas</span>
         <input value={avoid} onInput={(event) => setAvoid(event.currentTarget.value)} />
       </label>
       <label>
@@ -96,7 +97,7 @@ export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Pr
       </label>
       <div class="button-row wide">
         <Button type="submit" variant="primary" disabled={!ready || action.pending}>
-          {rule ? "Save" : "Add the rule"}
+          {rule ? "Save the rule" : "Add the rule"}
         </Button>
         {onCancel && (
           <Button
@@ -106,7 +107,7 @@ export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Pr
               onCancel();
             }}
           >
-            Cancel
+            {rule ? "Keep the rule as it is" : "Discard"}
           </Button>
         )}
       </div>

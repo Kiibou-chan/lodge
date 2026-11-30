@@ -21,7 +21,7 @@ export function ChatCard({ project }: { readonly project: string }) {
             {state.title} · <Age at={last.at} ago /> · {last.text.split("\n")[0]}
           </>
         ) : (
-          "Where work begins: talk an idea through, and the session writes down what you settle."
+          "Start here. Say what the project is for, and the session records what you settle."
         )}
       </span>
     </Link>

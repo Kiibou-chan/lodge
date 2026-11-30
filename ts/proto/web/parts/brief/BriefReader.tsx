@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { type Brief, readBrief } from "../../api/waiting.ts";
 import { Button } from "../Button.tsx";
+import { Failure } from "../Failure.tsx";
 import { useRemembered } from "../Memory.tsx";
 import type { Action } from "../useAction.ts";
 import { useLoad } from "../useLoad.ts";
@@ -20,6 +21,7 @@ export function BriefReader({ project, task, label, action, then }: Props) {
   const read = useLoad(
     () => (reading ? readBrief(project, task) : Promise.resolve(null)),
     [reading, project, task],
+    "The brief did not load",
   );
   const brief = reading ? read.data : null;
   if (brief === null)
@@ -31,7 +33,7 @@ export function BriefReader({ project, task, label, action, then }: Props) {
         >
           {label}
         </Button>
-        {read.error && <p class="error">{read.error}</p>}
+        <Failure of={read} />
       </>
     );
   return (

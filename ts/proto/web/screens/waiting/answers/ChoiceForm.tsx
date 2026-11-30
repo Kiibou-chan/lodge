@@ -54,7 +54,7 @@ export function ChoiceForm({ options, recommended, action, onAnswer }: Props) {
             <span class="choice-text">
               <span class="choice-head">
                 <strong>{option.label}</strong>
-                {recommended?.at === index && <span class="status">recommended</span>}
+                {recommended?.at === index && <span class="status">Recommended</span>}
               </span>
               {option.text && <span>{option.text}</span>}
               {recommended?.at === index && <span class="meta">{recommended.reason}</span>}
@@ -64,12 +64,12 @@ export function ChoiceForm({ options, recommended, action, onAnswer }: Props) {
       </fieldset>
       <label>
         <span class="label">
-          {picked === null ? "Or answer in your words" : "A note with it, if you like"}
+          {picked === null ? "Or answer in your words" : "Add a note (optional)"}
         </span>
         <textarea rows={2} value={note} onInput={(event) => setNote(event.currentTarget.value)} />
       </label>
       <Button type="submit" variant="primary" disabled={action.pending || answer() === ""}>
-        {picked === null ? "Reply" : `Answer ${letter(picked)}`}
+        {picked === null ? "Reply" : `Reply with ${letter(picked)}`}
       </Button>
     </form>
   );

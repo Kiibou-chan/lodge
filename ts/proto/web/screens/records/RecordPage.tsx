@@ -3,9 +3,11 @@ import { Link } from "wouter-preact";
 import { confirmRecord, showRecord } from "../../api/records.ts";
 import { Age } from "../../parts/Age.tsx";
 import { CheckedText } from "../../parts/check/CheckedText.tsx";
+import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { RecordLink, recordPath } from "../../parts/RecordLink.tsx";
 import { Linked, Ref } from "../../parts/Ref.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { Threads } from "../../parts/Threads.tsx";
 import { useAction } from "../../parts/useAction.ts";
@@ -24,13 +26,13 @@ interface Props {
 }
 // One record in its three levels: what holds, why (one step away), and where it comes from.
 export function RecordPage({ project, id, onChanged }: Props) {
-  const shown = useLoad(() => showRecord(project, id), [project, id]);
-  const confirming = useAction();
+  const shown = useLoad(() => showRecord(project, id), [project, id], "The record did not load");
+  const confirming = useAction("The record was not confirmed");
   const changed = () => {
     shown.reload();
     onChanged();
   };
-  if (shown.error) return <p class="error">{shown.error}</p>;
+  if (shown.error) return <Failure of={shown} />;
   if (!shown.data || shown.data.level1.id !== id) return null;
   const { level1: record, level2, level3, changing, threads, confirmable } = shown.data;
   const open = openFlags(record);
@@ -61,14 +63,14 @@ export function RecordPage({ project, id, onChanged }: Props) {
         <ul class="flags">
           {open.map((flag) => (
             <li key={flag}>
-              <Linked project={project} text={flag} />
+              <Linked project={project} text={sentence(flag)} />
             </li>
           ))}
         </ul>
       )}
       {settled.length > 0 && (
         <p class="meta">
-          <Linked project={project} text={settled.join(" · ")} />
+          <Linked project={project} text={sentence(settled.join(" · "))} />
         </p>
       )}
       {confirmable && (
@@ -84,7 +86,7 @@ export function RecordPage({ project, id, onChanged }: Props) {
               changed();
             }}
           />
-          {confirming.error && <p class="error">{confirming.error}</p>}
+          <Failure of={confirming} />
         </Fold>
       )}
       {record.kind === "decision" && level2 && (
@@ -106,7 +108,7 @@ export function RecordPage({ project, id, onChanged }: Props) {
                 </RecordLink>
                 <span class="meta">
                   {" "}
-                  {decision.status} · {decision.decidedBy}
+                  {sentence(decision.status)} · {decision.decidedBy}
                 </span>
               </li>
             ))}

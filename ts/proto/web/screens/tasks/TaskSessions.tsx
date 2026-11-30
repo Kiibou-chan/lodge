@@ -2,6 +2,7 @@ import type { Session as Run, TaskView } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
 import { RunSteps } from "../../parts/RunSteps.tsx";
 import { SessionList } from "../sessions/SessionList.tsx";
+import { agentName } from "../sessions/states.ts";
 
 // A session the server knows only by its reports: its status and steps, and no conversation.
 function ReportedRun({ run }: { readonly run: Run }) {
@@ -10,9 +11,9 @@ function ReportedRun({ run }: { readonly run: Run }) {
     <li class="card">
       <span class="meta">
         <span class="kind" data-tone={live ? "go" : undefined}>
-          {live ? "Running" : "Ended"}
+          {live ? "Working" : "Ended"}
         </span>{" "}
-        · {run.agent}
+        · {agentName(run.agent)}
         {run.stamp && ` · ${run.stamp.step}`} · <Age at={run.ended?.at ?? run.started} />
       </span>
       {run.status && <p>{run.status}</p>}

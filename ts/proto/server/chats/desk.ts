@@ -27,7 +27,7 @@ const blank = (project: string): Chat => ({
   project,
   agent: "claude-code",
   state: "idle",
-  status: "Idle",
+  status: "Ready",
   items: [],
   open: [],
 });
@@ -36,8 +36,12 @@ const asking = (chat: Chat) =>
 const settled = (chat: Chat): Chat => {
   const waits = asking(chat);
   return waits > 0
-    ? { ...chat, state: "asks", status: `${waits} of its proposals wait for you` }
-    : { ...chat, state: "idle", status: "Idle" };
+    ? {
+        ...chat,
+        state: "asks",
+        status: `${waits} ${waits === 1 ? "proposal" : "proposals"} waiting for your answer`,
+      }
+    : { ...chat, state: "idle", status: "Ready" };
 };
 
 export function chatDesk(deps: Deps, initial: readonly Chat[]) {
@@ -68,7 +72,7 @@ export function chatDesk(deps: Deps, initial: readonly Chat[]) {
     if (turn === undefined) return {};
     clearTimeout(turn);
     turns.delete(project);
-    put(project, { kind: "notice", text: "You stopped the turn." });
+    put(project, { kind: "notice", text: "You stopped the reply." });
     change(project, settled);
     return {};
   };
@@ -103,12 +107,15 @@ export function chatDesk(deps: Deps, initial: readonly Chat[]) {
       deps.rename(project, action.value);
       says(
         project,
-        `Renamed to ${action.value}.\nThis is the prototype: addresses keep ${project}, since the server uses a project's name as its key.`,
+        `Renamed to ${action.value}.\nIn this prototype, the project's address keeps its old name.`,
       );
       return null;
     }
     const seeder = deps.seeders.get(project);
-    if (!seeder) throw new Error("The prototype cannot create tasks in an imported project.");
+    if (!seeder)
+      throw new Error(
+        "This prototype cannot create a plan in this project. Create it in a new project instead.",
+      );
     const made = await seeder.agent("task-new", {
       title: action.value,
       text: action.text,
@@ -138,6 +145,7 @@ export function chatDesk(deps: Deps, initial: readonly Chat[]) {
     let name = base;
     for (let n = 2; deps.seeders.has(name); n += 1) name = `${base}-${n}`;
     const seeder = await deps.create(name);
+    deps.rename(name, `New ${name.slice("new-".length)}`);
     await seeder.person("workflow-adopt");
     deps.seeders.set(name, seeder);
     chats.set(name, blank(name));

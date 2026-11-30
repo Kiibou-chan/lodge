@@ -1,6 +1,8 @@
 import type { ComponentChildren } from "preact";
 import { type Session, sessionsOf } from "../../api/sessions.ts";
 import { Age } from "../../parts/Age.tsx";
+import { count } from "../../parts/count.ts";
+import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { usePolled } from "../../parts/useLoad.ts";
@@ -26,6 +28,8 @@ export function SessionList({ project, task, onChanged, after }: Props) {
     () => sessionsOf(project, task?.id ?? null),
     [project, task?.id],
     POLL_MS,
+    true,
+    "The sessions did not load",
   );
   const all = loaded.data ?? [];
   const live = all.filter((session) => session.ended === null);
@@ -35,7 +39,7 @@ export function SessionList({ project, task, onChanged, after }: Props) {
   };
   return (
     <div class="session-list">
-      {loaded.error && <p class="error">{loaded.error}</p>}
+      <Failure of={loaded} />
       {live.map((session) => (
         <Memory key={session.id} at={`session/${session.id}`}>
           <SessionPanel session={session} onChanged={changed} />
@@ -58,8 +62,8 @@ export function SessionList({ project, task, onChanged, after }: Props) {
             <Fold name="ended" class="ended-session">
               <summary>
                 {agentName(session.agent)} · ended{" "}
-                {session.ended && <Age at={session.ended.at} ago />} · {session.messages.length}{" "}
-                messages
+                {session.ended && <Age at={session.ended.at} ago />} ·{" "}
+                {count(session.messages.length, "message")}
               </summary>
               <SessionPanel session={session} onChanged={changed} />
             </Fold>

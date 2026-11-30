@@ -10,7 +10,9 @@ export function TaskDecisions({ project, decisions }: Props) {
     <section>
       <h3>Decisions</h3>
       {decisions.length === 0 ? (
-        <p class="meta">No decision was made in this task.</p>
+        <p class="meta">
+          No decisions yet. A decision made while working on this task is listed here.
+        </p>
       ) : (
         <ul class="cards">
           {decisions.map((decision) => (

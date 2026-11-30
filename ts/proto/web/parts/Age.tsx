@@ -1,3 +1,5 @@
+import { stamp } from "./stamp.ts";
+
 const UNITS: readonly (readonly [number, string])[] = [
   [60, "min"],
   [24, "h"],
@@ -24,7 +26,7 @@ interface Props {
 export function Age({ at, ago }: Props) {
   const age = ageOf(at);
   return (
-    <time class="age" dateTime={at} title={new Date(at).toLocaleString("en-GB")}>
+    <time class="age" dateTime={at} title={stamp(at)}>
       {ago ? (age === "now" ? "just now" : `${age} ago`) : age}
     </time>
   );

@@ -2,6 +2,7 @@ import { Link } from "wouter-preact";
 import type { Summary } from "../../api/records.ts";
 import { Age } from "../../parts/Age.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { openFlags } from "./flags.ts";
 import { StatusMark } from "./StatusMark.tsx";
 
@@ -32,7 +33,7 @@ export function RecordRow({ project, record, active, depth = 0, brief }: Props) 
           </span>
         )}
         <span class="row-line">{record.title}</span>
-        {flags.length > 0 && <span class="row-meta flagged">{flags.join(" · ")}</span>}
+        {flags.length > 0 && <span class="row-meta flagged">{sentence(flags.join(" · "))}</span>}
       </Link>
     </li>
   );

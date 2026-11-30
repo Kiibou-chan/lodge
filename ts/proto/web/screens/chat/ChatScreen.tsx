@@ -5,6 +5,8 @@ import { readChat, sayInChat, stopTurn } from "../../api/chat.ts";
 import { type Shown, showRecord } from "../../api/records.ts";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { SessionDot } from "../../parts/chat/SessionDot.tsx";
+import { count } from "../../parts/count.ts";
+import { Failure } from "../../parts/Failure.tsx";
 import { useLoad, usePolled } from "../../parts/useLoad.ts";
 import { labelOf, loadMarks } from "../../state/marks.ts";
 import { agentName } from "../sessions/states.ts";
@@ -29,12 +31,22 @@ interface Props {
   readonly chooser?: ComponentChildren;
 }
 export function ChatScreen({ project, chooser }: Props) {
-  const loaded = usePolled(() => readChat(project), [project], POLL_MS);
+  const loaded = usePolled(
+    () => readChat(project),
+    [project],
+    POLL_MS,
+    true,
+    "The chat did not load",
+  );
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const chat = loaded.data?.project === project ? loaded.data : null;
   const ids = chat?.items.flatMap((item) => (item.kind === "record" ? [item.record] : [])) ?? [];
-  const records = useLoad(() => readRecords(project, ids), [project, ids.join()]);
-  if (loaded.error) return <p class="empty error">{loaded.error}</p>;
+  const records = useLoad(
+    () => readRecords(project, ids),
+    [project, ids.join()],
+    "The records did not load",
+  );
+  if (loaded.error) return <Failure of={loaded} page />;
   if (!chat) return null;
   const changed = () => {
     loaded.reload();
@@ -67,6 +79,7 @@ export function ChatScreen({ project, chooser }: Props) {
           <button
             type="button"
             aria-pressed={sheet === "recorded"}
+            aria-label={cards > 0 ? `Recorded, ${count(cards, "record")}` : undefined}
             onClick={() => toggle("recorded")}
           >
             <NotebookPen size={15} aria-hidden="true" />
@@ -75,7 +88,7 @@ export function ChatScreen({ project, chooser }: Props) {
         </span>
         {chooser && <div class="chat-chooser">{chooser}</div>}
       </header>
-      <aside class="chat-side chat-outline" aria-label="Outline of the talk">
+      <aside class="chat-side chat-outline" aria-label="Outline of the chat">
         <ChatOutline chat={chat} onGo={goTo} />
       </aside>
       <div class="chat-middle">
@@ -93,14 +106,14 @@ export function ChatScreen({ project, chooser }: Props) {
           }}
         />
       </div>
-      <aside class="chat-side chat-recorded" aria-label="What the talk recorded">
+      <aside class="chat-side chat-recorded" aria-label="What the chat recorded">
         <Recorded chat={chat} records={records.data ?? NONE} onGo={goTo} />
       </aside>
       {sheet && (
         <button
           type="button"
           class="sheet-shade"
-          aria-label="Close the sheet"
+          aria-label="Close the side panel"
           onClick={() => setSheet(null)}
         />
       )}

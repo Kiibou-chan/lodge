@@ -1,11 +1,13 @@
+import { Failure } from "../../parts/Failure.tsx";
 import { derivedHue, HUES, ICONS } from "../../parts/mark/choices.ts";
 import { ProjectMark } from "../../parts/mark/ProjectMark.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { useAction } from "../../parts/useAction.ts";
-import { markOf, setMark } from "../../state/marks.ts";
+import { labelOf, markOf, setMark } from "../../state/marks.ts";
 
 // Sets what stands for a project: its initials or an icon, on a colour.
 export function MarkEditor({ project }: { readonly project: string }) {
-  const action = useAction();
+  const action = useAction("The symbol was not changed");
   const mark = markOf(project);
   const hue = mark.hue ?? derivedHue(project);
   const change = (next: Partial<typeof mark>) =>
@@ -13,10 +15,10 @@ export function MarkEditor({ project }: { readonly project: string }) {
   return (
     <section class="mark-editor">
       <h2>
-        <ProjectMark project={project} /> Mark of {project}
+        <ProjectMark project={project} /> Symbol of {labelOf(project)}
       </h2>
       <fieldset class="chips">
-        <legend>Shows</legend>
+        <legend>Symbol</legend>
         <button
           type="button"
           class={mark.icon === null ? "on" : undefined}
@@ -29,14 +31,15 @@ export function MarkEditor({ project }: { readonly project: string }) {
             key={name}
             type="button"
             class={mark.icon === name ? "on" : undefined}
-            aria-label={name}
+            aria-label={sentence(name)}
+            title={sentence(name)}
             onClick={() => change({ icon: name })}
           >
             <Icon size={14} aria-hidden="true" />
           </button>
         ))}
-        <button type="button" disabled title="Not in the prototype">
-          A picture
+        <button type="button" disabled>
+          A picture (not in this prototype)
         </button>
       </fieldset>
       <fieldset class="chips">
@@ -47,13 +50,14 @@ export function MarkEditor({ project }: { readonly project: string }) {
             type="button"
             class={`swatch${hue === name ? " on" : ""}`}
             style={{ "--mark-hue": value }}
-            aria-label={name}
+            aria-label={sentence(name)}
+            title={sentence(name)}
             aria-pressed={hue === name}
             onClick={() => change({ hue: name })}
           />
         ))}
       </fieldset>
-      {action.error && <p class="error">{action.error}</p>}
+      <Failure of={action} />
     </section>
   );
 }

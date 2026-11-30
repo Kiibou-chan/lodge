@@ -2,10 +2,10 @@ import type { WaitingItem } from "../../api/types.ts";
 
 // What an item needs from the person, the most pressing first.
 const NEEDS = [
-  { id: "stopped", title: "Work is stopped" },
-  { id: "asked", title: "Asked of you" },
+  { id: "stopped", title: "Work is stopped until you answer" },
+  { id: "asked", title: "Questions for you" },
   { id: "rule", title: "Yours to rule" },
-  { id: "know", title: "To know" },
+  { id: "know", title: "For your information" },
 ] as const;
 type Need = (typeof NEEDS)[number];
 

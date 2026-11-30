@@ -1,4 +1,8 @@
-import type { Acts, MovesOn, Step, Task } from "../../api/tasks.ts";
+import type { Acts, MovesOn, Step, Task, TaskFlag } from "../../api/tasks.ts";
+
+// A flag on a task, in words.
+export const flagWords = (flag: TaskFlag): string =>
+  flag.kind === "silent" ? "A session is silent" : `Fix round ${flag.round} at ${flag.step}`;
 
 // Who acts at a step, in words; a role held by a person names the task's assignee.
 export function actorOf(acts: Acts, task: Task): string {

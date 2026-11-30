@@ -1,5 +1,6 @@
 import { Redirect, useLocation } from "wouter-preact";
 import { listProjects, readOutline, readTimeline, searchRecords } from "../../api/records.ts";
+import { failureText } from "../../parts/Failure.tsx";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
@@ -32,6 +33,7 @@ export function RecordsScreen({ project, id }: Props) {
   const found = useLoad(
     () => (name && wanted ? searchRecords(name, wanted) : Promise.resolve([])),
     [name, wanted],
+    "The search did not run",
   );
   const scope = useScope();
   const first = useLastProject("records", project) ?? projects.data?.[0];
@@ -84,7 +86,7 @@ export function RecordsScreen({ project, id }: Props) {
           project={project}
           records={found.data ?? []}
           openId={openId}
-          empty={found.error ?? "Nothing found."}
+          empty={found.error ? failureText(found) : "No record matches your search."}
         />
       ) : tab === "Specification" ? (
         <Outline project={project} areas={outline.data ?? []} openId={openId} />

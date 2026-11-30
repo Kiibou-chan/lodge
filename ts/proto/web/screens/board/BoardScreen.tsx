@@ -1,10 +1,12 @@
 import { Redirect, useLocation } from "wouter-preact";
 import { listProjects } from "../../api/records.ts";
 import { listTasks, readSteps, readViews } from "../../api/tasks.ts";
+import { Failure } from "../../parts/Failure.tsx";
 import { ListGroup } from "../../parts/group/ListGroup.tsx";
 import { useGroups } from "../../parts/group/useGroups.ts";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { boardPath } from "../../parts/taskPaths.ts";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
@@ -41,7 +43,7 @@ function StepFilter({ counts, chosen, onChoose }: CountsProps) {
         class={chosen === null ? "on" : undefined}
         onClick={() => onChoose(null)}
       >
-        all
+        All
       </button>
       {counts.map(([step, count]) => (
         <button
@@ -51,7 +53,7 @@ function StepFilter({ counts, chosen, onChoose }: CountsProps) {
           disabled={count === 0}
           onClick={() => onChoose(chosen === step ? null : step)}
         >
-          {step} {count > 0 && <strong>{count}</strong>}
+          {sentence(step)} {count > 0 && <strong>{count}</strong>}
         </button>
       ))}
     </fieldset>
@@ -59,10 +61,10 @@ function StepFilter({ counts, chosen, onChoose }: CountsProps) {
 }
 
 function Overview({ project }: { readonly project: string }) {
-  const loaded = useLoad(() => readOverview(project), [project]);
+  const loaded = useLoad(() => readOverview(project), [project], "The overview did not load");
   const view = useGroups(`overview/${project}`);
   const [step, setStep] = useRemembered<string | null>(`overview/step/${project}`, null);
-  if (loaded.error) return <p class="empty error">{loaded.error}</p>;
+  if (loaded.error) return <Failure of={loaded} page />;
   if (!loaded.data) return null;
   const { groups, views, steps } = loaded.data;
   const all = groups.flatMap((group) => [group.task, ...group.children]);

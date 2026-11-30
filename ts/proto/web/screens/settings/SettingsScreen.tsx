@@ -5,7 +5,7 @@ import { RulesScreen } from "../rules/RulesScreen.tsx";
 import { MarkEditor } from "./MarkEditor.tsx";
 
 const TABS = [
-  { id: "project", label: "Project", what: "Its mark", path: "/settings", icon: Tag },
+  { id: "project", label: "Project", what: "The project's symbol", path: "/settings", icon: Tag },
   {
     id: "rules",
     label: "Writing rules",
@@ -30,19 +30,16 @@ function ProjectSettings() {
       {scope ? (
         <MarkEditor project={scope} />
       ) : (
-        <p class="empty">Open a project to set its mark.</p>
+        <p class="empty">Open a project to set its symbol.</p>
       )}
-      <p class="meta">
-        Passkeys, agent tokens, and machines, as the built page has them, are not in the prototype.
-      </p>
+      <p class="meta">Passkeys, agent tokens, and machines are not in this prototype.</p>
     </div>
   );
 }
 function WorkflowSettings() {
   return (
     <div class="settings-body">
-      <p>A project's workflow per task kind, and changing it.</p>
-      <p class="meta">Step 6 of the prototype. Follows s-fns8m3.</p>
+      <p>Not in this prototype: a project's workflow for each kind of task, and changing it.</p>
     </div>
   );
 }

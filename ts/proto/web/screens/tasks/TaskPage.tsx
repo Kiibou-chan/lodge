@@ -1,9 +1,12 @@
 import { Link } from "wouter-preact";
 import { readSteps, readTask, readViews, type TaskView } from "../../api/tasks.ts";
+import { Failure } from "../../parts/Failure.tsx";
 import { Linked, Ref } from "../../parts/Ref.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { Threads } from "../../parts/Threads.tsx";
 import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useLoad } from "../../parts/useLoad.ts";
+import { labelOf } from "../../state/marks.ts";
 import { Artefacts } from "./Artefacts.tsx";
 import { History } from "./History.tsx";
 import { NowPanel } from "./NowPanel.tsx";
@@ -43,20 +46,20 @@ function Children({ project, view }: { readonly project: string; readonly view: 
 }
 // One task at a glance: where it stands, and the sessions, artefacts, threads, and decisions of it.
 export function TaskPage({ project, id }: Props) {
-  const loaded = useLoad(() => readTask(project, id), [project, id]);
+  const loaded = useLoad(() => readTask(project, id), [project, id], "The task did not load");
   const kind = loaded.data?.task.kind;
   const steps = useLoad(
     () => (kind ? readSteps(project, kind) : Promise.resolve([])),
     [project, kind],
   );
   const view = loaded.data;
-  if (loaded.error) return <p class="empty error">{loaded.error}</p>;
+  if (loaded.error) return <Failure of={loaded} page />;
   if (!view) return null;
   const { task, parent, workflow } = view;
   return (
     <article class="screen task-page">
       <nav class="crumbs" aria-label="Where this task is">
-        <Link href={boardPath(project)}>{project}</Link>
+        <Link href={boardPath(project)}>{labelOf(project)}</Link>
         {parent && (
           <>
             {" › "}
@@ -67,7 +70,7 @@ export function TaskPage({ project, id }: Props) {
       <header class="task-head">
         <h1>{task.title}</h1>
         <p class="meta">
-          {task.kind} · {task.state} · {task.assignee ?? "not assigned"} ·{" "}
+          {sentence(task.kind)} · {sentence(task.state)} · {task.assignee ?? "Not assigned"} ·{" "}
           <Ref project={project} id={task.id} own />
         </p>
         {task.text && (

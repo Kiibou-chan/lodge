@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "preact/hooks";
 import type { Rule } from "../../api/writing.ts";
 import { Button } from "../../parts/Button.tsx";
+import { Failure } from "../../parts/Failure.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { useAction } from "../../parts/useAction.ts";
+import { labelOf } from "../../state/marks.ts";
 import { RuleForm } from "./RuleForm.tsx";
 
 interface Props {
@@ -15,7 +17,7 @@ interface Props {
 }
 export function RuleCard({ rule, projects, marked, onSave, onRemove }: Props) {
   const [editing, setEditing] = useRemembered("editing", false);
-  const action = useAction();
+  const action = useAction("The rule was not changed");
   const card = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (marked) card.current?.scrollIntoView({ block: "center" });
@@ -33,7 +35,7 @@ export function RuleCard({ rule, projects, marked, onSave, onRemove }: Props) {
           }}
           onCancel={() => setEditing(false)}
         />
-        {action.error && <p class="error">{action.error}</p>}
+        <Failure of={action} />
       </li>
     );
   return (
@@ -41,7 +43,7 @@ export function RuleCard({ rule, projects, marked, onSave, onRemove }: Props) {
       <div class="rule-head">
         <strong>{rule.name}</strong>
         {rule.applies && <span class="status">{rule.applies} only</span>}
-        {rule.project && <span class="status">{rule.project} only</span>}
+        {rule.project && <span class="status">{labelOf(rule.project)} only</span>}
       </div>
       <p>{rule.rule}</p>
       {rule.avoid.length > 0 && (
@@ -69,7 +71,7 @@ export function RuleCard({ rule, projects, marked, onSave, onRemove }: Props) {
           Remove
         </Button>
       </div>
-      {action.error && <p class="error">{action.error}</p>}
+      <Failure of={action} />
     </li>
   );
 }

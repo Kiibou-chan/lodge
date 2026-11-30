@@ -42,7 +42,7 @@ export function ListGroup({
       {!folded && children}
       {!folded && rest !== undefined && onLength && (
         <button type="button" class="group-more" onClick={onLength}>
-          {rest > 0 ? `${rest} more` : "Show fewer"}
+          {rest > 0 ? `Show ${rest} more` : "Show fewer"}
         </button>
       )}
     </section>

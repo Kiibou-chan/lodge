@@ -17,7 +17,10 @@ const FOLD_ABOVE = 40;
 // the open record is unfolded.
 export function Outline({ project, areas, openId }: Props) {
   const view = useGroups(`specification/${project}`);
-  if (areas.length === 0) return <p class="empty">This project has no specification yet.</p>;
+  if (areas.length === 0)
+    return (
+      <p class="empty">No specification entries yet. They appear when a decision creates one.</p>
+    );
   const long = areas.reduce((sum, area) => sum + area.placed.length, 0) > FOLD_ABOVE;
   return (
     <>
@@ -28,7 +31,7 @@ export function Outline({ project, areas, openId }: Props) {
           <ListGroup
             key={area.name}
             title={area.title}
-            facts={`${area.placed.length}${waits > 0 ? ` · ${waits} await you` : ""}`}
+            facts={`${area.placed.length}${waits > 0 ? ` · ${waits} waiting for you` : ""}`}
             folded={view.folded(area.name, foldedAtFirst)}
             onFold={() => view.toggleFold(area.name, foldedAtFirst)}
           >

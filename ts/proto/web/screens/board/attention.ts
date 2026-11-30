@@ -15,9 +15,9 @@ interface Level {
 // How much a plan or task needs a look, the most pressing first.
 const LEVELS: readonly Level[] = [
   { id: "stuck", title: "Stuck or flagged", icon: Flag, tone: "flag" },
-  { id: "waits", title: "Wait for you", icon: Hand, tone: "question" },
-  { id: "running", title: "A session is on it", icon: Play, tone: "go" },
-  { id: "idle", title: "Nobody is on it", icon: CirclePause, tone: undefined },
+  { id: "waits", title: "Waiting for you", icon: Hand, tone: "question" },
+  { id: "running", title: "A session is working on it", icon: Play, tone: "go" },
+  { id: "idle", title: "Nobody is working on it", icon: CirclePause, tone: undefined },
   { id: "done", title: "Done", icon: CircleCheck, tone: undefined, folded: true },
 ];
 const [STUCK, WAITS, RUNNING, IDLE, FINISHED] = LEVELS.keys();

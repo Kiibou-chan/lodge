@@ -1,8 +1,9 @@
 import type { Step, TaskView, TaskWorkflow } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { MoveControls } from "./MoveControls.tsx";
 import { StepTrack } from "./StepTrack.tsx";
-import { actorOf, movesOnOf } from "./words.ts";
+import { actorOf, flagWords, movesOnOf } from "./words.ts";
 
 interface Props {
   readonly project: string;
@@ -50,8 +51,8 @@ export function NowPanel({ project, view, workflow, steps, onMoved }: Props) {
         <div>
           <dt>Step</dt>
           <dd>
-            <strong>{position.step}</strong>
-            {position.entry > 1 && `, entry ${position.entry}`} · <Age at={position.since} />
+            <strong>{sentence(position.step)}</strong>
+            {position.entry > 1 && `, visit ${position.entry}`} · <Age at={position.since} />
           </dd>
         </div>
         {step && (
@@ -70,9 +71,7 @@ export function NowPanel({ project, view, workflow, steps, onMoved }: Props) {
       </dl>
       {view.flags.map((flag) => (
         <p key={flag.kind} class="flags">
-          {flag.kind === "fix-round"
-            ? `Fix round ${flag.round} at ${flag.step}.`
-            : `Session ${flag.run} has been silent.`}
+          {flagWords(flag)}
         </p>
       ))}
       {view.task.state === "open" && (

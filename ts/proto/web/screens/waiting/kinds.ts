@@ -17,13 +17,13 @@ interface KindView {
   readonly tone: "question" | "confirm" | "held" | "go" | "flag" | "start";
 }
 export const KINDS: Readonly<Record<WaitingKind, KindView>> = {
-  thread: { label: "Question", icon: MessageCircleQuestion, tone: "question" },
+  thread: { label: "Thread", icon: MessageCircleQuestion, tone: "question" },
   "decision to confirm": { label: "To confirm", icon: CheckCheck, tone: "confirm" },
-  "held draft": { label: "Held", icon: FileClock, tone: "held" },
+  "held draft": { label: "Draft held back", icon: FileClock, tone: "held" },
   go: { label: "Go", icon: CircleArrowRight, tone: "go" },
-  flag: { label: "Flag", icon: Flag, tone: "flag" },
-  start: { label: "Start", icon: CirclePlay, tone: "start" },
-  started: { label: "Started", icon: Radio, tone: "start" },
+  flag: { label: "Flagged", icon: Flag, tone: "flag" },
+  start: { label: "Ready to start", icon: CirclePlay, tone: "start" },
+  started: { label: "Session started", icon: Radio, tone: "start" },
 };
 
 function idOf(item: WaitingItem): string {
@@ -55,6 +55,6 @@ export function headline(item: WaitingItem, held: Held | undefined): string {
 // A word on why the held item waits: flagged ones are in effect already.
 export function kindLabel(item: WaitingItem): string {
   if (item.kind === "held draft" && item.state === "flagged") return "Written for you";
-  if (item.kind === "thread" && item.session !== null) return "Session asks";
+  if (item.kind === "thread" && item.session !== null) return "Session question";
   return KINDS[item.kind].label;
 }

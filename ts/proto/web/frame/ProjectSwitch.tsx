@@ -46,7 +46,7 @@ export function ProjectSwitch() {
     const waiting = (project: string) =>
       items.value.filter((item) => item.project === project).length;
     const note = (value: string) =>
-      value === current ? "open now" : value === before ? "last open" : null;
+      value === current ? "Open now" : value === before ? "Last open" : null;
     return [
       { value: ALL, waiting: items.value.length, note: note(ALL) },
       ...ordered.map((value) => ({ value, waiting: waiting(value), note: note(value) })),
@@ -55,7 +55,7 @@ export function ProjectSwitch() {
   const listed = open ? choices() : [];
   // The project open before this one, so that P and Enter go back and forth between two.
   const preselected =
-    listed.find((choice) => choice.note === "last open") ??
+    listed.find((choice) => choice.note === "Last open") ??
     listed.find((choice) => choice.value !== current);
   // The same place in the other scope; a record or task open in the old one is left behind.
   const place = location.split("/")[1] ?? "";

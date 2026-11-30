@@ -7,8 +7,12 @@ import { Age } from "../../parts/Age.tsx";
 import { CheckedText } from "../../parts/check/CheckedText.tsx";
 import { ProjectTag } from "../../parts/mark/ProjectTag.tsx";
 import { Linked, Ref } from "../../parts/Ref.tsx";
+import { sentence } from "../../parts/sentence.ts";
+import { stamp } from "../../parts/stamp.ts";
 import { person } from "../../state/person.ts";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
+import { agentName } from "../sessions/states.ts";
+import { flagWords } from "../tasks/words.ts";
 import { AnswerPanel } from "./answers/AnswerPanel.tsx";
 import { HeldContent } from "./HeldContent.tsx";
 import { KindMark } from "./KindMark.tsx";
@@ -66,7 +70,7 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
         {item.task && (
           <Fact name="Task">
             <Ref project={item.project} id={item.task.id} title={item.task.title} />
-            {item.task.step && <span class="step">{item.task.step}</span>}
+            {item.task.step && <span class="step">{sentence(item.task.step)}</span>}
           </Fact>
         )}
         {item.about && item.about.id !== item.task?.id && (
@@ -80,17 +84,15 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
             <Ref project={item.project} id={item.session} />
           </Fact>
         )}
-        {"agent" in item && <Fact name="Agent">{item.agent}</Fact>}
+        {"agent" in item && <Fact name="Agent">{agentName(item.agent)}</Fact>}
         {item.kind === "flag" &&
           item.flags.map((flag) => (
             <Fact key={flag.kind} name="Flag">
-              {flag.kind === "silent"
-                ? `No report since ${flag.since}`
-                : `Fix round ${flag.round} on ${flag.step}`}
+              {flag.kind === "silent" ? `No report since ${stamp(flag.since)}` : flagWords(flag)}
             </Fact>
           ))}
         {(item.kind === "go" || item.kind === "flag") && item.basis && (
-          <Fact name="Basis">{item.basis}</Fact>
+          <Fact name="Based on">{item.basis}</Fact>
         )}
       </dl>
       <AnswerPanel key={item.at + item.question} item={item} held={held} />

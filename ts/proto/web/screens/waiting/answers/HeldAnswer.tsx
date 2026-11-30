@@ -1,10 +1,10 @@
 import type { Held, HeldItem } from "../../../api/types.ts";
 import { approve, decline } from "../../../api/waiting.ts";
 import { Button } from "../../../parts/Button.tsx";
+import { Failure } from "../../../parts/Failure.tsx";
 import { TextForm } from "../../../parts/TextForm.tsx";
 import { useAction } from "../../../parts/useAction.ts";
 import { answered } from "../../../state/waiting.ts";
-import { ActionError } from "./ActionError.tsx";
 
 interface Props {
   readonly item: HeldItem;
@@ -12,7 +12,7 @@ interface Props {
 }
 // A flagged item is in effect already: it is confirmed or reversed, not approved or declined.
 export function HeldAnswer({ item, held }: Props) {
-  const action = useAction();
+  const action = useAction("The answer was not recorded");
   const flagged = item.state === "flagged";
   const fixed = flagged && held?.kind === "act" ? held.reversible : null;
   return (
@@ -34,7 +34,7 @@ export function HeldAnswer({ item, held }: Props) {
           onSubmit={(reason) => answered(decline(item, reason))}
         />
       )}
-      <ActionError action={action} />
+      <Failure of={action} />
     </div>
   );
 }

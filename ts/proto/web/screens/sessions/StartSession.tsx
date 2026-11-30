@@ -1,6 +1,7 @@
 import { openSession, type Session } from "../../api/sessions.ts";
 import { Button } from "../../parts/Button.tsx";
 import { BriefReader } from "../../parts/brief/BriefReader.tsx";
+import { Failure } from "../../parts/Failure.tsx";
 import { useForget, useRemembered } from "../../parts/Memory.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { AGENT_CHOICES } from "./states.ts";
@@ -16,7 +17,7 @@ export function StartSession({ project, task, onOpened }: Props) {
   const [agent, setAgent] = useRemembered("agent", AGENT_CHOICES[0]?.id ?? "");
   const [text, setText] = useRemembered("text", "");
   const forget = useForget();
-  const action = useAction();
+  const action = useAction("The session was not started");
   const open = () =>
     action.run(async () => {
       await openSession({ project, task, agent, text: text.trim() });
@@ -40,18 +41,18 @@ export function StartSession({ project, task, onOpened }: Props) {
         ))}
       </fieldset>
       <label>
-        <span class="label">{task ? "A note beside the brief, if any" : "Your first message"}</span>
+        <span class="label">{task ? "Note for the session (optional)" : "Your first message"}</span>
         <textarea rows={3} value={text} onInput={(event) => setText(event.currentTarget.value)} />
       </label>
       {task ? (
         <BriefReader
           project={project}
           task={task.id}
-          label="Read the brief it gets"
+          label="Read the brief for this session"
           action={action}
           then={() => (
             <Button variant="primary" disabled={action.pending} onClick={() => void open()}>
-              Launch
+              Start the session
             </Button>
           )}
         />
@@ -64,7 +65,7 @@ export function StartSession({ project, task, onOpened }: Props) {
           Start the chat
         </Button>
       )}
-      {action.error && <p class="error">{action.error}</p>}
+      <Failure of={action} />
     </div>
   );
 }

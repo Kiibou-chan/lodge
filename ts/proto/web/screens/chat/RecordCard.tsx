@@ -3,6 +3,7 @@ import type { Recorded } from "../../api/chat.ts";
 import { confirmRecord, type Shown } from "../../api/records.ts";
 import { askAbout } from "../../api/threads.ts";
 import { Button } from "../../parts/Button.tsx";
+import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
@@ -28,7 +29,7 @@ interface Props {
 // A record where it came up in the talk: what it says, the words it rests on, how far it stands,
 // and the two ways to object. Its threads fold open under it.
 export function RecordCard({ project, item, shown, onChanged }: Props) {
-  const action = useAction();
+  const action = useAction("The record was not changed");
   const [objecting, setObjecting] = useState(false);
   // New for as long as the page stays open, so that the mark does not vanish under her eyes.
   const fresh = useRef(!item.seen).current;
@@ -48,7 +49,7 @@ export function RecordCard({ project, item, shown, onChanged }: Props) {
           <standing.icon size={14} aria-hidden="true" />
           {standing.title}
         </span>
-        {fresh && <span class="fresh">new</span>}
+        {fresh && <span class="fresh">New</span>}
         <span class="meta">{item.area}</span>
         <Ref project={project} id={record.id} title="Open the record" />
       </p>
@@ -67,20 +68,20 @@ export function RecordCard({ project, item, shown, onChanged }: Props) {
           </Button>
         )}
         <Button variant="quiet" disabled={action.pending} onClick={() => setObjecting(!objecting)}>
-          Wrong
+          Mark as wrong
         </Button>
         <Button
           variant="quiet"
           disabled={action.pending}
           onClick={() => void write(() => askAbout(project, record.id, me, UNCLEAR))}
         >
-          Confusing
+          Mark as confusing
         </Button>
       </div>
       {objecting && (
         <TextForm
           label="What is wrong with it"
-          submit="Say so"
+          submit="Open a thread"
           action={action}
           onSubmit={async (text) => {
             await answered(askAbout(project, record.id, me, text, "doubt"));
@@ -89,7 +90,7 @@ export function RecordCard({ project, item, shown, onChanged }: Props) {
           }}
         />
       )}
-      {action.error && <p class="error">{action.error}</p>}
+      <Failure of={action} />
       {threads.length > 0 && (
         <Fold name="threads" class="card-threads" open>
           <summary>

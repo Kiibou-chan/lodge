@@ -33,7 +33,8 @@ interface Props {
   readonly plain?: boolean | undefined;
 }
 // A reference to a record, task, thread, or session: a chip with the icon of its kind and its
-// title in place of the ID, linking to the thing where it has a page. The ID is in the tooltip.
+// title in place of the ID (the name of its kind until a title arrives), linking to the thing where
+// it has a page. The ID is in the tooltip.
 export function Ref({ project, id, title, own, plain }: Props) {
   const kind = kindOf(id);
   const reads = !own && title === undefined;
@@ -44,7 +45,7 @@ export function Ref({ project, id, title, own, plain }: Props) {
   const inner = (
     <>
       {kind && <kind.icon size={12} aria-hidden="true" />}
-      <span class="ref-text">{known ?? id}</span>
+      <span class="ref-text">{known ?? (own ? id : (kind?.name ?? id))}</span>
     </>
   );
   const look = `ref${known === null ? "" : " titled"}`;

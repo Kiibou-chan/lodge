@@ -38,7 +38,7 @@ export function grouped(records: readonly Summary[], now = Date.now()): Decision
     foldedAtFirst: false,
   }));
   return [
-    { id: "await", title: "Await you", records: waits, foldedAtFirst: false },
+    { id: "await", title: "Waiting for you", records: waits, foldedAtFirst: false },
     ...periods,
     {
       id: "gone",

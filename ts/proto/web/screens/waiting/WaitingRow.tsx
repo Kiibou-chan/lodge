@@ -1,8 +1,10 @@
 import { Link } from "wouter-preact";
 import type { WaitingItem } from "../../api/types.ts";
 import { Age } from "../../parts/Age.tsx";
+import { count } from "../../parts/count.ts";
 import { ProjectTag } from "../../parts/mark/ProjectTag.tsx";
 import { Linked } from "../../parts/Ref.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
 import { headline, itemKey, KINDS, kindLabel } from "./kinds.ts";
 
@@ -41,8 +43,8 @@ export function WaitingRow({ item, active }: Props) {
         <span class="row-meta">
           {kindLabel(item)}
           {about !== null && about !== line && ` · ${about}`}
-          {item.task?.step && ` · ${item.task.step}`}
-          {item.options.length > 0 && ` · ${item.options.length} options`}
+          {item.task?.step && ` · ${sentence(item.task.step)}`}
+          {item.options.length > 0 && ` · ${count(item.options.length, "option")}`}
           <ProjectTag project={item.project} />
         </span>
       </Link>

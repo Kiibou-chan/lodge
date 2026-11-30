@@ -15,7 +15,7 @@ export function Conversation({ project, messages }: Props) {
     if (messages.length > seen.current) end.current?.scrollIntoView({ block: "nearest" });
     seen.current = messages.length;
   }, [messages.length]);
-  if (messages.length === 0) return <p class="meta">Nothing was written to or by this session.</p>;
+  if (messages.length === 0) return <p class="meta">No messages in this session yet.</p>;
   return (
     <ol class="log">
       {messages.map((message) => (

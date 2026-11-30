@@ -1,5 +1,6 @@
 import { Link } from "wouter-preact";
 import type { Task } from "../../api/tasks.ts";
+import { sentence } from "../../parts/sentence.ts";
 import { taskPath } from "../../parts/taskPaths.ts";
 
 interface Props {
@@ -13,11 +14,11 @@ export function TaskRow({ project, task, step }: Props) {
   return (
     <Link href={taskPath(project, task.id)} class="task-row" data-kind={task.kind}>
       <span class="step-chip" data-done={task.state === "done" ? "" : undefined}>
-        {step ?? task.state}
+        {sentence(step ?? task.state)}
       </span>
       <span class="task-title">{task.title}</span>
       <span class="meta">
-        {task.kind} · {task.assignee ?? "not assigned"}
+        {sentence(task.kind)} · {task.assignee ?? "Not assigned"}
       </span>
     </Link>
   );

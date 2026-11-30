@@ -2,6 +2,7 @@ import { Link } from "wouter-preact";
 import type { Task, TaskGroup } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
 import { StepBar } from "../../parts/RunSteps.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { taskPath } from "../../parts/taskPaths.ts";
 import { items } from "../../state/waiting.ts";
 import { CardMarks } from "./CardMarks.tsx";
@@ -24,13 +25,13 @@ function TaskLine({ project, task, views }: LineProps) {
   return (
     <div class="task-line" data-kind={task.kind}>
       <span class="step-chip" data-done={task.state === "done" ? "" : undefined}>
-        {stepOf(task, views)}
+        {sentence(stepOf(task, views))}
       </span>
       <Link href={taskPath(project, task.id)} class="card-title">
         {task.title}
       </Link>
       <span class="meta">
-        {task.assignee ?? "not assigned"}
+        {task.assignee ?? "Not assigned"}
         {since && task.state !== "done" && (
           <>
             {" · "}

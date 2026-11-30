@@ -1,6 +1,7 @@
 import { Zap } from "lucide-preact";
 import { answerProposal, type Proposed } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
+import { Failure } from "../../parts/Failure.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { useAction } from "../../parts/useAction.ts";
 
@@ -17,7 +18,7 @@ interface Props {
 }
 // An action with an effect that the session proposes: it happens on her yes, and not before.
 export function ActionCard({ project, item, onChanged }: Props) {
-  const action = useAction();
+  const action = useAction("The proposal was not answered");
   const answer = (accept: boolean) =>
     action.run(async () => {
       await answerProposal(project, item.id, accept);
@@ -28,7 +29,7 @@ export function ActionCard({ project, item, onChanged }: Props) {
       <p class="card-head">
         <span class="kind" data-tone={item.state === "asks" ? "start" : undefined}>
           <Zap size={14} aria-hidden="true" />
-          {item.state === "asks" ? "Asks before it acts" : OUTCOME[item.state]}
+          {item.state === "asks" ? "Waiting for your answer" : OUTCOME[item.state]}
         </span>
       </p>
       <p class="card-title">{item.title}</p>
@@ -48,7 +49,7 @@ export function ActionCard({ project, item, onChanged }: Props) {
           <Ref project={project} id={item.made} />
         </p>
       )}
-      {action.error && <p class="error">{action.error}</p>}
+      <Failure of={action} />
     </div>
   );
 }

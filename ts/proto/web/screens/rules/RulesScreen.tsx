@@ -1,5 +1,7 @@
 import { listProjects } from "../../api/records.ts";
 import { listRules, type Rule, removeRule, saveRule } from "../../api/writing.ts";
+import { count } from "../../parts/count.ts";
+import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { useAction } from "../../parts/useAction.ts";
@@ -12,9 +14,9 @@ import { RuleForm } from "./RuleForm.tsx";
 // The person's writing rules by kind, and a form for another. `marked` is the rule a finding
 // linked to.
 export function RulesScreen({ marked }: { readonly marked: string | undefined }) {
-  const rules = useLoad(listRules, []);
+  const rules = useLoad(listRules, [], "The rules did not load");
   const projects = useLoad(listProjects, []).data ?? [];
-  const adding = useAction();
+  const adding = useAction("The rule was not added");
   const save = async (rule: Rule) => {
     await saveRule(rule);
     rules.reload();
@@ -28,10 +30,10 @@ export function RulesScreen({ marked }: { readonly marked: string | undefined })
     <section class="rules">
       <div class="rules-body">
         <p class="rules-intro">
-          Every text an agent writes is checked against these {all.length} rules before it is
-          published: thread messages, entries, decisions, task texts, and status lines. The agent
-          redrafts what a rule finds, up to twice, and a finding that still stands is shown under
-          the text.
+          An agent's text is checked against {count(all.length, "writing rule")} before it is
+          published. This covers thread messages, entries, decisions, task texts, and status lines.
+          A finding makes the agent redraft, up to twice, and a finding that still stands is shown
+          under the text.
         </p>
         <Fold name="rules/add" class="level add-rule">
           <summary>Add a rule</summary>
@@ -45,9 +47,9 @@ export function RulesScreen({ marked }: { readonly marked: string | undefined })
               onSave={save}
             />
           </Memory>
-          {adding.error && <p class="error">{adding.error}</p>}
+          <Failure of={adding} />
         </Fold>
-        {rules.error && <p class="error">{rules.error}</p>}
+        <Failure of={rules} />
         {KINDS.map(({ kind, title, what }) => {
           const group = all.filter((rule) => rule.kind === kind);
           return (

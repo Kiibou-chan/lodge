@@ -1,10 +1,10 @@
 import type { ThreadItem } from "../../../api/types.ts";
 import { reply } from "../../../api/waiting.ts";
+import { Failure } from "../../../parts/Failure.tsx";
 import { TextForm } from "../../../parts/TextForm.tsx";
 import { useAction } from "../../../parts/useAction.ts";
 import { person } from "../../../state/person.ts";
 import { answered } from "../../../state/waiting.ts";
-import { ActionError } from "./ActionError.tsx";
 import { ChoiceForm, type Option } from "./ChoiceForm.tsx";
 
 // The options of a question: with what each means when the asker gave that, bare otherwise.
@@ -14,7 +14,7 @@ function optionsOf(item: ThreadItem): readonly Option[] {
 }
 
 export function ThreadAnswer({ item }: { readonly item: ThreadItem }) {
-  const action = useAction();
+  const action = useAction("The reply was not sent");
   const send = (text: string) => answered(reply(item, person.value ?? "", text));
   const options = optionsOf(item);
   return (
@@ -38,7 +38,7 @@ export function ThreadAnswer({ item }: { readonly item: ThreadItem }) {
           rows={3}
         />
       )}
-      <ActionError action={action} />
+      <Failure of={action} />
     </div>
   );
 }

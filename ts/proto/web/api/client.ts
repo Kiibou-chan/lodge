@@ -10,6 +10,6 @@ export async function call<T>(operation: string, body: object = {}): Promise<T> 
   });
   const answer = (await response.json()) as { result?: T; error?: { message?: string } };
   if (!response.ok || answer.error)
-    throw new ApiError(answer.error?.message ?? "The request failed.");
+    throw new ApiError(answer.error?.message ?? "The server gave no reason.");
   return answer.result as T;
 }

@@ -68,7 +68,7 @@ export interface TaskDecision {
   readonly decidedBy: string;
   readonly date: string;
 }
-type TaskFlag =
+export type TaskFlag =
   | { readonly kind: "silent"; readonly run: string; readonly since: string }
   | { readonly kind: "fix-round"; readonly step: string; readonly round: number };
 interface Position {

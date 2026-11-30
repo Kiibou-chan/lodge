@@ -1,6 +1,7 @@
 import type { Shown } from "../../api/records.ts";
 import { Fold } from "../../parts/Fold.tsx";
 import { Ref } from "../../parts/Ref.tsx";
+import { sentence } from "../../parts/sentence.ts";
 
 interface Props {
   readonly project: string;
@@ -10,7 +11,7 @@ interface Props {
 export function Provenance({ project, level3 }: Props) {
   return (
     <Fold name="provenance" class="level">
-      <summary>Provenance</summary>
+      <summary>Where it comes from</summary>
       {level3.quote && (
         <blockquote>
           {level3.quote.text}
@@ -21,7 +22,7 @@ export function Provenance({ project, level3 }: Props) {
       )}
       {level3.workItem && (
         <p class="meta">
-          Work item <Ref project={project} id={level3.workItem} />
+          Task <Ref project={project} id={level3.workItem} />
         </p>
       )}
       <dl class="facts">
@@ -30,12 +31,12 @@ export function Provenance({ project, level3 }: Props) {
             <dt key={`${label}${id}`}>{label}</dt>
             <dd>
               <Ref project={project} id={id} />
-              {status !== "current" && <span class="status">{status}</span>}
+              {status !== "current" && <span class="status">{sentence(status)}</span>}
             </dd>
           </>
         ))}
       </dl>
-      {!level3.quote && level3.links.length === 0 && <p class="meta">Nothing recorded.</p>}
+      {!level3.quote && level3.links.length === 0 && <p class="meta">No quote or links yet.</p>}
     </Fold>
   );
 }

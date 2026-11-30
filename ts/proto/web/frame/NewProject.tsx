@@ -1,8 +1,10 @@
 import { Plus } from "lucide-preact";
 import { navigate } from "wouter-preact/use-browser-location";
 import { newProject } from "../api/chat.ts";
+import { failureText } from "../parts/Failure.tsx";
 import { chatPath } from "../parts/taskPaths.ts";
 import { useAction } from "../parts/useAction.ts";
+import { loadMarks } from "../state/marks.ts";
 
 // Makes a blank project under a dated name and opens its chat, where its work begins.
 interface Props {
@@ -11,17 +13,18 @@ interface Props {
   readonly onMade?: () => void;
 }
 export function NewProject({ labelled, onMade }: Props) {
-  const action = useAction();
+  const action = useAction("The project was not created");
   return (
     <button
       type="button"
       class={labelled ? "btn btn-plain" : "new-project"}
-      title={action.error ?? "New project: a blank one, opened at its chat"}
+      title={action.error ? failureText(action) : "New project"}
       aria-label="New project"
       disabled={action.pending}
       onClick={() =>
         void action.run(async () => {
           const project = await newProject();
+          await loadMarks();
           onMade?.();
           navigate(`/${project}${chatPath(project)}`);
         })

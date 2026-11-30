@@ -3,11 +3,17 @@ import { useEffect, useState } from "preact/hooks";
 export interface Loaded<T> {
   readonly data: T | null;
   readonly error: string | null;
+  // What did not happen when the read fails, for showing before the error.
+  readonly what: string;
   readonly reload: () => void;
 }
 // Reads page data when `deps` change or `reload` is called; a late answer to an earlier read is
 // dropped.
-export function useLoad<T>(read: () => Promise<T>, deps: readonly unknown[]): Loaded<T> {
+export function useLoad<T>(
+  read: () => Promise<T>,
+  deps: readonly unknown[],
+  what = "The page did not load",
+): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
@@ -28,7 +34,7 @@ export function useLoad<T>(read: () => Promise<T>, deps: readonly unknown[]): Lo
       current = false;
     };
   }, [...deps, turn]);
-  return { data, error, reload: () => setTurn((n) => n + 1) };
+  return { data, error, what, reload: () => setTurn((n) => n + 1) };
 }
 
 // Like `useLoad`, and reads again every `ms` milliseconds while `live`.
@@ -37,8 +43,9 @@ export function usePolled<T>(
   deps: readonly unknown[],
   ms: number,
   live = true,
+  what?: string,
 ): Loaded<T> {
-  const loaded = useLoad(read, deps);
+  const loaded = useLoad(read, deps, what);
   useEffect(() => {
     if (!live) return;
     const timer = setInterval(loaded.reload, ms);

@@ -23,7 +23,7 @@ interface Props {
 // Without a search, the list stops here and says how many more there are.
 const SHOWN = 7;
 const labelOf = (value: string) => (value === ALL ? "All projects" : projectLabel(value));
-const waits = (count: number) => (count > 0 ? `${count} waiting` : "nothing waits");
+const waits = (count: number) => (count > 0 ? `${count} waiting` : "Nothing waiting");
 
 // A dialogue over the page to open one project or all: a search field, the choices with how much
 // waits in each, arrows to move, and Enter to open.
@@ -90,11 +90,11 @@ export function ProjectDialog({ choices, preselected, onOpen, onClose }: Props) 
         </ul>
         {shown.length === 0 && <p class="meta">No project of that name.</p>}
         {found.length > shown.length && (
-          <p class="meta">{found.length - shown.length} more, type to find them</p>
+          <p class="meta">{found.length - shown.length} more. Type to find them.</p>
         )}
         <NewProject labelled onMade={onClose} />
         <p class="project-keys meta">
-          <kbd>↑</kbd> <kbd>↓</kbd> choose <kbd>Enter</kbd> open <kbd>Esc</kbd> close
+          Choose <kbd>↑</kbd> <kbd>↓</kbd> · Open <kbd>Enter</kbd> · Close <kbd>Esc</kbd>
         </p>
       </div>
     </dialog>

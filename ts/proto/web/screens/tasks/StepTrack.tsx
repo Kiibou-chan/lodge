@@ -1,4 +1,5 @@
 import type { Step } from "../../api/tasks.ts";
+import { sentence } from "../../parts/sentence.ts";
 
 interface Props {
   readonly steps: readonly Step[];
@@ -19,12 +20,12 @@ export function StepTrack({ steps, current, entries }: Props) {
             data-state={state}
             aria-current={state === "current" ? "step" : undefined}
           >
-            {step.name}
+            {sentence(step.name)}
             {times > 1 && <span class="times"> ×{times}</span>}
           </li>
         );
       })}
-      <li data-state={current === "done" ? "current" : "ahead"}>done</li>
+      <li data-state={current === "done" ? "current" : "ahead"}>Done</li>
     </ol>
   );
 }

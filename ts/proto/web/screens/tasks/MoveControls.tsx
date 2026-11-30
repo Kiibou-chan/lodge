@@ -1,7 +1,9 @@
 import { moveBack, moveOn, type Step } from "../../api/tasks.ts";
 import { Button } from "../../parts/Button.tsx";
+import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
+import { sentence } from "../../parts/sentence.ts";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { answered } from "../../state/waiting.ts";
@@ -15,7 +17,7 @@ interface Props {
 }
 // The person's own moves of a task: a go, or a send-back with a reason to a step she names.
 export function MoveControls({ project, task, steps, current, onMoved }: Props) {
-  const action = useAction();
+  const action = useAction("The move was not made");
   const at = steps.findIndex((step) => step.name === current);
   const usual = steps[at]?.onFail ?? null;
   const earlier = steps.slice(0, Math.max(at, 0)).map((step) => step.name);
@@ -35,7 +37,7 @@ export function MoveControls({ project, task, steps, current, onMoved }: Props) 
         disabled={action.pending}
         onClick={() => void action.run(() => moved(moveOn(project, task)))}
       >
-        Go
+        Give the go
       </Button>
       {canGoBack && (
         <Fold name="send-back" class="send-back">
@@ -43,12 +45,12 @@ export function MoveControls({ project, task, steps, current, onMoved }: Props) 
           <label>
             <span class="label">To step</span>
             <select value={target ?? ""} onChange={(event) => setPicked(event.currentTarget.value)}>
-              {usual !== null && <option value={usual}>{usual}</option>}
+              {usual !== null && <option value={usual}>{sentence(usual)}</option>}
               {earlier
                 .filter((name) => name !== usual)
                 .map((name) => (
                   <option key={name} value={name}>
-                    {name}
+                    {sentence(name)}
                   </option>
                 ))}
             </select>
@@ -61,7 +63,7 @@ export function MoveControls({ project, task, steps, current, onMoved }: Props) 
           />
         </Fold>
       )}
-      {action.error && <p class="error">{action.error}</p>}
+      <Failure of={action} />
     </div>
   );
 }

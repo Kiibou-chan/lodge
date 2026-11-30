@@ -3,7 +3,7 @@ export type SessionState = "asks" | "working" | "idle" | "ended";
 
 const WORDS: Readonly<Record<SessionState, string>> = {
   asks: "Waiting for your answer",
-  working: "Working…",
+  working: "Working",
   idle: "Ready",
   ended: "Ended",
 };

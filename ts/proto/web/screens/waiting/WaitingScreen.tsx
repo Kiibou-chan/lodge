@@ -67,7 +67,7 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
       list={
         <>
           <header class="screen-head">
-            <h1>Waiting for you</h1>
+            <h1>Waiting</h1>
             <span class="total">{all.length}</span>
           </header>
           <FilterBar
@@ -82,7 +82,9 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
             </p>
           )}
           {loaded.value && all.length === 0 && !loadError.value && (
-            <p class="empty">Nothing waits for you.</p>
+            <p class="empty">
+              Nothing is waiting for you. Questions, drafts, and sessions that need you appear here.
+            </p>
           )}
           {groups.map(({ need, inGroup, rows }) => (
             <ListGroup
@@ -115,7 +117,9 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
             </Memory>
           ) : (
             <p class="empty">
-              {key ? "This item no longer waits." : "Choose an item, or press J."}
+              {key
+                ? "This is no longer waiting for you."
+                : "Choose something to answer, or press J."}
             </p>
           )}
         </>

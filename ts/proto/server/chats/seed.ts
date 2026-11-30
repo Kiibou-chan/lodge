@@ -16,7 +16,7 @@ function kilnChat(ids: SampleSessions): Chat {
     project: "kiln",
     agent: "claude-code",
     state: "idle",
-    status: "Idle",
+    status: "Ready",
     items: [
       { kind: "topic", id: "c-000", at: ago(26), title: "What blocks booking by phone" },
       say(1, 26, "person", "What is still open before members can book a firing from their phone?"),

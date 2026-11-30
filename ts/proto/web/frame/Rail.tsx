@@ -18,7 +18,7 @@ export function Rail() {
     if (place) remember(left(place.path), location);
   }, [location, scope]);
   return (
-    <nav class="rail" aria-label="Places">
+    <nav class="rail" aria-label="Main sections">
       <ProjectSwitch />
       <ul class="places">
         {PLACES.map((place) => {

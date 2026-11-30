@@ -13,9 +13,9 @@ interface State {
   readonly tone: string | undefined;
 }
 const STATES: Readonly<Record<Session["state"] | "ended", State>> = {
-  asks: { title: "Needs your answer", icon: MessageCircleQuestion, tone: "question" },
+  asks: { title: "Waiting for your answer", icon: MessageCircleQuestion, tone: "question" },
   working: { title: "Working", icon: LoaderCircle, tone: "go" },
-  idle: { title: "Idle", icon: Bot, tone: "start" },
+  idle: { title: "Ready", icon: Bot, tone: "start" },
   ended: { title: "Ended", icon: CircleStop, tone: undefined },
 };
 export const stateOf = (session: Pick<Session, "ended" | "state">): State =>

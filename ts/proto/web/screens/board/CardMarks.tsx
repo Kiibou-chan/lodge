@@ -9,7 +9,7 @@ export function CardMarks({ marks }: { readonly marks: Marks }) {
       {marks.waits > 0 && (
         <li data-tone="question">
           <Hand size={13} aria-hidden="true" />
-          {marks.waits === 1 ? "Waits for you" : `${marks.waits} wait for you`}
+          {marks.waits === 1 ? "Waiting for you" : `${marks.waits} waiting for you`}
         </li>
       )}
       {marks.flags.map((flag) => (

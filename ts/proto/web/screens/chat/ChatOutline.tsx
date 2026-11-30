@@ -10,7 +10,9 @@ export function ChatOutline({ chat, onGo }: Props) {
   return (
     <>
       <h2 class="label">Outline</h2>
-      {topics.length === 0 && <p class="meta">The session heads the talk as it goes.</p>}
+      {topics.length === 0 && (
+        <p class="meta">The session adds headings here as the chat goes on.</p>
+      )}
       <ol class="outline-topics">
         {topics.map((topic) => (
           <li key={topic.id}>
@@ -22,7 +24,7 @@ export function ChatOutline({ chat, onGo }: Props) {
       </ol>
       {chat.open.length > 0 && (
         <>
-          <h2 class="label">Still open</h2>
+          <h2 class="label">Not settled yet</h2>
           <ul class="outline-open">
             {chat.open.map((each) => (
               <li key={each}>{each}</li>

@@ -37,7 +37,7 @@ export function Threads({ project, about, threads, onWritten, closed }: Props) {
       {!closed && (
         <Memory at="thread/new">
           <ChatField
-            placeholder={threads.length > 0 ? "Another question…" : "Ask a question about this…"}
+            placeholder={threads.length > 0 ? "Add another thread…" : "Ask about this…"}
             quiet
             working={false}
             onSend={async (text) => {

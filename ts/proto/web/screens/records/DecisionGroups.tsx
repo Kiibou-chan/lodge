@@ -1,4 +1,5 @@
 import type { Summary } from "../../api/records.ts";
+import { count } from "../../parts/count.ts";
 import { ListGroup } from "../../parts/group/ListGroup.tsx";
 import { useGroups } from "../../parts/group/useGroups.ts";
 import { grouped } from "./periods.ts";
@@ -15,7 +16,8 @@ interface Props {
 // longer is.
 export function DecisionGroups({ project, records, openId, more }: Props) {
   const view = useGroups(`decisions/${project}`);
-  if (records.length === 0) return <p class="empty">No decisions yet.</p>;
+  if (records.length === 0)
+    return <p class="empty">No decisions yet. They appear as the project's work settles them.</p>;
   return (
     <>
       {grouped(records).map((group) => {
@@ -43,7 +45,9 @@ export function DecisionGroups({ project, records, openId, more }: Props) {
           </ListGroup>
         );
       })}
-      {more > 0 && <p class="empty">{more} older ones are not listed; search finds them.</p>}
+      {more > 0 && (
+        <p class="empty">{count(more, "older decision")} not listed. Search to find them.</p>
+      )}
     </>
   );
 }

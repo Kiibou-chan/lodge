@@ -17,7 +17,7 @@ function initial(ids: SampleTasks): Item[] {
       ...common,
       project: "kiln",
       kind: "flag",
-      question: "Price list import: third fix round on the build step",
+      question: "Price list import: fix round 3 at build",
       about: { id: price.id, title: price.title },
       task: price,
       flags: [{ kind: "fix-round", step: "build", round: 3 }],
@@ -102,7 +102,7 @@ export function sampleDesk(ids: SampleTasks) {
         ...hit,
         kind: "started",
         session: "r-launch",
-        question: `${(hit["task"] as { title: string }).title}: the session you launched is running`,
+        question: `${(hit["task"] as { title: string }).title}: the session you started is working`,
         at: new Date().toISOString(),
       });
       return { kind: "started", session: "r-launch", machine: "workbench" };

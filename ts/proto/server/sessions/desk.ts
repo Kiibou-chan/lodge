@@ -10,8 +10,10 @@ const now = () => new Date().toISOString();
 const words = (text: string) => text.trim().split(/\s+/u).length;
 
 // What a made-up session answers; it says that it is made up.
-const answerTo = (text: string): string =>
-  `This is the prototype: a real session would answer here.\nYour message had ${words(text)} words.`;
+const answerTo = (text: string): string => {
+  const n = words(text);
+  return `This is the prototype: a real session would answer here.\nYour message had ${n} ${n === 1 ? "word" : "words"}.`;
+};
 const FROM_BRIEF =
   "This is the prototype: a real session would read its brief and start on the task here.";
 
@@ -36,7 +38,7 @@ export function sessionDesk(ids: SampleSessions) {
     setTimeout(() => {
       if (sessions.find((session) => session.id === id)?.ended) return;
       say(id, { by: "session", text: answer, at: now() });
-      change(id, (session) => ({ ...session, state: "idle", status: "Idle" }));
+      change(id, (session) => ({ ...session, state: "idle", status: "Ready" }));
     }, ANSWER_MS);
   };
   const open = ({ project, task, agent, text }: Opening): DeskSession => {

@@ -1,5 +1,6 @@
 import { type Artefact, readArtefact } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
+import { Failure } from "../../parts/Failure.tsx";
 import { Markdown } from "../../parts/Markdown.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
@@ -19,6 +20,7 @@ function ArtefactRow({
   const text = useLoad(
     () => (open ? readArtefact(project, artefact.id) : Promise.resolve(null)),
     [open, project, artefact.id],
+    "The artefact did not load",
   );
   return (
     <li class="card">
@@ -41,7 +43,7 @@ function ArtefactRow({
         ) : (
           <pre class="brief">{text.data}</pre>
         ))}
-      {text.error && <p class="error">{text.error}</p>}
+      <Failure of={text} />
     </li>
   );
 }
@@ -51,7 +53,7 @@ export function Artefacts({ project, artefacts }: Props) {
     <section>
       <h3>Artefacts</h3>
       {artefacts.length === 0 ? (
-        <p class="meta">Nothing uploaded yet.</p>
+        <p class="meta">No artefacts yet. A session or a person adds them to this task.</p>
       ) : (
         <ul class="cards">
           {artefacts.map((artefact) => (
