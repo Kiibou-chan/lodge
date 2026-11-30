@@ -8,7 +8,7 @@ import { draft, setup } from "./held-support.ts";
 import { wired } from "./support.ts";
 
 async function pending() {
-  const context = setup();
+  const context = setup(person("bo"));
   const added = await context.lodge.add([["d.md", draft()]]);
   const clock = new FixedClock({
     ...context.clock.start,
@@ -42,7 +42,7 @@ test("another_person_or_an_agent_cannot_approve", async () => {
   expect(store.files.size).toBe(0);
 });
 test("approval_runs_the_check_again", async () => {
-  const { store, lodge } = setup();
+  const { store, lodge } = setup(person("bo"));
   const initial = filesOf(
     area(),
     entry({ id: "s-aaaaaa" }),

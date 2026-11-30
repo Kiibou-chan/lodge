@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { agent, person } from "#app";
 import { decodeUtf8, Raises } from "#core";
 import { CountingIds, FixedClock } from "../app/fakes.ts";
+import { storedMessage } from "../app/stored-message.ts";
 import { AREA, ENTRY, FIRST, wired } from "../app/support.ts";
 import { seeded } from "./seed.ts";
 import { events } from "./support.ts";
@@ -13,7 +14,7 @@ test("a_relayed_message_lands_with_its_approval", async () => {
   const lodge = wired(store, clock, ids, agent("coordinator"));
   const question = await lodge.ask("s-aaaaaa", Raises.QUESTION, "reviewer", "Why?");
   const id = question.ids[0] as string;
-  const relay = await lodge.reply(id, "author", "Yes.", { where: "chat" });
+  const relay = await storedMessage(store, id, "Yes.", { person: "author" });
   const before = await events(database);
   const approves: (number | null | undefined)[] = [];
   const publish = store.publish.bind(store);

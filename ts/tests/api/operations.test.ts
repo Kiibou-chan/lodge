@@ -10,12 +10,13 @@ test.each(cases)("each_operation_reaches_lodge %s", async (op, body, method, arg
   const fake = new Proxy(
     {},
     {
-      get:
-        (_target, key) =>
-        (...a: unknown[]) => {
-          calls.push([key, a]);
-          return "answer";
-        },
+      get: (_target, key) =>
+        key === "relaying"
+          ? () => fake
+          : (...a: unknown[]) => {
+              calls.push([key, a]);
+              return "answer";
+            },
     },
   ) as Lodge;
   const r = await handler({ ...w.options, lodgeFor: () => fake })(

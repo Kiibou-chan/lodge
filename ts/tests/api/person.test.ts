@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { hashSecret } from "#api";
 import { agent } from "#app";
-import { draft } from "./person-fixtures.ts";
+import { draft, storedAdd } from "./person-fixtures.ts";
 import { signed } from "./signed.ts";
 import { SESSION_COOKIE, world } from "./world.ts";
 
@@ -95,13 +95,7 @@ test.each([
   "held_lists_what_waits_for_the_person",
 ])("%s", async (name) => {
   const w = await signed();
-  const add = (
-    await (
-      await w.fetch(w.request("add", { project: "work", drafts: [["d.md", draft()]] }))
-    )
-      .text()
-      .then(JSON.parse)
-  ).result;
+  const add = await storedAdd(w, [["d.md", draft()]]);
   expect(add.outcome).toBe("held for approval");
   expect(typeof add.held).toBe("number");
   const store = w.projects.storeFor("work", agent());

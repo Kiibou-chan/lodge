@@ -32,6 +32,7 @@ export interface TestServer {
   readonly database: LodgeDatabase;
   person(op: string, body: unknown): Promise<unknown>;
   readonly fetch: (request: Request) => Promise<Response>;
+  fetchAsPerson(request: Request): Promise<Response>;
   readonly origin: string;
   readonly token: string;
   readonly clock: TestClock;
@@ -148,6 +149,13 @@ export async function testServer(workflows = false, facts?: GitFacts): Promise<T
     database,
     person,
     fetch,
+    fetchAsPerson(request) {
+      const headers = new Headers(request.headers);
+      headers.delete("Authorization");
+      headers.set("Cookie", cookie);
+      headers.set("Origin", origin);
+      return fetch(new Request(request, { headers }));
+    },
     origin,
     token: issued.secret,
     clock,

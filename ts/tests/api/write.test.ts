@@ -27,7 +27,7 @@ test("failed_check_answers_422_with_the_result", async () => {
   ).toBe(0);
   await w.database.close();
 });
-test("agents_relay_is_held", async () => {
+test("agents_relay_is_flagged", async () => {
   const w = await world();
   const decision = document(
     `kind: decision\ntitle: Keep transcripts\nscope: product\ndecided_by: coordinator\ncode: ITEM-1\nchanges:\n  - {entry: ${entry}, action: create}`,
@@ -51,12 +51,20 @@ test("agents_relay_is_held", async () => {
   expect(r.status).toBe(200);
   expect(await r.json()).toMatchObject({
     result: {
-      outcome: "held for approval",
+      outcome: "published",
       awaits: "ada",
       held: expect.any(Number),
     },
   });
   const threads = await w.fetch(w.request("threads", { project: "work" }));
-  expect(await threads.json()).toMatchObject({ result: { items: [] } });
+  expect(await threads.json()).toMatchObject({
+    result: {
+      items: [
+        expect.objectContaining({
+          messages: [expect.objectContaining({ by: "agent", for: "ada" })],
+        }),
+      ],
+    },
+  });
   await w.database.close();
 });

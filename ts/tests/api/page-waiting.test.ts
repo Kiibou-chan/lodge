@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { runInNewContext } from "node:vm";
-import { draft } from "./person-fixtures.ts";
+import { draft, storedAdd } from "./person-fixtures.ts";
 import { ceremony } from "./signed.ts";
 
 class Node {
@@ -130,7 +130,7 @@ test("page_draws_the_rest_when_the_waiting_list_fails", async () => {
 for (const control of ["Approve", "Decline"] as const) {
   test(`page_redraws_the_waiting_list_after_${control.toLowerCase()}`, async () => {
     const { waiting, held, status, close } = await page(async (w) => {
-      await w.fetch(w.request("add", { project: "work", drafts: [["held.md", draft()]] }));
+      await storedAdd(w, [["held.md", draft()]]);
     });
     expect(waiting.lines()[0]).toBe("work: held draft: Keep transcripts");
     if (control === "Approve") await held.find("Approve")?.click();

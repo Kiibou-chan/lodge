@@ -4,18 +4,11 @@ import { LodgeError } from "./errors.ts";
 import { type Actor, actorText } from "./ports.ts";
 import { ownTask } from "./session-rules.ts";
 import type { Wiring } from "./state.ts";
-import type { ActHandlers, Settings } from "./workflow-ports.ts";
+import type { ActPorts } from "./workflow-ports.ts";
 
 // What an agent relays: the act, the person it is done for, and her words.
 export type ActRequest = Omit<HeldAct, "kind" | "by">;
-export interface ActPorts {
-  readonly handlers: ActHandlers;
-  readonly settings: Pick<Settings, "acts">;
-  // The members of the request's project.
-  readonly members: { has(person: string): boolean };
-  // The ID of the project token the actor holds; null for a session token or none.
-  readonly token: string | null;
-}
+export type { ActPorts } from "./workflow-ports.ts";
 export interface Relayed {
   readonly seq: number | null;
   readonly state: HeldState | null;
@@ -75,8 +68,7 @@ export async function relayAct(w: Wiring, ports: ActPorts, request: ActRequest):
   const handler = ports.handlers[clean.act];
   if (handler === undefined) return refused(["nothing handles this act yet"]);
   const problems = await handler.check(clean.project, w.actor, clean.payload, {
-    person: clean.person,
-    task: clean.task,
+    ...clean,
   });
   if (problems.length) return refused(problems);
   const { project, act, person, task, words, where, when, payload } = clean;
@@ -97,7 +89,15 @@ export async function relayAct(w: Wiring, ports: ActPorts, request: ActRequest):
     return { seq, state: "open", problems: [] };
   try {
     const stamp = { seq, event: "act-applied", from: "open", by: "agent" } as const;
-    if ((await handler.apply(project, w.actor, payload, stamp, { person, task })) !== "already")
+    if (
+      (await handler.apply(project, w.actor, payload, stamp, {
+        person,
+        task,
+        words,
+        where,
+        when,
+      })) !== "already"
+    )
       return { seq, state: "flagged", problems: [] };
   } catch (error) {
     if (!(error instanceof LodgeError)) throw error;

@@ -1,16 +1,12 @@
 import {
   appended,
-  type CheckResult,
   checkChange,
   checkResult,
-  cleanText,
   isLodgeName,
   level1,
   load,
-  type Message,
   newestLast,
   Raises,
-  strip,
   type Thread,
   ThreadState,
   threadPath,
@@ -20,7 +16,8 @@ import {
   writeThread,
 } from "#core";
 import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
-import { actorText, type Now, PublishOutcome } from "./ports.ts";
+import { message, relayMessage, type WriteMessageOptions } from "./message-act.ts";
+import { PublishOutcome } from "./ports.ts";
 import {
   AddOutcome,
   type ThreadList,
@@ -30,7 +27,7 @@ import {
   written,
 } from "./results.ts";
 import { notFound, readChecked, readState, type Wiring } from "./state.ts";
-import { minuteOf, stampOf } from "./time.ts";
+import { stampOf } from "./time.ts";
 import * as works from "./work-threads.ts";
 import { mintUnused } from "./writes.ts";
 
@@ -40,81 +37,8 @@ function find(state: works.WithWork, ref: string): Thread {
   if (!thread) throw notFound(state, `thread named ${ref}`, ref);
   return thread;
 }
-function message(
-  now: Now,
-  people: ReadonlySet<string>,
-  by: string,
-  text: string,
-  where: string | null,
-  when: string | null,
-  close: boolean,
-): Message {
-  text = cleanText(text);
-  if (!text && !close) throw new LodgeError("the message is empty");
-  if (!strip(by)) throw new LodgeError("by needs a non-empty role");
-  if (!people.has(by) && by.toLowerCase().includes("author"))
-    throw new LodgeError(
-      people.has("author")
-        ? "write author exactly, or use your own role"
-        : "name a person of the project exactly, or use your own role",
-    );
-  let stamp: string;
-  if (people.has(by)) {
-    if (where === null || !strip(where))
-      throw new LodgeError(
-        by === "author"
-          ? "a message by author needs where, the place of the author's words"
-          : `a message by ${by} needs where, the place of ${by}'s words`,
-      );
-    stamp = when ?? minuteOf(now);
-  } else {
-    if (where !== null || when !== null)
-      throw new LodgeError(
-        people.has("author")
-          ? "where and when are for messages by author"
-          : "where and when are for messages by a person",
-      );
-    stamp = stampOf(now);
-  }
-  return { by, when: stamp, text, where };
-}
-export interface MessageOptions {
-  readonly where?: string | null;
-  readonly when?: string | null;
-  readonly commit?: boolean;
-}
-interface WriteMessageOptions extends MessageOptions {
-  readonly close?: boolean;
-  readonly options?: readonly string[] | null;
-}
-async function holdMessage(
-  w: Wiring,
-  thread: Thread,
-  msg: Message,
-  raises: Raises | null,
-  close: boolean,
-  check: CheckResult,
-): Promise<Written> {
-  const held = await w.store.hold({
-    kind: "message",
-    person: msg.by,
-    by: actorText(w.actor),
-    operation: raises !== null ? "ask" : close ? "close" : "reply",
-    ref: raises !== null ? thread.about : thread.id,
-    raises,
-    text: close && !msg.text ? null : msg.text,
-    where: msg.where as string,
-    when: msg.when,
-  });
-  return written({
-    ids: [thread.id],
-    outcome: AddOutcome.HELD,
-    check,
-    about: thread.about,
-    awaits: msg.by,
-    held,
-  });
-}
+
+export type { MessageOptions, WriteMessageOptions } from "./message-act.ts";
 export async function writeMessage(
   w: Wiring,
   ref: string,
@@ -127,13 +51,38 @@ export async function writeMessage(
     commit = false,
     close = false,
     options = null,
+    stamp,
+    expectedTask,
+    forPerson,
+    dryRun = false,
+    settle = false,
   }: WriteMessageOptions = {},
   approves: number | null = null,
 ): Promise<Written> {
   for (let i = 0; i < 3; i++) {
     const state = await works.withWork(w.store, await readState(w.store)),
       now = w.clock.now(),
-      msg = message(now, state.snapshot.people, by, text, where, when, close),
+      people = new Set([
+        ...state.snapshot.people,
+        ...(forPerson === undefined ? [] : [forPerson]),
+        ...(w.actor.kind === "agent" && w.relay?.ports.members.has(by) ? [by] : []),
+      ]),
+      original = message(now, people, by, text, where, when, close),
+      role = w.actor.kind === "agent" ? (w.actor.role ?? "agent") : by,
+      agentBy =
+        people.has(role) || w.relay?.ports.members.has(role) || isLodgeName(role)
+          ? `agent ${role}`
+          : role,
+      msg =
+        people.has(by) && w.actor.kind === "agent"
+          ? {
+              ...message(now, people, agentBy, text, null, null, close),
+              where: original.where,
+              for: forPerson ?? by,
+            }
+          : people.has(by) && !state.snapshot.people.has(by)
+            ? { ...original, when: stampOf(now) }
+            : original,
       s = state.snapshot;
     let thread: Thread, description: string;
     if (raises !== null) {
@@ -160,15 +109,22 @@ export async function writeMessage(
       description = `${raises === Raises.DOUBT ? "doubt raised" : "question asked"} by ${by}`;
     } else {
       thread = find(state, ref);
-      if (thread.state === ThreadState.CLOSED) throw new LodgeError(`${thread.id} is closed`);
-      thread = appended(thread, msg, close);
+      if (!settle && thread.state === ThreadState.CLOSED)
+        throw new LodgeError(`${thread.id} is closed`);
+      thread = settle
+        ? { ...thread, messages: [...thread.messages, msg] }
+        : appended(thread, msg, close);
       description = close ? `closed by ${by}` : `${by} reply`;
     }
+    if (expectedTask !== undefined && expectedTask !== (await works.taskOf(w.store, thread.about)))
+      throw new Forbidden("message task must match its thread's subject; nothing was written");
     await works.sessionMayWriteAbout(w.store, w.actor, thread.about);
     if (s.people.has(by) && w.actor.kind === "person" && w.actor.name !== by)
       throw new Forbidden(`only ${by} writes as ${by}; nothing was written`);
-    if (w.actor.kind === "agent" && isLodgeName(by))
-      throw new Forbidden(`an agent never writes as ${by}; nothing was written`);
+    if (w.actor.kind === "agent" && (isLodgeName(by) || isLodgeName(msg.by)))
+      throw new Forbidden(
+        `an agent never writes as ${isLodgeName(by) ? by : msg.by}; nothing was written`,
+      );
     const path = threadPath(thread.id),
       work = workItemKind(thread.about) !== null;
     let content: string;
@@ -191,7 +147,19 @@ export async function writeMessage(
     const check =
       after === null
         ? checkResult([], [])
-        : checkChange(load(state.published), after, w.settings, stampOf(now), s);
+        : checkChange(
+            load(state.published),
+            after,
+            w.settings,
+            stampOf(now),
+            s,
+            settle &&
+              w.actor.kind === "person" &&
+              stamp?.from === "flagged" &&
+              (stamp.event === "act-approved" || stamp.event === "act-reversed")
+              ? { closedThreadAppend: thread.id }
+              : {},
+          );
     if (!check.ok)
       return written({
         ids: [thread.id],
@@ -199,12 +167,46 @@ export async function writeMessage(
         check,
         about: thread.about,
       });
-    if (s.people.has(by) && w.actor.kind === "agent")
-      return holdMessage(w, thread, msg, raises, close, check);
+    if (dryRun)
+      return written({ ids: [thread.id], outcome: AddOutcome.DRY_RUN, check, about: thread.about });
+    if (people.has(by) && w.actor.kind === "agent" && forPerson === undefined)
+      return relayMessage(w, thread, original, raises, close, check, people);
+    const effect = {
+      before: null,
+      after: {
+        thread: thread.id,
+        number: thread.messages.length,
+        role: msg.by,
+        person: forPerson ?? by,
+      },
+    };
+    const stamped =
+      stamp === undefined
+        ? undefined
+        : stamp.event === "act-applied" || stamp.from === "open"
+          ? { ...stamp, effect }
+          : stamp;
     const commitMessage = `Thread ${thread.id}: ${description}`;
     const outcome = work
-      ? await works.publishWork(w, state, thread, content, commitMessage, approves, options)
-      : await w.store.publish(state.current, new Map([[path, content]]), commitMessage, approves);
+      ? await works.publishWork(
+          w,
+          state,
+          thread,
+          content,
+          commitMessage,
+          approves,
+          options,
+          stamped,
+        )
+      : await w.store.publish(
+          state.current,
+          new Map([[path, content]]),
+          commitMessage,
+          approves,
+          stamped,
+        );
+    if (outcome === PublishOutcome.ALREADY)
+      return written({ ids: [thread.id], outcome: AddOutcome.UNCHANGED, check });
     if (outcome === PublishOutcome.REJECTED) {
       if (approves !== null && !(await w.store.held()).some((h) => h.seq === approves))
         throw new NotFound(`nothing is held under number ${approves}`);

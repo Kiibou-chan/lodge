@@ -10,9 +10,8 @@ export function threadHead(t: Thread, title: string | null | undefined): string 
 }
 export function threadText(shown: ThreadShown): string {
   const t = shown.thread;
-  const messages = t.messages.map((message, index) => {
-    const prefix = t.state === "closed" && index === t.messages.length - 1 ? "closed by " : "";
-    let head = `${prefix}${oneLine(message.by)} · ${oneLine(message.when)}`;
+  const messages = t.messages.map((message) => {
+    let head = `${oneLine(message.by)} · ${oneLine(message.when)}`;
     if (message.where !== null) head += ` · ${oneLine(message.where)}`;
     const text = suppliedLines(message.text).map((line) => (line ? `  ${line}` : ""));
     return [head, ...text].join("\n");

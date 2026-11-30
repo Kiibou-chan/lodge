@@ -5,7 +5,7 @@ import { areaText, decisionText, entryText, initialise, QUOTE } from "./support.
 
 afterAll(cleanupProjects);
 
-async function drafts(p: Project) {
+async function drafts(p: Project, decidedBy = "author") {
   await initialise(p);
   const entry = (await p.run("id", "s")).out.trim();
   return [
@@ -14,7 +14,7 @@ async function drafts(p: Project) {
       decisionText(
         "Keep transcripts",
         ["code: ITEM-1", "changes:", `  - {entry: ${entry}, action: create}`, QUOTE],
-        { decidedBy: "author", body: Array(81).fill("word").join(" ") },
+        { decidedBy, body: Array(81).fill("word").join(" ") },
       ),
     ),
     p.draft("entry.md", entryText(entry)),
@@ -23,12 +23,13 @@ async function drafts(p: Project) {
 }
 test("held_add_marks_its_ids_provisional", async () => {
   const p = await project(),
-    files = await drafts(p),
-    r = await p.run("add", ...files);
+    files = await drafts(p, "reviewer");
+  await p.member("reviewer");
+  const r = await p.runAsPerson("add", ...files);
   expect([r.code, r.err]).toEqual([0, ""]);
   const lines = splitLines(r.out);
   expect(lines.at(-1)).toMatch(
-    /^held for approval by author as hold \d+; nothing is current until they approve it$/u,
+    /^held for approval by reviewer as hold \d+; nothing is current until they approve it$/u,
   );
   const naming = lines.slice(0, -1).filter((line) => /[ds]-[a-z0-9]{6}/u.test(line));
   expect(naming.length).toBeGreaterThan(0);
@@ -45,11 +46,24 @@ test("held_add_marks_its_ids_provisional", async () => {
 });
 test("dry_run_of_a_persons_decision_names_who_approves", async () => {
   const p = await project(),
-    files = await drafts(p),
-    r = await p.run("add", "--dry-run", ...files);
+    files = await drafts(p, "reviewer");
+  await p.member("reviewer");
+  const r = await p.runAsPerson("add", "--dry-run", ...files);
   expect([r.code, r.err]).toEqual([0, ""]);
   expect(splitLines(r.out).slice(-2)).toEqual([
-    "note: author approves this add before it is current",
+    "note: reviewer approves this add before it is current",
     "dry run: nothing published",
   ]);
 });
+
+for (const flags of [[], ["--dry-run"]]) {
+  test(`agent_add_in_a_persons_name_is_refused ${flags.join(" ")}`, async () => {
+    const p = await project(),
+      files = await drafts(p);
+    const r = await p.run("add", ...flags, ...files);
+    expect([r.code, r.out]).toEqual([2, ""]);
+    expect(r.err).toContain(
+      "record it under your own role with her quote; she confirms it with lodge confirm",
+    );
+  });
+}

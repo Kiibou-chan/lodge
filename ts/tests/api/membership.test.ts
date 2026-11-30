@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { issueToken } from "#api";
+import { storedReply } from "./person-fixtures.ts";
 import { world } from "./world.ts";
 
 async function elsewhere() {
@@ -35,9 +36,13 @@ test("a_person_reaches_no_project_she_is_not_a_member_of", async () => {
   const thread = (
     (await agent("session-ask", { by: "planner", text: "Q?" }, token))["ids"] as string[]
   )[0];
-  const seq = (await agent("reply", { thread, by: "bea", where: "chat", text: "bea held" }))[
-    "held"
-  ];
+  const seq = (
+    await storedReply(
+      w,
+      { thread: thread ?? "", by: "bea", where: "chat", text: "bea held" },
+      "elsewhere",
+    )
+  ).held;
   expect(await person("search")).toEqual(refused);
   expect(await person("thread", { ref: thread })).toEqual(refused);
   expect(await person("reply", { thread, by: "coordinator", text: "from ada" })).toEqual(refused);

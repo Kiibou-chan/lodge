@@ -3,6 +3,7 @@ import { type Actor, agent, Forbidden, Lodge, person, Role } from "#app";
 import { coreSettings, Raises, ThreadState } from "#core";
 import { type LodgeDatabase, rebuild, SqliteStore } from "#store";
 import { CountingIds } from "../app/fakes.ts";
+import { storedMessage } from "../app/stored-message.ts";
 import { setup } from "./support.ts";
 
 class TaskStore extends SqliteStore {
@@ -30,7 +31,16 @@ async function world(name = "storage") {
       coreSettings(),
       actor,
     );
-  return { database, clock, projects, as };
+  return {
+    database,
+    clock,
+    projects,
+    as,
+    heldAsk: () =>
+      storedMessage(new TaskStore(database, name, "agent", clock), "k-aaaaaa", "Ready?", {
+        operation: "ask",
+      }),
+  };
 }
 async function snap(database: LodgeDatabase) {
   return {
@@ -44,10 +54,10 @@ async function rev(database: LodgeDatabase) {
 }
 
 test("held_approved_replied_closed_rebuilds_to_the_same_state", async () => {
-  const { database, as } = await world();
+  const { database, as, heldAsk } = await world();
   const bot = as(agent("coordinator")),
     ada = as(person("ada"));
-  const h = await bot.ask("k-aaaaaa", Raises.QUESTION, "ada", "Ready?", { where: "chat" });
+  const h = await heldAsk();
   const ap = await ada.approve(h.held as number, {});
   if (ap.kind !== "message") throw new Error("not a message");
   const id = ap.written.ids[0] as string;
@@ -80,10 +90,10 @@ test("two_replies_racing_both_land_once", async () => {
 });
 
 test("decline_leaves_no_trace_and_only_ada_approves", async () => {
-  const { database, projects, as } = await world();
+  const { database, projects, as, heldAsk } = await world();
   const bot = as(agent("coordinator")),
     ada = as(person("ada"));
-  const h = await bot.ask("k-aaaaaa", Raises.QUESTION, "ada", "Ready?", { where: "chat" });
+  const h = await heldAsk();
   await projects.addMember("storage", "bea", Role.OWNER, person("ada"));
   const bea = as(person("bea"));
   await expect(bea.approve(h.held as number, {})).rejects.toThrow(Forbidden);
@@ -93,10 +103,9 @@ test("decline_leaves_no_trace_and_only_ada_approves", async () => {
 });
 
 test("approval_of_a_work_message_leaves_heads_rev", async () => {
-  const { database, as } = await world();
-  const bot = as(agent("coordinator")),
-    ada = as(person("ada"));
-  const h = await bot.ask("k-aaaaaa", Raises.QUESTION, "ada", "Ready?", { where: "chat" });
+  const { database, as, heldAsk } = await world();
+  const ada = as(person("ada"));
+  const h = await heldAsk();
   const before = await rev(database);
   await ada.approve(h.held as number, {});
   expect(await rev(database)).toBe(before);

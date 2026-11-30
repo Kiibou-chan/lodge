@@ -110,7 +110,11 @@ export function presentHeld(h: Held, reversible: string | null = null): Presente
       where: h.where,
       when: h.when,
       state: h.state,
-      status: actStatus(h.state, h.person),
+      status:
+        actStatus(h.state, h.person) +
+        (h.act === "message" && h.state === "flagged"
+          ? ". Reverse writes a withdrawal message; sessions that read the earlier message are not undone."
+          : ""),
       before: h.effect?.before ?? null,
       after: h.effect ? h.effect.after : h.payload,
       reversible,

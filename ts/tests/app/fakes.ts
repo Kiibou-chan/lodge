@@ -94,9 +94,11 @@ export class MemoryStore implements Store {
     { id, about, base, text }: WorkThreadWrite,
     message: string,
     approves: number | null = null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome> {
     if ((this.workThreadTexts.get(id) ?? null) !== base) return PublishOutcome.REJECTED;
     if (approves !== null && !this.holds.delete(approves)) return PublishOutcome.REJECTED;
+    if (stamp && (await this.mark(stamp, null)) === "already") return PublishOutcome.ALREADY;
     this.workThreadTexts.set(id, text);
     this.workAbout.set(id, about);
     this.workPublishes.push([id, about, message]);
@@ -191,6 +193,7 @@ export class MemoryStore implements Store {
     writes: ReadonlyMap<string, string>,
     message: string,
     approves: number | null = null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome> {
     this.attempts += 1;
     const rejection = this.rejections.shift();
@@ -200,6 +203,7 @@ export class MemoryStore implements Store {
     }
     if (base.rev !== String(this.rev)) return PublishOutcome.REJECTED;
     if (approves !== null && !this.holds.has(approves)) return PublishOutcome.REJECTED;
+    if (stamp && (await this.mark(stamp, null)) === "already") return PublishOutcome.ALREADY;
     this.publishes.push([new Map(writes), message]);
     this.land(writes);
     if (approves !== null) {

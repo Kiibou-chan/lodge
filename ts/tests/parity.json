@@ -50,7 +50,11 @@
   "tests/app/test_writes.py": {
     "status": "ported",
     "plan": 2,
-    "ts": ["ts/tests/app/writes.test.ts"],
+    "ts": [
+      "ts/tests/app/writes.test.ts",
+      "ts/tests/app/writes-basics.test.ts",
+      "ts/tests/app/writes-feedback.test.ts"
+    ],
     "task": ["3", "4"]
   },
   "tests/app/test_writes_attach.py": {

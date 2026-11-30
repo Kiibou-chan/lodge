@@ -71,12 +71,13 @@ test.each([
   const fake = new Proxy(
     {},
     {
-      get:
-        (_target, key) =>
-        (...a: unknown[]) => {
-          calls.push([key, a]);
-          return [];
-        },
+      get: (_target, key) =>
+        key === "relaying"
+          ? () => fake
+          : (...a: unknown[]) => {
+              calls.push([key, a]);
+              return [];
+            },
     },
   ) as Lodge;
   const r = await handler({ ...w.options, lodgeFor: () => fake })(
@@ -99,7 +100,10 @@ test.each(["add", "ask", "reply", "close"])("whole_failed_result_is_preserved %s
     held: null,
     awaits: null,
   };
-  const fake = new Proxy({}, { get: () => () => result }) as Lodge;
+  const fake = new Proxy(
+    {},
+    { get: (_target, key) => (key === "relaying" ? () => fake : () => result) },
+  ) as Lodge;
   const r = await handler({ ...w.options, lodgeFor: () => fake })(
     w.request(op, {
       project: "work",

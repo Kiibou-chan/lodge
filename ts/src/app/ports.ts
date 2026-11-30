@@ -16,6 +16,7 @@ export interface IdSource {
   entropy(): Uint8Array;
 }
 export const PublishOutcome = {
+  ALREADY: "already",
   PUBLISHED: "published",
   STAGED: "staged",
   REJECTED: "rejected",
@@ -89,6 +90,7 @@ export interface Store {
     writes: ReadonlyMap<string, string>,
     message: string,
     approves?: number | null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome>;
   // The work item of this project under id, or null: a task, a session, or an artefact.
   workItem(id: string): Promise<WorkItem | null>;
@@ -102,6 +104,7 @@ export interface Store {
     write: WorkThreadWrite,
     message: string,
     approves?: number | null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome>;
   hold(held: HeldDraft): Promise<number>;
   held(): Promise<readonly Held[]>;

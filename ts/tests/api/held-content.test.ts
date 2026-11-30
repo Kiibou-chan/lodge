@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { agent } from "#app";
-import { doc, draft } from "./person-fixtures.ts";
+import { doc, draft, storedAdd } from "./person-fixtures.ts";
 import { signed } from "./signed.ts";
 
 test("held decision includes its full text and attachment text", async () => {
@@ -22,8 +22,12 @@ test("held decision includes its full text and attachment text", async () => {
         attachments: [["note.txt", "Supporting notes.\n"]],
       }),
     );
-    expect(add.status).toBe(200);
-    const result = (await add.text().then(JSON.parse)).result;
+    expect(add.status).toBe(400);
+    const result = await storedAdd(
+      w,
+      [["decision.md", text]],
+      [["note.txt", "Supporting notes.\n"]],
+    );
     expect(result.outcome).toBe("held for approval");
     const response = await w.call("held", { project: "work" });
     expect(response.status).toBe(200);

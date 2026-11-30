@@ -9,6 +9,7 @@ import {
 } from "./acts.ts";
 import * as confirmations from "./confirm.ts";
 import * as holds from "./held.ts";
+import { messageHandler } from "./message-act.ts";
 import type { Actor, Clock, Held, IdSource, Store } from "./ports.ts";
 import * as reads from "./reads.ts";
 import type {
@@ -28,11 +29,12 @@ import type { Wiring } from "./state.ts";
 import * as threads from "./threads.ts";
 import { waitingOf } from "./waiting-across.ts";
 import type { WaitingItem } from "./waiting-model.ts";
-import type { ActHandlers } from "./workflow-ports.ts";
+import type { ActHandler, ActHandlers } from "./workflow-ports.ts";
 import { type AddOptions, add, mint } from "./writes.ts";
 
 export class Lodge {
   private wiring: Wiring;
+  private readonly messageAct: ActHandler;
   constructor(
     store: Store,
     clock: Clock,
@@ -41,18 +43,41 @@ export class Lodge {
     actor: Actor,
     published?: (thread: string) => Promise<void>,
   ) {
-    this.wiring = { store, clock, ids, settings, actor, ...(published ? { published } : {}) };
+    this.messageAct = messageHandler(
+      (_project, writer) => new Lodge(store, clock, ids, settings, writer, published),
+    );
+    const acts = { message: this.messageAct };
+    this.wiring = { store, clock, ids, settings, actor, acts, ...(published ? { published } : {}) };
   }
   // This lodge, calling published with a work-item thread's ID after each message it publishes there.
   notifying(published: (thread: string) => Promise<void>): Lodge {
-    const { store, clock, ids, settings, actor, acts } = this.wiring;
+    const { store, clock, ids, settings, actor, acts, relay } = this.wiring;
     const lodge = new Lodge(store, clock, ids, settings, actor, published);
-    return acts === undefined ? lodge : lodge.acting(acts);
+    if (relay) lodge.relaying(relay.project, relay.ports);
+    return acts === undefined
+      ? lodge
+      : lodge.acting({
+          ...acts,
+          ...(acts.message === this.messageAct ? { message: lodge.messageAct } : {}),
+        });
   }
   // This lodge, its waiting list from now on asking acts whether a flagged act can be reversed.
   acting(acts: ActHandlers): this {
     this.wiring = { ...this.wiring, acts };
     return this;
+  }
+  relaying(project: string, ports: ActPorts): this {
+    this.wiring = { ...this.wiring, relay: { project, ports } };
+    return this;
+  }
+  writeActMessage(
+    ref: string,
+    raises: Raises | null,
+    by: string,
+    text: string,
+    options: threads.WriteMessageOptions,
+  ): Promise<Written> {
+    return threads.writeMessage(this.wiring, ref, raises, by, text, options);
   }
   async held(): Promise<readonly Held[]> {
     return holds.held(this.wiring);

@@ -24,17 +24,12 @@ test("import_needs_the_flag_and_a_listed_source", async () => {
   const refused = await p.run("add", path);
   expect(refused.code).toBe(2);
   expect(refused.err).toContain("imported_from");
-  const added = await p.run("add", "--import", path);
+  const added = await p.runAsPerson("add", "--import", path);
   expect([added.code, added.err]).toEqual([0, ""]);
-  const held = splitLines(added.out)
-    .at(-1)
-    ?.match(
-      /^held for approval by author as hold (\d+); nothing is current until they approve it$/u,
-    );
-  expect(held).toBeDefined();
-  expect(held).not.toBeNull();
-  const ids = await p.approve(Number(held?.[1]));
-  const id = ids.find((id) => id.startsWith("d-"));
+  const published = added.out.match(/^published (d-[a-z0-9]{6})/mu);
+  expect(published).toBeDefined();
+  expect(published).not.toBeNull();
+  const id = published?.[1];
   expect(id).toBeDefined();
   const shown = await p.run("show", id ?? "");
   expect(shown.out).toContain("imported");
