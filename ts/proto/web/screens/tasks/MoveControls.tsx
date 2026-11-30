@@ -20,7 +20,9 @@ export function MoveControls({ project, task, steps, current, onMoved }: Props) 
   const usual = steps[at]?.onFail ?? null;
   const earlier = steps.slice(0, Math.max(at, 0)).map((step) => step.name);
   const [picked, setPicked] = useRemembered<string | null>("send-back/step", null);
-  const target = picked ?? usual ?? earlier.at(-1) ?? null;
+  // A step chosen before the task moved may no longer lie behind it.
+  const stillBehind = picked !== null && (picked === usual || earlier.includes(picked));
+  const target = (stillBehind ? picked : null) ?? usual ?? earlier.at(-1) ?? null;
   const moved = async (move: Promise<unknown>) => {
     await answered(move);
     onMoved?.();

@@ -24,7 +24,10 @@ export function BriefReader({ project, task, label, action, then }: Props) {
   if (brief === null)
     return (
       <>
-        <Button disabled={action.pending || reading} onClick={() => setReading(true)}>
+        <Button
+          disabled={action.pending || (reading && !read.error)}
+          onClick={() => (reading ? read.reload() : setReading(true))}
+        >
           {label}
         </Button>
         {read.error && <p class="error">{read.error}</p>}
