@@ -32,12 +32,14 @@ export interface CheckedRun {
   readonly rules: number;
   // How often an agent may redraft before the text is published with its findings.
   readonly limit: number;
+  // The person's own wording of the published text, once she has revised it.
+  readonly revision: string | null;
   readonly rounds: readonly Round[];
   readonly final: string;
   readonly left: readonly Finding[];
   readonly kept: readonly string[];
 }
-type Check = { readonly state: "clean"; readonly rules: number } | CheckedRun;
+export type Check = { readonly state: "clean"; readonly rules: number } | CheckedRun;
 
 export const listRules = () =>
   call<{ rules: readonly Rule[] }>("writing-rules").then((answer) => answer.rules);
@@ -48,5 +50,8 @@ export const readCheck = (project: string, target: string) =>
   call<{ check: Check | null }>("writing-check", { project, target }).then(
     (answer) => answer.check,
   );
+// The person's own wording in place of a text an agent published.
+export const reviseText = (project: string, target: string, text: string) =>
+  call("writing-revise", { project, target, text });
 // What a check of a thread's message is filed under.
 export const messageTarget = (thread: string, index: number) => `${thread}#${index}`;

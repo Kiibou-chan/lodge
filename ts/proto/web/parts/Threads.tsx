@@ -4,7 +4,7 @@ import { messageTarget } from "../api/writing.ts";
 import { person } from "../state/person.ts";
 import { answered } from "../state/waiting.ts";
 import { Age } from "./Age.tsx";
-import { CheckLine } from "./check/CheckLine.tsx";
+import { CheckedText } from "./check/CheckedText.tsx";
 import { TextForm } from "./TextForm.tsx";
 import { useAction } from "./useAction.ts";
 
@@ -36,9 +36,16 @@ function ThreadView({
               {message.for && ` (written by ${message.by})`}
               {message.where && ` · ${message.where}`} · <Age at={message.when} />
             </span>
-            <p class="message-text">{message.text}</p>
-            {message.by !== person.value && !message.for && (
-              <CheckLine project={project} target={messageTarget(thread.id, index)} />
+            {message.by === person.value || message.for ? (
+              <p class="message-text">{message.text}</p>
+            ) : (
+              <CheckedText
+                project={project}
+                target={messageTarget(thread.id, index)}
+                text={message.text}
+              >
+                {(text) => <p class="message-text">{text}</p>}
+              </CheckedText>
             )}
           </li>
         ))}

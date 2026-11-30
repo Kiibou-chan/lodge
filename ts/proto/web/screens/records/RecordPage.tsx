@@ -2,7 +2,7 @@ import { ChevronLeft } from "lucide-preact";
 import { Link } from "wouter-preact";
 import { confirmRecord, showRecord } from "../../api/records.ts";
 import { Age } from "../../parts/Age.tsx";
-import { CheckLine } from "../../parts/check/CheckLine.tsx";
+import { CheckedText } from "../../parts/check/CheckedText.tsx";
 import { Linked, RecordLink, recordPath } from "../../parts/RecordLink.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { Threads } from "../../parts/Threads.tsx";
@@ -48,8 +48,13 @@ export function RecordPage({ project, id, onChanged }: Props) {
         <Age at={record.date} />
       </header>
       <h2 class="question">{record.title}</h2>
-      <p class="statement">{record.statement}</p>
-      {record.decidedBy !== person.value && <CheckLine project={project} target={id} />}
+      {record.decidedBy === person.value ? (
+        <p class="statement">{record.statement}</p>
+      ) : (
+        <CheckedText project={project} target={id} text={record.statement}>
+          {(text) => <p class="statement">{text}</p>}
+        </CheckedText>
+      )}
       {open.length > 0 && (
         <ul class="flags">
           {open.map((flag) => (

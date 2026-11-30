@@ -1,41 +1,40 @@
-import { Check, PenLine, TriangleAlert } from "lucide-preact";
-import { readCheck } from "../../api/writing.ts";
-import { useLoad } from "../useLoad.ts";
+import { PenLine, Check as Tick, TriangleAlert } from "lucide-preact";
+import type { Check } from "../../api/writing.ts";
 import { CheckRun } from "./CheckRun.tsx";
 
 const TIMES = ["", "once", "twice"];
 const times = (n: number) => TIMES[n] ?? `${n} times`;
 
 interface Props {
-  readonly project: string;
-  // What the check is filed under: a record's ID, or a thread's message.
-  readonly target: string;
+  readonly check: Check;
+  // The text as the agent published it.
+  readonly text: string;
+  readonly onRevise: (text: string) => Promise<unknown>;
 }
-// Under a text an agent wrote: how its check against the writing rules went, one step from the
-// drafts and findings. Nothing shows for a text that was never checked.
-export function CheckLine({ project, target }: Props) {
-  const check = useLoad(() => readCheck(project, target), [project, target]).data;
-  if (!check) return null;
+// How a text's check against the writing rules went, one step from the drafts and findings. A text
+// published with findings left is marked until the person revises it.
+export function CheckLine({ check, text, onRevise }: Props) {
   if (check.state === "clean")
     return (
       <p class="check" data-state="clean">
-        <Check size={14} aria-hidden="true" />
+        <Tick size={14} aria-hidden="true" />
         Checked against {check.rules} writing rules, nothing found
       </p>
     );
-  const left = check.left.length;
+  const left = check.revision === null ? check.left.length : 0;
+  const end = check.revision === null ? "nothing left" : "then revised by you";
   return (
-    <details class="check" data-state={check.state}>
+    <details class="check" data-state={left > 0 ? "left" : "settled"}>
       <summary>
         {left > 0 ? (
           <TriangleAlert size={14} aria-hidden="true" />
         ) : (
           <PenLine size={14} aria-hidden="true" />
         )}
-        Redrafted {times(check.rounds.length)} against {check.rules} writing rules
-        {left > 0 ? `, ${left} finding${left === 1 ? "" : "s"} left` : ", nothing left"}
+        Redrafted {times(check.rounds.length)} against {check.rules} writing rules,{" "}
+        {left > 0 ? `${left} finding${left === 1 ? "" : "s"} left` : end}
       </summary>
-      <CheckRun check={check} />
+      <CheckRun check={check} text={text} onRevise={onRevise} />
     </details>
   );
 }

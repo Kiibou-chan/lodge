@@ -10,6 +10,8 @@ interface Props {
   readonly placeholder?: string;
   readonly primary?: boolean;
   readonly rows?: number;
+  // The text the field starts with.
+  readonly initial?: string;
 }
 // One labelled text field and its button; Ctrl+Enter sends.
 export function TextForm({
@@ -20,8 +22,9 @@ export function TextForm({
   placeholder,
   primary,
   rows = 2,
+  initial = "",
 }: Props) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initial);
   const send = () => {
     if (text.trim() !== "") void action.run(() => onSubmit(text.trim()));
   };

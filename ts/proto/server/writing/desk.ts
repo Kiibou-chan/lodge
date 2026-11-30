@@ -9,11 +9,13 @@ const REDRAFT_LIMIT = 2;
 export function writingDesk(runs: ReadonlyMap<string, Run>, checked: ReadonlySet<string>) {
   let rules: readonly Rule[] = STARTING_RULES;
   let minted = 0;
+  const revisions = new Map<string, string>();
   const check = (project: string, target: string): Check | null => {
     const run = runs.get(target);
     if (run) {
       const state = run.left.length > 0 ? "left" : "redrafted";
-      return { state, rules: rules.length, limit: REDRAFT_LIMIT, ...run };
+      const revision = revisions.get(target) ?? null;
+      return { state, rules: rules.length, limit: REDRAFT_LIMIT, revision, ...run };
     }
     return checked.has(project) ? { state: "clean", rules: rules.length } : null;
   };
@@ -23,6 +25,10 @@ export function writingDesk(runs: ReadonlyMap<string, Run>, checked: ReadonlySet
       if (operation === "writing-rules") return { rules };
       if (operation === "writing-check")
         return { check: check(body["project"] as string, body["target"] as string) };
+      if (operation === "writing-revise") {
+        revisions.set(body["target"] as string, body["text"] as string);
+        return {};
+      }
       if (operation === "writing-rule-remove") {
         rules = rules.filter((each) => each.id !== body["id"]);
         return {};

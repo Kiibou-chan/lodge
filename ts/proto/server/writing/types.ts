@@ -41,4 +41,6 @@ export type Check =
       readonly state: "redrafted" | "left";
       readonly rules: number;
       readonly limit: number;
+      // The person's own wording of the published text, once she has revised it.
+      readonly revision: string | null;
     } & Run);

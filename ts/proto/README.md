@@ -36,7 +36,7 @@ Samples: a flag, a start, and a started session, each about a seeded task, and e
 |---|---|
 | `api/` | The one `call` function, the wire types, and one function per operation |
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
-| `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, the check line under agent text (`check/`, word diffs by the `diff` library), and the action and loading hooks |
+| `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, agent text with its check line (`check/`, word diffs by the `diff` library), and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the look switch |
 | `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `tasks/` the task page that Board opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
@@ -121,11 +121,14 @@ The server has none of this, so the prototype's own server answers it from memor
 - **The loop**, taken from gloss's paragraph loop and cut down: the text is judged against the rules before it is published, the agent that wrote it redrafts what was found, and after two redrafts it is published with the findings left.
   Each run ends with what the redrafts were held to: record IDs, numbers, and quoted words unchanged, and no statement added or dropped unless a finding asked for it.
   Not taken from gloss: two competing writers and the pairwise judge.
+- **A text that does not come out clean** is published with its findings and marked, and she can put her own wording in its place ("Revise it yourself" in the unfolded run), which is not checked and clears the mark.
+  The author, 2026-11-30, asked whether such a text should be held or published (LEFT-2): "As long as it's clear what the text is saying to an agent it's fine to just have it. It should be marked and I can revise it if I want."
+  The revision lives in the prototype's memory: on the server a revised record would be a decision of hers that replaces the agent's, and a thread message has no operation that changes it.
 - Her own words are never checked, and the imported lodge records show no line, since they were written before the rules.
 
 Try: the builder's question "May a member move a booking into a firing after its bookings have closed?" in the waiting list (one finding left), and the decision it is about (clean after two redrafts).
 
-Open: what she does with a finding that is left (redraft once more, or call the finding wrong), whether a rule learnt from a thread is proposed to her as in gloss, and which texts each rule is checked against.
+Open: whether a text whose meaning is unclear to an agent, not only its form, should be held, whether the mark also shows in the lists, whether a rule learnt from a thread is proposed to her as in gloss, and which texts each rule is checked against.
 
 ## Not there yet
 
