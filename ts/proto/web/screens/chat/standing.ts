@@ -1,6 +1,6 @@
 import { CircleCheck, CircleDashed, type LucideIcon, MessageCircleWarning } from "lucide-preact";
-import type { Recorded } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
+import type { Recorded } from "./view.ts";
 
 interface Standing {
   readonly title: string;

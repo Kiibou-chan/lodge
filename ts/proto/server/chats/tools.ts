@@ -1,0 +1,66 @@
+import type { Seeder } from "../seed/agent.ts";
+import { area, decision, entry } from "../seed/drafts.ts";
+import type { ChatLog } from "./log.ts";
+import type { Proposable } from "./types.ts";
+
+// The role the session writes records and thread messages as.
+const ROLE = "coordinator";
+
+export interface Note {
+  readonly area: readonly [name: string, title: string, intro: string];
+  readonly title: string;
+  readonly text: string;
+  readonly why: string;
+  // Her words the record rests on; without them the session concluded it.
+  readonly quote?: string;
+}
+
+// What a session can do in a project's chat, each as one call that the chat's log keeps. `add`
+// and `reply` are operations of the server; the others are tools it would have to grow.
+export function sessionTools(s: Seeder, log: ChatLog) {
+  const call = { kind: "call", by: "session" } as const;
+  return {
+    say: (text: string) => log.put({ kind: "message", by: "session", text }),
+    heading: (title: string) => log.put({ ...call, tool: "heading", title }),
+    openPoints: (points: readonly string[]) => log.put({ ...call, tool: "open-points", points }),
+    propose: (operation: Proposable, title: string, text: string, value: string) =>
+      log.put({ ...call, tool: "propose", operation, title, text, value }),
+    // Adds a decision with the entry it creates, and confirms it with her words where it has them.
+    async add(n: Note) {
+      const [name, title, intro] = n.area;
+      const id = await s.mint();
+      const first = !log.events.some(
+        (event) => event.kind === "call" && event.tool === "add" && event.area === title,
+      );
+      const when = log.now().slice(0, 16).replace("T", " ");
+      const record = await s.add(
+        decision(
+          {
+            title: n.title,
+            by: ROLE,
+            changes: [{ entry: id, action: "create" }],
+            ...(n.quote ? { quote: { text: n.quote, where: "project chat", when } } : {}),
+          },
+          n.text,
+          n.why,
+        ),
+        entry(id, name, n.title, n.text),
+        ...(first ? [area(name, title, intro, [id])] : []),
+      );
+      if (n.quote) await s.confirm(record, n.quote);
+      log.put({
+        ...call,
+        tool: "add",
+        record,
+        title: n.title,
+        area: title,
+        basis: n.quote ? "said" : "inferred",
+      });
+      return record;
+    },
+    async reply(ref: string, thread: string, text: string) {
+      await s.agent("reply", { thread, by: ROLE, text });
+      log.put({ ...call, tool: "reply", ref, thread, text });
+    },
+  };
+}

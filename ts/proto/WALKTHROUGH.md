@@ -108,6 +108,36 @@ The thread folds open under the card, the same session answers it, and it stays 
 "Wrong" opens a concern and "confusing" a doubt.
 The card's thread is for that record; the main chat moves the brainstorm on.
 
+## A chat an agent could have made
+
+Her test for everything the chat shows (2026-11-30): "this should be replayable with an actual agents given the lodge tools it gets and all of the interactions should make sense in context for me and for an agent."
+
+So a chat is a list, in order, of what was said and of each call to lodge that she or the session made in it, and the page draws the chat from that list alone.
+A session that reads the list back knows everything the page showed her.
+
+The calls the prototype's chat uses, as the agent proposes them; the list is hers to cut down.
+
+| Call | By | What it does | In lodge's server today |
+|---|---|---|---|
+| `add` | session | Adds a decision with the entry it creates; with her words as its quote it is confirmed as hers, without them it stays the session's and unconfirmed | Yes |
+| `confirm` | her | Confirms a record | Yes |
+| `ask`, `reply`, `close` | either | A thread on a record: open it, answer in it, resolve it | Yes |
+| `propose` | session | Names an operation and its arguments, and waits for her yes; nothing happens before | Partly: a held draft and a relayed act exist, a proposal for any operation does not |
+| `answer` | her | Yes or no to a proposal; on yes the server runs the named operation and notes what it made | Partly, with `propose` |
+| `heading` | session | Heads the stretch of the chat that follows; the outline lists the headings | No |
+| `open-points` | session | Replaces the session's list of what the chat has not settled | No |
+| `stop` | her | Stops the reply that runs | No |
+
+Three things are not calls:
+
+- **The conversation itself.** The server stores no messages; a chat needs them kept, with the calls between them in order.
+- **What she has seen.** The page reports which records were on her screen; a session can read that, and nothing else writes it.
+- **What she does beside the chat.** Confirming a record or writing in a thread on one happens on the record, not in the chat, so the server notes it in the chat's list where the record came from it. In the chat it shows as a quiet line.
+
+Operations a proposal names in the prototype: `task-new` exists; `project-rename` does not, since a project's name is its key.
+
+Not designed: when a session sets or changes a heading, whether she can set one, and whether a session answers in a record's thread or in the chat.
+
 ## A plan, from mock to merge
 
 ### The mock

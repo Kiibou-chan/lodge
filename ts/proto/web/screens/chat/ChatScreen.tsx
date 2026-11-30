@@ -1,18 +1,21 @@
-import { ListTree, NotebookPen } from "lucide-preact";
+import { Braces, ListTree, NotebookPen } from "lucide-preact";
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { readChat, sayInChat, stopTurn } from "../../api/chat.ts";
 import { type Shown, showRecord } from "../../api/records.ts";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { SessionDot } from "../../parts/chat/SessionDot.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
+import { useRemembered } from "../../parts/Memory.tsx";
 import { useLoad, usePolled } from "../../parts/useLoad.ts";
 import { labelOf, loadMarks } from "../../state/marks.ts";
 import { agentName } from "../sessions/states.ts";
+import { ChatCalls } from "./ChatCalls.tsx";
 import { ChatFlow } from "./ChatFlow.tsx";
 import { ChatOutline } from "./ChatOutline.tsx";
 import { Recorded } from "./Recorded.tsx";
+import { viewOf } from "./view.ts";
 
 const POLL_MS = 2000;
 type Sheet = "outline" | "recorded";
@@ -39,8 +42,10 @@ export function ChatScreen({ project, chooser }: Props) {
     "The chat did not load",
   );
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [calls, setCalls] = useRemembered("calls", false);
   const [picked, setPicked] = useState<string | null>(null);
-  const chat = loaded.data?.project === project ? loaded.data : null;
+  const read = loaded.data?.project === project ? loaded.data : null;
+  const chat = useMemo(() => read && viewOf(read), [read]);
   const ids = chat?.items.flatMap((item) => (item.kind === "record" ? [item.record] : [])) ?? [];
   const records = useLoad(
     () => readRecords(project, ids),
@@ -78,6 +83,15 @@ export function ChatScreen({ project, chooser }: Props) {
         <span class="meta">Project chat · {agentName(chat.agent)}</span>
         <SessionDot state={chat.state} />
         {chat.state === "asks" && <span class="meta">{chat.status}</span>}
+        <button
+          type="button"
+          class="chat-calls-switch"
+          aria-pressed={calls}
+          onClick={() => setCalls(!calls)}
+        >
+          <Braces size={15} aria-hidden="true" />
+          Calls
+        </button>
         <span class="chat-sheets">
           <button
             type="button"
@@ -103,13 +117,17 @@ export function ChatScreen({ project, chooser }: Props) {
         <ChatOutline chat={chat} onGo={goTo} />
       </aside>
       <div class="chat-middle">
-        <ChatFlow
-          chat={chat}
-          records={records.data ?? NONE}
-          picked={picked}
-          onPick={pick}
-          onChanged={changed}
-        />
+        {calls && read ? (
+          <ChatCalls chat={read} />
+        ) : (
+          <ChatFlow
+            chat={chat}
+            records={records.data ?? NONE}
+            picked={picked}
+            onPick={pick}
+            onChanged={changed}
+          />
+        )}
         <ChatField
           who={agentName(chat.agent)}
           working={chat.state === "working"}

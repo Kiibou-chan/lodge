@@ -1,0 +1,58 @@
+import type { Chat, ChatEvent } from "../../api/chat.ts";
+import { stamp } from "../../parts/stamp.ts";
+
+type Tool = Extract<ChatEvent, { kind: "call" }>["tool"];
+// Whether lodge's server has the operation behind a call today.
+const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
+  add: "yes",
+  confirm: "yes",
+  ask: "yes",
+  reply: "yes",
+  close: "yes",
+  propose: "partly",
+  answer: "partly",
+  heading: "no",
+  "open-points": "no",
+  stop: "no",
+};
+const GAP = { yes: null, partly: "Partly in lodge", no: "Not in lodge yet" } as const;
+const WHO = { person: "You", session: "Session" } as const;
+
+// The arguments of a call, without what every event carries.
+const argsOf = ({ id, at, by, kind, ...rest }: ChatEvent) =>
+  "tool" in rest ? JSON.stringify({ ...rest, tool: undefined }, null, 1) : "";
+
+// The chat as a session reads it back: every message, and every call to lodge by the person or
+// the session, in order. The page draws the chat from this list alone.
+export function ChatCalls({ chat }: { readonly chat: Chat }) {
+  return (
+    <div class="chat-flow chat-calls">
+      <p class="meta">
+        The chat as a session reads it back: each message, and each call to lodge by you or by the
+        session. The page draws the chat from this list alone.
+      </p>
+      <ol>
+        {chat.events.map((event) => (
+          <li key={event.id} class="call-row" data-by={event.by}>
+            <span class="meta">
+              {stamp(event.at)} · {WHO[event.by]}
+            </span>
+            {event.kind === "message" ? (
+              <p class="call-text">{event.text}</p>
+            ) : (
+              <>
+                <code>{event.tool}</code>
+                {GAP[IN_LODGE[event.tool]] && (
+                  <span class="kind" data-tone="held">
+                    {GAP[IN_LODGE[event.tool]]}
+                  </span>
+                )}
+                <pre class="call-args">{argsOf(event)}</pre>
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

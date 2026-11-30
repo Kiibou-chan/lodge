@@ -1,43 +1,58 @@
-// A project's chat as its page shows it. The server keeps no conversation, so the prototype keeps
-// made-up ones in memory; the records a chat wrote down are real records of the project.
+// A project's chat as a session would read it back: what was said, and each call to lodge that
+// the person or the session made in it. The page draws from this list alone. The server keeps no
+// conversation, so the prototype keeps these in memory; what a call made is real.
 interface Placed {
   readonly id: string;
   readonly at: string;
+  readonly by: "person" | "session";
 }
-// A heading the session gives a stretch of the talk; the outline lists them.
-type Topic = Placed & { readonly kind: "topic"; readonly title: string };
-type Said = Placed & {
-  readonly kind: "message";
-  readonly by: "session" | "person";
-  readonly text: string;
-};
-// A quiet line on what happened to the session, such as a stopped turn.
-type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
-// A record the session wrote down where it came up.
-type Recorded = Placed & {
-  readonly kind: "record";
-  // The decision's ID.
-  readonly record: string;
-  // The title of the area its entry stands in.
-  readonly area: string;
-  // said: the person's own words, restated; inferred: what the session concluded or chose itself.
-  readonly basis: "said" | "inferred";
-  // Whether the person had the card on her screen.
-  readonly seen: boolean;
-};
-// An action with an effect, which the session proposes and the person answers.
-export type Proposed = Placed & {
-  readonly kind: "action";
-  readonly act: "rename" | "plan";
-  readonly title: string;
-  readonly text: string;
-  // The new name, or the plan's title.
-  readonly value: string;
-  readonly state: "asks" | "done" | "declined";
-  // The ID of what the action made, for a plan its task.
-  readonly made: string | null;
-};
-export type ChatItem = Topic | Said | Noticed | Recorded | Proposed;
+// The operation a proposal would run on her yes.
+export type Proposable = "project-rename" | "task-new";
+type Call =
+  // The session heads the stretch of the chat that follows.
+  | { readonly tool: "heading"; readonly title: string }
+  // The session replaces its list of what the chat has not settled.
+  | { readonly tool: "open-points"; readonly points: readonly string[] }
+  // The session added a decision with the entry it creates. said: restated from her words and
+  // confirmed with them; inferred: concluded or chosen by the session.
+  | {
+      readonly tool: "add";
+      readonly record: string;
+      readonly title: string;
+      readonly area: string;
+      readonly basis: "said" | "inferred";
+    }
+  // The session asks for her yes to an operation with an effect.
+  | {
+      readonly tool: "propose";
+      readonly operation: Proposable;
+      readonly title: string;
+      readonly text: string;
+      // The new name, or the plan's title.
+      readonly value: string;
+    }
+  // Her answer to a proposal, and the ID of what the operation made.
+  | {
+      readonly tool: "answer";
+      readonly proposal: string;
+      readonly accept: boolean;
+      readonly made: string | null;
+    }
+  | { readonly tool: "stop" }
+  // What was done to a record of this chat or in a thread on one, beside the chat.
+  | { readonly tool: "confirm"; readonly record: string }
+  | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }
+  | { readonly tool: "reply"; readonly ref: string; readonly thread: string; readonly text: string }
+  | { readonly tool: "close"; readonly ref: string; readonly thread: string };
+
+export type ChatEvent = Placed &
+  ({ readonly kind: "message"; readonly text: string } | ({ readonly kind: "call" } & Call));
+// An event before the log gives it an ID and a time.
+export type Fresh = ChatEvent extends infer Each
+  ? Each extends ChatEvent
+    ? Omit<Each, "id" | "at">
+    : never
+  : never;
 
 export interface Chat {
   readonly project: string;
@@ -45,7 +60,7 @@ export interface Chat {
   // asks: a proposal waits for her; working: a turn runs; idle: waits for her next message.
   readonly state: "asks" | "working" | "idle";
   readonly status: string;
-  readonly items: readonly ChatItem[];
-  // What the talk left open, as the session lists it.
-  readonly open: readonly string[];
+  readonly events: readonly ChatEvent[];
+  // The events she had on her screen.
+  readonly seen: readonly string[];
 }

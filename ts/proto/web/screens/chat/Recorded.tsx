@@ -1,9 +1,9 @@
 import { Zap } from "lucide-preact";
-import type { Recorded as Card, Chat, Proposed } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { count } from "../../parts/count.ts";
 import { RecordDetail } from "./RecordDetail.tsx";
 import { standingOf } from "./standing.ts";
+import type { Recorded as Card, ChatView, Proposed } from "./view.ts";
 
 const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
   asks: "Waiting for your answer",
@@ -12,7 +12,7 @@ const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
 };
 
 interface Props {
-  readonly chat: Chat;
+  readonly chat: ChatView;
   readonly records: ReadonlyMap<string, Shown>;
   // The chat item of the record that is open here.
   readonly picked: string | null;

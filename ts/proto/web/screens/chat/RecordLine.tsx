@@ -1,7 +1,7 @@
 import { useRef } from "preact/hooks";
-import type { Recorded } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { standingOf } from "./standing.ts";
+import type { Recorded } from "./view.ts";
 
 interface Props {
   readonly item: Recorded;

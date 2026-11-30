@@ -1,10 +1,10 @@
-import type { Chat } from "../../api/chat.ts";
+import type { ChatView } from "./view.ts";
 
 interface Props {
-  readonly chat: Chat;
+  readonly chat: ChatView;
   readonly onGo: (item: string) => void;
 }
-// What the talk went through, as the session headed it, and what it left open.
+// What the chat went through, as the session headed it, and what it left open.
 export function ChatOutline({ chat, onGo }: Props) {
   const topics = chat.items.filter((item) => item.kind === "topic");
   return (

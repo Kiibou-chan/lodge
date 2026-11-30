@@ -1,4 +1,3 @@
-import type { Recorded } from "../../api/chat.ts";
 import { confirmRecord, type Shown } from "../../api/records.ts";
 import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
@@ -7,6 +6,7 @@ import { Threads } from "../../parts/Threads.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { answered } from "../../state/waiting.ts";
 import { standingOf } from "./standing.ts";
+import type { Recorded } from "./view.ts";
 
 // What is written when she confirms a record with one click.
 const CONFIRMED = "Confirmed beside the project chat.";

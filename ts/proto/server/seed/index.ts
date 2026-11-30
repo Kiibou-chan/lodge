@@ -1,5 +1,5 @@
+import type { ChatLog } from "../chats/log.ts";
 import { seedShelfChat } from "../chats/shelf.ts";
-import type { Chat } from "../chats/types.ts";
 import type { World } from "../world.ts";
 import { type Seeder, seedProject } from "./agent.ts";
 import { seedKilnRecords } from "./kiln-records.ts";
@@ -29,7 +29,7 @@ export interface Seeded {
   // The calls of each made-up project, for the desks that write to one later.
   readonly seeders: Map<string, Seeder>;
   // The chat of the project that is a day into its first talk.
-  readonly shelf: Chat;
+  readonly shelf: ChatLog;
 }
 // The local date a day ago, as a new project's default name carries it.
 const yesterday = () => new Date(Date.now() - 86_400_000).toLocaleDateString("sv");

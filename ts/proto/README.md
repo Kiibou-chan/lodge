@@ -355,6 +355,20 @@ This replaces the cards and the folded threads described in the two sections abo
 
 A second pass judged rules 16 to 23, and all rules for the new lines: its certain findings are applied (no empty state while a list loads, a visible error at New project), its low-confidence ones are not.
 
+## A chat as a list of calls
+
+Her test (2026-11-30): "this should be replayable with an actual agents given the lodge tools it gets and all of the interactions should make sense in context for me and for an agent."
+The calls and what lodge lacks for them are in [WALKTHROUGH.md](WALKTHROUGH.md), "A chat an agent could have made".
+
+- **The prototype's server keeps a chat as a list of messages and calls** (`server/chats/log.ts`, `types.ts`), and the session's side goes through one set of tools (`tools.ts`).
+- **The seeded chat is a replay**: `shelf.ts` makes the same calls in order, and the records and the thread they write are real.
+- **The page draws from the list alone** (`web/screens/chat/view.ts`): headings, record lines, proposals with their answer, the open points, and quiet lines.
+- **What she does beside the chat is in the list**: confirming a record of the chat, or opening, answering, or resolving a thread on one, adds a call by her, shown as a quiet line.
+- **"Calls" in the chat's head** shows the list itself, as a session reads it back, and marks each call that lodge's server does not have yet.
+
+Still made up: the session's replies, and the turn that adds her first sentence as a record.
+Not built: a session that answers in a thread, or reacts to what she did beside the chat.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).

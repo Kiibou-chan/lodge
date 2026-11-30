@@ -1,6 +1,6 @@
-import type { Chat, Recorded } from "../../api/chat.ts";
+import type { ChatView, Recorded } from "./view.ts";
 
-type Item = Chat["items"][number];
+type Item = ChatView["items"][number];
 // Records the session wrote down one after another, shown as one block.
 interface RecordBlock {
   readonly kind: "records";

@@ -22,7 +22,8 @@
   gap: 0.4rem;
   margin-left: auto;
 }
-.chat-sheets button {
+.chat-sheets button,
+.chat-calls-switch {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -35,7 +36,8 @@
   border-radius: var(--radius);
   cursor: pointer;
 }
-.chat-sheets button[aria-pressed="true"] {
+.chat-sheets button[aria-pressed="true"],
+.chat-calls-switch[aria-pressed="true"] {
   color: var(--ink);
   border-color: var(--accent);
 }
@@ -259,6 +261,41 @@
 }
 .record-detail .threads h3 {
   font-size: var(--text-small);
+}
+.chat-calls {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  mask-image: none;
+}
+.chat-calls > * {
+  width: 100%;
+  max-width: var(--chat-col);
+  margin-inline: auto;
+}
+.chat-calls ol {
+  display: grid;
+  gap: 0.5rem;
+}
+.call-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--line);
+}
+.call-row[data-by="person"] {
+  border-left-color: var(--accent);
+}
+.call-text,
+.call-args {
+  flex-basis: 100%;
+  white-space: pre-wrap;
+}
+.call-args {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
 }
 .sheet-shade {
   display: none;

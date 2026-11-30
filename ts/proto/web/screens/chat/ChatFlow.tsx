@@ -1,4 +1,4 @@
-import { type Chat, markSeen } from "../../api/chat.ts";
+import { markSeen } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { Entry, Notice, Working } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
@@ -6,9 +6,10 @@ import { ActionLine } from "./ActionLine.tsx";
 import { blocksOf } from "./blocks.ts";
 import { RecordLine } from "./RecordLine.tsx";
 import { useSeen } from "./useSeen.ts";
+import type { ChatView } from "./view.ts";
 
 interface Props {
-  readonly chat: Chat;
+  readonly chat: ChatView;
   readonly records: ReadonlyMap<string, Shown>;
   // The chat item of the record that is open beside the chat.
   readonly picked: string | null;

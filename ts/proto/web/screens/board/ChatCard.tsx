@@ -9,7 +9,7 @@ import { stateOf } from "../sessions/states.ts";
 // The way from the overview into the project's chat in its own place, with what was last said.
 export function ChatCard({ project }: { readonly project: string }) {
   const chat = useLoad(() => readChat(project), [project]).data;
-  const last = chat?.items.findLast((item) => item.kind === "message");
+  const last = chat?.events.findLast((event) => event.kind === "message");
   const state = chat && stateOf({ ended: null, state: chat.state });
   return (
     <Link href={chatPath(project)} class="chat-card" data-tone={last && state?.tone}>

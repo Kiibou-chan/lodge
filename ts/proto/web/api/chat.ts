@@ -3,54 +3,58 @@ import { call } from "./client.ts";
 interface Placed {
   readonly id: string;
   readonly at: string;
+  readonly by: "person" | "session";
 }
-// A heading the session gives a stretch of the talk.
-type Topic = Placed & { readonly kind: "topic"; readonly title: string };
-type Said = Placed & {
-  readonly kind: "message";
-  readonly by: "session" | "person";
-  readonly text: string;
-};
-// A quiet line on what happened to the session, such as a stopped turn.
-type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
-// A record the session wrote down where it came up.
-export type Recorded = Placed & {
-  readonly kind: "record";
-  readonly record: string;
-  // The title of the area its entry stands in.
-  readonly area: string;
-  // said: the person's own words, restated; inferred: what the session concluded or chose itself.
-  readonly basis: "said" | "inferred";
-  // Whether the person had the card on her screen.
-  readonly seen: boolean;
-};
-// An action with an effect, which the session proposes and the person answers.
-export type Proposed = Placed & {
-  readonly kind: "action";
-  readonly act: "rename" | "plan";
-  readonly title: string;
-  readonly text: string;
-  readonly value: string;
-  readonly state: "asks" | "done" | "declined";
-  // The ID of what the action made, for a plan its task.
-  readonly made: string | null;
-};
-type ChatItem = Topic | Said | Noticed | Recorded | Proposed;
+// The operation a proposal would run on the person's yes.
+export type Proposable = "project-rename" | "task-new";
+// A call to lodge that the person or the session made in a chat.
+type Call =
+  | { readonly tool: "heading"; readonly title: string }
+  | { readonly tool: "open-points"; readonly points: readonly string[] }
+  | {
+      readonly tool: "add";
+      readonly record: string;
+      readonly title: string;
+      readonly area: string;
+      // said: the person's own words, restated; inferred: what the session concluded or chose.
+      readonly basis: "said" | "inferred";
+    }
+  | {
+      readonly tool: "propose";
+      readonly operation: Proposable;
+      readonly title: string;
+      readonly text: string;
+      readonly value: string;
+    }
+  | {
+      readonly tool: "answer";
+      readonly proposal: string;
+      readonly accept: boolean;
+      // The ID of what the operation made, for a plan its task.
+      readonly made: string | null;
+    }
+  | { readonly tool: "stop" }
+  | { readonly tool: "confirm"; readonly record: string }
+  | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }
+  | { readonly tool: "reply"; readonly ref: string; readonly thread: string; readonly text: string }
+  | { readonly tool: "close"; readonly ref: string; readonly thread: string };
+export type ChatEvent = Placed &
+  ({ readonly kind: "message"; readonly text: string } | ({ readonly kind: "call" } & Call));
 
-// A project's chat, as the prototype's server makes it up.
+// A project's chat as a session would read it back: its messages and calls in order. The
+// prototype's server makes the session's side up.
 export interface Chat {
   readonly project: string;
   readonly agent: string;
   readonly state: "asks" | "working" | "idle";
   readonly status: string;
-  readonly items: readonly ChatItem[];
-  // What the talk left open, as the session lists it.
-  readonly open: readonly string[];
+  readonly events: readonly ChatEvent[];
+  // The events the person had on her screen.
+  readonly seen: readonly string[];
 }
 
 export const readChat = (project: string) => call<Chat>("chat-read", { project });
 export const sayInChat = (project: string, text: string) => call("chat-say", { project, text });
-// Stops the turn that runs; answers whether one ran.
 export const stopTurn = (project: string) => call("chat-stop", { project });
 export const answerProposal = (project: string, item: string, accept: boolean) =>
   call("chat-act", { project, item, accept });

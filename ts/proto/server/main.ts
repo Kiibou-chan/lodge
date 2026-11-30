@@ -28,6 +28,9 @@ const chats = chatDesk(
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 
+// What the person does to a record or in a thread, which a chat notes when it is about its own.
+const WITNESSED = new Set(["confirm", "ask", "reply", "close"]);
+
 // The brief a session on a task would get, put together from the task: the server writes one only
 // with a runner.
 async function briefFor(body: Record<string, unknown>) {
@@ -64,6 +67,8 @@ async function api(operation: string, body: Record<string, unknown>): Promise<Re
       result: await runAsSession(ask, body["project"] as string, body["session"] as string),
     });
   const response = (await world.asPerson(operation, body)) as Response;
+  if (response.ok && WITNESSED.has(operation))
+    chats.witness(operation, body, ((await response.clone().json()) as { result: unknown }).result);
   if (operation !== "waiting-across" || !response.ok) return response;
   const real = (await response.json()) as { result: { at: string; thread?: string }[] };
   // The server sends a thread's question as text; the seeded options ride along as data.

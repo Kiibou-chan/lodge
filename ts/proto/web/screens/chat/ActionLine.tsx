@@ -1,13 +1,14 @@
 import { Zap } from "lucide-preact";
-import { answerProposal, type Proposed } from "../../api/chat.ts";
+import { answerProposal } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { useAction } from "../../parts/useAction.ts";
+import type { Proposed } from "./view.ts";
 
-const ACCEPT: Readonly<Record<Proposed["act"], string>> = {
-  rename: "Rename",
-  plan: "Create the plan",
+const ACCEPT: Readonly<Record<Proposed["operation"], string>> = {
+  "project-rename": "Rename",
+  "task-new": "Create the plan",
 };
 const OUTCOME = { done: "Done", declined: "Not done" } as const;
 
@@ -43,7 +44,7 @@ export function ActionLine({ project, item, onChanged }: Props) {
       </p>
       <span class="button-row">
         <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
-          {ACCEPT[item.act]}
+          {ACCEPT[item.operation]}
         </Button>
         <Button disabled={action.pending} onClick={() => void answer(false)}>
           Not now
