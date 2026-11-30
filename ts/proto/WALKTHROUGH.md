@@ -141,7 +141,7 @@ Two things a chat needs that are not calls of the session either:
 - **Going back.** She takes the chat back to just before one of her messages; the session's calls since are undone and its conversation continues from the turn before. lodge cannot take a record back, only replace it, and its events are never deleted, so this is the largest gap: the prototype copies the project's rows and puts the copy back.
 - **Resuming.** A chat is there again after the server restarts, and its session continues its conversation. The prototype keeps the list, and the conversation each turn left, in a file.
 
-Operations a proposal names in the prototype: `task-new` exists; `project-rename` does not, since a project's name is its key.
+Operations a proposal names in the prototype: `task-new` exists; `project-rename` does not, since a project's name is its key; the prototype moves the project's rows to a project under the new name, and a first name that is only a date makes a rename the usual case.
 
 Not designed: when a session sets or changes a heading, whether she can set one, and whether a session answers in a record's thread or in the chat.
 

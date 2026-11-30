@@ -60,7 +60,11 @@ async function ask(operation: string, body: Record<string, unknown>): Promise<un
   return answer.result;
 }
 
-async function api(operation: string, body: Record<string, unknown>): Promise<Response> {
+async function api(operation: string, sent: Record<string, unknown>): Promise<Response> {
+  // A page or a session may still call a renamed project by its earlier name; only the chat's
+  // own read is told so.
+  const renamed = typeof sent["project"] === "string" && operation !== "chat-read";
+  const body = renamed ? { ...sent, project: chats.nameOf(sent["project"] as string) } : sent;
   // A stop reaches both desks: the session ends, and the waiting item about it closes.
   const fromSessions = sessions.answer(operation, body);
   const sampled =

@@ -15,6 +15,11 @@ const AGENT = "claude-code";
 // How long the desk waits after a change before it writes a chat to its file.
 const SAVE_MS = 800;
 // The local date, as a new project's default name carries it.
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, "-")
+    .replace(/^-|-$/gu, "");
 const today = () => new Date().toLocaleDateString("sv");
 
 interface Deps {
@@ -46,7 +51,11 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   // The projects made here, whose chats are kept between runs.
   const made = new Set<string>();
   const saves = new Map<string, ReturnType<typeof setTimeout>>();
-  const logOf = (project: string) => {
+  // The earlier names of projects that a rename moved, each with the name it has now.
+  const moved = new Map<string, string>();
+  const nameOf = (project: string) => moved.get(project) ?? project;
+  const logOf = (asked: string) => {
+    const project = nameOf(asked);
     const kept = logs.get(project) ?? chatLog(project);
     logs.set(project, kept);
     return kept;
@@ -111,10 +120,39 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       given[0]?.text ?? "",
     );
   };
+  // Gives a project the name its new label makes, with everything it holds. The server has no
+  // rename, since a project's name is its key: the project is made anew under the new name and
+  // its rows are moved over. Answers with the name it has afterwards.
+  const move = async (log: ChatLog, label: string) => {
+    const old = log.project;
+    const seeder = deps.seeders.get(old);
+    const base = slug(label);
+    if (!seeder || base === "" || base === old) return old;
+    let name = base;
+    for (let n = 2; deps.seeders.has(name); n += 1) name = `${base}-${n}`;
+    const rows = await deps.rows.take(old);
+    deps.seeders.set(name, await deps.create(name));
+    // The old rows go first: an event's number may be held by one row only.
+    await deps.rows.put(old, {});
+    await deps.rows.put(name, rows);
+    deps.seeders.delete(old);
+    logs.set(name, chatLog(name, log.kept()));
+    logs.delete(old);
+    for (const [earlier, now] of moved) if (now === old) moved.set(earlier, name);
+    moved.set(old, name);
+    if (made.delete(old)) {
+      made.add(name);
+      clearTimeout(saves.get(old));
+      await deps.keep.drop(old);
+      touched(name);
+    }
+    return name;
+  };
   // Runs the operation a proposal names; answers with the ID of what it made.
   const carryOut = async (log: ChatLog, proposal: Proposal): Promise<string | null> => {
     if (proposal.operation === "project-rename") {
-      deps.rename(log.project, proposal.value);
+      const name = await move(log, proposal.value).catch(() => log.project);
+      deps.rename(name, proposal.value);
       return null;
     }
     const seeder = deps.seeders.get(log.project);
@@ -134,14 +172,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     const proposal = unanswered(log).find((each) => each.id === id);
     if (!proposal) return {};
     const result = accept ? await carryOut(log, proposal) : null;
-    log.put({ kind: "call", by: "person", tool: "answer", proposal: id, accept, made: result });
-    if (!accept) return {};
-    says(
-      log,
-      result
-        ? `Created the plan “${proposal.value}”. It is at its first step.`
-        : `Renamed to “${proposal.value}”.\nIn this prototype, the project's address keeps its old name.`,
-    );
+    // A rename moves the chat to the project's new name.
+    const now = logOf(log.project);
+    now.put({ kind: "call", by: "person", tool: "answer", proposal: id, accept, made: result });
+    if (accept)
+      says(
+        now,
+        result
+          ? `Created the plan “${proposal.value}”. It is at its first step.`
+          : `Renamed to “${proposal.value}”.`,
+      );
+    touched(now.project);
     return {};
   };
   const create = async () => {
@@ -228,11 +269,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       if (operation === "project-new") return create();
       if (!operation.startsWith("chat-")) return undefined;
       const log = logOf(body["project"] as string);
-      if (operation === "chat-read") return Promise.resolve(view(log));
+      if (operation === "chat-read")
+        return Promise.resolve(
+          log.project === body["project"]
+            ? view(log)
+            : { ...view(log), movedFrom: body["project"] as string },
+        );
       return act(log, operation, body)?.finally(() => touched(log.project));
     },
     witness,
     touched,
+    nameOf,
     // Brings back the chats kept from earlier runs, each with its project as it stood.
     async resume() {
       for (const kept of await deps.keep.all()) {
@@ -241,7 +288,15 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         if (kept.label !== null) deps.rename(kept.project, kept.label);
         deps.seeders.set(kept.project, seeder);
         made.add(kept.project);
-        logs.set(kept.project, chatLog(kept.project, kept.log));
+        const log = chatLog(kept.project, kept.log);
+        logs.set(kept.project, log);
+        // A project renamed before a rename moved it still has its dated name.
+        if (
+          kept.label !== null &&
+          kept.project.startsWith("new-") &&
+          !kept.label.startsWith("New ")
+        )
+          deps.rename(await move(log, kept.label), kept.label);
       }
     },
   };

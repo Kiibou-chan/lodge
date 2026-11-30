@@ -401,6 +401,8 @@ From her first real chat (2026-11-30): "some of the questions should be settled 
   lodge's server has no such operation, and its events cannot be deleted; the prototype lifts that rule on its own database.
 - **A chat of a project made in the prototype is kept between runs**, with the project as it stood (`server/chats/keep.ts`), in the cache folder of the machine and never in the repository.
   The made-up projects and their chats start anew with every run.
+- **A rename gives the project its new name as its address** (her, 2026-11-30: "I don't like it that the address is the first temporary one").
+  lodge's server has no rename, since a project's name is its key, so the prototype makes the project anew under the new name and moves its rows over; the earlier name still leads to it.
 - **A session's call after its reply is refused**: the first real chat showed a reply that came before its records.
 - **The session's instructions name nobody**: "the author", and records worded about the project (her, 2026-11-30: "the tool should assume a neutral identity on an author unless otherwise stated somewhere. And possibly not even write points like "She uses the ..." but reword it differently?").
 

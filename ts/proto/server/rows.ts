@@ -38,14 +38,19 @@ export function projectRows(database: Kysely<any>) {
         ).rows;
       return rows;
     },
-    // Replaces the project's rows with the copy.
+    // Replaces the project's rows with the copy, which may be another project's: every row then
+    // belongs to this one.
     async put(project: string, rows: Rows) {
       // Found before the transaction, which holds the one connection.
       const all = await tables();
       await database.transaction().execute(async (step) => {
         for (const table of all) {
           await sql`delete from ${sql.table(table)} where project = ${project}`.execute(step);
-          for (const row of rows[table] ?? []) await step.insertInto(table).values(row).execute();
+          for (const row of rows[table] ?? [])
+            await step
+              .insertInto(table)
+              .values({ ...row, project })
+              .execute();
         }
       });
     },

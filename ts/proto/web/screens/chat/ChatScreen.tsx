@@ -1,6 +1,6 @@
 import { Braces, ListTree, NotebookPen } from "lucide-preact";
 import type { ComponentChildren } from "preact";
-import { useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { readChat, rewindChat, sayInChat, stopTurn } from "../../api/chat.ts";
 import { type Shown, showRecord } from "../../api/records.ts";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
@@ -48,6 +48,11 @@ export function ChatScreen({ project, chooser }: Props) {
   const [, setDraft] = useRemembered("draft/chat", "");
   const [, setPointDrafts] = useRemembered<PointDrafts>(POINT_DRAFTS, {});
   const read = loaded.data?.project === project ? loaded.data : null;
+  // A rename gave the project a new name, and with it every address of it.
+  const moved = loaded.data?.movedFrom === project ? loaded.data.project : null;
+  useEffect(() => {
+    if (moved) location.replace(location.pathname.replaceAll(project, moved));
+  }, [moved, project]);
   const chat = useMemo(() => read && viewOf(read), [read]);
   const ids = chat?.items.flatMap((item) => (item.kind === "record" ? [item.record] : [])) ?? [];
   const records = useLoad(

@@ -74,6 +74,8 @@ export interface Chat {
   readonly seen: readonly string[];
   // The person's messages and sets of answers that the chat can go back to.
   readonly rewindable: readonly string[];
+  // The name the chat was asked for, where the project has been renamed since.
+  readonly movedFrom?: string;
 }
 
 export const readChat = (project: string) => call<Chat>("chat-read", { project });

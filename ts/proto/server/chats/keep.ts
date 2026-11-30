@@ -1,4 +1,4 @@
-import { mkdir, readdir } from "node:fs/promises";
+import { mkdir, readdir, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Rows } from "../rows.ts";
@@ -40,6 +40,10 @@ export function chatKeep(folder = FOLDER) {
       await mkdir(folder, { recursive: true });
       await Bun.write(join(folder, `${chat.project}.json`), text);
       written.set(chat.project, text);
+    },
+    async drop(project: string) {
+      written.delete(project);
+      await rm(join(folder, `${project}.json`), { force: true });
     },
     async all(): Promise<KeptChat[]> {
       const names = await readdir(folder).catch(() => [] as string[]);
