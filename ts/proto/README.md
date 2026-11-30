@@ -102,13 +102,18 @@ Seen while building, for the server and not changed here:
 
 ## Step 4: what is there
 
-- Board, per project (s-bxws89): one column per step, a card per plan and per task with no plan, and a plan's child tasks inside its card.
-- The columns are the plan workflow's steps in order, a step only the task workflow has after the step it follows there (`recheck` after `fix`), and `done` last; a project with no workflow has `open` and `done`.
+- Board, per project (s-bxws89): one row per step down the page, a card per plan and per task with no plan, and a plan's child tasks inside its card.
+- The steps are the plan workflow's in order, a step only the task workflow has after the step it follows there (`recheck` after `fix`), and `done` last; a project with no workflow has `open` and `done`.
+- A strip at the top names every step with its number of cards; a step with cards jumps to its row, and a step with none has no row.
+- Within a row the cards sit side by side as the width allows, the card longest at the step first.
 - A card: title, kind, who it is assigned to, how long it has been at the step, and what needs a look: that it waits for you (counted from the waiting list), a flag, and what a running session last said it is doing.
-- A card that waits for you has a coloured left edge; within a column the card longest at the step is first.
+- A card that waits for you has a coloured left edge.
 - A plan's card lists its open child tasks with their steps and their own marks, and counts the done ones.
-- A column folds to a narrow strip with its name and count; empty columns and `done` are folded at first, and what is folded is remembered per project.
-- Below 761 pixels the columns stack, folded ones as one line each.
+- A row folds under its heading; `done` is folded at first, and what is folded is remembered per project.
+
+The first version had one column per step side by side, folded to narrow strips when empty.
+Her reaction: "looking at the board screen I don't think this horizontal layout works very well.."
+The specification entry says one column per step (s-bxws89), so rows are a change to it that waits for her ruling once the look is settled.
 
 The order of work, in her words: "it might make sense to first mock every functional part in since some of these interact so all of that can be taken into account."
 So the per-kind designs for the answers in Waiting wait until steps 5 and 6 are in.
@@ -263,3 +268,11 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-11-30 12:04, on the three looks (PROTO-2): "Console, but I like the option generally to be able to change the look/theme".
   Console is the default; the look and scheme switch stays as part of the product, no longer a prototype control.
   Where the switch lives is open: it floats at the top right for now.
+- 2026-11-30 15:01, on the board in columns: "I don't think this horizontal layout works very well.."
+  The steps now stack as rows at every width.
+- 2026-11-30 15:02, on a session's steps drawn with text marks: "I don't particularly like this styling."
+  They are a checklist with icons now, under a heading with a bar of one segment per step.
+- 2026-11-30 15:03: "The group headers in "sessions" need to be reworked".
+  Shorter titles, each with the state's icon and a rule in its colour; what bothered her is a guess.
+- 2026-11-30 15:04, on the New button in the list head: "that button there looks a bit.. misplaced?"
+  It sits at the right edge of the list head now and says "New session".

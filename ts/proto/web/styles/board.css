@@ -3,64 +3,29 @@
   grid-template-rows: auto auto minmax(0, 1fr);
   height: 100%;
 }
-.board-columns {
-  display: flex;
-  align-items: stretch;
-  gap: 0.5rem;
-  padding: var(--pad);
-  overflow: auto;
-}
-.board-column {
-  flex: 0 0 17rem;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  align-content: start;
-  min-height: 0;
-  background: var(--rail-bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-.board-column h2 {
-  margin: 0;
-  font-size: inherit;
-}
-.board-column h2 button {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.45rem 0.6rem;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.board-column h2 button:hover {
-  color: var(--accent);
-}
-.board-column[data-folded] {
-  flex-basis: 2.1rem;
-  color: var(--ink-soft);
-}
-.board-column[data-folded] h2 button {
-  writing-mode: vertical-rl;
-  height: 100%;
-  padding: 0.6rem 0.45rem;
-  font-weight: 400;
-}
-.column-cards {
-  display: grid;
-  align-content: start;
-  gap: 0.4rem;
-  padding: 0 0.4rem 0.4rem;
+.board-steps {
   overflow-y: auto;
+  padding-bottom: var(--gap);
 }
-.column-cards > .meta {
-  padding: 0.2rem;
+.board-track {
+  padding: var(--pad);
+}
+.board-track a {
+  color: inherit;
+  text-decoration: none;
+}
+.board-track li[data-state="passed"] {
+  border-color: var(--tone-go);
+}
+.board .group-title {
+  font-family: var(--font-mono);
+}
+.step-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  align-items: start;
+  gap: 0.5rem;
+  padding: 0 var(--gap) 0.5rem;
 }
 .board-card {
   display: grid;
@@ -124,20 +89,4 @@
 }
 .card-children .card-marks {
   padding-left: 0.2rem;
-}
-@media (max-width: 760px) {
-  .board-columns {
-    flex-direction: column;
-  }
-  .board-column,
-  .board-column[data-folded] {
-    flex: 0 0 auto;
-  }
-  .board-column[data-folded] h2 button {
-    writing-mode: horizontal-tb;
-    padding: 0.45rem 0.6rem;
-  }
-  .column-cards {
-    overflow-y: visible;
-  }
 }

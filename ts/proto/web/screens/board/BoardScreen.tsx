@@ -1,6 +1,7 @@
 import { Redirect, useLocation } from "wouter-preact";
 import { listProjects } from "../../api/records.ts";
 import { listTasks, readSteps, readViews } from "../../api/tasks.ts";
+import { ListGroup } from "../../parts/group/ListGroup.tsx";
 import { useGroups } from "../../parts/group/useGroups.ts";
 import { Memory } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
@@ -10,7 +11,6 @@ import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { BoardCard } from "./BoardCard.tsx";
-import { BoardColumn } from "./BoardColumn.tsx";
 import { columnsOf, DONE, placed } from "./columns.ts";
 
 async function readBoard(project: string) {
@@ -24,34 +24,54 @@ async function readBoard(project: string) {
   return { groups, views, columns, cards: placed(columns, groups, views) };
 }
 
-function Columns({ project }: { readonly project: string }) {
+// The steps in order with how many cards stand at each; a step with cards jumps to its row.
+function StepCounts({ counts }: { readonly counts: readonly (readonly [string, number])[] }) {
+  return (
+    <ol class="step-track board-track" aria-label="Cards per step">
+      {counts.map(([step, count]) => (
+        <li key={step} data-state={count > 0 ? "passed" : "ahead"}>
+          {count > 0 ? (
+            <a href={`#step-${step}`}>
+              {step} <strong>{count}</strong>
+            </a>
+          ) : (
+            step
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Steps({ project }: { readonly project: string }) {
   const board = useLoad(() => readBoard(project), [project]);
   const groups = useGroups(`board/${project}`);
   if (board.error) return <p class="empty error">{board.error}</p>;
   if (!board.data) return null;
   const { columns, cards, views } = board.data;
   if (board.data.groups.length === 0) return <p class="empty">No tasks yet.</p>;
+  const rows = columns.map((step) => [step, cards.get(step) ?? []] as const);
   return (
-    <div class="board-columns">
-      {columns.map((step) => {
-        const here = cards.get(step) ?? [];
-        // An empty step and the done tasks give their width away until asked for.
-        const atFirst = here.length === 0 || step === DONE;
-        return (
-          <BoardColumn
-            key={step}
-            step={step}
-            count={here.length}
-            folded={groups.folded(step, atFirst)}
-            onFold={() => groups.toggleFold(step, atFirst)}
-          >
-            {here.map((group) => (
-              <BoardCard key={group.task.id} project={project} group={group} views={views} />
-            ))}
-            {here.length === 0 && <p class="meta">Nothing at this step.</p>}
-          </BoardColumn>
-        );
-      })}
+    <div class="board-steps">
+      <StepCounts counts={rows.map(([step, here]) => [step, here.length])} />
+      {rows
+        .filter(([, here]) => here.length > 0)
+        .map(([step, here]) => (
+          <div key={step} id={`step-${step}`}>
+            <ListGroup
+              title={step}
+              facts={here.length}
+              folded={groups.folded(step, step === DONE)}
+              onFold={() => groups.toggleFold(step, step === DONE)}
+            >
+              <div class="step-cards">
+                {here.map((group) => (
+                  <BoardCard key={group.task.id} project={project} group={group} views={views} />
+                ))}
+              </div>
+            </ListGroup>
+          </div>
+        ))}
     </div>
   );
 }
@@ -60,7 +80,7 @@ interface Props {
   readonly project: string | undefined;
   readonly task: string | undefined;
 }
-// A project's tasks in one column per step, or the page of one task.
+// A project's tasks in one row per step, or the page of one task.
 export function BoardScreen({ project, task }: Props) {
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);
@@ -88,7 +108,7 @@ export function BoardScreen({ project, task }: Props) {
           />
         </div>
       )}
-      <Columns key={project} project={project} />
+      <Steps key={project} project={project} />
     </section>
   );
 }
