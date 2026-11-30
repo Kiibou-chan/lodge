@@ -1,10 +1,15 @@
 import type { ChatLog } from "./log.ts";
+import { partOf } from "./roadmap.ts";
 import type { sessionTools } from "./tools.ts";
 import type { Proposable } from "./types.ts";
 
 type Tools = ReturnType<typeof sessionTools>;
 type Body = Readonly<Record<string, unknown>>;
-const PROPOSABLE: readonly string[] = ["project-rename", "task-new"] satisfies Proposable[];
+const PROPOSABLE: readonly string[] = [
+  "project-rename",
+  "task-new",
+  "roadmap",
+] satisfies Proposable[];
 const slug = (title: string) =>
   title
     .toLowerCase()
@@ -33,7 +38,27 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
       throw new Error(`no open point ${id} in this chat`);
     return id;
   };
+  // The part a call names, where it names one.
+  const part = () => (body["part"] == null ? undefined : partOf(log, body["part"]).id);
+  // The ID of a record of this chat, or a refusal.
+  const record = (id: string) => {
+    if (!log.events.some((e) => e.kind === "call" && e.tool === "add" && e.record === id))
+      throw new Error(`no record ${id} of this chat`);
+    return id;
+  };
   switch (tool) {
+    case "part":
+      return {
+        part: tools.part({
+          name: text("name"),
+          text: text("text"),
+          mock: body["mock"] === true,
+          records: texts("records").map(record),
+          points: texts("points").map(point),
+        }).id,
+      };
+    case "todo":
+      return { id: tools.todo(text("text"), part()).id };
     case "say":
       return { id: tools.say(text("text")).id };
     case "heading":
@@ -49,6 +74,7 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
           choices,
           recommended as string | undefined,
           body["several"] === true,
+          part(),
         ).id,
       };
     }
@@ -57,12 +83,12 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
     case "propose": {
       const operation = text("operation");
       if (!PROPOSABLE.includes(operation))
-        throw new Error(`propose takes the operations ${PROPOSABLE.join(" and ")}`);
+        throw new Error(`propose takes the operations ${PROPOSABLE.join(", ")}`);
       const made = tools.propose(
         operation as Proposable,
         text("title"),
         text("text"),
-        text("value"),
+        operation === "roadmap" ? "" : text("value"),
       );
       return { id: made.id };
     }
@@ -89,6 +115,7 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
         ...(typeof quote === "string" && quote !== "" ? { quote } : {}),
         ...(replaced ? { replaces: { record: replaced.record, entry: replaced.entry } } : {}),
         settles: texts("settles").map(point),
+        ...(part() !== undefined ? { part: part() as string } : {}),
       });
       return { record };
     }

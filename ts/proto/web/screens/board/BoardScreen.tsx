@@ -1,4 +1,5 @@
 import { Redirect, useLocation } from "wouter-preact";
+import { readChat } from "../../api/chat.ts";
 import { listProjects } from "../../api/records.ts";
 import { listTasks, readSteps, readViews } from "../../api/tasks.ts";
 import { Failure } from "../../parts/Failure.tsx";
@@ -12,6 +13,8 @@ import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { items } from "../../state/waiting.ts";
+import { viewOf } from "../chat/view.ts";
+import { Roadmap } from "../roadmap/Roadmap.tsx";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { byAttention } from "./attention.ts";
 import { ChatCard } from "./ChatCard.tsx";
@@ -19,13 +22,26 @@ import { PlanCard } from "./PlanCard.tsx";
 import { stepOf, stepsOf } from "./steps.ts";
 
 async function readOverview(project: string) {
-  const [groups, plan, task] = await Promise.all([
+  const [groups, plan, task, chat] = await Promise.all([
     listTasks(project),
     readSteps(project, "plan"),
     readSteps(project, "task"),
+    readChat(project),
   ]);
-  return { groups, views: await readViews(project, groups), steps: stepsOf(plan, task) };
+  return {
+    groups,
+    views: await readViews(project, groups),
+    steps: stepsOf(plan, task),
+    chat: viewOf(chat),
+  };
 }
+
+// The two ways the overview orders a project's work.
+const MODES = [
+  { id: "parts", title: "Roadmap" },
+  { id: "attention", title: "By attention" },
+] as const;
+type Mode = (typeof MODES)[number]["id"];
 
 interface CountsProps {
   // Every step with how many plans and tasks stand at it.
@@ -64,9 +80,12 @@ function Overview({ project }: { readonly project: string }) {
   const loaded = useLoad(() => readOverview(project), [project], "The overview did not load");
   const view = useGroups(`overview/${project}`);
   const [step, setStep] = useRemembered<string | null>(`overview/step/${project}`, null);
+  const [mode, setMode] = useRemembered<Mode | null>(`overview/mode/${project}`, null);
   if (loaded.error) return <Failure of={loaded} page />;
   if (!loaded.data) return null;
-  const { groups, views, steps } = loaded.data;
+  const { groups, views, steps, chat } = loaded.data;
+  // A project with a roadmap opens on it.
+  const shownMode = mode ?? (chat.roadmap.parts.length > 0 ? "parts" : "attention");
   const all = groups.flatMap((group) => [group.task, ...group.children]);
   const at = (name: string) => all.filter((task) => stepOf(task, views) === name).length;
   const chosen = step !== null && steps.includes(step) ? step : null;
@@ -78,28 +97,54 @@ function Overview({ project }: { readonly project: string }) {
   return (
     <div class="overview">
       <ChatCard project={project} />
-      <StepFilter
-        counts={steps.map((name) => [name, at(name)])}
-        chosen={chosen}
-        onChoose={setStep}
-      />
-      {byAttention(project, shown, views, items.value).map(({ level, groups: here }) => (
-        <ListGroup
-          key={level.id}
-          title={level.title}
-          icon={level.icon}
-          tone={level.tone}
-          facts={here.length}
-          folded={view.folded(level.id, level.folded)}
-          onFold={() => view.toggleFold(level.id, level.folded)}
-        >
-          <div class="plan-cards">
-            {here.map((group) => (
-              <PlanCard key={group.task.id} project={project} group={group} views={views} />
-            ))}
-          </div>
-        </ListGroup>
-      ))}
+      <fieldset class="segments overview-mode">
+        <legend class="label">View</legend>
+        {MODES.map((each) => (
+          <button
+            key={each.id}
+            type="button"
+            class={shownMode === each.id ? "on" : undefined}
+            aria-pressed={shownMode === each.id}
+            onClick={() => setMode(each.id)}
+          >
+            {each.title}
+          </button>
+        ))}
+      </fieldset>
+      {shownMode === "parts" ? (
+        <Roadmap
+          project={project}
+          chat={chat}
+          groups={groups}
+          views={views}
+          onChanged={loaded.reload}
+        />
+      ) : (
+        <>
+          <StepFilter
+            counts={steps.map((name) => [name, at(name)])}
+            chosen={chosen}
+            onChoose={setStep}
+          />
+          {byAttention(project, shown, views, items.value).map(({ level, groups: here }) => (
+            <ListGroup
+              key={level.id}
+              title={level.title}
+              icon={level.icon}
+              tone={level.tone}
+              facts={here.length}
+              folded={view.folded(level.id, level.folded)}
+              onFold={() => view.toggleFold(level.id, level.folded)}
+            >
+              <div class="plan-cards">
+                {here.map((group) => (
+                  <PlanCard key={group.task.id} project={project} group={group} views={views} />
+                ))}
+              </div>
+            </ListGroup>
+          ))}
+        </>
+      )}
     </div>
   );
 }
@@ -108,7 +153,8 @@ interface Props {
   readonly project: string | undefined;
   readonly task: string | undefined;
 }
-// A project's plans and tasks by how much they need a look, or the page of one task.
+// A project's roadmap of parts, its plans and tasks by how much they need a look, or the page of
+// one task.
 export function BoardScreen({ project, task }: Props) {
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);

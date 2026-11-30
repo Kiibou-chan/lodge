@@ -1,0 +1,250 @@
+.overview-mode {
+  padding: var(--pad);
+  padding-bottom: 0;
+}
+.roadmap {
+  display: grid;
+  gap: 0.75rem;
+  padding: var(--pad);
+  max-width: 64rem;
+}
+.roadmap .group h2,
+.roadmap .plan-cards {
+  padding-left: 0;
+  padding-right: 0;
+}
+.roadmap-waits {
+  padding: 0.4rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone);
+  border-radius: var(--radius);
+}
+.roadmap-waits a,
+.part-body a.meta {
+  text-decoration: underline;
+}
+.parts {
+  display: grid;
+  gap: 0.35rem;
+}
+.part {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.part[data-state="proposed"] {
+  border-style: dashed;
+}
+.part[data-drop]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+}
+.part[data-drop="before"]::before {
+  top: -0.25rem;
+}
+.part[data-drop="after"]::before {
+  bottom: -0.25rem;
+}
+.part-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem 0.45rem 0.4rem;
+}
+.part-grip {
+  display: inline-flex;
+  color: var(--ink-soft);
+  cursor: grab;
+}
+.part-number {
+  min-width: 1.2rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  text-align: right;
+}
+.part-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.part-name svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.part-counts {
+  white-space: nowrap;
+}
+.part-head .step-chip[data-tone] {
+  border-color: var(--tone);
+  color: var(--tone);
+}
+.part-body {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.25rem 0.75rem 0.7rem 2.9rem;
+  border-top: 1px solid var(--line);
+}
+.part-body > p:first-child {
+  padding-top: 0.5rem;
+}
+.part-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+.part-refs {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding-top: 0.25rem;
+}
+.part-refs .ref-text {
+  max-width: none;
+  white-space: normal;
+}
+.part-points {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+  list-style: disc;
+}
+.part-acts {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.icon-btn {
+  display: inline-flex;
+  padding: 0.3rem;
+  color: var(--ink-soft);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  color: var(--ink);
+  background: var(--raised);
+}
+.add-part {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.part-form {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.part-form label:not(.check) {
+  display: grid;
+  gap: 0.2rem;
+}
+.part-form input:not([type]),
+.todo-form input,
+.todo-form select {
+  font: inherit;
+  padding: 0.35rem 0.5rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+.todos {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.todos ul {
+  display: grid;
+  gap: 0.2rem;
+}
+.todos li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.todos li[data-done] .check {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+.todo-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.todo-form input {
+  flex: 1 1 14rem;
+}
+.proposed-parts {
+  flex-basis: 100%;
+  padding-left: 2.6rem;
+  list-style: decimal;
+  font-size: var(--text-small);
+}
+.part-line {
+  flex-wrap: wrap;
+  text-decoration: none;
+}
+.part-line > span:first-of-type {
+  color: var(--ink);
+}
+.part-line .meta {
+  flex: 1 1 14rem;
+  white-space: normal;
+}
+.recorded-by {
+  padding: 0.25rem 0 0.5rem;
+}
+@media (max-width: 760px) {
+  .part-head {
+    flex-wrap: wrap;
+  }
+  .part-name {
+    flex-basis: 60%;
+  }
+  .part-body {
+    padding-left: 0.75rem;
+  }
+}
+.tag {
+  flex: none;
+  padding: 0 0.45em;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 3);
+  white-space: nowrap;
+}
+.point-question .tag {
+  margin-left: 0.5rem;
+  font-weight: 400;
+}

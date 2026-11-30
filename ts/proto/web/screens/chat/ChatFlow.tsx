@@ -1,8 +1,11 @@
+import { Milestone } from "lucide-preact";
+import { Link } from "wouter-preact";
 import { markSeen } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { Entry, Notice, Working } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
 import { stamp } from "../../parts/stamp.ts";
+import { boardPath } from "../../parts/taskPaths.ts";
 import { ActionLine } from "./ActionLine.tsx";
 import { blocksOf } from "./blocks.ts";
 import { OwnEntry } from "./OwnEntry.tsx";
@@ -101,6 +104,27 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                   </div>
                 </li>
               );
+            case "parts":
+              return (
+                <li key={item.id} class="record-lines">
+                  <span class="label">Parts</span>
+                  <div>
+                    {item.items.map((each) => (
+                      <Link
+                        key={each.id}
+                        id={each.id}
+                        class="record-line part-line"
+                        href={boardPath(project)}
+                      >
+                        <Milestone size={14} aria-hidden="true" />
+                        <span>{each.name}</span>
+                        <span class="meta">{each.text}</span>
+                        {each.mock && <span class="tag">Needs a mock</span>}
+                      </Link>
+                    ))}
+                  </div>
+                </li>
+              );
             default:
               return (
                 <li key={item.id}>
@@ -116,7 +140,12 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
         )}
         {open.length > 0 && (
           <li>
-            <PointsForm project={project} points={open} onChanged={onChanged} />
+            <PointsForm
+              project={project}
+              points={open}
+              parts={new Map(chat.roadmap.parts.map((part) => [part.id, part.name]))}
+              onChanged={onChanged}
+            />
           </li>
         )}
       </ol>

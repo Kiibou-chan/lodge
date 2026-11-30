@@ -129,6 +129,9 @@ The calls the prototype's chat uses, as the agent proposes them; the list is her
 | `respond` | her | Her answers to open points, sent together; a point she skips stays open | No |
 | `settle-point` | session | Settles a point that no record settles, with a reason; a record settles points through `settles` on `add` | No |
 | `stop` | her | Stops the reply that runs | No |
+| `part` | either | Names one part of the project, with one line on it, whether it needs a mock, and the earlier records and points that belong to it; its ID names the part | No |
+| `part-move`, `part-set`, `part-plan` | her | On the roadmap: puts a part before another, moves it to later or drops it or takes it up again, and creates its plan | No; the plan itself is `task-new` |
+| `todo`, `todo-done` | either, her | Notes something to do that is too small for a plan, and ticks it off | No |
 
 Three things are not calls:
 
@@ -141,7 +144,7 @@ Two things a chat needs that are not calls of the session either:
 - **Going back.** She takes the chat back to just before one of her messages; the session's calls since are undone and its conversation continues from the turn before. lodge cannot take a record back, only replace it, and its events are never deleted, so this is the largest gap: the prototype copies the project's rows and puts the copy back.
 - **Resuming.** A chat is there again after the server restarts, and its session continues its conversation. The prototype keeps the list, and the conversation each turn left, in a file.
 
-Operations a proposal names in the prototype: `task-new` exists; `project-rename` does not, since a project's name is its key; the prototype moves the project's rows to a project under the new name, and a first name that is only a date makes a rename the usual case.
+Operations a proposal names in the prototype: `roadmap` puts the parts the session named on the roadmap and has no counterpart; `task-new` exists; `project-rename` does not, since a project's name is its key; the prototype moves the project's rows to a project under the new name, and a first name that is only a date makes a rename the usual case.
 
 Not designed: when a session sets or changes a heading, whether she can set one, and whether a session answers in a record's thread or in the chat.
 
@@ -213,7 +216,11 @@ Where it went the same day, as the agent's proposal with her answers:
 - A sketch shown in the session, to which she said "I think that's a good start": a part's row with a drag handle, number, name, state, and counts of settled records and open points; unfolded, its plan with the plan's step, what was settled, and its open points; "Plan this part" on a part without a plan; a mark "needs a mock" on a part; parked and dropped parts folded under the list; a flat list of to-dos under the parts, each tagged with a part or none; and two views, "Parts" and "By attention".
 - A part's state comes from its plan: not planned, then the plan's step, then done.
 
-Open: how a plan for a part without a face skips the mock step (the smallest answer is a second plan workflow without it, chosen when the plan is created), whether "Plan this part" is her act or the session's proposal, how a change she makes in the hub reaches the session, and how to keep an open point, a to-do, and a task visibly apart.
+Built the same day as a first version; what is there stands in the README under "The roadmap: parts of a project, in Overview".
+A change she makes in the hub reaches the session as a call of hers in the chat's list.
+
+Open: how a plan for a part without a face skips the mock step, whether "Plan this part" is her act or the session's proposal, and how to keep an open point, a to-do, and a task visibly apart.
+A second plan workflow without the mock step is not possible in lodge as it is: a project has one list of steps per kind, and the kinds are fixed to plan and task (`src/core/tasks.ts:4`).
 Later, not in a first version: which part depends on which, milestones, dates.
 
 ## Not walked yet

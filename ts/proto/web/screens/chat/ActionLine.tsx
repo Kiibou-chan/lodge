@@ -3,13 +3,14 @@ import { Link } from "wouter-preact";
 import { answerProposal } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
-import { taskPath } from "../../parts/taskPaths.ts";
+import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { Proposed } from "./view.ts";
 
 const ACCEPT: Readonly<Record<Proposed["operation"], string>> = {
   "project-rename": "Rename",
   "task-new": "Create the plan",
+  roadmap: "Set up the roadmap",
 };
 const OUTCOME = { done: "Done", declined: "Not done" } as const;
 // What pressing the accepting button does, beyond what the session wrote about its proposal.
@@ -17,6 +18,8 @@ const EFFECT: Readonly<Record<Proposed["operation"], string>> = {
   "project-rename": "Changes the project's name and its address.",
   "task-new":
     "Creates a plan in this project. It waits at its first step, and nothing is built before you move it on.",
+  roadmap:
+    "Puts these parts on the roadmap in Overview. No plan is created yet: you start each part's plan from its row.",
 };
 
 interface Props {
@@ -45,6 +48,11 @@ export function ActionLine({ project, item, onChanged }: Props) {
             Open the plan
           </Link>
         )}
+        {item.operation === "roadmap" && item.state === "done" && (
+          <Link class="btn btn-primary" href={boardPath(project)}>
+            Open the roadmap
+          </Link>
+        )}
       </p>
     );
   return (
@@ -55,6 +63,13 @@ export function ActionLine({ project, item, onChanged }: Props) {
         <br />
         <span class="meta">{EFFECT[item.operation]}</span>
       </p>
+      {item.parts.length > 0 && (
+        <ol class="proposed-parts">
+          {item.parts.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ol>
+      )}
       <span class="button-row">
         <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
           {ACCEPT[item.operation]}

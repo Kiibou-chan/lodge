@@ -55,6 +55,9 @@ export function chatTurns(deps: Deps) {
     working.delete(log.project);
     if (failed !== null)
       says(log, `The session did not reply: ${failed}\nSend your message again.`);
+    // A turn that ended without its reply would leave the chat silent.
+    else if (!spoke.has(log.project))
+      says(log, "The session stopped without replying.\nSend your message again.");
     const waits = log.events
       .slice(log.turns.at(-1)?.upTo)
       .some(

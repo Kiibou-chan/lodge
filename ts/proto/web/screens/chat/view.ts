@@ -1,4 +1,5 @@
 import type { Chat, ChatEvent, Proposable } from "../../api/chat.ts";
+import { type Roadmap, roadmapOf } from "./parts.ts";
 
 interface Placed {
   readonly id: string;
@@ -31,6 +32,8 @@ export interface Point {
   // The chat item that settled it: a record, or the line with the session's reason.
   readonly settledAt: string | null;
   readonly record: boolean;
+  // The part of the project it belongs to.
+  readonly part: string | null;
 }
 // A quiet line on something that happened beside the conversation.
 type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
@@ -38,6 +41,9 @@ type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
 export type Recorded = Placed & {
   readonly kind: "record";
   readonly record: string;
+  readonly title: string;
+  // The part of the project it belongs to.
+  readonly part: string | null;
   // The title of the area its entry stands in.
   readonly area: string;
   readonly basis: "said" | "inferred";
@@ -53,18 +59,28 @@ export type Proposed = Placed & {
   readonly text: string;
   readonly state: "asks" | "done" | "declined";
   readonly made: string | null;
+  // The names of the parts a roadmap proposal asks the go for.
+  readonly parts: readonly string[];
 };
-type ChatItem = Topic | Said | Answered | Noticed | Recorded | Proposed;
+// A part of the project, where the session named it.
+export type Named = Placed & {
+  readonly kind: "part";
+  readonly name: string;
+  readonly text: string;
+  readonly mock: boolean;
+};
+type ChatItem = Topic | Said | Answered | Noticed | Recorded | Proposed | Named;
 
 // A chat as its page draws it.
 export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
   readonly items: readonly ChatItem[];
   readonly points: readonly Point[];
+  readonly roadmap: Roadmap;
 }
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
 // What a quiet line says about a call made beside the conversation, given the title of the
-// record or the text of the point it concerns.
+// record, the text of the point, or the name of the part it concerns.
 function noticeOf(call: Call, title: string): string | null {
   switch (call.tool) {
     case "stop":
@@ -81,6 +97,26 @@ function noticeOf(call: Call, title: string): string | null {
       return `You resolved a thread on “${title}”.`;
     case "settle-point":
       return `Settled without a record: “${title}”. ${call.reason}`;
+    case "part":
+      return `You added the part “${call.name}” to the roadmap.`;
+    case "part-move":
+      return `You moved the part “${title}” on the roadmap.`;
+    case "part-set":
+      return {
+        on: `You put the part “${title}” back on the list.`,
+        later: `You moved the part “${title}” to later.`,
+        dropped: `You dropped the part “${title}”.`,
+      }[call.state];
+    case "part-plan":
+      return `You created a plan for the part “${title}”.`;
+    case "todo":
+      return call.by === "person"
+        ? `You added the to-do “${call.text}”.`
+        : `The session added the to-do “${call.text}”.`;
+    case "todo-done":
+      return call.done
+        ? `You marked the to-do “${title}” as done.`
+        : `You reopened the to-do “${title}”.`;
     default:
       return null;
   }
@@ -106,6 +142,9 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     }
     if (event.tool === "answer") answers.set(event.proposal, event);
   }
+  const roadmap = roadmapOf(events);
+  const names = new Map(roadmap.parts.map((part) => [part.id, part.name]));
+  const todos = new Map(roadmap.todos.map((todo) => [todo.id, todo.text]));
   const items: ChatItem[] = [];
   for (const event of events) {
     const { id, at } = event;
@@ -135,6 +174,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           answer: null,
           settledAt: null,
           record: false,
+          part: roadmap.ofPoint.get(id) ?? null,
         });
         break;
       case "respond":
@@ -159,6 +199,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           id,
           at,
           record: event.record,
+          title: event.title,
+          part: roadmap.ofRecord.get(event.record) ?? null,
           area: event.area,
           basis: event.basis,
           seen: shown.has(id),
@@ -176,20 +218,32 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           text: event.text,
           state: answer ? (answer.accept ? "done" : "declined") : "asks",
           made: answer?.made ?? null,
+          parts: (roadmap.asked.get(id) ?? []).flatMap((part) => names.get(part) ?? []),
         });
         break;
       }
       case "answer":
         break;
       default: {
+        if (event.tool === "part" && event.by === "session") {
+          const { name, text, mock } = event;
+          items.push({ kind: "part", id, at, name, text, mock: mock === true });
+          break;
+        }
         if (event.tool === "settle-point") settle(event.point, { state: "settled", settledAt: id });
         const record = "record" in event ? event.record : "ref" in event ? event.ref : "";
         const about =
-          event.tool === "settle-point" ? points.get(event.point)?.text : titles.get(record);
+          event.tool === "settle-point"
+            ? points.get(event.point)?.text
+            : event.tool === "todo-done"
+              ? todos.get(event.todo)
+              : "part" in event
+                ? names.get(event.part ?? "")
+                : titles.get(record);
         const text = noticeOf(event, about ?? "");
         if (text) items.push({ kind: "notice", id, at, text });
       }
     }
   }
-  return { ...chat, items, points: [...points.values()] };
+  return { ...chat, items, points: [...points.values()], roadmap };
 }

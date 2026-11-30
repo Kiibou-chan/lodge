@@ -101,8 +101,15 @@ Bun.serve({
   development: true,
   routes: {
     "/api/v1/:operation": {
+      // A desk's refusal reaches the page as the server's own refusals do.
       POST: async (request) =>
-        api(request.params.operation, (await request.json()) as Record<string, unknown>),
+        api(request.params.operation, (await request.json()) as Record<string, unknown>).catch(
+          (error: unknown) =>
+            Response.json(
+              { error: { message: error instanceof Error ? error.message : String(error) } },
+              { status: 400 },
+            ),
+        ),
     },
     "/*": index,
   },

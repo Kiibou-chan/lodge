@@ -16,6 +16,12 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   "settle-point": "no",
   respond: "no",
   stop: "no",
+  part: "no",
+  "part-move": "no",
+  "part-set": "no",
+  "part-plan": "partly",
+  todo: "no",
+  "todo-done": "no",
 };
 const GAP = { yes: null, partly: "Partly in lodge", no: "Not in lodge yet" } as const;
 const WHO = { person: "You", session: "Session" } as const;

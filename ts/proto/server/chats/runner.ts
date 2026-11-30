@@ -3,6 +3,10 @@ import type { ChatEvent } from "./types.ts";
 
 const INSTRUCTIONS = new URL("../../SESSION-CHAT.md", import.meta.url);
 const MODEL = "sonnet";
+// The instructions name the prototype's usual address; a run on another port calls its own.
+const PORT = process.env["PORT"] ?? "4600";
+const instructions = async () =>
+  (await Bun.file(INSTRUCTIONS).text()).replaceAll("localhost:4600", `localhost:${PORT}`);
 
 export interface Turn {
   readonly conversation: string;
@@ -28,7 +32,7 @@ export async function runTurn(
       "--model",
       MODEL,
       "--system-prompt",
-      await Bun.file(INSTRUCTIONS).text(),
+      await instructions(),
       "--tools",
       "Bash",
       "--allowedTools",

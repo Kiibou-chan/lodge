@@ -6,6 +6,7 @@ import type { Seeder } from "../seed/agent.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
 import { rewind } from "./rewind.ts";
+import { planned, recordsOf, roadmapAct } from "./roadmap.ts";
 import { sessionCall } from "./session.ts";
 import { sessionTools } from "./tools.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
@@ -159,6 +160,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       deps.rename(name, proposal.value);
       return null;
     }
+    // The parts are in the chat's list already; her yes is what puts them on the roadmap.
+    if (proposal.operation === "roadmap") return null;
     const seeder = deps.seeders.get(log.project);
     if (!seeder)
       throw new Error(
@@ -242,15 +245,19 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     touched(name);
     return written;
   };
-  // What a task came from, where an accepted proposal of this chat made it: the records the
-  // chat holds, which are what the task rests on.
+  // What a task came from, where this chat made it: the records it rests on. A plan created for
+  // a part rests on the part's records, a plan the session proposed on all the chat holds.
   const origin = (log: ChatLog, task: string) => {
+    const pick = ({ record, title }: { record: string; title: string }) => ({ record, title });
+    const part = planned(log, task);
+    if (part) return { part: part.name, records: recordsOf(log, part).map(pick) };
     if (!calls(log, "answer").some((answer) => answer.made === task)) return null;
     const replaced = new Set(calls(log, "add").map((added) => added.replaces));
     return {
+      part: null,
       records: calls(log, "add")
         .filter((added) => !replaced.has(added.record))
-        .map(({ record, title }) => ({ record, title })),
+        .map(pick),
     };
   };
   const act = (log: ChatLog, operation: string, body: Record<string, unknown>) => {
@@ -279,7 +286,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         return Promise.resolve({});
       }
       default:
-        return undefined;
+        return roadmapAct(log, deps.seeders.get(log.project), operation, body);
     }
   };
 

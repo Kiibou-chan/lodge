@@ -42,7 +42,7 @@ Samples: a flag, a start, and a started session, each about a seeded task, and e
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
 | `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, agent text with its check line (`check/`, word diffs by the `diff` library), and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the open project dialogue, the look switch |
-| `screens/<place>/` | One folder per screen or part of one; `waiting/answers/` has one component per kind of answer, `board/` the project overview, `chat/` a project's chat with its outline and what it recorded, `sessions/` a session with its conversation and the form that starts one, as the task page shows them, `tasks/` the task page that Overview opens |
+| `screens/<place>/` | One folder per screen or part of one; `waiting/answers/` has one component per kind of answer, `board/` the project overview, `roadmap/` the parts of a project as Overview lists them, `chat/` a project's chat with its outline and what it recorded, `sessions/` a session with its conversation and the form that starts one, as the task page shows them, `tasks/` the task page that Overview opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
 
 A look is a set of CSS variables selected by `data-look` and `data-scheme` on the root element, so a new look is one file and no screen changes.
@@ -413,6 +413,33 @@ From her first real chat (2026-11-30): "some of the questions should be settled 
 
 First real turn with the form, on the made-up seed swap: three answers came back as three records, each settling its point, an earlier record that one answer contradicted was replaced, and the reply came last.
 It also asked a new question in its reply and not as an open point, so the instructions now say that a reply holds no question.
+
+## The roadmap: parts of a project, in Overview
+
+From her account of how her projects go (2026-11-30): "Every project I did so far had its first plan in some broad overview shape and then that was slowly turned into smaller tasks and plans and implemented.", and her question "where and how the results of this plan would be displayed, as it's effectively then the roadmap of the project".
+On the proposal in the chat: "this would also not be "plan the first version" but rather something like "Plan/Build a Roadmap for xyz"".
+The first version, built from the sketch she called "a good start".
+
+- **A part is one call in the chat's list** (`part`): a name, one line on what it is, a mark that it needs a mock, and the earlier records and open points that belong to it.
+  Later records and open points name their part themselves.
+  In the chat a part is one line where it came up.
+- **The first chat ends in a roadmap, not in a plan**: the session names the parts and proposes "Set up the roadmap", which lists them; her yes puts them on the roadmap and creates no plan.
+  The made-up seed swap ends this way.
+- **Overview opens on the roadmap** (`web/screens/roadmap/`): the parts in order, each with its place, name, how far it is (proposed, not planned, its plan's step), and how much the chat settled and left open for it.
+  Unfolded, a part shows its plan, those records, and those open points.
+  The switch above it has two views, "Roadmap" and "By attention"; the second is the Overview as it was.
+- **Changing it there**: "Plan this part" creates a plan for the part, a part moves by its grip or by two arrow buttons, a part is added, moved to later, dropped, or taken up again.
+  Each change is a call of hers in the chat's list (`part`, `part-move`, `part-set`, `part-plan`), so the session reads it at its next turn, the chat shows it as a quiet line, and going back takes it back.
+- **To-dos** stand under the parts: one line each, with a part or none, added by her or by the session (`todo`, `todo-done`).
+- **A plan's page names its part**, links back to the roadmap, and lists what was settled for that part.
+- **Beside the chat, the records group by part**, with a switch to the areas of the specification; an open point in the form carries its part's name.
+- **A turn that ends without its reply says so in the chat.**
+  The first real turn with these calls tried to make them through a shell function, which the session's shell refuses, and ended silent; the instructions now ask for one call per command.
+
+First real turn, on a made-up tool library: four records, four parts in an order with a reason, two of them marked as needing a mock, and one roadmap proposal.
+
+Not in lodge, beyond the calls themselves: a plan knows nothing of a part, and lodge has one list of steps for every plan, so the plan of a part without a face still starts at the mock step and cannot leave it.
+The agent's choices, not hers: that "Plan this part" is her button and not the session's proposal, that a part the session names is not on the roadmap before her go while one she adds is, and that a part cannot be renamed or its records moved to another part yet.
 
 ## Not there yet
 

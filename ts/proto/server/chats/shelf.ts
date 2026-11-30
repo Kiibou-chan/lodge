@@ -6,7 +6,8 @@ const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOStr
 
 // A made-up project a day into its first chat: a seed swap for an allotment society. The chat is
 // replayed call by call, as a session with lodge's tools would have made it: five headings,
-// records, a doubt on one of them, and two proposals.
+// records, a doubt on one of them, a rename it proposes, and the parts it proposes as the
+// project's roadmap.
 export async function seedShelfChat(s: Seeder): Promise<ChatLog> {
   await s.person("workflow-adopt");
   const log = chatLog(s.project);
@@ -121,27 +122,66 @@ export async function seedShelfChat(s: Seeder): Promise<ChatLog> {
   said("I want to see the list of seeds on offer before anything is built.");
   at(19.9);
   tools.say(
-    "Then the first work is a plan, and a plan starts at its mock.\nI would draw the list at phone width first, since members will open it at the plot.",
+    "Then the list is the first part, and its plan starts at a mock.\nI see three parts so far, in this order. The second can be planned without a mock, since a member only sees an email.",
   );
+  const recorded = (title: string) =>
+    log.events.flatMap((event) =>
+      event.kind === "call" && event.tool === "add" && event.title.startsWith(title)
+        ? [event.record]
+        : [],
+    );
+  const list = tools.part({
+    name: "The list of seeds on offer",
+    text: "What a member sees first: every listing, the year saved before the variety.",
+    mock: true,
+    records: [...recorded("Members list seeds"), ...recorded("A listing")],
+  });
+  tools.part({
+    name: "Signing in by email link",
+    text: "A member gets in with a link sent by email, and nobody else does.",
+    records: [...recorded("Only members"), ...recorded("A member signs in")],
+  });
+  const asking = tools.part({
+    name: "Asking for seeds",
+    text: "A member asks for a listing, and the two arrange the handing over themselves.",
+    mock: true,
+    records: recorded("Seeds change hands"),
+  });
   tools.propose(
-    "task-new",
-    "Create a plan",
-    "The list of seeds on offer. It starts at its mock step, and nothing is built before your go.",
-    "The list of seeds on offer",
+    "roadmap",
+    "Set up the roadmap",
+    "Three parts, the list first. Each gets its own plan when you start it.",
+    "",
   );
+  tools.todo("Ask the committee for the list of members' email addresses");
   tools.openPoint(
     "What happens to a listing once its packets are gone?",
     ["It disappears", "It stays, marked as gone"],
     "It stays, marked as gone",
+    false,
+    list.id,
   );
-  tools.openPoint("May people who are not members look at the listings?", ["Yes", "No"]);
+  tools.openPoint(
+    "May people who are not members look at the listings?",
+    ["Yes", "No"],
+    undefined,
+    false,
+    list.id,
+  );
   tools.openPoint(
     "What may a member do with a listing of their own?",
     ["Change it", "Withdraw it", "Mark packets as given"],
     undefined,
     true,
+    list.id,
   );
-  tools.openPoint("What should a member see first when the page opens?");
+  tools.openPoint(
+    "How does a member learn that someone asked for their seeds?",
+    ["By email", "On the site only"],
+    undefined,
+    false,
+    asking.id,
+  );
   log.backdate(null);
   for (const event of log.events) if (event.id !== unseen?.id) log.seen.add(event.id);
   return log;

@@ -6,8 +6,10 @@ interface Placed {
   readonly by: "person" | "session";
 }
 // The operation a proposal would run on the person's yes.
-export type Proposable = "project-rename" | "task-new";
+export type Proposable = "project-rename" | "task-new" | "roadmap";
 // The person's answer to one open point.
+// Whether a part is on the list, parked for later, or not done at all.
+export type PartStanding = "on" | "later" | "dropped";
 export interface Answer {
   readonly point: string;
   readonly text: string;
@@ -23,6 +25,8 @@ type Call =
       readonly recommended?: string;
       // Whether more than one choice may be taken.
       readonly several?: boolean;
+      // The part of the project the point belongs to.
+      readonly part?: string;
     }
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   | { readonly tool: "respond"; readonly answers: readonly Answer[] }
@@ -35,6 +39,8 @@ type Call =
       readonly replaces?: string;
       // The open points this record settles.
       readonly settles?: readonly string[];
+      // The part of the project the record belongs to.
+      readonly part?: string;
       readonly title: string;
       readonly area: string;
       // said: the person's own words, restated; inferred: what the session concluded or chose.
@@ -54,6 +60,28 @@ type Call =
       // The ID of what the operation made, for a plan its task.
       readonly made: string | null;
     }
+  // One part of the project, as the roadmap lists it: named by the session in the chat, or by
+  // the person on the roadmap. The event's ID names the part from then on.
+  | {
+      readonly tool: "part";
+      readonly name: string;
+      // One line on what the part is.
+      readonly text: string;
+      // Whether the part has a face, so that its plan starts at a mock.
+      readonly mock?: boolean;
+      // Earlier records and open points of the chat that belong to the part.
+      readonly records?: readonly string[];
+      readonly points?: readonly string[];
+    }
+  // The person put a part before another one, or last.
+  | { readonly tool: "part-move"; readonly part: string; readonly before: string | null }
+  // The person parked a part, dropped it, or took it up again.
+  | { readonly tool: "part-set"; readonly part: string; readonly state: PartStanding }
+  // The person had a plan created for a part.
+  | { readonly tool: "part-plan"; readonly part: string; readonly task: string }
+  // Something to do that is no part and no plan; the event's ID names it.
+  | { readonly tool: "todo"; readonly text: string; readonly part?: string }
+  | { readonly tool: "todo-done"; readonly todo: string; readonly done: boolean }
   | { readonly tool: "stop" }
   | { readonly tool: "confirm"; readonly record: string }
   | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }
@@ -94,13 +122,27 @@ export const answerProposal = (project: string, item: string, accept: boolean) =
   call("chat-act", { project, item, accept });
 export const markSeen = (project: string, items: readonly string[]) =>
   call("chat-seen", { project, items });
-// The records of the project chat that made a task by an accepted proposal, or null for a task
-// that did not come from the chat.
+// The records a task rests on, where the project chat made it or the roadmap did, with the part
+// it is the plan of; null for any other task.
 export const chatOrigin = (project: string, task: string) =>
-  call<{ readonly records: readonly { readonly record: string; readonly title: string }[] } | null>(
-    "chat-origin",
-    { project, task },
-  );
+  call<{
+    readonly part: string | null;
+    readonly records: readonly { readonly record: string; readonly title: string }[];
+  } | null>("chat-origin", { project, task });
+// What the person does on the roadmap; each is kept as a call in the chat's list.
+export const addPart = (project: string, name: string, text: string, mock: boolean) =>
+  call("chat-part-add", { project, name, text, mock });
+// Puts a part before another one, or last.
+export const movePart = (project: string, part: string, before: string | null) =>
+  call("chat-part-move", { project, part, before });
+export const setPart = (project: string, part: string, state: PartStanding) =>
+  call("chat-part-set", { project, part, state });
+export const planPart = (project: string, part: string) =>
+  call<{ readonly task: string }>("chat-part-plan", { project, part });
+export const addTodo = (project: string, text: string, part: string | null) =>
+  call("chat-todo-add", { project, text, part });
+export const setTodoDone = (project: string, todo: string, done: boolean) =>
+  call("chat-todo-done", { project, todo, done });
 // A blank project under a dated default name; answers with that name.
 export const newProject = async () =>
   (await call<{ readonly project: string }>("project-new")).project;

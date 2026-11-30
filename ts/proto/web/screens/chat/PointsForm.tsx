@@ -11,10 +11,12 @@ interface Props {
   readonly project: string;
   readonly points: readonly Point[];
   readonly onChanged: () => void;
+  // The names of the project's parts, for a point that belongs to one.
+  readonly parts: ReadonlyMap<string, string>;
 }
 // The open points as a form: each takes the session's choices, the person's own words, or both,
 // and those she answers are sent together. A point she leaves empty stays open.
-export function PointsForm({ project, points, onChanged }: Props) {
+export function PointsForm({ project, points, parts, onChanged }: Props) {
   const [drafts, setDrafts] = useRemembered<PointDrafts>(POINT_DRAFTS, {});
   const action = useAction("The answers were not sent and are still in the form");
   // A draft kept from before a point could take several choices is plain text.
@@ -57,7 +59,12 @@ export function PointsForm({ project, points, onChanged }: Props) {
           return (
             <li key={point.id}>
               <div class="point-body">
-                <p class="point-question">{point.text}</p>
+                <p class="point-question">
+                  {point.text}
+                  {point.part !== null && parts.has(point.part) && (
+                    <span class="tag">{parts.get(point.part)}</span>
+                  )}
+                </p>
                 {point.choices.length > 0 && (
                   // biome-ignore lint/a11y/useSemanticElements: a fieldset would need a legend twice.
                   <div

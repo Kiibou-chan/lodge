@@ -17,6 +17,16 @@ export interface Note {
   readonly replaces?: { readonly record: string; readonly entry: string };
   // The open points the record settles.
   readonly settles?: readonly string[];
+  // The part of the project the record belongs to.
+  readonly part?: string;
+}
+// A part as the session names it, with the earlier records and points it takes in.
+export interface PartNote {
+  readonly name: string;
+  readonly text: string;
+  readonly mock?: boolean;
+  readonly records?: readonly string[];
+  readonly points?: readonly string[];
 }
 
 // What a session can do in a project's chat, each as one call that the chat's log keeps. `add`
@@ -31,6 +41,7 @@ export function sessionTools(s: Seeder, log: ChatLog) {
       choices: readonly string[] = [],
       recommended?: string,
       several = false,
+      part?: string,
     ) =>
       log.put({
         ...call,
@@ -39,7 +50,20 @@ export function sessionTools(s: Seeder, log: ChatLog) {
         ...(choices.length > 0 ? { choices } : {}),
         ...(recommended !== undefined ? { recommended } : {}),
         ...(several ? { several } : {}),
+        ...(part !== undefined ? { part } : {}),
       }),
+    part: (n: PartNote) =>
+      log.put({
+        ...call,
+        tool: "part",
+        name: n.name,
+        text: n.text,
+        ...(n.mock ? { mock: true } : {}),
+        ...(n.records?.length ? { records: n.records } : {}),
+        ...(n.points?.length ? { points: n.points } : {}),
+      }),
+    todo: (text: string, part?: string) =>
+      log.put({ ...call, tool: "todo", text, ...(part !== undefined ? { part } : {}) }),
     settlePoint: (point: string, reason: string) =>
       log.put({ ...call, tool: "settle-point", point, reason }),
     propose: (operation: Proposable, title: string, text: string, value: string) =>
@@ -76,6 +100,7 @@ export function sessionTools(s: Seeder, log: ChatLog) {
         entry: id,
         ...(n.replaces ? { replaces: n.replaces.record } : {}),
         ...(n.settles?.length ? { settles: n.settles } : {}),
+        ...(n.part !== undefined ? { part: n.part } : {}),
         title: n.title,
         area: title,
         basis: n.quote ? "said" : "inferred",
