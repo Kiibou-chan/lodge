@@ -1,54 +1,83 @@
-import { ChevronsUpDown } from "lucide-preact";
-import { useState } from "preact/hooks";
-import { Link, useLocation } from "wouter-preact";
+import { useEffect, useState } from "preact/hooks";
+import { useLocation } from "wouter-preact";
+import { navigate } from "wouter-preact/use-browser-location";
 import { listProjects } from "../api/records.ts";
+import { ProjectMark } from "../parts/mark/ProjectMark.tsx";
 import { useLoad } from "../parts/useLoad.ts";
+import { noteOpened, recentScopes } from "../state/recent.ts";
 import { ALL, useScope } from "../state/scope.ts";
 import { items } from "../state/waiting.ts";
+import { type ProjectChoice, ProjectDialog } from "./ProjectDialog.tsx";
 
-// Narrows every place to one project, or widens them to all; each choice says how much waits there.
-// At phone width the list folds behind the name of the current choice.
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement && ["TEXTAREA", "INPUT", "SELECT"].includes(target.tagName);
+
+// The rail's heading: it names the project every place is narrowed to, or says that
+// all show, and opens the dialogue that changes it. P opens the dialogue too.
 export function ProjectSwitch() {
   const scope = useScope();
+  const current = scope ?? ALL;
   const [location] = useLocation();
   const [open, setOpen] = useState(false);
   const projects = useLoad(listProjects, []).data ?? [];
-  const waiting = (project: string) =>
-    items.value.filter((item) => item.project === project).length;
+  useEffect(() => noteOpened(scope), [scope]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "p" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (typing(event.target)) return;
+      event.preventDefault();
+      setOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const choices = (): readonly ProjectChoice[] => {
+    const recent = recentScopes();
+    const before = recent.find((each) => each !== current && each !== ALL);
+    // Projects by when they were last open, the never opened ones after them by name.
+    const rank = (project: string) => {
+      const at = recent.indexOf(project);
+      return at === -1 ? recent.length : at;
+    };
+    const ordered = [...projects].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    const waiting = (project: string) =>
+      items.value.filter((item) => item.project === project).length;
+    const note = (value: string) =>
+      value === current ? "open now" : value === before ? "last open" : null;
+    return [
+      { value: ALL, waiting: items.value.length, note: note(ALL) },
+      ...ordered.map((value) => ({ value, waiting: waiting(value), note: note(value) })),
+    ];
+  };
+  const listed = open ? choices() : [];
+  // The project open before this one, so that P and Enter go back and forth between two.
+  const preselected =
+    listed.find((choice) => choice.note === "last open") ??
+    listed.find((choice) => choice.value !== current);
   // The same place in the other scope; a record or task open in the old one is left behind.
   const place = location.split("/")[1] ?? "";
-  const choices = [
-    { value: ALL, label: "All projects", count: items.value.length, on: scope === null },
-    ...projects.map((project) => ({
-      value: project,
-      label: project,
-      count: waiting(project),
-      on: scope === project,
-    })),
-  ];
   return (
-    <div class={`project-switch${open ? " open" : ""}`}>
-      <span class="label">Project</span>
-      <button type="button" class="project-current" onClick={() => setOpen(!open)}>
-        {scope ?? "All"}
-        <ChevronsUpDown size={14} aria-hidden="true" />
+    <div class="project-switch">
+      <button
+        type="button"
+        class="project-current"
+        title="Open project (P)"
+        onClick={() => setOpen(true)}
+      >
+        <ProjectMark project={scope} />
+        <span class="project-name">{scope ?? "All projects"}</span>
       </button>
-      <ul class="project-list">
-        {choices.map((choice) => (
-          <li key={choice.value}>
-            <Link
-              // "~" leaves the current scope: the address is taken from the root.
-              href={`~/${choice.value}/${place}`}
-              class={`scope-choice${choice.on ? " active" : ""}`}
-              aria-current={choice.on ? "true" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              {choice.label}
-              {choice.count > 0 && <span class="count">{choice.count}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {open && (
+        <ProjectDialog
+          choices={listed}
+          preselected={preselected?.value ?? current}
+          onClose={() => setOpen(false)}
+          onOpen={(value) => {
+            setOpen(false);
+            navigate(`/${value}/${place}`);
+          }}
+        />
+      )}
     </div>
   );
 }

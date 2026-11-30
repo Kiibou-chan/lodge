@@ -6,7 +6,9 @@ import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
 import { RulesScreen } from "./screens/rules/RulesScreen.tsx";
 import { StubScreen } from "./screens/StubScreen.tsx";
+import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
+import { loadMarks } from "./state/marks.ts";
 import { loadPerson } from "./state/person.ts";
 import { ALL } from "./state/scope.ts";
 import { startPolling } from "./state/waiting.ts";
@@ -14,6 +16,7 @@ import { startPolling } from "./state/waiting.ts";
 export function App() {
   useEffect(() => {
     void loadPerson();
+    void loadMarks();
     return startPolling();
   }, []);
   // Every address starts with the scope: all projects, or one project's name.
@@ -33,6 +36,9 @@ export function App() {
             {(params) => <BoardScreen project={params.project} task={params.task} />}
           </Route>
           <Route path="/rules/:rule?">{(params) => <RulesScreen marked={params.rule} />}</Route>
+          <Route path="/settings">
+            <SettingsScreen />
+          </Route>
           {PLACES.filter((place) => place.stub).map((place) => (
             <Route key={place.path} path={place.path}>
               <StubScreen place={place} />

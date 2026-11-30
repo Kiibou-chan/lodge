@@ -16,44 +16,107 @@
   padding: 1rem 0.6rem;
   gap: 1rem;
 }
-.brand {
-  font-family: var(--font-head);
-  font-weight: var(--head-weight);
-  font-size: 1.25rem;
-  padding: 0 0.6rem;
-}
 .project-switch {
-  display: grid;
-  gap: 0.15rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--line);
-}
-.project-switch .label {
-  padding: 0 0.6rem 0.15rem;
+  position: relative;
 }
 .project-current {
-  display: none;
-}
-.project-list {
-  display: grid;
-  gap: 0.1rem;
-}
-.scope-choice {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
   padding: 0.3rem 0.6rem;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: var(--head-weight);
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.project-current:hover {
+  background: var(--raised);
+}
+.project-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+kbd {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-weight: 400;
+  padding: 0 0.35em;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   color: var(--ink-soft);
 }
-.scope-choice:hover {
+.project-dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  margin: 12vh auto auto;
+  padding: 0;
   color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 2);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
 }
-.scope-choice.active {
+.project-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.project-dialog-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+.project-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  color: var(--ink-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+.project-search input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
   color: var(--ink);
-  font-weight: 600;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.project-choice-name {
+  flex: 1;
+}
+.project-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.project-choice.picked {
+  background: var(--raised);
   box-shadow: inset var(--mark) 0 0 var(--accent);
+}
+.project-dialog li:first-child {
+  padding-bottom: 0.3rem;
+  margin-bottom: 0.3rem;
+  border-bottom: 1px solid var(--line);
+}
+.project-keys {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
 }
 .places {
   display: grid;
@@ -158,7 +221,6 @@
     border-right: 0;
     border-top: 1px solid var(--line);
   }
-  .brand,
   .rail-foot,
   .places .minor {
     display: none;
@@ -169,42 +231,21 @@
     justify-content: space-around;
   }
   .project-switch {
-    position: relative;
-    align-content: center;
-    padding: 0;
-    border-bottom: 0;
-  }
-  .project-switch .label {
-    display: none;
+    align-self: center;
   }
   .project-current {
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-    max-width: 6.5rem;
+    max-width: 7.5rem;
     padding: 0.35rem 0.5rem;
-    font: inherit;
     font-size: var(--text-small);
-    font-weight: 600;
-    color: var(--ink);
-    background: none;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
   }
-  .project-list {
-    display: none;
-  }
-  .project-switch.open .project-list {
-    display: grid;
-    position: absolute;
-    bottom: calc(100% + 0.5rem);
-    left: 0;
-    min-width: 12rem;
-    padding: 0.35rem;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+  .project-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
   }
   .place {
     position: relative;

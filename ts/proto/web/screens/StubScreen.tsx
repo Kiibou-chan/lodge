@@ -11,7 +11,7 @@ export function StubScreen({ place }: { readonly place: Place }) {
         <place.icon size={28} aria-hidden="true" />
         <p>{stub?.what}</p>
         <p class="meta">
-          {stub?.step ? `Step ${stub.step} of the prototype.` : "Not planned as a step yet."}
+          {stub && `Step ${stub.step} of the prototype.`}
           {stub?.spec ? ` Follows ${stub.spec}.` : ""}
         </p>
       </div>

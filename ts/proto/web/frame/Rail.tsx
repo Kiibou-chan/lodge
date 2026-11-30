@@ -11,7 +11,6 @@ export function Rail() {
   const waiting = items.value.filter((item) => scope === null || item.project === scope).length;
   return (
     <nav class="rail" aria-label="Places">
-      <div class="brand">lodge</div>
       <ProjectSwitch />
       <ul class="places">
         {PLACES.map((place) => {

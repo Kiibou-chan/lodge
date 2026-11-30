@@ -1,4 +1,5 @@
 import index from "../web/index.html";
+import { markDesk } from "./marks.ts";
 import { sampleDesk } from "./samples.ts";
 import { seed } from "./seed/index.ts";
 import { openWorld } from "./world.ts";
@@ -7,13 +8,17 @@ import { writingDesk } from "./writing/desk.ts";
 const port = Number(process.env["PORT"] ?? 4600);
 const origin = `http://localhost:${port}`;
 const world = await openWorld(origin, "mira");
+const marks = markDesk();
 const seeded = await seed(world);
 const samples = sampleDesk(seeded.tasks);
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 
 async function api(operation: string, body: Record<string, unknown>): Promise<Response> {
-  const sampled = samples.answer(operation, body) ?? writing.answer(operation, body);
+  const sampled =
+    samples.answer(operation, body) ??
+    writing.answer(operation, body) ??
+    marks.answer(operation, body);
   if (sampled !== undefined) return Response.json({ result: sampled });
   const response = (await world.asPerson(operation, body)) as Response;
   if (operation !== "waiting-across" || !response.ok) return response;

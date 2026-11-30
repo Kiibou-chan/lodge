@@ -5,6 +5,7 @@ import type { WaitingItem } from "../../api/types.ts";
 import { messageTarget } from "../../api/writing.ts";
 import { Age } from "../../parts/Age.tsx";
 import { CheckedText } from "../../parts/check/CheckedText.tsx";
+import { ProjectTag } from "../../parts/mark/ProjectTag.tsx";
 import { isRecordId, RecordLink } from "../../parts/RecordLink.tsx";
 import { person } from "../../state/person.ts";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
@@ -49,7 +50,7 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
       </Link>
       <header class="detail-head">
         <KindMark item={item} />
-        <span class="project">{item.project}</span>
+        <ProjectTag project={item.project} />
         <Age at={item.at} />
       </header>
       {item.kind === "thread" && item.by !== person.value ? (

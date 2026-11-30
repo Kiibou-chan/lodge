@@ -15,7 +15,7 @@ export interface Place {
   readonly icon: LucideIcon;
   // Present while the place is not built: what it will hold, the step that builds it, and the
   // specification entries it follows.
-  readonly stub?: { readonly what: string; readonly step: number | null; readonly spec: string };
+  readonly stub?: { readonly what: string; readonly step: number; readonly spec: string };
   // Left out of the bar at phone width, where five places fit.
   readonly minor?: boolean;
 }
@@ -46,15 +46,5 @@ export const PLACES: readonly Place[] = [
     },
   },
   { path: "/rules", label: "Rules", icon: SpellCheck, minor: true },
-  {
-    path: "/settings",
-    label: "Settings",
-    icon: Settings,
-    minor: true,
-    stub: {
-      what: "Passkeys, agent tokens, and machines, as the built page has them.",
-      step: null,
-      spec: "",
-    },
-  },
+  { path: "/settings", label: "Settings", icon: Settings, minor: true },
 ];
