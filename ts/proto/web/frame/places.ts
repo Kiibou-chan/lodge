@@ -2,7 +2,7 @@ import {
   BookOpen,
   Bot,
   Inbox,
-  Kanban,
+  ListTree,
   type LucideIcon,
   Settings,
   SpellCheck,
@@ -23,7 +23,7 @@ export interface Place {
 export const PLACES: readonly Place[] = [
   { path: "/waiting", label: "Waiting", icon: Inbox },
   { path: "/records", label: "Records", icon: BookOpen },
-  { path: "/board", label: "Board", icon: Kanban },
+  { path: "/board", label: "Overview", icon: ListTree },
   { path: "/sessions", label: "Sessions", icon: Bot },
   {
     path: "/workflow",

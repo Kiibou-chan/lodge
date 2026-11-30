@@ -3,75 +3,100 @@ import { listProjects } from "../../api/records.ts";
 import { listTasks, readSteps, readViews } from "../../api/tasks.ts";
 import { ListGroup } from "../../parts/group/ListGroup.tsx";
 import { useGroups } from "../../parts/group/useGroups.ts";
-import { Memory } from "../../parts/Memory.tsx";
+import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { boardPath } from "../../parts/taskPaths.ts";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
+import { items } from "../../state/waiting.ts";
 import { TaskPage } from "../tasks/TaskPage.tsx";
-import { BoardCard } from "./BoardCard.tsx";
-import { columnsOf, DONE, placed } from "./columns.ts";
+import { byAttention } from "./attention.ts";
+import { PlanCard } from "./PlanCard.tsx";
+import { stepOf, stepsOf } from "./steps.ts";
 
-async function readBoard(project: string) {
+async function readOverview(project: string) {
   const [groups, plan, task] = await Promise.all([
     listTasks(project),
     readSteps(project, "plan"),
     readSteps(project, "task"),
   ]);
-  const views = await readViews(project, groups);
-  const columns = columnsOf(plan, task);
-  return { groups, views, columns, cards: placed(columns, groups, views) };
+  return { groups, views: await readViews(project, groups), steps: stepsOf(plan, task) };
 }
 
-// The steps in order with how many cards stand at each; a step with cards jumps to its row.
-function StepCounts({ counts }: { readonly counts: readonly (readonly [string, number])[] }) {
+interface CountsProps {
+  // Every step with how many plans and tasks stand at it.
+  readonly counts: readonly (readonly [string, number])[];
+  readonly chosen: string | null;
+  readonly onChoose: (step: string | null) => void;
+}
+// The steps in order with their counts; choosing one narrows the page to what stands at it.
+function StepFilter({ counts, chosen, onChoose }: CountsProps) {
   return (
-    <ol class="step-track board-track" aria-label="Cards per step">
+    <fieldset class="chips step-filter">
+      <legend>Step</legend>
+      <button
+        type="button"
+        class={chosen === null ? "on" : undefined}
+        onClick={() => onChoose(null)}
+      >
+        all
+      </button>
       {counts.map(([step, count]) => (
-        <li key={step} data-state={count > 0 ? "passed" : "ahead"}>
-          {count > 0 ? (
-            <a href={`#step-${step}`}>
-              {step} <strong>{count}</strong>
-            </a>
-          ) : (
-            step
-          )}
-        </li>
+        <button
+          key={step}
+          type="button"
+          class={chosen === step ? "on" : undefined}
+          disabled={count === 0}
+          onClick={() => onChoose(chosen === step ? null : step)}
+        >
+          {step} {count > 0 && <strong>{count}</strong>}
+        </button>
       ))}
-    </ol>
+    </fieldset>
   );
 }
 
-function Steps({ project }: { readonly project: string }) {
-  const board = useLoad(() => readBoard(project), [project]);
-  const groups = useGroups(`board/${project}`);
-  if (board.error) return <p class="empty error">{board.error}</p>;
-  if (!board.data) return null;
-  const { columns, cards, views } = board.data;
-  if (board.data.groups.length === 0) return <p class="empty">No tasks yet.</p>;
-  const rows = columns.map((step) => [step, cards.get(step) ?? []] as const);
+function Overview({ project }: { readonly project: string }) {
+  const loaded = useLoad(() => readOverview(project), [project]);
+  const view = useGroups(`overview/${project}`);
+  const [step, setStep] = useRemembered<string | null>(`overview/step/${project}`, null);
+  if (loaded.error) return <p class="empty error">{loaded.error}</p>;
+  if (!loaded.data) return null;
+  const { groups, views, steps } = loaded.data;
+  if (groups.length === 0) return <p class="empty">No tasks yet.</p>;
+  const all = groups.flatMap((group) => [group.task, ...group.children]);
+  const at = (name: string) => all.filter((task) => stepOf(task, views) === name).length;
+  const chosen = step !== null && steps.includes(step) ? step : null;
+  const shown = groups.filter(
+    (group) =>
+      chosen === null ||
+      [group.task, ...group.children].some((task) => stepOf(task, views) === chosen),
+  );
   return (
-    <div class="board-steps">
-      <StepCounts counts={rows.map(([step, here]) => [step, here.length])} />
-      {rows
-        .filter(([, here]) => here.length > 0)
-        .map(([step, here]) => (
-          <div key={step} id={`step-${step}`}>
-            <ListGroup
-              title={step}
-              facts={here.length}
-              folded={groups.folded(step, step === DONE)}
-              onFold={() => groups.toggleFold(step, step === DONE)}
-            >
-              <div class="step-cards">
-                {here.map((group) => (
-                  <BoardCard key={group.task.id} project={project} group={group} views={views} />
-                ))}
-              </div>
-            </ListGroup>
+    <div class="overview">
+      <StepFilter
+        counts={steps.map((name) => [name, at(name)])}
+        chosen={chosen}
+        onChoose={setStep}
+      />
+      {byAttention(project, shown, views, items.value).map(({ level, groups: here }) => (
+        <ListGroup
+          key={level.id}
+          title={level.title}
+          icon={level.icon}
+          tone={level.tone}
+          facts={here.length}
+          folded={view.folded(level.id, level.folded)}
+          onFold={() => view.toggleFold(level.id, level.folded)}
+        >
+          <div class="plan-cards">
+            {here.map((group) => (
+              <PlanCard key={group.task.id} project={project} group={group} views={views} />
+            ))}
           </div>
-        ))}
+        </ListGroup>
+      ))}
     </div>
   );
 }
@@ -80,7 +105,7 @@ interface Props {
   readonly project: string | undefined;
   readonly task: string | undefined;
 }
-// A project's tasks in one row per step, or the page of one task.
+// A project's plans and tasks by how much they need a look, or the page of one task.
 export function BoardScreen({ project, task }: Props) {
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);
@@ -97,7 +122,7 @@ export function BoardScreen({ project, task }: Props) {
   return (
     <section class="screen board">
       <header class="screen-head">
-        <h1>Board</h1>
+        <h1>Overview</h1>
       </header>
       {!scope && (
         <div class="board-tools">
@@ -108,7 +133,7 @@ export function BoardScreen({ project, task }: Props) {
           />
         </div>
       )}
-      <Steps key={project} project={project} />
+      <Overview key={project} project={project} />
     </section>
   );
 }

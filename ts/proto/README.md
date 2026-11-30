@@ -38,7 +38,7 @@ Samples: a flag, a start, and a started session, each about a seeded task, and e
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
 | `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, agent text with its check line (`check/`, word diffs by the `diff` library), and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the open project dialogue, the look switch |
-| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `board/` the columns and cards, `sessions/` the list of sessions, a session's page, and the form that starts one, `tasks/` the task page that Board opens |
+| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `board/` the project overview, `sessions/` the list of sessions, a session's page, and the form that starts one, `tasks/` the task page that Overview opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
 
 A look is a set of CSS variables selected by `data-look` and `data-scheme` on the root element, so a new look is one file and no screen changes.
@@ -50,7 +50,7 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 | 1 | The frame and the waiting list, in three looks | built 2026-11-30 |
 | 2 | Record pages (decision, entry, thread) and confirming | built 2026-11-30, awaiting the author's look |
 | 3 | The task page, with a plain task list to reach it | built 2026-11-30, awaiting the author's look |
-| 4 | The project board by step | built 2026-11-30, awaiting the author's look |
+| 4 | The project overview, first built as a board by step | built 2026-11-30, awaiting the author's look |
 | 5 | Talking to a session in its thread, launching one, and the project chat | built 2026-11-30, awaiting the author's look |
 | 6 | The workflow view and changing it | |
 
@@ -84,7 +84,7 @@ Seen while building, for the server and not changed here: a thread stays in the 
 
 ## Step 3: what is there
 
-- Board, per project: reaches every task; step 4 gave it its columns.
+- Board, per project: reaches every task; step 4 made it the Overview.
 - A task page (s-h1e6jc): the workflow's steps with the one the task is at, who acts now, what moves it on, and what the step still misses (outputs and checklist items).
 - Go, and Send back with a reason to the step the workflow names for a failure or to an earlier step; the same controls answer a go in the waiting list.
 - A plan's child tasks with their steps, and a way up from a child to its plan.
@@ -102,25 +102,28 @@ Seen while building, for the server and not changed here:
 
 ## Step 4: what is there
 
-- Board, per project (s-bxws89): one row per step down the page, a card per plan and per task with no plan, and a plan's child tasks inside its card.
-- The steps are the plan workflow's in order, a step only the task workflow has after the step it follows there (`recheck` after `fix`), and `done` last; a project with no workflow has `open` and `done`.
-- A strip at the top names every step with its number of cards; a step with cards jumps to its row, and a step with none has no row.
-- Within a row the cards sit side by side as the width allows, the card longest at the step first.
-- A card: title, kind, who it is assigned to, how long it has been at the step, and what needs a look: that it waits for you (counted from the waiting list), a flag, and what a running session last said it is doing.
-- A card that waits for you has a coloured left edge.
-- A plan's card lists its open child tasks with their steps and their own marks, and counts the done ones.
-- A row folds under its heading; `done` is folded at first, and what is folded is remembered per project.
+- Overview, per project, in the place that was Board: every plan with its child tasks under it, and every task with no plan.
+- Sorted by how much a plan needs a look, not by step: Stuck or flagged, Wait for you, A session is on it, Nobody is on it, and Done (folded at first); a plan counts as its most pressing open child does.
+- A task's line: its step as a chip, its title, who has it or "not assigned", how long it has been at the step, and what needs a look (it waits for you, counted from the waiting list; a flag; what a running session last said it is doing).
+- A plan shows how far its child tasks are: a bar of one segment per child, with the count done and running.
+- A plan with something that waits for you has a coloured left edge.
+- The steps in order with their counts sit on top as a filter; choosing one narrows the page to plans with a task at it.
+- Groups fold under their headings, and what is folded and the chosen step are remembered per project.
 
-The first version had one column per step side by side, folded to narrow strips when empty.
-Her reaction: "looking at the board screen I don't think this horizontal layout works very well.."
-The specification entry says one column per step (s-bxws89), so rows are a change to it that waits for her ruling once the look is settled.
+Two versions by step came first: one column per step side by side, then the steps stacked as rows.
+Her reactions: "looking at the board screen I don't think this horizontal layout works very well..", then "What's the exact purpose of the board screen?"
+The records give the board no purpose; the design document marks it as the drafting agent's call, and s-bxws89 repeats it.
+Asked what I think, I said a board by step fits people moving cards, while here tasks move by themselves and her two moves reach her through Waiting, that plans and tasks follow different workflows so cards pile up in one step, and that the questions she comes with are how far a plan is, what is stuck, and what nobody is on.
+Her answer: "I agree".
+This replaces what s-bxws89 says, which waits for her ruling once the look is settled.
+Open: whether all projects get an overview of their own.
 
 The order of work, in her words: "it might make sense to first mock every functional part in since some of these interact so all of that can be taken into account."
 So the per-kind designs for the answers in Waiting wait until steps 5 and 6 are in.
 After those, gloss comes in as a real, busy project (GLOSS-1, A: converted from its queue software's data, read at run time from a path outside this repository, nothing of it committed): "maybe at a point where there were a lot of items queued and running at the same time to really have a real project at a state that needs a management software like this most".
 For the common parts: "I would like you to consider reusing parts of gloss' code for common parts."
 
-Not in this step: dragging a card to another step (a task moves by Go and Send back on its page), a filter by assignee, who acts at a column's step, and a link from "Waits for you" to the waiting item.
+Not in this step: a filter by assignee, the order in which queued work is taken, and a link from "Waits for you" to the waiting item.
 
 ## Step 5: what is there
 
@@ -194,7 +197,7 @@ What is built:
 - **The open project dialogue** sits over the dimmed page: a search field with the focus, "All projects", then the projects by when they were last open, each with its mark and how much waits there.
   The project open before the current one is preselected, so P and Enter go back and forth between two; arrows move, Enter opens, Escape closes.
   From the eighth choice on the list says how many more there are, and typing finds them; at phone width the dialogue fills the screen.
-- **The choice narrows every place**: the waiting list and its count, Records, Board, and Rules (the rules for every project and the project's own), and Records and Board lose their project chips.
+- **The choice narrows every place**: the waiting list and its count, Records, Overview, and Rules (the rules for every project and the project's own), and Records and Overview lose their project chips.
   The address starts with it (`/all/waiting`, `/kiln/board`), so a narrowed view can be linked and reloaded.
 - **A project's mark** is its first two letters on a colour derived from its name, until it is set under Settings to one of sixteen icons and one of seven colours; a picture is offered there and inactive.
   Rows and items carry the mark and the name while all projects show, and neither inside one project.
@@ -211,7 +214,7 @@ Like expanding something, navigating somewhere else and then back again should s
 
 What is built:
 
-- **A place in the rail** opens at the address it was left at: the open waiting item, the open record, the open task, and the project Records and Board showed.
+- **A place in the rail** opens at the address it was left at: the open waiting item, the open record, the open task, and the project Records and Overview showed.
   A second click on the place closes what is open and shows its list, still for the same project.
 - **Filters** stay: the waiting list's project, the groups she folded or opened in full, and per project the Records tab and search words.
   A chosen filter that no item answers to any more counts as not chosen.
@@ -269,7 +272,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
   Console is the default; the look and scheme switch stays as part of the product, no longer a prototype control.
   Where the switch lives is open: it floats at the top right for now.
 - 2026-11-30 15:01, on the board in columns: "I don't think this horizontal layout works very well.."
-  The steps now stack as rows at every width.
+  Stacked as rows first; after "What's the exact purpose of the board screen?" and her "I agree" to an overview by attention, the place is that overview.
 - 2026-11-30 15:02, on a session's steps drawn with text marks: "I don't particularly like this styling."
   They are a checklist with icons now, under a heading with a bar of one segment per step.
 - 2026-11-30 15:03: "The group headers in "sessions" need to be reworked".

@@ -3,90 +3,90 @@
   grid-template-rows: auto auto minmax(0, 1fr);
   height: 100%;
 }
-.board-steps {
+.overview {
   overflow-y: auto;
   padding-bottom: var(--gap);
 }
-.board-track {
+.step-filter {
   padding: var(--pad);
 }
-.board-track a {
-  color: inherit;
-  text-decoration: none;
-}
-.board-track li[data-state="passed"] {
-  border-color: var(--tone-go);
-}
-.board .group-title {
+.step-filter button {
   font-family: var(--font-mono);
 }
-.step-cards {
+.step-filter button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.plan-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
-  align-items: start;
   gap: 0.5rem;
   padding: 0 var(--gap) 0.5rem;
+  max-width: 64rem;
 }
-.board-card {
+.plan-card {
   display: grid;
-  gap: 0.3rem;
-  padding: 0.5rem 0.6rem;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-left: 3px solid var(--line);
   border-radius: var(--radius);
 }
-.board-card[data-waits] {
+.plan-card[data-waits] {
   border-left-color: var(--tone-question);
 }
 .card-title {
   color: inherit;
   text-decoration: none;
 }
-.board-card[data-kind="plan"] > .card-title {
-  font-weight: 600;
-}
-.card-title:hover,
-.card-child:hover {
-  color: var(--accent);
-}
 .card-marks {
-  display: grid;
-  gap: 0.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
   font-size: var(--text-small);
 }
-.card-marks li {
+.task-line {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 0.35rem;
-  color: var(--tone);
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.15rem 0.75rem;
 }
-.card-marks svg {
-  margin-top: 0.15em;
+.task-line .card-marks {
+  grid-column: 2 / -1;
 }
-.card-children {
+.plan-card > .task-line > .card-title {
+  font-weight: 600;
+}
+.card-title:hover {
+  color: var(--accent);
+}
+.plan-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 7.25rem;
+}
+.plan-children {
   display: grid;
-  gap: 0.3rem;
-  padding-top: 0.35rem;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
   border-top: 1px solid var(--line);
 }
-.card-children ul {
-  display: grid;
-  gap: 0.35rem;
+.card-marks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--tone);
 }
-.card-children li {
-  display: grid;
-  gap: 0.15rem;
-}
-.card-child {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.45rem;
-  color: inherit;
-  text-decoration: none;
-}
-.card-children .card-marks {
-  padding-left: 0.2rem;
+@media (max-width: 760px) {
+  .task-line {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .task-line .meta,
+  .task-line .card-marks {
+    grid-column: 1 / -1;
+  }
+  .plan-progress {
+    padding-left: 0;
+  }
 }

@@ -1,7 +1,7 @@
 import type { TaskView } from "../../api/tasks.ts";
 import type { WaitingItem } from "../../api/types.ts";
 
-// What a card says about a task beyond its step.
+// What the overview says about a task beyond its step.
 export interface Marks {
   // How many items of the waiting list are about the task and need the person.
   readonly waits: number;
@@ -18,14 +18,17 @@ export function marksOf(
   view: TaskView | undefined,
   waiting: readonly WaitingItem[],
 ): Marks {
-  const id = view?.task.id;
+  const about = waiting.filter(
+    (item) => item.project === project && item.task?.id === view?.task.id,
+  );
   const live = view?.sessions.filter((session) => session.ended === null).at(-1);
   return {
-    waits: waiting.filter(
-      (item) => item.project === project && item.task?.id === id && item.kind !== "started",
-    ).length,
+    waits: about.filter((item) => item.kind !== "started" && item.kind !== "flag").length,
     running: live ? (live.status ?? `${live.agent} is working`) : null,
-    flags: (view?.flags ?? []).map(flagWords),
+    flags: [
+      ...(view?.flags ?? []).map(flagWords),
+      ...about.flatMap((item) => (item.kind === "flag" ? item.flags.map(flagWords) : [])),
+    ],
   };
 }
 
