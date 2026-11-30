@@ -38,6 +38,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
       <li key={card.id} id={`beside-${card.id}`} data-open={picked === card.id || undefined}>
         <button
           type="button"
+          class="recorded-row"
           data-tone={standing.tone}
           aria-expanded={picked === card.id}
           onClick={() => onPick(picked === card.id ? null : card.id)}
@@ -80,6 +81,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
               <li key={proposal.id}>
                 <button
                   type="button"
+                  class="recorded-row"
                   data-tone={proposal.state === "asks" ? "start" : undefined}
                   onClick={() => onGo(proposal.id)}
                 >

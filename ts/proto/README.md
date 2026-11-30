@@ -352,7 +352,7 @@ This replaces the cards and the folded threads described in the two sections abo
 - **A proposal is one line with its two buttons**, and a quiet line with its outcome once answered.
 - The interface text was judged against [UI-TEXT.md](UI-TEXT.md) by a subagent (about 140 findings in about 640 strings) and rewritten; the parts `Failure`, `sentence`, `stamp`, and `count` came out of that.
 
-Not done: the second pass of the judge for rules 16 to 23, and the judge has not seen the strings of this section.
+A second pass judged rules 16 to 23, and all rules for the new lines: its certain findings are applied (no empty state while a list loads, a visible error at New project), its low-confidence ones are not.
 
 ## Not there yet
 
