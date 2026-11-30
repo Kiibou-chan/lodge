@@ -346,7 +346,8 @@ Her reaction to the cards (2026-11-30): "inline threads in the chat don't make s
 This replaces the cards and the folded threads described in the two sections above.
 
 - **A record in the chat is one line**: a mark for how far it stands, its title, and words only while it does not stand ("Not confirmed", "Open thread"); records written one after another share a block labelled "Recorded".
-- **The record opens beside the chat**: a click on the line or on its row in the right column unfolds the row in place, with the statement, her words it rests on, Confirm, Mark as wrong, Mark as confusing, and its threads.
+- **The record opens beside the chat**: a click on the line or on its row in the right column unfolds the row in place, with the statement, her words it rests on, Confirm, and its threads with a field that opens another.
+  The two buttons that marked a record as wrong or as confusing are gone (she: "I'm not sure on the \"mark as\" options"); a thread says either.
   On a phone the same click opens the sheet.
 - **Threads are no longer in the chat**; they are with the record in the right column and on its page in Records.
 - **A proposal is one line with its two buttons**, and a quiet line with its outcome once answered.

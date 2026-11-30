@@ -11,11 +11,9 @@ interface Props {
   readonly about: string;
   readonly threads: readonly Thread[];
   readonly onWritten: () => void;
-  // Leaves out the field that opens another thread, where the caller has its own ways to.
-  readonly closed?: boolean;
 }
 // The threads about a record or a task, the open ones first, and a field to open another.
-export function Threads({ project, about, threads, onWritten, closed }: Props) {
+export function Threads({ project, about, threads, onWritten }: Props) {
   const open = threads.filter((thread) => thread.state === "open");
   const resolved = threads.filter((thread) => thread.state !== "open");
   return (
@@ -34,19 +32,17 @@ export function Threads({ project, about, threads, onWritten, closed }: Props) {
           <ThreadCard project={project} thread={thread} onWritten={onWritten} />
         </Memory>
       ))}
-      {!closed && (
-        <Memory at="thread/new">
-          <ChatField
-            placeholder={threads.length > 0 ? "Add another thread…" : "Ask about this…"}
-            quiet
-            working={false}
-            onSend={async (text) => {
-              await askAbout(project, about, person.value ?? "", text);
-              onWritten();
-            }}
-          />
-        </Memory>
-      )}
+      <Memory at="thread/new">
+        <ChatField
+          placeholder={threads.length > 0 ? "Add another thread…" : "Ask about this…"}
+          quiet
+          working={false}
+          onSend={async (text) => {
+            await askAbout(project, about, person.value ?? "", text);
+            onWritten();
+          }}
+        />
+      </Memory>
     </section>
   );
 }
