@@ -20,6 +20,7 @@ The server keeps its data in memory, so a restart brings the seeded list back.
 
 - `server/world.ts`: the real server (`handler` from `#api`) over a database in memory, with the synthetic person `mira` signed in, so no passkey is needed.
 - `server/seed/`: two made-up projects, `kiln` and `tidepool`, written through the API as an agent would write them: areas, entries, decisions, confirmations, and what waits.
+- `server/seed/lodge-own.ts`: lodge's own records, read from this checkout at `HEAD` and imported as the server's `import` does, as a third project `lodge`; nothing of them is copied into the prototype, and the author's records become `mira`'s.
 - `server/samples.ts`: waiting items of the kinds the seed cannot yet produce through the API, kept in memory and answering their own operations.
 - `server/main.ts`: Bun's server; it bundles `web/` itself and passes `/api/v1/*` on.
 - `web/`: the browser app, Preact with TypeScript, signals for shared state, wouter for the address, and lucide for icons.
@@ -97,6 +98,13 @@ Seen while building, for the server and not changed here:
 - No single read gives the step of every task of a project, so the list reads each task's brief.
 - The reason of a send-back shows in the task's moves, and no thread message appeared for it (s-pyr5rx says it becomes one).
 - A step that moves on by the start of the next step only moves when a runner starts that run, so the seed moves tasks with the person's go, and every seeded move reads as hers.
+
+## A real project beside the made-up ones
+
+The author, 2026-11-30: "having this on a real project [...] lodge on lodge might make sense, or gloss for a bigger/more complex one".
+gloss keeps no lodge records, so the project is lodge itself: 348 decisions, 282 entries, and 12 areas.
+It has records and decisions to confirm only; no tasks, sessions, or workflow, so those screens still run on `kiln`.
+What the real size changed: a specification of more than 40 entries opens with its areas folded and counted, the area of the open record unfolded, and the decisions list says how many older ones it leaves out.
 
 ## Not there yet
 

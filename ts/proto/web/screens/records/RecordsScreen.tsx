@@ -25,7 +25,7 @@ export function RecordsScreen({ project, id }: Props) {
   const name = project ?? "";
   const wanted = query.trim();
   const outline = useLoad(() => (name ? readOutline(name) : Promise.resolve([])), [name]);
-  const timeline = useLoad(() => (name ? readTimeline(name) : Promise.resolve([])), [name]);
+  const timeline = useLoad(() => (name ? readTimeline(name) : Promise.resolve(null)), [name]);
   const found = useLoad(
     () => (name && wanted ? searchRecords(name, wanted) : Promise.resolve([])),
     [name, wanted],
@@ -84,7 +84,8 @@ export function RecordsScreen({ project, id }: Props) {
       ) : (
         <RecordList
           project={project}
-          records={timeline.data ?? []}
+          records={timeline.data?.items ?? []}
+          more={timeline.data?.more ?? 0}
           openId={openId}
           empty="No decisions yet."
         />

@@ -5,5 +5,5 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   },
-  "include": [".", "../src/api/text.d.ts"]
+  "include": [".", "../src/api/text.d.ts", "../src/cli/text.d.ts"]
 }

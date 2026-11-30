@@ -53,7 +53,7 @@ export interface Area {
   readonly intro: string;
   readonly placed: readonly Placed[];
 }
-interface Listed {
+export interface Listed {
   readonly more: number;
   readonly items: readonly Summary[];
 }
@@ -62,8 +62,8 @@ const LIST_LIMIT = 100;
 export const listProjects = () => call<readonly string[]>("projects");
 export const readOutline = async (project: string) =>
   (await call<readonly [string, unknown, readonly Area[]]>("spec", { project, area: null }))[2];
-export const readTimeline = async (project: string) =>
-  (await call<Listed>("timeline", { project, limit: LIST_LIMIT })).items;
+export const readTimeline = (project: string) =>
+  call<Listed>("timeline", { project, limit: LIST_LIMIT });
 export const searchRecords = async (project: string, query: string) =>
   (await call<Listed>("search", { project, query, filters: { status: "any" }, limit: LIST_LIMIT }))
     .items;
