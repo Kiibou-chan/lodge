@@ -165,10 +165,43 @@ What the server lacks for this:
 - Several projects in one day, and what "all projects" shows.
 - A plan that turns out mistaken halfway through its build.
 
+## What lodge's own plans look like
+
+Read on 2026-11-30 from the nine finished plans under `docs/superpowers/plans/done/`, for the shape of the plan's page.
+The figures are counted from the plans, their ledgers, and their folders.
+
+- **Size**: a plan has 9 to 17 tasks; none is small enough to need no drawing, none is too large for one screen.
+- **Dependencies come in three forms.**
+  The first two plans give an ordered list and imply the order.
+  The four plans of the server's first build step give a table with a column for what a task waits for and a lane; three or four lanes, each a chain, with a few joins across lanes.
+  The three latest plans give waves: four to seven waves of one to eight slices, where a slice needs only earlier waves, and the coordinator merges after each wave.
+- **Two outlines follow**: long and thin (the store plan: 17 rows, 12 deep, at most 3 abreast), and short and wide (the workflows plan: 5 waves of 1, 8, 4, 3, and 1).
+- **A task is itself a small sequence**: brief, build, report, review, fix round, recheck.
+  In the store plan 11 of 15 tasks took one fix round and none took two; across the plans a third round never happened in a task.
+- **Findings are mostly minor, and minors move.**
+  The store plan's 15 task reviews found 1 Blocking, 17 Important, and 88 Minor.
+  A minor is usually parked and handed to a named later task ("taken by Task 8"), so a finding's fate can point at another task.
+- **The plan has its own rounds before any task is built**: two reviews (in the store plan 16 Important and 19 Minor between them), then up to five fix rounds and four rechecks.
+- **And rounds after the last task**: a whole-branch review, one or two fix waves, and a final check.
+- **Steps without a builder**: setup, merges, and checks with real binaries are the coordinator's, and show up as tasks or between waves.
+- **Rulings**: a ledger records 13 to 55 of them, most with a decision's ID.
+- **A level above the plan**: the server's first build step was four plans built side by side, each waiting on merges of the others.
+  The server's model has a plan and its tasks, two levels.
+- **What waits for her is collected at the end** of a ledger ("Open for the author"), and questions to her sit in a file of their own.
+
+What follows for the drawing (the agent's):
+
+- Bands from top to bottom, one per wave or per depth, with lanes as columns; this holds both outlines and fits a phone.
+- Lines only where a task waits for something other than the band above.
+- A box shows where the task is in its own sequence and its count of open findings.
+- The plan's own review rounds and the closing rounds are bands too, above and below the tasks.
+- A parked minor is drawn at the task that will take it, not only at the one that raised it.
+
+Not known: what she looked up in a ledger while a build ran.
+
 ## Next
 
-1. Read real plans for a shape of the plan page: lodge's own under `docs/superpowers/plans/done/`, then gloss's at run time from outside this repository.
-   What to look for: how many tasks a plan has and how many depend on each other, whether dependencies are stated or implied by the order, how many findings and rounds a task takes, and what she looked up in a ledger while a build ran.
+1. Her reaction to a drawing of one real plan in that shape.
 2. Walk the six open parts above, one at a time.
 3. Rebuild the prototype from the walkthrough: the chat as the start of a project, records as cards in it, the plan's page, and the mock's view.
    Step 6 of the earlier plan, the workflow view and its editing, comes after that under Settings.
