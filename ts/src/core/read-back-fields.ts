@@ -20,6 +20,6 @@ export const READ_BACK_FIELDS = {
   ],
   spec: ["id", "area", "title", "statement", "code", "importedFrom", "restsOn"],
   thread: ["id", "about", "raises", "state", "opened", "messages"],
-  message: ["by", "when", "where", "text"],
+  message: ["for", "by", "when", "where", "text"],
   area: ["name", "title", "intro", "order", "rank"],
 } as const;

@@ -127,3 +127,21 @@ test.each([
   expect(w.err.join("")).toContain("usage:");
   await w.database.close();
 });
+test("setup_refuses_a_reserved_person_and_a_server_set_up_for_one_still_gives_a_code", async () => {
+  const w = await command();
+  const asServer = args.map((v) => (v === "ada" ? "server" : v));
+  expect(await w.run(asServer)).toBe(2);
+  expect(w.err.join("")).toContain("server is the name lodge writes its own acts under");
+  expect(await w.accounts.setup()).toBeNull();
+  const legacy = {
+    origin: "https://lodge.test",
+    person: "server",
+    at: "2026-11-28T09:30:00+01:00",
+  };
+  await w.database.db
+    .insertInto("setup")
+    .values({ id: "server", body: new TextEncoder().encode(JSON.stringify(legacy)), seq: 1 })
+    .execute();
+  expect(await w.run(asServer)).toBe(0);
+  await w.database.close();
+});

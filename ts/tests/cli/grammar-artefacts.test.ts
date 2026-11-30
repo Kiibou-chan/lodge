@@ -55,7 +55,7 @@ test.each(cases)("artefact_commands_parse %p", (argv, command) => {
 test.each([
   [
     ["artefact", "add", "k-000001", "p.html", "--kind", "page"],
-    "usage: lodge artefact add [-h] [--name NAME] [--kind KIND] [--type TYPE] TASK FILE\nlodge artefact add: error: argument --kind: invalid choice: 'page' (choose from mock, report, review, brief, other)\n",
+    "usage: lodge artefact add [-h] [--name NAME] [--kind KIND] [--type TYPE] TASK FILE\nlodge artefact add: error: argument --kind: invalid choice: 'page' (choose from mock, report, review, brief, plan, other)\n",
   ],
   [
     ["artefact", "get", "a-000001", "--version", "0"],

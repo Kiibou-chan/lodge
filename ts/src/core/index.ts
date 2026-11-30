@@ -1,4 +1,6 @@
 export { type Applied, applyDrafts, type StaleBase } from "./apply.ts";
+export { ArtefactKind } from "./artefact-kinds.ts";
+export { branchNameProblem } from "./branch-name.ts";
 export { checkChange } from "./check-change.ts";
 export { type CheckResult, checkResult, checkState } from "./check-state.ts";
 export { cloudSetup } from "./cloud-setup.ts";
@@ -24,6 +26,8 @@ export {
   writeArea,
   writeRecord,
 } from "./fileformat.ts";
+export * from "./findings.ts";
+export { flagsOf } from "./flags.ts";
 export * from "./ids.ts";
 export {
   Action,
@@ -51,6 +55,15 @@ export {
   ThreadState,
 } from "./model.ts";
 export {
+  agentRoleProblem,
+  isKeyName,
+  isLodgeName,
+  isReservedRole,
+  isStepName,
+  PERSON_NAME,
+  reservedPersonProblem,
+} from "./names.ts";
+export {
   areaNames,
   type Branch,
   derivedOrder,
@@ -59,6 +72,15 @@ export {
   restsOnTree,
   writtenOrder,
 } from "./order.ts";
+export {
+  effectiveBasis,
+  goMove,
+  type Settled,
+  sendBack,
+  settle,
+  successor,
+} from "./progress.ts";
+export { nextStartProblems, type TaskFacts } from "./progress-gate.ts";
 export * from "./project-name.ts";
 export {
   /** @public */
@@ -89,6 +111,8 @@ export * from "./tasks.ts";
 export * from "./text.ts";
 export * from "./threads.ts";
 export * from "./timers.ts";
+export * from "./usage.ts";
+export { usageTotals } from "./usage-deltas.ts";
 export {
   failingIds,
   formatLevel1,
@@ -105,4 +129,9 @@ export {
 } from "./views.ts";
 export * from "./work-items.ts";
 export * from "./work-threads.ts";
+export * from "./workflow.ts";
+export { checkWorkflow } from "./workflow-check.ts";
+export { DEFAULT_PLAN, DEFAULT_TASK, defaultWorkflow } from "./workflow-defaults.ts";
+export { parseWorkflow } from "./workflow-doc.ts";
+export { startRuleProblems } from "./workflow-starts.ts";
 export { loadYaml, YamlError } from "./yamlio.ts";

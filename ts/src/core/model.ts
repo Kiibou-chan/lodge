@@ -138,6 +138,7 @@ export type Raises = (typeof Raises)[keyof typeof Raises];
 export const ThreadState = { OPEN: "open", CLOSED: "closed" } as const;
 export type ThreadState = (typeof ThreadState)[keyof typeof ThreadState];
 export interface Message {
+  readonly for?: string;
   readonly by: string;
   readonly when: string;
   readonly text: string;

@@ -96,6 +96,8 @@ test("an_exit_with_the_agents_reason_ends_the_run_with_it_cleaned_and_marked_as_
     id: SESSION,
     claudeSession: null,
     reason: { by: "agent", text: "the agent's words" },
+    step: null,
+    entry: null,
   });
   const run = (await w.runs.runs("work")).find((r) => r.id === SESSION);
   expect(run?.endReason).toEqual({ by: "agent", text: "the agent's words" });

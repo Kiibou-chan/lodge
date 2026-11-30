@@ -26,6 +26,8 @@ const COMMANDS = [
   "task",
   "session",
   "artefact",
+  "held",
+  "workflow",
 ];
 test("help_lists_every_command", async () => {
   const p = await project();

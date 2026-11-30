@@ -46,6 +46,7 @@ test("a_change_is_an_event_and_answers_the_task", async () => {
     stepSet: null,
     markedDone: null,
     reopened: null,
+    branch: null,
   });
   const last = (await events(database)).at(-1);
   expect([last?.kind, last?.actor, last?.path, last?.project]).toEqual([

@@ -22,6 +22,7 @@ export function checkChange(
   settings: CoreSettings,
   now: string,
   current: Snapshot | null = null,
+  allowance: { readonly closedThreadAppend?: string } = {},
 ): CheckResult {
   const known = new Set(checkState(published).problems.map((p) => JSON.stringify(sortKey(p))));
   const problems: Problem[] = [],
@@ -36,7 +37,7 @@ export function checkChange(
     ...dates(published, after, now, current),
     ...importsOverLive(published, after),
     ...checkEntries(published, after, settings),
-    ...checkImmutable(published, after),
+    ...checkImmutable(published, after, allowance.closedThreadAppend),
     ...linksToDead(published, after),
   );
   notes.push(...areaNotes(published, after));

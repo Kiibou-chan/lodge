@@ -56,15 +56,18 @@ test("a_sessions_question_goes_through_the_list_and_a_held_answer_back_to_it", a
     answer,
   );
   expect([held.code, held.err]).toEqual([0, ""]);
-  const seq = Number(/as hold (\d+);/u.exec(held.out)?.[1]);
-  expect((await p.runWith(env, "session", "messages")).out).toStartWith("no new messages\n");
-  await p.approve(seq);
-  const delivered = await p.runWith(env, "session", "messages");
+  const row = (await p.waitingAcross()).find((item) => item["state"] === "flagged");
+  const seq = Number(row?.["held"]);
+  const immediate = (await p.runWith(env, "session", "messages")).out;
+  expect(immediate).toContain("  Two columns.\n");
+  await p.confirmMessage(seq);
+  const before = /--after (\d+)$/u.exec(immediate.trim())?.[1] ?? "0";
+  const delivered = await p.runWith(env, "session", "messages", "--after", before);
   const lines = splitLines(delivered.out);
   expect(lines[0]).toMatch(
-    new RegExp(`^${thread} on ${task} · open · #\\d+ · author at 2026-11-28 10:00, chat$`, "u"),
+    new RegExp(`^${thread} on ${task} · open · #\\d+ · author at [^,]+, held list$`, "u"),
   );
-  expect(lines[1]).toBe("  Two columns.");
+  expect(lines[1]).toBe("  I confirm message 2, written for me by agent.");
   const next = Number(/--after (\d+)$/u.exec(lines.at(-1) ?? "")?.[1]);
   expect((await p.runWith(env, "session", "messages", "--after", String(next))).out).toBe(
     `no new messages\nnext: lodge session messages --after ${next}\n`,

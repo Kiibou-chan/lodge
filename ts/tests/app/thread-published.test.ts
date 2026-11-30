@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { type Actor, agent, Lodge, person } from "#app";
 import { coreSettings, Raises } from "#core";
 import { CountingIds, FixedClock, MemoryStore } from "./fakes.ts";
+import { storedMessage } from "./stored-message.ts";
 import { AREA, ENTRY, FIRST, required } from "./support.ts";
 
 const TASK = "k-aaaaaa";
@@ -33,10 +34,10 @@ test("a_held_message_reports_nothing_until_its_approval_publishes_it", async () 
     (await coordinator.ask(TASK, Raises.QUESTION, "coordinator", "Which?")).ids[0],
   );
   published.length = 0;
-  await coordinator.reply(id, "ada", "Written as ada by an agent.", { where: "chat" });
+  await storedMessage(store, id, "Written as ada by an agent.");
   expect(published).toEqual([]);
   const seq = required((await store.held())[0]).seq;
-  await ada.approve(seq);
+  await ada.approve(seq, {});
   expect(published).toEqual([id]);
 });
 test("a_record_thread_and_a_failed_write_report_nothing", async () => {

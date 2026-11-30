@@ -121,3 +121,21 @@ test("store_for_attributes_events_to_its_actor", async () => {
   await store.publish((await store.trees())[0], new Map([["lodge/a", "text"]]), "write");
   expect((await events(database)).at(-1)?.actor).toBe("bo");
 });
+test.each(["server", "lodge"])("a_person_cannot_be_named_server_or_lodge %s", async (name) => {
+  const { projects } = await setup();
+  await expect(projects.addMember("storage", name, Role.MEMBER, person("author"))).rejects.toThrow(
+    new LodgeError(
+      `${name} is the name lodge writes its own acts under, so it cannot name a person`,
+    ),
+  );
+  expect([...(await projects.members("storage")).keys()]).toEqual(["author"]);
+});
+test("a_project_whose_owner_is_already_named_server_keeps_working", async () => {
+  const { projects } = await setup();
+  await projects.create("legacy", "server");
+  await projects.addMember("legacy", "bo", Role.MEMBER, person("server"));
+  expect([...(await projects.members("legacy"))]).toEqual([
+    ["bo", Role.MEMBER],
+    ["server", Role.OWNER],
+  ]);
+});

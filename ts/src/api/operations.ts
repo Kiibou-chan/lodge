@@ -1,13 +1,19 @@
 import { type Actor, coreSettings } from "#app";
 import { type Filters, filters, parseCoreSettings, SettingsError } from "#core";
+import { ACT_FIELDS, actHandlers, actOperation, isActOperation } from "./acts.ts";
 import { LAUNCH_FIELDS, launchOperation } from "./agent-launch.ts";
 import { Args, isObject } from "./args.ts";
 import { ARTEFACT_FIELDS, artefactOperation, isArtefactOperation } from "./artefacts.ts";
+import { projectTokenOf } from "./auth.ts";
+import { CLAIM_FIELDS, claimOperation, isClaimOperation } from "./claim-ops.ts";
 import { ApiError } from "./errors.ts";
 import { settingsFor } from "./membership.ts";
 import type { ApiOptions } from "./options.ts";
 import { isSessionOperation, SESSION_FIELDS, sessionOperation } from "./sessions.ts";
 import { isTaskOperation, TASK_FIELDS, taskOperation } from "./tasks.ts";
+import { isUsageOperation, USAGE_FIELDS, usageOperation } from "./usage-ops.ts";
+
+import { isWorkflowOperation, WORKFLOW_FIELDS, workflowOperation } from "./workflow-ops.ts";
 
 const fields: Readonly<Record<string, readonly string[]>> = {
   search: ["query", "filters", "limit"],
@@ -31,6 +37,10 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   ...SESSION_FIELDS,
   ...ARTEFACT_FIELDS,
   ...LAUNCH_FIELDS,
+  ...ACT_FIELDS,
+  ...WORKFLOW_FIELDS,
+  ...USAGE_FIELDS,
+  ...CLAIM_FIELDS,
 };
 export function operationArgs(operation: string, body: Record<string, unknown>): Args {
   if (!Object.hasOwn(fields, operation))
@@ -97,11 +107,22 @@ export async function operate(
   if (args.operation === "project-create") return createProject(options, project, args);
   const settings = await settingsFor(options, project, actor);
   if (settings === null) throw new ApiError("no-project", `no project named ${project}`);
+  if (isClaimOperation(args.operation)) return claimOperation(options, args, project);
+  if (isUsageOperation(args.operation)) return usageOperation(options, args, project);
   const lodge = options.lodgeFor(project, coreSettings(settings), actor);
+  if (["ask", "reply"].includes(args.operation))
+    lodge.relaying(project, {
+      handlers: actHandlers(options),
+      settings: options.workflow?.settings ?? { acts: async () => ({}) },
+      members: await options.projects.members(project),
+      token: projectTokenOf(actor),
+    });
+  if (isWorkflowOperation(args.operation)) return workflowOperation(options, args, project, actor);
   if (isTaskOperation(args.operation)) return taskOperation(options, args, project, actor, lodge);
   if (isSessionOperation(args.operation))
     return sessionOperation(options, args, project, actor, lodge);
   if (isArtefactOperation(args.operation)) return artefactOperation(options, args, project, actor);
+  if (isActOperation(args.operation)) return actOperation(options, args, project, actor, lodge);
   if (args.operation === "session-launch") return launchOperation(options, args, project, actor);
   const message = () => ({ where: args.nullable("where"), when: args.nullable("when") });
   switch (args.operation) {

@@ -42,7 +42,8 @@ export async function seed(
 ) {
   await initialise(p);
   const entry = (await p.run("id", "s")).out.trim();
-  const added = await p.run(
+  const add = decidedBy === "author" ? p.runAsPerson.bind(p) : p.run.bind(p);
+  const added = await add(
     "add",
     p.draft(
       "decision.md",
@@ -58,15 +59,9 @@ export async function seed(
   expect(added.code, added.err + added.out).toBe(0);
   if (decidedBy === "author") {
     expect(added.err).toBe("");
-    const held = splitLines(added.out)
-      .at(-1)
-      ?.match(
-        /^held for approval by author as hold (\d+); nothing is current until they approve it$/u,
-      );
-    expect(held).not.toBeNull();
-    const ids = await p.approve(Number(held?.[1]));
-    const decision = ids.find((id) => id.startsWith("d-"));
-    if (!decision) throw new Error("approval has no decision");
+    const decision = firstDecision(added.out);
+    expect(decision).toMatch(/^d-/u);
+    expect(added.out).toContain("published");
     return { decision, entry };
   }
   return { decision: firstDecision(added.out), entry };

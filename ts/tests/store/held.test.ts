@@ -24,7 +24,9 @@ test("a_hold_is_an_event_and_not_a_file", async () => {
   expect(JSON.parse(decodeUtf8(event?.body ?? new Uint8Array()))).toEqual(draft);
   expect((await store.trees())[0].files).toEqual(before.files);
   expect((await store.trees())[0].rev).toBe(String(seq));
-  expect(await store.held()).toEqual([{ ...draft, seq, at: "2026-10-29T09:30:00+01:00" }]);
+  expect(await store.held()).toEqual([
+    { ...draft, seq, at: "2026-10-29T09:30:00+01:00", state: "open" },
+  ]);
 });
 test("approval_and_files_land_together", async () => {
   const { store, database } = await setup();
@@ -101,7 +103,9 @@ test("a_held_message_round_trips", async () => {
     when: "2026-10-29 09:30",
   };
   const seq = await store.hold(message);
-  expect(await store.held()).toEqual([{ ...message, seq, at: "2026-10-29T09:30:00+01:00" }]);
+  expect(await store.held()).toEqual([
+    { ...message, seq, at: "2026-10-29T09:30:00+01:00", state: "open" },
+  ]);
 });
 test("holds_rebuild", async () => {
   const { store, database } = await setup();

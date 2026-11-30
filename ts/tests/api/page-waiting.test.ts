@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { runInNewContext } from "node:vm";
-import { draft } from "./person-fixtures.ts";
+import { draft, storedAdd } from "./person-fixtures.ts";
 import { ceremony } from "./signed.ts";
 
 class Node {
@@ -39,7 +39,10 @@ class Node {
     return [this.textContent, ...this.children.flatMap((c) => c.lines())].filter(Boolean);
   }
 }
-async function page(seed: (w: Awaited<ReturnType<typeof ceremony>>) => Promise<void>) {
+async function page(
+  seed: (w: Awaited<ReturnType<typeof ceremony>>) => Promise<void>,
+  mock?: (operation: string, body: Record<string, unknown>) => unknown,
+) {
   const w = await ceremony();
   const registered = await w.register();
   const cookie = registered.headers.get("Set-Cookie")?.split(";")[0];
@@ -57,8 +60,14 @@ async function page(seed: (w: Awaited<ReturnType<typeof ceremony>>) => Promise<v
   const script = await (await w.fetch(new Request("https://lodge.test/page.js"))).text();
   await runInNewContext(script, {
     document: { getElementById: byId, createElement: () => new Node() },
-    fetch: (path: string, init: RequestInit) =>
-      w.call(path.slice("/api/v1/".length), JSON.parse(String(init.body)), cookie),
+    fetch: (path: string, init: RequestInit) => {
+      const operation = path.slice("/api/v1/".length),
+        body = JSON.parse(String(init.body));
+      const answer = mock?.(operation, body);
+      return answer === undefined
+        ? w.call(operation, body, cookie)
+        : Response.json({ result: answer });
+    },
   });
   return {
     waiting: byId("waiting"),
@@ -121,7 +130,7 @@ test("page_draws_the_rest_when_the_waiting_list_fails", async () => {
 for (const control of ["Approve", "Decline"] as const) {
   test(`page_redraws_the_waiting_list_after_${control.toLowerCase()}`, async () => {
     const { waiting, held, status, close } = await page(async (w) => {
-      await w.fetch(w.request("add", { project: "work", drafts: [["held.md", draft()]] }));
+      await storedAdd(w, [["held.md", draft()]]);
     });
     expect(waiting.lines()[0]).toBe("work: held draft: Keep transcripts");
     if (control === "Approve") await held.find("Approve")?.click();
@@ -135,5 +144,71 @@ for (const control of ["Approve", "Decline"] as const) {
     expect(status.textContent).toBe("");
     expect(waiting.lines()).toEqual(["Nothing waits for you."]);
     await close();
+  });
+}
+
+for (const control of ["Go", "Send back"] as const) {
+  test(`page_answers_a_go_item_with_${control.toLowerCase().replaceAll(" ", "_")}`, async () => {
+    let moved = false;
+    const calls: [string, Record<string, unknown>][] = [];
+    const item = {
+      project: "work",
+      kind: "go",
+      question: "Review the page",
+      by: "builder",
+      at: "2026-11-28T09:00:00Z",
+      options: [],
+      about: { id: "k-sample", title: "The page" },
+      task: { id: "k-sample", title: "The page", step: "review" },
+      basis: "reported",
+      answers: [
+        { operation: "go", fields: { project: "work", task: "k-sample" }, needs: [] },
+        {
+          operation: "back",
+          fields: { project: "work", task: "k-sample" },
+          needs: ["reason", "target"],
+        },
+      ],
+    };
+    const p = await page(
+      async () => {},
+      (op, body) => {
+        if (op === "waiting-across") return moved ? [] : [item];
+        if (op === "go" || op === "back") {
+          calls.push([op, body]);
+          moved = true;
+          return { kind: "moved" };
+        }
+        return undefined;
+      },
+    );
+    try {
+      expect(p.waiting.find("Go")).toBeDefined();
+      expect(p.waiting.find("Send back")).toBeDefined();
+      if (control === "Go") await p.waiting.find("Go")?.click();
+      else {
+        const form = p.waiting.find("Send back")?.parent;
+        const reason = form?.find("Reason for sending back ")?.children[0];
+        const target = form?.find("Target step ")?.children[0];
+        if (!form || !reason || !target) throw new Error("missing send-back form");
+        reason.value = "Fix the heading.";
+        target.value = "build";
+        await form.listeners.get("submit")?.({ preventDefault() {}, currentTarget: form });
+      }
+      expect(calls).toEqual([
+        [
+          control === "Go" ? "go" : "back",
+          {
+            project: "work",
+            task: "k-sample",
+            ...(control === "Go" ? {} : { target: "build", reason: "Fix the heading." }),
+          },
+        ],
+      ]);
+      expect(p.status.textContent).toBe("");
+      expect(p.waiting.lines()).toEqual(["Nothing waits for you."]);
+    } finally {
+      await p.close();
+    }
   });
 }

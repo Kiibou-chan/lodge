@@ -1,5 +1,5 @@
-import type { Run, RunStep, SessionMessages, Usage, Written } from "#app";
-import { endReasonLine, oneLine, suppliedLines } from "#core";
+import type { Run, RunStep, SessionMessages, Written } from "#app";
+import { endReasonLine, oneLine, suppliedLines, type Usage } from "#core";
 import type { Call } from "./client.ts";
 import { CliError } from "./errors.ts";
 import { readExact } from "./files.ts";

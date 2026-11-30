@@ -3,20 +3,37 @@ import { ValueError } from "./errors.ts";
 export const WORD_CLASS = "[\\p{L}\\p{N}_]";
 export const PY_SPACE_CLASS =
   "[\\u{9}-\\u{d}\\u{1c}-\\u{1f}\\u{20}\\u{85}\\u{a0}\\u{1680}\\u{2000}-\\u{200a}\\u{2028}\\u{2029}\\u{202f}\\u{205f}\\u{3000}]";
-const SPACE = new RegExp(PY_SPACE_CLASS, "u");
-const EDGES = new RegExp(`^${PY_SPACE_CLASS}+|${PY_SPACE_CLASS}+$`, "gu");
-const TRAILING = new RegExp(`${PY_SPACE_CLASS}+$`, "u");
 const RUN = new RegExp(`${PY_SPACE_CLASS}+`, "u");
 const LINE_BREAKS: ReadonlySet<number> = new Set([10, 11, 12, 13, 28, 29, 30, 133, 8232, 8233]);
+// The code points of PY_SPACE_CLASS, all in the Basic Multilingual Plane.
+function isSpaceCode(c: number): boolean {
+  return (
+    (c >= 0x9 && c <= 0xd) ||
+    (c >= 0x1c && c <= 0x20) ||
+    c === 0x85 ||
+    c === 0xa0 ||
+    c === 0x1680 ||
+    (c >= 0x2000 && c <= 0x200a) ||
+    c === 0x2028 ||
+    c === 0x2029 ||
+    c === 0x202f ||
+    c === 0x205f ||
+    c === 0x3000
+  );
+}
 export function isPySpace(ch: string): boolean {
   const cp = ch.codePointAt(0);
-  return cp !== undefined && SPACE.test(String.fromCodePoint(cp));
+  return cp !== undefined && isSpaceCode(cp);
 }
 export function strip(s: string): string {
-  return s.replace(EDGES, "");
+  let start = 0;
+  while (start < s.length && isSpaceCode(s.charCodeAt(start))) start++;
+  return rstrip(s.slice(start));
 }
 export function rstrip(s: string): string {
-  return s.replace(TRAILING, "");
+  let end = s.length;
+  while (end > 0 && isSpaceCode(s.charCodeAt(end - 1))) end--;
+  return s.slice(0, end);
 }
 export function splitWords(s: string): string[] {
   const clean = strip(s);

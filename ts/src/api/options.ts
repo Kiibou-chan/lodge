@@ -1,11 +1,13 @@
 import {
   type Accounts,
+  type ActHandlers,
   type Actor,
   type Artefacts,
   type Clock,
   type Dispatch,
   type Exporters,
   type ExportTargets,
+  type GitFacts,
   type IdSource,
   Lodge,
   type Placements,
@@ -14,6 +16,7 @@ import {
   type StartItems,
   type StartsSettings,
   type Tasks,
+  type WorkflowStores,
   type ZeroTwoCopy,
 } from "#app";
 import type { CoreSettings, Timers } from "#core";
@@ -31,6 +34,7 @@ export interface Runners {
   readonly placements: Placements;
   readonly starts: StartsSettings;
   readonly timers: Timers;
+  enterStep(project: string, task: string): Promise<void>;
   // What the person reads before she launches on task: the brief the session would get, and
   // the last event of the task it shows, read first.
   read(project: string, task: string): Promise<{ readonly seen: number; readonly brief: string }>;
@@ -49,6 +53,11 @@ export interface ApiOptions {
   readonly version: string;
   readonly log: (text: string) => void;
   readonly runners?: Runners;
+  // Workflow stores and the git facts behind claims; absent, the project runs without workflows.
+  readonly workflow?: WorkflowStores;
+  // Act handlers beside the registered ones, over the same workflow stores.
+  readonly acts?: ActHandlers;
+  readonly facts?: GitFacts;
 }
 export function lodgesOver(
   projects: Projects,

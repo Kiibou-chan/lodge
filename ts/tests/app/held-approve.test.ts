@@ -8,7 +8,7 @@ import { draft, setup } from "./held-support.ts";
 import { wired } from "./support.ts";
 
 async function pending() {
-  const context = setup();
+  const context = setup(person("bo"));
   const added = await context.lodge.add([["d.md", draft()]]);
   const clock = new FixedClock({
     ...context.clock.start,
@@ -23,7 +23,7 @@ async function pending() {
 }
 test("the_person_approves_and_it_becomes_current", async () => {
   const { store, seq, ada, approvalClock } = await pending();
-  const result = await ada.approve(seq);
+  const result = await ada.approve(seq, {});
   expect(result.kind).toBe("add");
   if (result.kind !== "add") throw new Error("expected add");
   expect(result.added.outcome).toBe(AddOutcome.PUBLISHED);
@@ -36,13 +36,13 @@ test("another_person_or_an_agent_cannot_approve", async () => {
   const { store, seq } = await pending();
   for (const actor of [person("bo"), agent()]) {
     await expect(
-      wired(store, new FixedClock(), new CountingIds(), actor).approve(seq),
+      wired(store, new FixedClock(), new CountingIds(), actor).approve(seq, {}),
     ).rejects.toThrow(new Forbidden("only ada approves this; nothing was written"));
   }
   expect(store.files.size).toBe(0);
 });
 test("approval_runs_the_check_again", async () => {
-  const { store, lodge } = setup();
+  const { store, lodge } = setup(person("bo"));
   const initial = filesOf(
     area(),
     entry({ id: "s-aaaaaa" }),
@@ -67,7 +67,7 @@ test("approval_runs_the_check_again", async () => {
   expect(retired.outcome).toBe(AddOutcome.PUBLISHED);
   const ada = wired(store, new FixedClock(), new CountingIds(8), person("ada"));
   const seq = held.held as number;
-  const result = await ada.approve(seq);
+  const result = await ada.approve(seq, {});
   expect(result.kind).toBe("add");
   if (result.kind !== "add") throw new Error("expected add");
   expect(result.added.outcome).toBe(AddOutcome.CHECK_FAILED);
@@ -76,24 +76,24 @@ test("approval_runs_the_check_again", async () => {
 });
 test("a_declined_hold_cannot_be_approved", async () => {
   const { seq, ada } = await pending();
-  await ada.decline(seq, "No.");
-  await expect(ada.approve(seq)).rejects.toThrow(
+  await ada.decline(seq, "No.", {});
+  await expect(ada.approve(seq, {})).rejects.toThrow(
     new NotFound(`nothing is held under number ${seq}`),
   );
 });
 test("decline_needs_the_person_and_a_reason", async () => {
   const { store, seq, ada, lodge } = await pending();
-  await expect(lodge.decline(seq, "No.")).rejects.toThrow(Forbidden);
+  await expect(lodge.decline(seq, "No.", {})).rejects.toThrow(Forbidden);
   const bo = wired(store, new FixedClock(), new CountingIds(), person("bo"));
-  await expect(bo.decline(seq, " ")).rejects.toThrow(Forbidden);
-  await expect(ada.decline(seq, " \n ")).rejects.toThrow(
+  await expect(bo.decline(seq, " ", {})).rejects.toThrow(Forbidden);
+  await expect(ada.decline(seq, " \n ", {})).rejects.toThrow(
     new LodgeError("a reason is required; nothing was written"),
   );
   expect(await ada.held()).toHaveLength(1);
-  await ada.decline(seq, " No. \n");
+  await ada.decline(seq, " No. \n", {});
   expect(store.declined).toEqual([[seq, "No."]]);
   expect(await ada.held()).toEqual([]);
-  await expect(ada.decline(seq, "Again.")).rejects.toThrow(NotFound);
+  await expect(ada.decline(seq, "Again.", {})).rejects.toThrow(NotFound);
 });
 
 test("a_hold_settled_during_the_last_rejection_is_not_found", async () => {
@@ -103,7 +103,7 @@ test("a_hold_settled_during_the_last_rejection_is_not_found", async () => {
     if (store.attempts === 3) await store.decline(seq, "No.");
     return "rejected";
   };
-  await expect(ada.approve(seq)).rejects.toThrow(
+  await expect(ada.approve(seq, {})).rejects.toThrow(
     new NotFound(`nothing is held under number ${seq}`),
   );
   expect(store.attempts).toBe(3);
@@ -117,7 +117,7 @@ test("a_hold_settled_after_the_first_rejection_stops_the_next_attempt", async ()
     if (store.attempts === 1) await store.decline(seq, "No.");
     return "rejected";
   };
-  await expect(ada.approve(seq)).rejects.toThrow(NotFound);
+  await expect(ada.approve(seq, {})).rejects.toThrow(NotFound);
   expect(store.attempts).toBe(1);
   expect(store.files.size).toBe(0);
 });

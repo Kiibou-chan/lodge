@@ -13,13 +13,14 @@ import {
   stampOf,
   startFields,
 } from "#app";
-import type { AgentKind } from "#core";
+import { type AgentKind, decodeUtf8 } from "#core";
 import { appendEvents, json } from "./events.ts";
 import type { LodgeDatabase, Tables } from "./schema.ts";
 import { ACTOR, CLOSED, type Closed, FLAGGED, type Opened, WAITING } from "./start-item-events.ts";
 import { taskRow } from "./task-events.ts";
 
-function item(row: Selectable<Tables["start_items"]>): StartItem {
+function item(row: Selectable<Tables["start_items"]> & { source: Uint8Array }): StartItem {
+  const { entry } = JSON.parse(decodeUtf8(row.source)) as StartItem;
   return {
     id: String(row.id),
     kind: row.kind === "started" ? "started" : "start",
@@ -31,6 +32,9 @@ function item(row: Selectable<Tables["start_items"]>): StartItem {
     reason: row.reason === "no-runner" || row.reason === "held" ? row.reason : null,
     person: row.person,
     at: row.at,
+    step: row.step,
+    role: row.role,
+    ...(entry === undefined ? {} : { entry }),
   };
 }
 export class SqliteStartItems implements StartItems {
@@ -60,8 +64,7 @@ export class SqliteStartItems implements StartItems {
     });
   }
   wait(project: string, start: StartRequest): Promise<string> {
-    const { task, agent, starter, root, reason } = start;
-    return this.opened(project, WAITING, { task, agent, starter, root, session: null, reason });
+    return this.opened(project, WAITING, { ...start, session: null });
   }
   flag(
     project: string,
@@ -70,8 +73,10 @@ export class SqliteStartItems implements StartItems {
     starter: string,
     root: string,
     session: string,
+    step: Pick<StartFields, "step" | "role"> = {},
   ): Promise<string> {
-    return this.opened(project, FLAGGED, { task, agent, starter, root, session, reason: null });
+    const fields = { task, agent, starter, root, session, reason: null, ...step };
+    return this.opened(project, FLAGGED, fields);
   }
   async close(project: string, id: string, how: StartClose, by?: Actor): Promise<boolean> {
     if (!/^[1-9][0-9]{0,15}$/u.test(id)) return false;
@@ -92,11 +97,34 @@ export class SqliteStartItems implements StartItems {
       return true;
     });
   }
+  async dismissed(project: string, task: string, step: string, entry: number): Promise<boolean> {
+    const rows = await this.database.db
+      .selectFrom("start_items")
+      .innerJoin("events", (join) =>
+        join
+          .onRef("events.project", "=", "start_items.project")
+          .onRef("events.seq", "=", "start_items.id"),
+      )
+      .select("events.body as source")
+      .where("start_items.project", "=", project)
+      .where("start_items.task", "=", task)
+      .where("start_items.step", "=", step)
+      .where("start_items.state", "=", "dismissed")
+      .where("start_items.kind", "=", "start")
+      .execute();
+    return rows.some((row) => (JSON.parse(decodeUtf8(row.source)) as Opened).entry === entry);
+  }
   private async rows(project: string, starter: string | null): Promise<readonly StartItem[]> {
     let query = this.database.db
       .selectFrom("start_items")
-      .selectAll()
-      .where("project", "=", project)
+      .innerJoin("events", (join) =>
+        join
+          .onRef("events.project", "=", "start_items.project")
+          .onRef("events.seq", "=", "start_items.id"),
+      )
+      .selectAll("start_items")
+      .select("events.body as source")
+      .where("start_items.project", "=", project)
       .where("state", "=", "open");
     if (starter !== null) query = query.where("starter", "=", starter);
     return (await query.orderBy("id", "asc").execute()).map(item);

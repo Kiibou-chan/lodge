@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { agent, BRIEF_PARTS, type BriefPart, person } from "#app";
 import type { TaskChange } from "#core";
-import { lastEventOf, SqliteArtefacts, SqliteRuns } from "#store";
+import { lastEventOf, SqliteArtefacts, SqliteClaims, SqliteRuns } from "#store";
 import { events, setup, tasksOf } from "./support.ts";
 
 function created(id: string, parent: string | null, kind: "task" | "plan" = "task") {
@@ -33,6 +33,7 @@ async function seeded() {
     kind: "mock",
     mediaType: "text/html",
     bytes: new Uint8Array([0, 255, 1]),
+    review: null,
   });
   const runs = new SqliteRuns(context.database, context.clock);
   await runs.start(
@@ -67,6 +68,31 @@ const step = (c: Seeded, id: string) =>
   c.tasks.change("storage", c.planner, { change: "step", id, step: "drawn" });
 // For each part the brief shows, a task and a change to that part of its brief.
 const MOVERS: Record<BriefPart, readonly [string, (c: Seeded) => Promise<unknown>]> = {
+  workflow: [
+    TASK,
+    (c) =>
+      new SqliteClaims(c.database, c.clock).record("storage", person("author"), {
+        task: TASK,
+        step: "build",
+        entry: 1,
+        item: "committed",
+        kind: "commit",
+        outcome: "unknown",
+        reason: "no repository set",
+        settings: 0,
+        withdrawn: false,
+        at: "",
+      }),
+  ],
+  flags: [
+    TASK,
+    (c) =>
+      c.runs.change("storage", person("author"), {
+        change: "status",
+        id: "r-run000",
+        status: "working",
+      }),
+  ],
   task: [TASK, (c) => step(c, TASK)],
   parent: [TASK, (c) => step(c, "k-plan00")],
   children: ["k-plan00", (c) => step(c, TASK)],
@@ -80,6 +106,7 @@ const MOVERS: Record<BriefPart, readonly [string, (c: Seeded) => Promise<unknown
         kind: "mock",
         mediaType: "text/html",
         bytes: new Uint8Array([2]),
+        review: null,
       }),
   ],
   decisions: [

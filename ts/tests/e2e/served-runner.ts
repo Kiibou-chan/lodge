@@ -135,6 +135,13 @@ export async function servedRunner(
     (Bun.spawn as unknown as Mock<typeof Bun.spawn>).mock.results.flatMap((r) =>
       r.type === "return" ? [r.value.pid] : [],
     );
+  // Every process the runner spawned, once each has exited.
+  const exited = () =>
+    Promise.all(
+      (Bun.spawn as unknown as Mock<typeof Bun.spawn>).mock.results.flatMap((r) =>
+        r.type === "return" ? [r.value.exited] : [],
+      ),
+    );
   const logs = () => JSON.stringify([h.lines, serverLog, w.logs]);
   return {
     h,
@@ -151,6 +158,7 @@ export async function servedRunner(
     launch,
     live,
     spawned,
+    exited,
     logs,
   };
 }

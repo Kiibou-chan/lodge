@@ -5,13 +5,18 @@ import {
   dispatcher,
   type LaunchAnswer,
   launchRuns,
+  movingStarts,
   type Placements,
   ProjectTasks,
   person,
   relaying,
+  SESSION_STEP_RUNS_OFF,
+  type StartGate,
   type StartsSettings,
+  startingWrites,
   startRules,
   taskBrief,
+  workflowStartGate,
 } from "#app";
 import type { Timers } from "#core";
 import type { ApiOptions, Runners } from "./options.ts";
@@ -19,6 +24,7 @@ import { runnerHub } from "./runner-hub.ts";
 import { minter } from "./sessions.ts";
 
 export interface RunnerPorts {
+  readonly gate?: StartGate;
   readonly placements: Placements;
   readonly starts: StartsSettings;
   readonly lastEvent: (project: string, task: string) => Promise<number>;
@@ -63,6 +69,8 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
     briefText(
       await taskBrief(
         {
+          clock: options.clock,
+          workflow: options.workflow,
           tasks: options.tasks,
           runs: options.runs,
           artefacts: options.artefacts,
@@ -75,6 +83,7 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
     );
   const dispatch = dispatcher({
     hub,
+    starts,
     placements,
     items: options.startItems,
     rules: (project) =>
@@ -82,7 +91,13 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
         { placements, tasks: options.tasks, starts, online: (who) => hub.online(who) },
         project,
       ),
+    steps: {
+      gate: ports.gate ?? (options.workflow ? workflowStartGate(options) : SESSION_STEP_RUNS_OFF),
+      workflow: options.workflow ?? null,
+      facts: options.facts ?? null,
+    },
     runs: {
+      all: options.runs.runs.bind(options.runs),
       startRun: (project, ...rest) => runsOf(project).startRun(project, ...rest),
       endRun: (project, ...rest) => runsOf(project).endRun(project, ...rest),
       runOf: (project, session) => runsOf(project).runOf(project, session),
@@ -130,10 +145,62 @@ export function withRunners(options: Omit<ApiOptions, "runners">, ports: RunnerP
     placements,
     starts,
     timers,
+    enterStep: entered,
     async read(project, task) {
       const seen = await ports.lastEvent(project, task);
       return { seen, brief: await brief(project, task) };
     },
   };
-  return { ...options, lodgeFor, runners };
+  // Gate dependencies are the task, its parent, and its earlier siblings.
+  // Flagged moves become eligible for unattended consequences only on Confirm.
+  async function entered(project: string, id: string, restored = false) {
+    const stores = options.workflow;
+    if (!stores) return;
+    const tasks = await options.tasks.tasks(project);
+    const moved = tasks.find((t) => t.id === id);
+    const candidates = tasks.filter(
+      (t) => t.id === id || t.parent === id || (moved?.parent != null && t.parent === moved.parent),
+    );
+    const history = await options.projects.storeFor(project, LODGE).actHistory();
+    for (const task of candidates) {
+      const earlier = tasks.slice(0, tasks.indexOf(task));
+      const dependencies = [
+        task.id,
+        ...(task.parent === null
+          ? []
+          : [task.parent, ...earlier.filter((t) => t.parent === task.parent).map((t) => t.id)]),
+      ];
+      const moves = await Promise.all(dependencies.map((t) => stores.positions.moves(project, t)));
+      if (
+        moves.some((ms) => {
+          const relayed = ms.at(-1)?.relayed;
+          return relayed != null && history.some((h) => h.seq === relayed && h.state === "flagged");
+        })
+      )
+        continue;
+      try {
+        const answer = await dispatch.enterStep(project, task.id, restored && task.id === id);
+        if (answer?.kind === "refused") options.log(`${answer.why}\n`);
+        if (answer) await restarted(project, answer);
+      } catch (error) {
+        options.log(`step start on ${task.id} failed: ${String(error)}\n`);
+      }
+    }
+  }
+  const writes =
+    options.workflow &&
+    startingWrites(options.tasks, options.workflow.workflows, options.workflow.positions, entered);
+  const workflow = options.workflow &&
+    writes && {
+      ...options.workflow,
+      workflows: writes.workflows,
+      positions: movingStarts(options.workflow.positions, entered),
+    };
+  return {
+    ...options,
+    ...(writes ? { tasks: writes.tasks } : {}),
+    ...(workflow ? { workflow } : {}),
+    lodgeFor,
+    runners,
+  };
 }

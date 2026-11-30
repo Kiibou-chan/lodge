@@ -1,4 +1,6 @@
 import {
+  type ActHistory,
+  type ActStamp,
   type Clock,
   CommitOutcome,
   type Committed,
@@ -9,6 +11,7 @@ import {
   type Held,
   type HeldDraft,
   type IdSource,
+  LodgeError,
   type Machine,
   type MachineAccounts,
   type MachineKeys,
@@ -91,9 +94,11 @@ export class MemoryStore implements Store {
     { id, about, base, text }: WorkThreadWrite,
     message: string,
     approves: number | null = null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome> {
     if ((this.workThreadTexts.get(id) ?? null) !== base) return PublishOutcome.REJECTED;
     if (approves !== null && !this.holds.delete(approves)) return PublishOutcome.REJECTED;
+    if (stamp && (await this.mark(stamp, null)) === "already") return PublishOutcome.ALREADY;
     this.workThreadTexts.set(id, text);
     this.workAbout.set(id, about);
     this.workPublishes.push([id, about, message]);
@@ -101,13 +106,54 @@ export class MemoryStore implements Store {
   }
   async hold(draft: HeldDraft): Promise<number> {
     const seq = ++this.rev;
-    this.holds.set(seq, structuredClone({ ...draft, seq, at: stampOf(START) }));
+    this.holds.set(seq, structuredClone({ ...draft, seq, at: stampOf(START), state: "open" }));
     return seq;
   }
   async held(): Promise<readonly Held[]> {
-    return structuredClone([...this.holds.values()]);
+    return structuredClone(
+      [...this.holds.values()].filter((h) => h.state === "open" || h.state === "flagged"),
+    );
+  }
+  reasons: [number, string | null][] = [];
+  async mark(stamp: ActStamp, reason: string | null): Promise<"done" | "already"> {
+    const found = this.holds.get(stamp.seq);
+    if (found?.state !== stamp.from) return "already";
+    this.reasons.push([stamp.seq, reason]);
+    const after = {
+      "act-applied": "flagged",
+      "act-approved": "approved",
+      "act-declined": "declined",
+      "act-reversed": "reversed",
+    } as const;
+    const effect = stamp.effect === undefined ? {} : { effect: stamp.effect };
+    this.holds.set(stamp.seq, { ...found, ...effect, state: after[stamp.event] });
+    const at = stampOf(START);
+    if (stamp.event === "act-applied") this.applied.set(stamp.seq, at);
+    else this.settled.set(stamp.seq, { at, by: stamp.by });
+    return "done";
+  }
+  private applied = new Map<number, string>();
+  private settled = new Map<number, { readonly at: string; readonly by: ActStamp["by"] }>();
+  async actHistory(): Promise<readonly ActHistory[]> {
+    return [...this.holds.values()].flatMap((h) =>
+      h.kind === "act"
+        ? [
+            {
+              seq: h.seq,
+              act: h.act,
+              person: h.person,
+              state: h.state,
+              held: h.at,
+              applied: this.applied.get(h.seq) ?? null,
+              settled: this.settled.get(h.seq) ?? null,
+            },
+          ]
+        : [],
+    );
   }
   async decline(seq: number, reason: string): Promise<void> {
+    if (this.holds.get(seq)?.kind === "act")
+      throw new LodgeError(`${seq} is an act, settled by its own events; nothing was written`);
     if (!this.holds.delete(seq)) throw new NotFound(`nothing is held under number ${seq}`);
     this.declined.push([seq, reason]);
     this.rev += 1;
@@ -147,6 +193,7 @@ export class MemoryStore implements Store {
     writes: ReadonlyMap<string, string>,
     message: string,
     approves: number | null = null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome> {
     this.attempts += 1;
     const rejection = this.rejections.shift();
@@ -156,6 +203,7 @@ export class MemoryStore implements Store {
     }
     if (base.rev !== String(this.rev)) return PublishOutcome.REJECTED;
     if (approves !== null && !this.holds.has(approves)) return PublishOutcome.REJECTED;
+    if (stamp && (await this.mark(stamp, null)) === "already") return PublishOutcome.ALREADY;
     this.publishes.push([new Map(writes), message]);
     this.land(writes);
     if (approves !== null) {

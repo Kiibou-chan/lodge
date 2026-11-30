@@ -1,6 +1,7 @@
 import type { Selectable, Transaction } from "kysely";
 import { decodeUtf8, encodeUtf8 } from "#core";
 import { applyAccountEvent } from "./account-events.ts";
+import { ACT_EVENTS } from "./act-events.ts";
 import { ARTEFACT_UPLOADED, applyArtefactEvent } from "./artefact-events.ts";
 import {
   applyPlacementEvent,
@@ -19,6 +20,7 @@ import {
   WORK_HELD,
   WORK_THREAD,
 } from "./work-thread-events.ts";
+import { WORKFLOW_EVENTS, WORKFLOW_TABLES } from "./workflow-events.ts";
 
 interface NewEvent {
   readonly kind: string;
@@ -68,6 +70,8 @@ const WORK_ITEM_EVENTS: ReadonlyMap<string, Apply> = new Map([
   ...PLACEMENT_EVENTS.map((kind): [string, Apply] => [kind, applyPlacementEvent]),
   [STARTS_SETTING, applyStartsSettingEvent],
   ...START_ITEM_EVENTS.map((kind): [string, Apply] => [kind, applyStartItemEvent]),
+  ...ACT_EVENTS,
+  ...WORKFLOW_EVENTS,
 ]);
 async function insertHeld(
   tx: Transaction<Tables>,
@@ -180,6 +184,7 @@ export async function rebuild(database: LodgeDatabase): Promise<void> {
     await tx.deleteFrom("placements").execute();
     await tx.deleteFrom("starts_settings").execute();
     await tx.deleteFrom("start_items").execute();
+    for (const table of WORKFLOW_TABLES) await tx.deleteFrom(table).execute();
     const events = await tx.selectFrom("events").selectAll().orderBy("seq", "asc").execute();
     for (const event of events) await applyEvent(tx, event);
   });

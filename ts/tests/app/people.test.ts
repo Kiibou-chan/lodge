@@ -69,6 +69,16 @@ test("a_person_writes_only_as_themselves", async () => {
   expect(store.files).toEqual(before);
   expect(store.publishes).toHaveLength(1);
 });
+test("an_agent_never_writes_as_the_name_lodge_writes_under", async () => {
+  const { store, lodge } = setup(agent("builder"));
+  for (const by of ["server", "lodge"])
+    await expect(lodge.ask("d-aaaaaa", Raises.QUESTION, by, "Why?")).rejects.toThrow(
+      new Forbidden(`an agent never writes as ${by}; nothing was written`),
+    );
+  expect(store.publishes).toEqual([]);
+  await lodge.ask("d-aaaaaa", Raises.QUESTION, "agent", "Why?");
+  expect(store.publishes).toHaveLength(1);
+});
 test("a_persons_question_waits_for_an_agent", async () => {
   const { lodge } = setup();
   const a = await lodge.ask("d-aaaaaa", Raises.QUESTION, "ada", "Why?", { where: "chat" });

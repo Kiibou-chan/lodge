@@ -29,7 +29,7 @@ export class MemoryTasks implements Tasks {
       tasks,
       this.people.get(project) ?? new Set(),
       change,
-      actor.kind === "person",
+      actor.kind === "person" ? "person" : "agent",
     );
     if (refusal) throw taskError(refusal);
     const task = changedTask(

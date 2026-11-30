@@ -30,11 +30,14 @@ export async function taskOperation(
     { entropy: () => options.random(8) },
     project,
     actor,
+    options.workflow?.workflows ?? null,
   );
   switch (args.operation) {
     case "brief":
       return taskBrief(
         {
+          clock: options.clock,
+          workflow: options.workflow,
           tasks: options.tasks,
           runs: options.runs,
           artefacts: options.artefacts,

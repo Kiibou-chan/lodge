@@ -80,7 +80,7 @@ function messages(
       start + 1,
       starts[i + 1] ?? lines.length,
       offset,
-      state === ThreadState.CLOSED && i === starts.length - 1,
+      state === ThreadState.CLOSED,
       people,
     );
   });
@@ -99,10 +99,11 @@ function readMessage(
   while (split < end && strip(lines[split] as string)) split++;
   if (first === split) throw new FormatError("a message needs by and when", null, offset + heading);
   const headerText = lines.slice(first, split).join("\n");
-  let by: string, when: string, where: string | null;
+  let by: string, when: string, where: string | null, target: string | null;
   try {
     const header = loadHeader(headerText);
-    checkKeys(header, ["by", "when", "where"]);
+    checkKeys(header, ["by", "when", "where", "for"]);
+    target = readOptionalStr(header, "for");
     by = readStr(requireField(header, "by"), "by");
     when = readStr(requireField(header, "when"), "when");
     where = readOptionalStr(header, "where");
@@ -116,7 +117,13 @@ function readMessage(
   const text = trimBlock(lines.slice(split, end).join("\n"));
   if (!text && !closing)
     throw new FormatError("message text must not be empty", null, offset + split + 1);
-  return { by, when, where, text: text.replace(UNESCAPE, (m) => m.slice(1)) };
+  return {
+    by,
+    when,
+    where,
+    ...(target === null ? {} : { for: target }),
+    text: text.replace(UNESCAPE, (m) => m.slice(1)),
+  };
 }
 function quote(key: string, value: string): string {
   try {
@@ -145,6 +152,7 @@ export function writeThread(
   const blocks = thread.messages.map((m, i) => {
     const by = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(m.by) ? m.by : quote("by", m.by);
     const meta = [`by: ${by}`, `when: ${people.has(m.by) ? quote("when", m.when) : m.when}`];
+    if (m.for !== undefined) meta.push(`for: ${quote("for", m.for)}`);
     if (m.where !== null) meta.push(`where: ${quote("where", m.where)}`);
     const text = trimBlock(m.text).replace(ESCAPE, (m) => `\\${m}`);
     return `## Message ${i + 1}\n\n${meta.join("\n")}${text ? `\n\n${text}` : ""}`;

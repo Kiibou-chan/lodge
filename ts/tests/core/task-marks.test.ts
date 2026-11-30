@@ -17,7 +17,7 @@ function fold(...steps: readonly (readonly [TaskChange, string, string])[]): Tas
   let task: Task | undefined;
   for (const [change, at, by] of steps) {
     const state = new Map(task ? [[task.id, task]] : []);
-    expect(taskRefusal(state, PEOPLE, change, true)).toBeNull();
+    expect(taskRefusal(state, PEOPLE, change, "person")).toBeNull();
     task = changedTask(task, change, at, by);
   }
   if (!task) throw new Error("no steps");
@@ -29,6 +29,7 @@ test("a_new_task_has_no_marks", () => {
     stepSet: null,
     markedDone: null,
     reopened: null,
+    branch: null,
   });
 });
 test("step_done_and_reopen_keep_who_and_when", () => {
@@ -74,7 +75,7 @@ test("reopening_needs_the_place_of_the_words", () => {
         where: " ",
         when: null,
       },
-      true,
+      "person",
     ),
   ).toEqual({ kind: "usage", message: "sending a task back needs where, the place of the words" });
 });
@@ -86,7 +87,12 @@ test("built_from_is_set_and_cleared_after_creation", () => {
   expect(set.builtFrom).toBe("a-3m8qk2");
   const state = new Map([[set.id, set]]);
   expect(
-    taskRefusal(state, PEOPLE, { change: "built-from", id: set.id, builtFrom: "d-3m8qk2" }, true),
+    taskRefusal(
+      state,
+      PEOPLE,
+      { change: "built-from", id: set.id, builtFrom: "d-3m8qk2" },
+      "person",
+    ),
   ).toEqual({
     kind: "usage",
     message: "a task is built from an artefact ID: a- and six characters",
@@ -96,6 +102,6 @@ test("built_from_is_set_and_cleared_after_creation", () => {
       .builtFrom,
   ).toBeNull();
   expect(
-    taskRefusal(state, PEOPLE, { change: "built-from", id: "k-nosuch", builtFrom: null }, true),
+    taskRefusal(state, PEOPLE, { change: "built-from", id: "k-nosuch", builtFrom: null }, "person"),
   ).toEqual({ kind: "not-found", message: "no task named k-nosuch" });
 });

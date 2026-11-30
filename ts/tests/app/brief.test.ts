@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { agent, BRIEF_PARTS, briefText, Forbidden, NotFound, taskBrief } from "#app";
+import { stepsWorld } from "./brief-steps-world.ts";
 import { ADA, CHILD, OTHER, PLAN, world } from "./brief-world.ts";
 
 const GOLDEN = `# Brief for task k-aaaaaa
@@ -162,4 +163,25 @@ test("the_brief_shows_exactly_the_parts_the_last_event_check_covers_and_what_lod
   const { ports } = await world();
   const brief = await taskBrief(ports, "work", ADA, PLAN);
   expect(Object.keys(brief).sort()).toEqual([...BRIEF_PARTS, "unread"].sort());
+});
+
+test("a_reported_commit_and_its_unknown_check_show_side_by_side", async () => {
+  const { ports, checks } = await stepsWorld();
+  checks.push({
+    seq: 20,
+    task: PLAN,
+    step: "build",
+    entry: 1,
+    item: "committed",
+    kind: "commit",
+    outcome: "unknown",
+    reason: "no repository set",
+    settings: 2,
+    withdrawn: false,
+    at: "2026-10-29T09:30:00+01:00",
+  });
+  const brief = await taskBrief(ports, "work", ADA, PLAN);
+  expect(briefText(brief)).toContain(
+    "item | committed\n  reported | r-aaaaaa · done · commit abcdef1\n  checked: unknown · settings 2\n    reason | no repository set",
+  );
 });

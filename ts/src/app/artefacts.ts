@@ -1,19 +1,18 @@
-import type { Task } from "#core";
-import { Forbidden, LodgeError, NotFound } from "./errors.ts";
+import { ArtefactKind, type Task } from "#core";
+import { Conflict, Forbidden, LodgeError, NotFound } from "./errors.ts";
 import type { Actor, IdSource } from "./ports.ts";
+import {
+  type ReviewReading,
+  readingLines,
+  readReview,
+  type StoredReview,
+} from "./review-upload.ts";
 import { ownTask } from "./session-rules.ts";
 import type { Tasks } from "./tasks.ts";
 import { plainNameProblem } from "./write-attachments.ts";
 import { mintUnused } from "./writes.ts";
 
-export const ArtefactKind = {
-  MOCK: "mock",
-  REPORT: "report",
-  REVIEW: "review",
-  BRIEF: "brief",
-  OTHER: "other",
-} as const;
-export type ArtefactKind = (typeof ArtefactKind)[keyof typeof ArtefactKind];
+export { ArtefactKind };
 // In base64 these are 8000000 characters, inside the 8 MiB request body.
 export const MAX_ARTEFACT_BYTES = 6_000_000;
 const DEFAULT_MEDIA_TYPE = "application/octet-stream";
@@ -45,6 +44,8 @@ export interface ArtefactUpload {
   readonly kind: ArtefactKind | null;
   readonly mediaType: string;
   readonly bytes: Uint8Array;
+  // What lodge read from a review; null for every other kind.
+  readonly review: ReviewReading | null;
 }
 export interface Artefacts {
   // The project's artefacts in order of creation, or those on one task; NotFound when there is
@@ -55,26 +56,42 @@ export interface Artefacts {
   upload(project: string, actor: Actor, upload: ArtefactUpload): Promise<Artefact>;
   // The bytes of one version, or null when there is no such version.
   bytes(project: string, id: string, version: number): Promise<Uint8Array | null>;
+  // The review versions on a task, in the order they were uploaded.
+  reviews(project: string, task: string): Promise<readonly StoredReview[]>;
 }
 export interface ArtefactAdded {
   readonly artefact: Artefact;
   readonly version: ArtefactVersion;
+  readonly review: StoredReview | null;
+  // lodge's reading of a review, a line for the count and one per finding; empty for other kinds.
+  readonly reading: readonly string[];
 }
 export interface ArtefactListed {
   readonly items: readonly Artefact[];
 }
-export interface ArtefactGot extends ArtefactAdded {
+export interface ArtefactGot {
+  readonly artefact: Artefact;
+  readonly version: ArtefactVersion;
   readonly bytes: Uint8Array;
 }
-// The artefact an upload lands on and its kind; an existing artefact keeps its kind.
+// The artefact an upload lands on and its kind; an existing artefact keeps its kind, and a review
+// is stored only with what lodge read from it.
 export function uploadTarget(
   existing: Artefact | undefined,
   upload: ArtefactUpload,
 ): { readonly id: string; readonly kind: ArtefactKind } {
-  if (!existing) return { id: upload.id, kind: upload.kind ?? ArtefactKind.OTHER };
-  if (upload.kind !== null && upload.kind !== existing.kind)
+  if (existing && upload.kind !== null && upload.kind !== existing.kind)
     throw new LodgeError(`${existing.id} is a ${existing.kind}; a new version keeps its kind`);
-  return { id: existing.id, kind: existing.kind };
+  const target = existing
+    ? { id: existing.id, kind: existing.kind }
+    : { id: upload.id, kind: upload.kind ?? ArtefactKind.OTHER };
+  if (target.kind === ArtefactKind.REVIEW && upload.review === null && !existing)
+    throw new Error("a review upload carries what lodge read from it; the caller passed none");
+  if (target.kind === ArtefactKind.REVIEW && upload.review === null)
+    throw new Conflict(
+      `${upload.name} became a review while this upload was read; upload it again`,
+    );
+  return target;
 }
 export function artefactSizeProblem(size: number): string | null {
   return size > MAX_ARTEFACT_BYTES
@@ -118,8 +135,13 @@ export class ProjectArtefacts {
         `session ${session?.id} uploads only to its task ${session?.task} and the tasks it created under it, not to ${task.id}`,
       );
     }
-    const taken = new Set((await this.port.artefacts(this.project)).map((a) => a.id));
-    const id = mintUnused(this.ids, "a", taken);
+    const all = await this.port.artefacts(this.project);
+    const existing = all.find((a) => a.task === task.id && a.name === name);
+    const review =
+      (kind ?? existing?.kind) === ArtefactKind.REVIEW
+        ? readReview(bytes, this.actor, task.id)
+        : null;
+    const id = mintUnused(this.ids, "a", new Set(all.map((a) => a.id)));
     const artefact = await this.port.upload(this.project, this.actor, {
       id,
       task: task.id,
@@ -127,10 +149,15 @@ export class ProjectArtefacts {
       kind,
       mediaType,
       bytes,
+      review,
     });
     const version = artefact.versions.at(-1);
     if (!version) throw new Error(`artefact ${artefact.id} was recorded without a version`);
-    return { artefact, version };
+    if (!review) return { artefact, version, review: null, reading: [] };
+    const stored = (await this.port.reviews(this.project, task.id)).find(
+      (r) => r.artefact === artefact.id && r.version === version.version,
+    );
+    return { artefact, version, review: stored ?? null, reading: readingLines(review.findings) };
   }
   async list(task: string | null): Promise<ArtefactListed> {
     if (task === null) return { items: await this.port.artefacts(this.project) };

@@ -1,10 +1,13 @@
 import {
+  type ActHistory,
+  type ActStamp,
   type Clock,
   CommitOutcome,
   committed,
   gate,
   type Held,
   type HeldDraft,
+  type HeldState,
   LodgeError,
   lodgePathProblem,
   NotFound,
@@ -16,6 +19,9 @@ import {
   type WorkThreadWrite,
 } from "#app";
 import { ATTACHMENTS, decodeUtf8, encodeUtf8, type Tree, threadPath, ValueError } from "#core";
+import { ACT_HELD } from "./act-events.ts";
+import { actHistoryOf } from "./act-history.ts";
+import { stampAct } from "./act-stamps.ts";
 import { artefactHead } from "./artefact-events.ts";
 import { appendEvents, json } from "./events.ts";
 import { openHold, readTree, touchHead } from "./read-tree.ts";
@@ -41,7 +47,12 @@ export class SqliteStore implements Store {
     return this.database.db.transaction().execute(async (tx) => {
       if (!(await touchHead(tx, this.project)))
         throw new NotFound(`no project named ${this.project}`);
-      const kind = (await holdsWorkThread(tx, this.project, held)) ? WORK_HELD : "held";
+      const kind =
+        held.kind === "act"
+          ? ACT_HELD
+          : (await holdsWorkThread(tx, this.project, held))
+            ? WORK_HELD
+            : "held";
       return appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
         { kind, path: null, body: json(held), message: null },
       ]);
@@ -101,6 +112,7 @@ export class SqliteStore implements Store {
     write: WorkThreadWrite,
     message: string,
     approves: number | null = null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome> {
     const { id, base } = write;
     const body: WorkThreadBody = {
@@ -138,6 +150,8 @@ export class SqliteStore implements Store {
       if (approves !== null && !(await openHold(tx, this.project, approves)))
         return PublishOutcome.REJECTED;
       const at = stampOf(this.clock.now());
+      if (stamp && (await stampAct(tx, this.project, this.actor, at, stamp, null)) === "already")
+        return PublishOutcome.ALREADY;
       await appendEvents(tx, this.project, this.actor, at, [
         { kind: WORK_THREAD, path: null, body: encoded, message },
       ]);
@@ -153,14 +167,25 @@ export class SqliteStore implements Store {
       .selectFrom("held")
       .selectAll()
       .where("project", "=", this.project)
-      .where("state", "=", "open")
+      .where("state", "in", ["open", "flagged"])
       .orderBy("seq", "asc")
       .execute();
     return rows.map((row) => ({
       ...(JSON.parse(decodeUtf8(row.body)) as HeldDraft),
       seq: row.seq,
       at: row.at,
+      state: row.state as HeldState,
     }));
+  }
+  async mark(stamp: ActStamp, reason: string | null): Promise<"done" | "already"> {
+    return this.database.db.transaction().execute(async (tx) => {
+      if (!(await touchHead(tx, this.project)))
+        throw new NotFound(`no project named ${this.project}`);
+      return stampAct(tx, this.project, this.actor, stampOf(this.clock.now()), stamp, reason);
+    });
+  }
+  async actHistory(): Promise<readonly ActHistory[]> {
+    return actHistoryOf(this.database, this.project);
   }
   async decline(seq: number, reason: string): Promise<void> {
     await this.database.db.transaction().execute(async (tx) => {
@@ -168,6 +193,8 @@ export class SqliteStore implements Store {
         throw new NotFound(`no project named ${this.project}`);
       const held = await openHold(tx, this.project, seq);
       if (!held) throw new NotFound(`nothing is held under number ${seq}`);
+      if ((JSON.parse(decodeUtf8(held.body)) as HeldDraft).kind === "act")
+        throw new LodgeError(`${seq} is an act, settled by its own events; nothing was written`);
       const work = await holdsWorkThread(tx, this.project, JSON.parse(decodeUtf8(held.body)));
       await appendEvents(tx, this.project, this.actor, stampOf(this.clock.now()), [
         {
@@ -212,6 +239,7 @@ export class SqliteStore implements Store {
     writes: ReadonlyMap<string, string>,
     message: string,
     approves: number | null = null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome> {
     if (base.rev === null || String(Number(base.rev)) !== base.rev) return PublishOutcome.REJECTED;
     const events: { kind: string; path: string; body: Uint8Array; message: string }[] = [];
@@ -250,6 +278,8 @@ export class SqliteStore implements Store {
         if (!held) return PublishOutcome.REJECTED;
       }
       const at = stampOf(this.clock.now());
+      if (stamp && (await stampAct(tx, this.project, this.actor, at, stamp, null)) === "already")
+        return PublishOutcome.ALREADY;
       await appendEvents(tx, this.project, this.actor, at, events);
       if (approves !== null)
         await appendEvents(tx, this.project, this.actor, at, [

@@ -1,3 +1,4 @@
+import type { Transaction } from "kysely";
 import {
   type Actor,
   type Artefact,
@@ -7,24 +8,34 @@ import {
   type Clock,
   Conflict,
   NotFound,
+  type StoredReview,
   stampOf,
+  type TaskPlace,
   uploadTarget,
 } from "#app";
 import {
   ARTEFACT_UPLOADED,
   projectArtefacts,
+  taskReviews,
   uploadBody,
   versionBytes,
 } from "./artefact-events.ts";
 import { appendEvents } from "./events.ts";
 import { touchHead } from "./read-tree.ts";
-import type { LodgeDatabase } from "./schema.ts";
-import { SqliteTasks } from "./tasks.ts";
+import type { LodgeDatabase, Tables } from "./schema.ts";
+import { type AfterTaskChange, SqliteTasks } from "./tasks.ts";
 
+// Where a task stands, read in the transaction that writes a review to it.
+export type PlaceReader = (
+  tx: Transaction<Tables>,
+  project: string,
+  task: string,
+) => Promise<TaskPlace | null>;
 export class SqliteArtefacts implements Artefacts {
   constructor(
     private readonly database: LodgeDatabase,
     private readonly clock: Clock,
+    private readonly placeOf: PlaceReader | null = null,
   ) {}
   async artefacts(project: string, task?: string): Promise<readonly Artefact[]> {
     return this.database.db.transaction().execute(async (tx) => {
@@ -47,8 +58,19 @@ export class SqliteArtefacts implements Artefacts {
       if (!existing && all.some((a) => a.id === upload.id))
         throw new Conflict(`an artefact already exists under ID ${upload.id}`);
       const { id, kind } = uploadTarget(existing, upload);
-      const { task, name, mediaType } = upload;
-      const body = uploadBody({ id, task, name, kind, mediaType, sha256 }, upload.bytes);
+      const { task, name, mediaType, review } = upload;
+      const header = { id, task, name, kind, mediaType, sha256 };
+      const place = kind === "review" && review ? await this.placeOf?.(tx, project, task) : null;
+      const facts = review && {
+        ...review,
+        step: place?.step ?? null,
+        entry: place?.entry ?? null,
+        placeSeq: place?.seq ?? null,
+      };
+      const body = uploadBody(
+        kind === "review" && facts ? { ...header, review: facts } : header,
+        upload.bytes,
+      );
       await appendEvents(tx, project, by, stampOf(this.clock.now()), [
         { kind: ARTEFACT_UPLOADED, path: null, body, message: null },
       ]);
@@ -59,6 +81,9 @@ export class SqliteArtefacts implements Artefacts {
   }
   async bytes(project: string, id: string, version: number): Promise<Uint8Array | null> {
     return versionBytes(this.database.db, project, id, version);
+  }
+  async reviews(project: string, task: string): Promise<readonly StoredReview[]> {
+    return taskReviews(this.database.db, project, task);
   }
   // Whether project holds an artefact under id; the check a task's built-from link asks.
   async exists(project: string, id: string): Promise<boolean> {
@@ -76,6 +101,7 @@ export function tasksCheckingArtefacts(
   database: LodgeDatabase,
   clock: Clock,
   artefacts: SqliteArtefacts,
+  after: AfterTaskChange | null = null,
 ): SqliteTasks {
-  return new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id));
+  return new SqliteTasks(database, clock, (project, id) => artefacts.exists(project, id), after);
 }

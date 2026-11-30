@@ -27,6 +27,19 @@ const names = [...all.matchAll(/"([A-Za-z_][A-Za-z_0-9]*)"/gu)].map((m) => {
 });
 const expected = new Set(names);
 const extras = new Set([
+  ...[
+    "MoveDeps",
+    "go",
+    "back",
+    "settleTask",
+    "settleAfterMove",
+    "moveHandler",
+    "messageHandler",
+    "workflowStartGate",
+    "movingStarts",
+    "startingWrites",
+  ],
+  ...["taskUsage", "taskFlags", "TaskFlags", "RunEvent"],
   "parseHookSettings",
   "Accounts",
   "AgentToken",
@@ -79,6 +92,7 @@ const extras = new Set([
   "exportingProjects",
   "WaitingKind",
   "presentHeld",
+  "checkTask",
   "waitingAcross",
   "ProjectTasks",
   "reopenTask",
@@ -109,9 +123,9 @@ const extras = new Set([
   "ownTask",
   ...["Artefact", "ArtefactAdded", "ArtefactGot", "ArtefactKind", "ArtefactListed", "Artefacts"],
   ...["ArtefactUpload", "ArtefactVersion", "artefactSizeProblem", "MAX_ARTEFACT_BYTES"],
-  ...["ProjectArtefacts", "uploadTarget"],
+  ...["ProjectArtefacts", "ReviewReading", "StoredReview", "TaskPlace", "uploadTarget"],
   "SessionMessages",
-  ...["Brief", "BRIEF_PARTS", "BriefPart", "taskBrief", "briefText"],
+  ...["Brief", "BRIEF_PARTS", "BriefPart", "taskBrief", "briefText", "briefStepsText"],
   "HubEvents",
   "OnlineMachine",
   "RunnerHub",
@@ -127,8 +141,23 @@ const extras = new Set([
   "StartRequest",
   "startFields",
   "withStarts",
+  "withSteps",
   ...["Dispatch", "dispatcher", "LaunchAnswer", "launchRuns", "relaying"],
+  "launchable",
   "StartWaitReason",
+  ...["ActStamp", "HeldAct", "HeldState", "LODGE", "Writer"],
+  ...["Workflows", "Positions", "Claims", "Settings", "FactAnswer", "GitFacts"],
+  ...["StepStart", "StartGate", "ActEffect", "ActHandler", "WorkflowStores", "ALLOW_ALL"],
+  ...["runPlace", "StepRunDeps", "stampedChange", "RunPlace", "RunStamp", "SESSION_STEP_RUNS_OFF"],
+  ...["ActHistory", "ActHandlers", "ActPorts", "ActRequest", "HeldCount", "reversibility"],
+  ...["rulesChange", "setRules", "actScope"],
+  ...[
+    "workflowChange",
+    "setWorkflow",
+    "settingsChange",
+    "setWorkflowSettings",
+    "processSettingsProblem",
+  ],
 ]);
 
 test("front_door_exports_every_python_name", () => {

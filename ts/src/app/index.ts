@@ -7,6 +7,11 @@ export type {
   Passkey,
   ServerSetup,
 } from "./accounts.ts";
+export { reversibility } from "./act-apply.ts";
+export type { ActEffect, ActHistory, ActStamp, HeldAct, HeldState } from "./act-model.ts";
+export { rulesChange, setRules } from "./act-rules.ts";
+export type { ActRequest, HeldCount } from "./acts.ts";
+export { actScope } from "./acts.ts";
 export {
   type Artefact,
   type ArtefactAdded,
@@ -22,8 +27,10 @@ export {
   uploadTarget,
 } from "./artefacts.ts";
 export { BRIEF_PARTS, type Brief, type BriefPart, taskBrief } from "./brief.ts";
-export { briefText } from "./brief-text.ts";
+export { briefStepsText, briefText } from "./brief-text.ts";
+export { checkTask } from "./claims.ts";
 export { type Dispatch, dispatcher, type LaunchAnswer } from "./dispatch.ts";
+export { launchable } from "./dispatch-launch.ts";
 export { launchRuns } from "./dispatch-runs.ts";
 export * from "./errors.ts";
 export {
@@ -52,11 +59,16 @@ export {
   machineKeysFor,
   registerMachine,
 } from "./machines.ts";
+export { messageHandler } from "./message-act.ts";
+export type { MoveDeps } from "./move-actors.ts";
+export { movingStarts, startingWrites } from "./move-starts.ts";
+export { back, go, moveHandler, settleAfterMove, settleTask } from "./moves.ts";
 export { chainOf, type Placement, type Placements } from "./placements.ts";
 export * from "./ports.ts";
 export { presentHeld } from "./present-held.ts";
 export { relaying } from "./relay.ts";
 export * from "./results.ts";
+export type { ReviewReading, StoredReview, TaskPlace } from "./review-upload.ts";
 export * from "./run-model.ts";
 export type {
   /** @public */
@@ -67,9 +79,11 @@ export type {
   /** @public */
   StartAnswer,
 } from "./runner-hub.ts";
+export type { RunEvent } from "./runs.ts";
 export { ProjectRuns, type Runs, type SessionCredential } from "./runs.ts";
 export type { SessionMessages } from "./session-questions.ts";
 export { mayRecordSession, mayReportOn, ownTask } from "./session-rules.ts";
+export { workflowStartGate } from "./start-gate.ts";
 export {
   answerStart,
   type StartClose,
@@ -82,6 +96,11 @@ export {
 } from "./start-items.ts";
 export * from "./start-rules.ts";
 export {
+  runPlace,
+  type StepRunDeps,
+} from "./step-runs.ts";
+export { type TaskFlags, taskFlags } from "./task-flags.ts";
+export {
   ProjectTasks,
   reopenTask,
   type TaskListed,
@@ -90,5 +109,15 @@ export {
   taskError,
 } from "./tasks.ts";
 export * from "./time.ts";
-export { WaitingKind, waitingAcross } from "./waiting-across.ts";
+export { taskUsage } from "./usage-totals.ts";
+export { waitingAcross } from "./waiting-across.ts";
+export { WaitingKind } from "./waiting-model.ts";
 export { withStarts } from "./waiting-starts.ts";
+export { withSteps } from "./waiting-steps.ts";
+export * from "./workflow-ports.ts";
+export {
+  processSettingsProblem,
+  settingsChange,
+  setWorkflowSettings,
+} from "./workflow-settings.ts";
+export { setWorkflow, workflowChange } from "./workflows.ts";

@@ -1,4 +1,4 @@
-import type { TokenCounts, Usage } from "#app";
+import type { TokenCounts, Usage } from "#core";
 
 function mapping(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -117,6 +117,14 @@ test.each(["-x", "a..b", "a b"])("bad_branch_name_is_refused %s", async (branch)
     "export-target: branch must be a name of letters, digits, and . _ / -, not starting with a symbol",
   );
 });
+test("a_tag_named_like_the_branch_is_no_tip", async () => {
+  const repo = bareRemote();
+  seeded(repo);
+  git(repo, "tag", "refs/heads/lodge", "main");
+  expect((await exportStore(target(repo), files, "Export")).kind).toBe("committed");
+  expect(git(repo, "rev-list", "--count", "refs/heads/lodge")).toBe("1");
+});
+
 test("bad_remote_is_refused", async () => {
   await expect(exportStore(target(bareRemote(), "-r"), files, "Bad")).rejects.toThrow(
     "export-target: remote must not start with -",

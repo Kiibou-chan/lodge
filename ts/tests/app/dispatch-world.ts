@@ -2,8 +2,8 @@ import {
   type Actor,
   AddOutcome,
   type AgentToken,
+  ALLOW_ALL,
   agent,
-  type Dispatch,
   dispatcher,
   launchRuns,
   NotFound,
@@ -12,6 +12,7 @@ import {
   person,
   type RunnerHub,
   type StartAnswer,
+  type StepRunDeps,
   startRules,
   type Written,
   written,
@@ -61,7 +62,9 @@ interface WrittenMessage {
 }
 // Project "work": ROOT, its CHILD (created by SESSION), GRANDCHILD under CHILD, and OTHER, all
 // ada's; SESSION is a live claude-code session in default mode on ROOT, on ada's laptop.
-export async function dispatchWorld() {
+export async function dispatchWorld(
+  steps: StepRunDeps = { gate: ALLOW_ALL, workflow: null, facts: null },
+) {
   const tasks: Task[] = [
     task(ROOT, null),
     task(CHILD, ROOT),
@@ -126,15 +129,17 @@ export async function dispatchWorld() {
     },
     "work",
   );
-  const dispatch: Dispatch = dispatcher({
+  const dispatch = dispatcher({
     hub,
+    starts,
     placements,
     items,
-    rules: () => async (actor, on, kind) => {
+    rules: () => async (actor, on, kind, only) => {
       asked.push({ actor, task: on.id, agent: kind });
-      return rules(actor, on, kind);
+      return rules(actor, on, kind, only);
     },
-    runs,
+    steps,
+    runs: { ...runs, all: memoryRuns.runs.bind(memoryRuns) },
     brief: async () => brief,
     tasks: () => ({
       show: async (id) => {

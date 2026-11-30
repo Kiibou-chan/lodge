@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { agent } from "#app";
 import { decision, filesOf } from "../core/builders.ts";
-import { doc } from "./person-fixtures.ts";
+import { doc, storedAdd } from "./person-fixtures.ts";
 import { signed } from "./signed.ts";
 
-const seed = [
+const seed: [string, string][] = [
   [
     "decision.md",
     doc(
@@ -23,13 +23,7 @@ const seed = [
 ];
 test("held_shows_the_drafts_as_core_reads_them", async () => {
   const w = await signed();
-  const add = (
-    await (
-      await w.fetch(w.request("add", { project: "work", drafts: seed }))
-    )
-      .text()
-      .then(JSON.parse)
-  ).result;
+  const add = await storedAdd(w, seed);
   expect(add.outcome).toBe("held for approval");
   const held = (await (await w.call("held", { project: "work" })).text().then(JSON.parse)).result;
   expect(held[0].drafts).toEqual([
@@ -101,7 +95,7 @@ test("approval_failing_the_check_answers_422", async () => {
     text?.replace("decided_by: ada", "decided_by: reviewer"),
   ]);
   expect((await w.fetch(w.request("add", { project: "work", drafts: initial }))).status).toBe(200);
-  const pending = [
+  const pending: [string, string][] = [
     [
       "next.md",
       doc(
@@ -117,13 +111,7 @@ test("approval_failing_the_check_answers_422", async () => {
       ),
     ],
   ];
-  const add = (
-    await (
-      await w.fetch(w.request("add", { project: "work", drafts: pending }))
-    )
-      .text()
-      .then(JSON.parse)
-  ).result;
+  const add = await storedAdd(w, pending);
   expect(add.outcome).toBe("held for approval");
   const store = w.projects.storeFor("work", agent("hand"));
   const [tree] = await store.trees();

@@ -69,6 +69,8 @@ test("a_start_records_the_run_and_issues_its_token_in_one_write", async () => {
     usage: [],
     ended: null,
     endReason: null,
+    place: null,
+    stamp: null,
   });
   const added = (await events(database)).slice(before);
   expect(added.map((e) => [e.kind, e.project])).toEqual([

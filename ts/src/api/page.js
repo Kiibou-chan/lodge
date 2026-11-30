@@ -97,29 +97,36 @@ function hold(parent, project, item) {
     for (const key of ["operation", "ref", "raises", "text", "where", "when"]) {
       detail(entry, key, item[key]);
     }
+  } else if (item.kind === "act") {
+    for (const key of ["Act", "Person", "Task", "Words", "Where", "When", "Status"])
+      detail(entry, key, item[key.toLowerCase()]);
+    detail(entry, "Before", item.before === null ? null : JSON.stringify(item.before));
+    detail(entry, "After", JSON.stringify(item.after));
+    detail(entry, "No longer reversible", item.reversible);
   }
+  const flagged = item.kind === "act" && item.state === "flagged";
   const controls = element("div", "", entry);
-  button(controls, "Approve", async () => {
+  button(controls, flagged ? "Confirm" : "Approve", async () => {
     const approved = await result(api.approve({ project, seq: item.seq }));
-    const outcome = approved.kind === "add" ? approved.added : approved.written;
-    element("p", `Published: ${outcome.ids.join(", ")}`, entry);
+    if (approved.kind === "act") element("p", flagged ? "Confirmed" : "Approved", entry);
+    else {
+      const outcome = approved.kind === "add" ? approved.added : approved.written;
+      element("p", `Published: ${outcome.ids.join(", ")}`, entry);
+    }
     controls.remove();
     await waiting();
   });
-  const form = element("form", "", controls);
-  const label = element("label", "Reason for declining ", form);
-  const reason = element("input", "", label);
-  reason.required = true;
-  const decline = element("button", "Decline", form);
-  decline.type = "submit";
-  form.addEventListener(
-    "submit",
-    action(async () => {
-      await result(api.decline({ project, seq: item.seq, reason: reason.value }));
-      element("p", "Declined", entry);
+  if (flagged && item.reversible) return;
+  reasonForm(
+    controls,
+    `Reason for ${flagged ? "reversing" : "declining"} `,
+    flagged ? "Reverse" : "Decline",
+    async (reason) => {
+      await result(api.decline({ project, seq: item.seq, reason }));
+      element("p", flagged ? "Reversed" : "Declined", entry);
       controls.remove();
       await waiting();
-    }),
+    },
   );
 }
 async function waiting() {
@@ -138,6 +145,8 @@ async function waiting() {
     if (item.about) detail(entry, "About", `${item.about.id} ${item.about.title ?? ""}`.trim());
     detail(entry, "Asked by", `${item.by} at ${item.at}`);
     if (item.options.length) detail(entry, "Options", item.options.join(", "));
+    if (item.kind === "go") goControls(entry, item);
+    if (item.kind === "flag") flagLink(entry, item);
     if (item.kind === "start") startControls(entry, item);
     if (item.kind === "started") startedControls(entry, item);
   }

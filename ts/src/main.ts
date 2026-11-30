@@ -15,6 +15,7 @@ import {
   exportingProjects,
   LodgeError,
   type Projects,
+  workflowStartGate,
 } from "#app";
 import {
   CliError,
@@ -26,18 +27,32 @@ import {
   zeroTwoCoreTable,
 } from "#cli";
 import type { Timers } from "#core";
-import { exportStore, isFolder, readStore, repoRootOf, resolvePath, writeBytes } from "#git";
+import {
+  exportStore,
+  gitFacts,
+  isFolder,
+  readStore,
+  repoRootOf,
+  resolvePath,
+  writeBytes,
+} from "#git";
 import { run as runHook } from "#hook";
 import { runnerCommand } from "#runner";
 import {
   openDatabase,
+  placeOnCreate,
   runnerStores,
   SqliteAccounts,
   SqliteArtefacts,
+  SqliteClaims,
   SqliteExportTargets,
+  SqlitePositions,
   SqliteProjects,
   SqliteRuns,
+  SqliteSettings,
   SqliteStartItems,
+  SqliteWorkflows,
+  taskPlace,
   tasksCheckingArtefacts,
 } from "#store";
 import pkg from "../package.json" with { type: "json" };
@@ -110,7 +125,7 @@ process.exitCode =
             const accounts = new SqliteAccounts(database, clock);
             const inner = new SqliteProjects(database, clock);
             const targets = new SqliteExportTargets(database, clock);
-            const artefacts = new SqliteArtefacts(database, clock);
+            const artefacts = new SqliteArtefacts(database, clock, taskPlace);
             const exporters = new Exporters({
               clock,
               targets,
@@ -124,7 +139,15 @@ process.exitCode =
                 .catch((error: unknown) => err(exportFailedLine(project, error)));
             });
             serving = { exporters, projects };
+            const workflow = {
+              workflows: new SqliteWorkflows(database, clock),
+              positions: new SqlitePositions(database, clock),
+              claims: new SqliteClaims(database, clock),
+              settings: new SqliteSettings(database, clock),
+            };
             const options: ApiOptions = {
+              workflow,
+              facts: gitFacts,
               moving: {
                 targets,
                 exporters,
@@ -145,7 +168,7 @@ process.exitCode =
               projects,
               runs: new SqliteRuns(database, clock),
               startItems: new SqliteStartItems(database, clock),
-              tasks: tasksCheckingArtefacts(database, clock, artefacts),
+              tasks: tasksCheckingArtefacts(database, clock, artefacts, placeOnCreate(clock)),
               artefacts,
               lodgeFor: lodgesOver(projects, clock, ids),
               clock,
@@ -154,7 +177,11 @@ process.exitCode =
               log: err,
             };
             return {
-              options: withRunners(options, { ...runnerStores(database, clock), timers }),
+              options: withRunners(options, {
+                ...runnerStores(database, clock),
+                timers,
+                gate: workflowStartGate(options),
+              }),
             };
           },
         })

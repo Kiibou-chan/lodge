@@ -33,14 +33,15 @@ export async function runArtefact(
   switch (command.verb) {
     case "add": {
       const bytes = await readBytes(local(command.file), MAX_ARTEFACT_BYTES);
-      const { artefact, version } = (await call("artefact-add", {
+      const { artefact, version, reading } = (await call("artefact-add", {
         task: command.task,
         name: command.name ?? basename(command.file),
         kind: command.artefactKind,
         mediaType: command.mediaType,
         bytes: Buffer.from(bytes).toString("base64"),
       })) as ArtefactAdded;
-      print(`added ${artefactLine(artefact)}\n${versionLine(version)}`);
+      const read = reading.map((line, i) => `${i === 0 ? "  " : "    "}${oneLine(line)}`);
+      print([`added ${artefactLine(artefact)}`, versionLine(version), ...read].join("\n"));
       break;
     }
     case "list": {

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { issueToken } from "#api";
-import { doc, draft } from "./person-fixtures.ts";
+import { doc, draft, storedAdd, storedReply } from "./person-fixtures.ts";
 import { world } from "./world.ts";
 
 const narrowing = (id: string) =>
@@ -16,7 +16,7 @@ async function fill(w: Awaited<ReturnType<typeof world>>, project: string, secre
     body(w.fetch(w.request(op, { project, ...b }, secret)));
   const own = (await body(w.asPerson("add", { project, drafts: [["own.md", draft()]] }))).result;
   const flagged = (await asAgent("add", { drafts: [["n.md", narrowing(own.ids[0])]] })).result;
-  const held = (await asAgent("add", { drafts: [["held.md", draft()]] })).result;
+  const held = await storedAdd(w, [["held.md", draft()]], [], project);
   const asked = (
     await asAgent("ask", { ref: own.ids[0], raises: "question", by: "builder", text: "Why?" })
   ).result;
@@ -109,12 +109,7 @@ test("waiting_across_lists_work_item_threads_and_session_questions_of_the_person
     )
   ).ids[0];
   const held = (
-    await call(
-      "work",
-      "reply",
-      { thread: mine.thread, by: "ada", where: "chat", text: "Two." },
-      w.issued.secret,
-    )
+    await storedReply(w, { thread: mine.thread, by: "ada", where: "chat", text: "Two." })
   ).held;
   const items: Record<string, unknown>[] = (await body(w.asPerson("waiting-across"))).result;
   const task = { id: mine.task, title: "Draw the form", step: "sketch" };

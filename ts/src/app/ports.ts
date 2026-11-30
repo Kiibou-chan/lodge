@@ -1,4 +1,5 @@
 import type { Raises, Tree } from "#core";
+import type { ActEffect, ActHistory, ActStamp, HeldAct, HeldState } from "./act-model.ts";
 import { LodgeError } from "./errors.ts";
 
 export interface Now {
@@ -15,6 +16,7 @@ export interface IdSource {
   entropy(): Uint8Array;
 }
 export const PublishOutcome = {
+  ALREADY: "already",
   PUBLISHED: "published",
   STAGED: "staged",
   REJECTED: "rejected",
@@ -88,6 +90,7 @@ export interface Store {
     writes: ReadonlyMap<string, string>,
     message: string,
     approves?: number | null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome>;
   // The work item of this project under id, or null: a task, a session, or an artefact.
   workItem(id: string): Promise<WorkItem | null>;
@@ -101,10 +104,15 @@ export interface Store {
     write: WorkThreadWrite,
     message: string,
     approves?: number | null,
+    stamp?: ActStamp,
   ): Promise<PublishOutcome>;
   hold(held: HeldDraft): Promise<number>;
   held(): Promise<readonly Held[]>;
   decline(seq: number, reason: string): Promise<void>;
+  // Write one moment of an act that has no other effect; "already" when the row is not at from.
+  mark(stamp: ActStamp, reason: string | null): Promise<"done" | "already">;
+  // Every act of this project in any state, with the moments it was applied and settled.
+  actHistory(): Promise<readonly ActHistory[]>;
 }
 // A task, a session, or an artefact. A task's parent is its parent task, its creator the
 // session that created it, and its step its own; an artefact's parent is its task; a session has
@@ -130,9 +138,18 @@ export function person(name: string): Actor {
 export function agent(role: string | null = null, session: SessionRef | null = null): Actor {
   return { kind: "agent", role, session };
 }
-export function actorText(actor: Actor): string {
+// Lodge itself, writing as no person and no token: settling, assigning branches.
+export const LODGE = { kind: "lodge" } as const;
+export type Writer = Actor | typeof LODGE;
+export function actorText(actor: Writer): string {
   const text =
-    actor.kind === "person" ? actor.name : actor.role === null ? "agent" : `agent ${actor.role}`;
+    actor.kind === "lodge"
+      ? "server"
+      : actor.kind === "person"
+        ? actor.name
+        : actor.role === null
+          ? "agent"
+          : `agent ${actor.role}`;
   if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(text))
     throw new LodgeError("actor text must not contain control characters or line breaks");
   return text;
@@ -152,7 +169,7 @@ export interface Projects {
   storeFor(project: string, actor: Actor): Store;
 }
 
-export type HeldDraft = HeldAdd | HeldMessage;
+export type HeldDraft = HeldAdd | HeldMessage | HeldAct;
 export interface HeldAdd {
   readonly kind: "add";
   readonly person: string;
@@ -174,4 +191,10 @@ export interface HeldMessage {
   readonly where: string;
   readonly when: string;
 }
-export type Held = HeldDraft & { readonly seq: number; readonly at: string };
+export type Held = HeldDraft & {
+  readonly seq: number;
+  readonly at: string;
+  readonly state: HeldState;
+  // An applied act's effect.
+  readonly effect?: ActEffect;
+};

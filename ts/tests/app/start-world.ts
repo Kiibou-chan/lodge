@@ -25,6 +25,7 @@ export function task(id: string, parent: string | null, assignee: string | null 
     stepSet: null,
     markedDone: null,
     reopened: null,
+    branch: null,
   };
 }
 export function placement(fields: Partial<Placement> & { session: string }): Placement {

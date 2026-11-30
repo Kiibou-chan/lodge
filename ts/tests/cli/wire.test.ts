@@ -88,7 +88,7 @@ test("thread_wire_prints_closed_messages_a_line_of_text_indented", async () => {
     ),
   ).toBe(0);
   expect(out).toBe(
-    "fresh\nq-aaaaaa · closed · doubt · about s-aaaaaa · 2 messages · last by agent\nabout s-aaaaaa, not found\n\nauthor · 2026-10-29 10:00 · chat\n  Why?\n\nclosed by agent · 2026-10-29T11:00:00+01:00\n",
+    "fresh\nq-aaaaaa · closed · doubt · about s-aaaaaa · 2 messages · last by agent\nabout s-aaaaaa, not found\n\nauthor · 2026-10-29 10:00 · chat\n  Why?\n\nagent · 2026-10-29T11:00:00+01:00\n",
   );
 });
 test("shown_sections_keep_blank_lines", async () => {

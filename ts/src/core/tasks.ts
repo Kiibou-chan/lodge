@@ -1,9 +1,10 @@
+import { branchNameProblem } from "./branch-name.ts";
 import { isWorkItemId } from "./work-items.ts";
 
 export const TaskKind = { PLAN: "plan", TASK: "task" } as const;
 export type TaskKind = (typeof TaskKind)[keyof typeof TaskKind];
-const TaskState = { OPEN: "open", DONE: "done" } as const;
-type TaskState = (typeof TaskState)[keyof typeof TaskState];
+export const TaskState = { OPEN: "open", DONE: "done" } as const;
+export type TaskState = (typeof TaskState)[keyof typeof TaskState];
 interface TaskMark {
   readonly by: string;
   readonly at: string;
@@ -29,6 +30,7 @@ export interface Task {
   readonly stepSet: TaskMark | null;
   readonly markedDone: TaskMark | null;
   readonly reopened: TaskReopened | null;
+  readonly branch: string | null;
 }
 export type TaskChange =
   | {
@@ -46,6 +48,7 @@ export type TaskChange =
   | { readonly change: "step"; readonly id: string; readonly step: string }
   | { readonly change: "done"; readonly id: string }
   | { readonly change: "built-from"; readonly id: string; readonly builtFrom: string | null }
+  | { readonly change: "branch"; readonly id: string; readonly branch: string }
   | {
       readonly change: "reopened";
       readonly id: string;
@@ -104,19 +107,22 @@ function createdRefusal(
     return refusal("conflict", `${parent.id} is done; reopen it first`);
   return null;
 }
-// byPerson: the change comes from a person, not an agent.
+// Who makes a change: a person, lodge itself, an agent's act in a person's name, or an agent.
+export type TaskChanger = "person" | "lodge" | "relayed" | "agent";
 export function taskRefusal(
   tasks: ReadonlyMap<string, Task>,
   people: ReadonlySet<string>,
   change: TaskChange,
-  byPerson: boolean,
+  changer: TaskChanger,
 ): TaskRefusal | null {
   if (change.change === "created") return createdRefusal(tasks, people, change);
-  if (change.change === "reopened" && !byPerson)
+  if (change.change === "reopened" && changer !== "person" && changer !== "relayed")
     return refusal(
       "forbidden",
       "only a person sends a task back; an agent token cannot reopen a task",
     );
+  if (change.change === "branch" && changer !== "person" && changer !== "lodge")
+    return refusal("forbidden", "only a person or lodge names a task's branch");
   const task = tasks.get(change.id);
   if (!task) return refusal("not-found", `no task named ${change.id}`);
   const done = task.state === TaskState.DONE;
@@ -125,6 +131,12 @@ export function taskRefusal(
       return fieldRefusal(people, change);
     case "built-from":
       return builtFromRefusal(change.builtFrom);
+    case "branch": {
+      if (task.parent !== null)
+        return refusal("usage", `${task.id} uses its plan's branch; name ${task.parent}'s`);
+      const problem = branchNameProblem(change.branch);
+      return problem === null ? null : refusal("usage", `a task's ${problem}`);
+    }
     case "step":
       return done
         ? refusal("conflict", `${task.id} is done; reopen it first`)
@@ -171,6 +183,7 @@ export function changedTask(
       stepSet: null,
       markedDone: null,
       reopened: null,
+      branch: null,
     };
   }
   if (!before) throw new Error(`no task named ${change.id}`);
@@ -179,6 +192,8 @@ export function changedTask(
       return { ...before, assignee: change.assignee };
     case "built-from":
       return { ...before, builtFrom: change.builtFrom };
+    case "branch":
+      return { ...before, branch: change.branch };
     case "step":
       return { ...before, step: change.step, stepSet: { by, at } };
     case "done":

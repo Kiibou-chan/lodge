@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { hashSecret } from "#api";
 import { agent } from "#app";
-import { draft } from "./person-fixtures.ts";
+import { draft, storedAdd } from "./person-fixtures.ts";
 import { signed } from "./signed.ts";
 import { SESSION_COOKIE, world } from "./world.ts";
 
@@ -95,13 +95,7 @@ test.each([
   "held_lists_what_waits_for_the_person",
 ])("%s", async (name) => {
   const w = await signed();
-  const add = (
-    await (
-      await w.fetch(w.request("add", { project: "work", drafts: [["d.md", draft()]] }))
-    )
-      .text()
-      .then(JSON.parse)
-  ).result;
+  const add = await storedAdd(w, [["d.md", draft()]]);
   expect(add.outcome).toBe("held for approval");
   expect(typeof add.held).toBe("number");
   const store = w.projects.storeFor("work", agent());
@@ -169,3 +163,19 @@ test.each(["import", "export-target"])(
     await w.database.close();
   },
 );
+test("token_issue_refuses_a_reserved_or_malformed_role", async () => {
+  const w = await signed();
+  for (const [role, message] of [
+    ["lodge", "lodge is a reserved role"],
+    ["owner", "owner is a reserved role"],
+    ["member", "member is a reserved role"],
+    ["constructor", "role must be an agent role name"],
+    ["9-lives", "role must be an agent role name"],
+  ]) {
+    const r = await w.call("token-issue", { project: "work", label: "helper", role });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ error: { kind: "usage", message } });
+  }
+  expect(await (await w.call("tokens")).text()).not.toContain('"helper"');
+  await w.database.close();
+});

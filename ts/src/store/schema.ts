@@ -73,6 +73,8 @@ interface StartItemsTable {
   person: string;
   at: string;
   state: string;
+  step: string | null;
+  role: string | null;
 }
 interface AccountRow {
   id: string;
@@ -116,6 +118,10 @@ export interface Tables {
   };
   starts_settings: { project: string; value: string; seq: number };
   start_items: StartItemsTable;
+  workflows: { project: string; kind: string; seq: number; body: Uint8Array };
+  step_positions: { project: string; task: string; body: Uint8Array };
+  claim_checks: { project: string; seq: number; task: string; body: Uint8Array };
+  process_settings: { project: string; body: Uint8Array };
 }
 export interface LodgeDatabase {
   readonly db: Kysely<Tables>;
@@ -172,6 +178,15 @@ create table starts_settings(project text primary key, value text not null, seq 
   task text not null, agent text not null, starter text not null, root text not null,
   session text, reason text, person text not null, at text not null, state text not null, primary key(project, id));`,
   "create table server_values(id text primary key, body blob not null, seq integer not null);",
+  `create table workflows(project text not null, kind text not null, seq integer not null,
+  body blob not null, primary key(project, kind, seq));
+create table step_positions(project text not null, task text not null, body blob not null,
+  primary key(project, task));
+create table claim_checks(project text not null, seq integer not null, task text not null,
+  body blob not null, primary key(project, seq));
+create index claim_checks_task on claim_checks(project, task);
+create table process_settings(project text primary key, body blob not null);`,
+  "alter table start_items add column step text; alter table start_items add column role text;",
 ];
 export async function openDatabase(path: string): Promise<LodgeDatabase> {
   const raw = new Database(path, { strict: true, create: true });

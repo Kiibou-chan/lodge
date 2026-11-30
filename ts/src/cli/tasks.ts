@@ -3,6 +3,10 @@ import { oneLine, suppliedLines, type Task } from "#core";
 import type { Call } from "./client.ts";
 import { readExact } from "./files.ts";
 import type { TaskCommand } from "./grammar-tasks.ts";
+import { showSteps } from "./task-show-steps.ts";
+import { runCheck } from "./task-verbs-check.ts";
+import { runMove } from "./task-verbs-moves.ts";
+import { runUsage } from "./task-verbs-usage.ts";
 
 function taskLine(task: Task): string {
   const step = task.step ? ` · step: ${oneLine(task.step)}` : "";
@@ -55,6 +59,14 @@ export async function runTask(
   const changed = async (operation: string, body: Readonly<Record<string, unknown>>) =>
     print(taskLine((await call(operation, body)) as Task));
   switch (command.verb) {
+    case "check":
+      return runCheck(command, call, out);
+    case "go":
+    case "back":
+      return runMove(command, call, out);
+    case "usage":
+    case "flags":
+      return runUsage(command, call, out);
     case "new": {
       const text = command.file === null ? "" : readExact(local(command.file), "not UTF-8 text");
       const { title, taskKind: kind, parent, assignee, step, builtFrom } = command;
@@ -64,6 +76,7 @@ export async function runTask(
     }
     case "show":
       print(shownText((await call("task-show", { id: command.id })) as TaskShown));
+      await showSteps(call, command.id, out);
       break;
     case "list":
       print(listedText((await call("task-list", {})) as TaskListed));

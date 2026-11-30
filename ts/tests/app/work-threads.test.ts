@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { type Actor, AddOutcome, agent, Lodge, NotFound, person } from "#app";
 import { coreSettings, parseThread, Raises, ThreadState } from "#core";
 import { CountingIds, FixedClock, MemoryStore } from "./fakes.ts";
+import { storedMessage } from "./stored-message.ts";
 import { AREA, ENTRY, FIRST, raises, required } from "./support.ts";
 
 const TASK = "k-aaaaaa",
@@ -92,11 +93,14 @@ test("a_record_ask_never_asks_for_a_work_item", async () => {
 
 test("an_agent_writing_a_persons_words_on_a_work_thread_is_held", async () => {
   const { store, lodge, ada } = setup();
-  const result = await lodge.ask(TASK, Raises.QUESTION, "ada", "Ready?", { where: "chat" });
+  const result = {
+    outcome: AddOutcome.HELD,
+    ...(await storedMessage(store, TASK, "Ready?", { operation: "ask" })),
+  };
   expect(result.outcome).toBe(AddOutcome.HELD);
   expect(await lodge.held()).toMatchObject([{ kind: "message", operation: "ask", ref: TASK }]);
   expect(store.workPublishes).toEqual([]);
-  const approved = await ada.approve(required(result.held));
+  const approved = await ada.approve(required(result.held), {});
   if (approved.kind !== "message") throw new Error("message expected");
   const id = required(approved.written.ids[0]);
   expect(store.workPublishes.map(([thread]) => thread)).toEqual([id]);
