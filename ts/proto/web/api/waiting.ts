@@ -3,7 +3,6 @@ import { confirmRecord } from "./records.ts";
 import { replyIn } from "./threads.ts";
 import type {
   ConfirmItem,
-  GoItem,
   Held,
   HeldItem,
   StartedItem,
@@ -11,9 +10,6 @@ import type {
   ThreadItem,
   WaitingItem,
 } from "./types.ts";
-
-const fieldsOf = (item: WaitingItem, operation: string) =>
-  item.answers.find((answer) => answer.operation === operation)?.fields ?? {};
 
 export const listWaiting = () => call<readonly WaitingItem[]>("waiting-across");
 export const listHeld = (project: string) => call<readonly Held[]>("held", { project });
@@ -26,9 +22,6 @@ export const approve = (item: HeldItem) =>
   call("approve", { project: item.project, seq: item.held });
 export const decline = (item: HeldItem, reason: string) =>
   call("decline", { project: item.project, seq: item.held, reason });
-export const go = (item: GoItem) => call("go", fieldsOf(item, "go"));
-export const sendBack = (item: GoItem, reason: string) =>
-  call("back", { ...fieldsOf(item, "back"), reason, target: null });
 
 export interface Brief {
   readonly seen: number;

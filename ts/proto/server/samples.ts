@@ -1,32 +1,18 @@
-// Waiting items of the kinds the seed cannot yet produce through the API: a go, a flag, and the two start items. They live in memory and answer their own operations.
+// Waiting items of the kinds the seed cannot yet produce through the API: a flag and the two start
+// items. They live in memory and answer their own operations.
+import type { SampleTasks } from "./seed/index.ts";
+
 type Item = Record<string, unknown> & { readonly kind: string; readonly project: string };
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const task = (id: string, title: string, step: string) => ({ id, title, step });
 const common = { options: [], about: null, task: null, answers: [] };
 
-function initial(): Item[] {
-  const glaze = task("k-glaze1", "Glaze stock page", "review");
-  const price = task("k-price1", "Price list import", "build");
-  const remind = task("k-remind", "Reminder emails", "plan");
-  const export_ = task("k-export", "Export of survey sheets", "build");
+function initial(ids: SampleTasks): Item[] {
+  const price = task(ids.price, "Price list import", "build");
+  const remind = task(ids.remind, "Reminder emails", "plan");
+  const export_ = task(ids.exported, "Export of survey sheets", "build");
   return [
-    {
-      ...common,
-      project: "kiln",
-      kind: "go",
-      question: "Glaze stock page: review is done, merge it?",
-      about: { id: glaze.id, title: glaze.title },
-      task: glaze,
-      basis: "reported",
-      relayed: null,
-      by: "reviewer",
-      at: ago(26),
-      answers: [
-        { operation: "go", fields: { project: "kiln", task: glaze.id }, needs: [] },
-        { operation: "back", fields: { project: "kiln", task: glaze.id }, needs: ["reason"] },
-      ],
-    },
     {
       ...common,
       project: "kiln",
@@ -100,8 +86,8 @@ const CLOSING = new Set([
   "session-stop",
 ]);
 
-export function sampleDesk() {
-  let items = initial();
+export function sampleDesk(ids: SampleTasks) {
+  let items = initial(ids);
   return {
     items: (): readonly Item[] => items,
     // The sample's answer to an operation on one of its items, or undefined when it has none.

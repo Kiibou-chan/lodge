@@ -29,6 +29,9 @@ export async function seedProject(w: World, project: string) {
     // The `base` an edit draft of ref must carry.
     base: async (ref: string) =>
       /^base: (.*)$/mu.exec((await agent("draft", { ref })) as unknown as string)?.[1] ?? "",
+    // A call as the signed-in person.
+    person: (operation: string, body: Body = {}) =>
+      w.asPerson(operation, { project, ...body }).then((r) => ok(operation, r)),
     confirm: (id: string, words: string) =>
       w
         .asPerson("confirm", { project, ids: [id], words, area: null })

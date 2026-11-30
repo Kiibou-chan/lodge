@@ -1,9 +1,14 @@
 import type { Seeder } from "./agent.ts";
 import { decision } from "./drafts.ts";
+import type { SeededSession } from "./kiln-tasks.ts";
 
-// What waits in the studio's project: questions on a decision, a relayed message, a session's
-// questions, and a held draft in the person's words.
-export async function seedKilnWaiting(s: Seeder, closing: string): Promise<void> {
+// What waits in the studio's project: questions on a decision, a relayed message, the questions of
+// the session on the booking form, and a held draft in the person's words.
+export async function seedKilnWaiting(
+  s: Seeder,
+  closing: string,
+  form: SeededSession,
+): Promise<void> {
   const { w, project, agent } = s;
   await s.ask(
     closing,
@@ -18,12 +23,7 @@ export async function seedKilnWaiting(s: Seeder, closing: string): Promise<void>
     where: "chat",
     when: "2026-11-29 11:00",
   });
-  const form = (await agent("task-new", { title: "Draw the booking form", assignee: w.person }))[
-    "id"
-  ] as string;
-  const session = (await agent("session-start", { task: form, agent: "claude-code" }))[
-    "token"
-  ] as string;
+  const session = form.token;
   await agent(
     "session-ask",
     {

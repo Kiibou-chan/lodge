@@ -14,16 +14,7 @@ export interface Place {
 export const PLACES: readonly Place[] = [
   { path: "/waiting", label: "Waiting", icon: Inbox },
   { path: "/records", label: "Records", icon: BookOpen },
-  {
-    path: "/board",
-    label: "Board",
-    icon: Kanban,
-    stub: {
-      what: "A project's task cards grouped by workflow step, and a page per task.",
-      step: 3,
-      spec: "s-bxws89, s-h1e6jc",
-    },
-  },
+  { path: "/board", label: "Board", icon: Kanban },
   {
     path: "/sessions",
     label: "Sessions",

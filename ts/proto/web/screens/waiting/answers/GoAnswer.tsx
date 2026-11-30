@@ -1,34 +1,26 @@
+import { readSteps, readTask } from "../../../api/tasks.ts";
 import type { GoItem } from "../../../api/types.ts";
-import { go, sendBack } from "../../../api/waiting.ts";
-import { Button } from "../../../parts/Button.tsx";
-import { TextForm } from "../../../parts/TextForm.tsx";
-import { useAction } from "../../../parts/useAction.ts";
-import { answered } from "../../../state/waiting.ts";
-import { ActionError } from "./ActionError.tsx";
+import { useLoad } from "../../../parts/useLoad.ts";
+import { MoveControls } from "../../tasks/MoveControls.tsx";
 
+// The same moves as on the task's page: a go, or a send-back with a reason.
 export function GoAnswer({ item }: { readonly item: GoItem }) {
-  const action = useAction();
-  const has = (operation: string) => item.answers.some((a) => a.operation === operation);
+  const project = item.project;
+  const id = item.task?.id ?? "";
+  const loaded = useLoad(async () => {
+    const view = await readTask(project, id);
+    return { view, steps: await readSteps(project, view.task.kind) };
+  }, [project, id]);
+  if (loaded.error) return <p class="error">{loaded.error}</p>;
+  if (!loaded.data?.view.workflow) return null;
   return (
     <div class="answer">
-      {has("go") && (
-        <Button
-          variant="primary"
-          disabled={action.pending}
-          onClick={() => void action.run(() => answered(go(item)))}
-        >
-          Go
-        </Button>
-      )}
-      {has("back") && (
-        <TextForm
-          label="Reason for sending back"
-          submit="Send back"
-          action={action}
-          onSubmit={(reason) => answered(sendBack(item, reason))}
-        />
-      )}
-      <ActionError action={action} />
+      <MoveControls
+        project={project}
+        task={id}
+        steps={loaded.data.steps}
+        current={loaded.data.view.workflow.position.step}
+      />
     </div>
   );
 }

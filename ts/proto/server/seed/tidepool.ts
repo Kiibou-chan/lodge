@@ -2,7 +2,8 @@ import type { Seeder } from "./agent.ts";
 import { area, decision, entry } from "./drafts.ts";
 
 // A second project, so that lists show items across projects.
-export async function seedTidepool(s: Seeder): Promise<void> {
+// Returns the task the sample waiting item is about; the project follows no workflow.
+export async function seedTidepool(s: Seeder): Promise<string> {
   const depth = await s.mint();
   const units = await s.add(
     decision(
@@ -24,4 +25,10 @@ export async function seedTidepool(s: Seeder): Promise<void> {
     "Two imported sheets give depths in feet. Convert them on import, or refuse the sheets?",
     "doubt",
   );
+  const exported = await s.agent("task-new", {
+    title: "Export of survey sheets",
+    text: "Write a season's sheets out as one spreadsheet.",
+    assignee: s.w.person,
+  });
+  return exported["id"] as string;
 }

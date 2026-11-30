@@ -1,0 +1,103 @@
+import { Link } from "wouter-preact";
+import { readPositions, readSteps, readTask, type TaskView } from "../../api/tasks.ts";
+import { Threads } from "../../parts/Threads.tsx";
+import { useLoad } from "../../parts/useLoad.ts";
+import { Artefacts } from "./Artefacts.tsx";
+import { History } from "./History.tsx";
+import { NowPanel } from "./NowPanel.tsx";
+import { boardPath, taskPath } from "./paths.ts";
+import { Sessions } from "./Sessions.tsx";
+import { TaskDecisions } from "./TaskDecisions.tsx";
+import { TaskRow } from "./TaskRow.tsx";
+
+interface Props {
+  readonly project: string;
+  readonly id: string;
+}
+function Children({ project, view }: { readonly project: string; readonly view: TaskView }) {
+  const positions = useLoad(
+    () => readPositions(project, [{ task: view.task, children: view.children }]),
+    [project, view.task.id, view.children.length],
+  );
+  if (view.task.kind !== "plan") return null;
+  return (
+    <section>
+      <h3>Child tasks</h3>
+      {view.children.length === 0 ? (
+        <p class="meta">The plan has no child tasks yet.</p>
+      ) : (
+        <div class="task-rows">
+          {view.children.map((child) => (
+            <TaskRow
+              key={child.id}
+              project={project}
+              task={child}
+              position={positions.data?.get(child.id)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+// One task at a glance: where it stands, and the sessions, artefacts, threads, and decisions of it.
+export function TaskPage({ project, id }: Props) {
+  const loaded = useLoad(() => readTask(project, id), [project, id]);
+  const kind = loaded.data?.task.kind;
+  const steps = useLoad(
+    () => (kind ? readSteps(project, kind) : Promise.resolve([])),
+    [project, kind],
+  );
+  const view = loaded.data;
+  if (loaded.error) return <p class="empty error">{loaded.error}</p>;
+  if (!view) return null;
+  const { task, parent, workflow } = view;
+  return (
+    <article class="screen task-page">
+      <nav class="crumbs" aria-label="Where this task is">
+        <Link href={boardPath(project)}>{project}</Link>
+        {parent && (
+          <>
+            {" › "}
+            <Link href={taskPath(project, parent.id)}>{parent.title}</Link>
+          </>
+        )}
+      </nav>
+      <header class="task-head">
+        <h1>{task.title}</h1>
+        <p class="meta">
+          {task.kind} · {task.state} · {task.assignee ?? "not assigned"} · <code>{task.id}</code>
+        </p>
+        {task.text && <p class="statement">{task.text}</p>}
+      </header>
+      <div class="task-body">
+        <div class="task-main">
+          {workflow ? (
+            <NowPanel
+              project={project}
+              view={view}
+              workflow={workflow}
+              steps={steps.data ?? []}
+              onMoved={loaded.reload}
+            />
+          ) : (
+            <p class="meta">This project follows no workflow, so the task has no step.</p>
+          )}
+          <Children project={project} view={view} />
+          <Threads
+            project={project}
+            about={task.id}
+            threads={view.threads}
+            onWritten={loaded.reload}
+          />
+          {workflow && <History moves={workflow.moves} />}
+        </div>
+        <aside class="task-side">
+          <Sessions sessions={view.sessions} />
+          <Artefacts project={project} artefacts={view.artefacts} />
+          <TaskDecisions project={project} decisions={view.decisions} />
+        </aside>
+      </div>
+    </article>
+  );
+}

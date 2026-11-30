@@ -5,6 +5,7 @@ import type { WaitingItem } from "../../api/types.ts";
 import { Age } from "../../parts/Age.tsx";
 import { isRecordId, RecordLink } from "../../parts/RecordLink.tsx";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
+import { taskPath } from "../tasks/paths.ts";
 import { AnswerPanel } from "./answers/AnswerPanel.tsx";
 import { HeldContent } from "./HeldContent.tsx";
 import { KindMark } from "./KindMark.tsx";
@@ -43,7 +44,10 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
       <dl class="facts">
         {item.task && (
           <Fact name="Task">
-            {item.task.title} <code>{item.task.id}</code>
+            <Link href={taskPath(item.project, item.task.id)} class="record-link">
+              {item.task.title}
+            </Link>{" "}
+            <code>{item.task.id}</code>
             {item.task.step && <span class="step">{item.task.step}</span>}
           </Fact>
         )}

@@ -6,8 +6,7 @@ import { openWorld } from "./world.ts";
 const port = Number(process.env["PORT"] ?? 4600);
 const origin = `http://localhost:${port}`;
 const world = await openWorld(origin, "mira");
-await seed(world);
-const samples = sampleDesk();
+const samples = sampleDesk(await seed(world));
 
 async function api(operation: string, body: Record<string, unknown>): Promise<Response> {
   const sampled = samples.answer(operation, body);

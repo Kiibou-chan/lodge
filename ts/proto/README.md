@@ -25,7 +25,8 @@ The server keeps its data in memory, so a restart brings the seeded list back.
 - `web/`: the browser app, Preact with TypeScript, signals for shared state, wouter for the address, and lucide for icons.
 
 Real through the API: every record, a decision to confirm, questions on decisions, a session's questions with options, a relayed message flagged for the person, and a held draft.
-Samples: a go, a flag, a start, and a started session.
+Real since step 3: the default workflow adopted in `kiln`, plans and child tasks at different steps, sessions with a status and steps, artefacts, a go that waits, and a start that waits for a runner.
+Samples: a flag, a start, and a started session, each about a seeded task.
 
 ## Layout of `web/`
 
@@ -33,9 +34,9 @@ Samples: a go, a flag, a start, and a started session.
 |---|---|
 | `api/` | The one `call` function, the wire types, and one function per operation |
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
-| `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, and the action and loading hooks |
+| `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the look switch |
-| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer |
+| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `tasks/` the task page that Board opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
 
 A look is a set of CSS variables selected by `data-look` and `data-scheme` on the root element, so a new look is one file and no screen changes.
@@ -46,7 +47,7 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 |---|---|---|
 | 1 | The frame and the waiting list, in three looks | built 2026-11-30 |
 | 2 | Record pages (decision, entry, thread) and confirming | built 2026-11-30, awaiting the author's look |
-| 3 | The task page | |
+| 3 | The task page, with a plain task list to reach it | built 2026-11-30, awaiting the author's look |
 | 4 | The project board by step | |
 | 5 | Talking to a session in its thread, launching one | |
 | 6 | The workflow view and changing it | |
@@ -79,9 +80,27 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 
 Seen while building, for the server and not changed here: a thread stays in the waiting list after an agent relays the person's reply in it, beside the flagged message itself.
 
+## Step 3: what is there
+
+- Board, per project: every plan with its child tasks under it, each with its step; the columns by step come with step 4.
+- A task page (s-h1e6jc): the workflow's steps with the one the task is at, who acts now, what moves it on, and what the step still misses (outputs and checklist items).
+- Go, and Send back with a reason to the step the workflow names for a failure or to an earlier step; the same controls answer a go in the waiting list.
+- A plan's child tasks with their steps, and a way up from a child to its plan.
+- Sessions on the task, running or ended, with their status and steps.
+- Artefacts with kind, version, and uploader; a name opens the newest version as text.
+- The task's threads with Reply and a field to ask, its decisions as links to their records, and its moves between steps, newest first.
+- A task in a project without a workflow says so (`tidepool`).
+- A waiting item links to its task.
+
+Seen while building, for the server and not changed here:
+
+- No single read gives the step of every task of a project, so the list reads each task's brief.
+- The reason of a send-back shows in the task's moves, and no thread message appeared for it (s-pyr5rx says it becomes one).
+- A step that moves on by the start of the next step only moves when a runner starts that run, so the seed moves tasks with the person's go, and every seeded move reads as hers.
+
 ## Not there yet
 
-Live updates by server-sent events (s-w46592), task links (step 3), closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow and Settings in the phone's bar, and installing as an app (s-wrksm5).
+Live updates by server-sent events (s-w46592), the board's columns (step 4), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow and Settings in the phone's bar, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 

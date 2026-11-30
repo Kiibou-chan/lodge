@@ -1,14 +1,15 @@
-import type { Thread } from "../../api/records.ts";
-import { askAbout, replyIn } from "../../api/threads.ts";
-import { Age } from "../../parts/Age.tsx";
-import { TextForm } from "../../parts/TextForm.tsx";
-import { useAction } from "../../parts/useAction.ts";
-import { person } from "../../state/person.ts";
-import { answered } from "../../state/waiting.ts";
+import type { Thread } from "../api/records.ts";
+import { askAbout, replyIn } from "../api/threads.ts";
+import { person } from "../state/person.ts";
+import { answered } from "../state/waiting.ts";
+import { Age } from "./Age.tsx";
+import { TextForm } from "./TextForm.tsx";
+import { useAction } from "./useAction.ts";
 
 interface Props {
   readonly project: string;
-  readonly record: string;
+  // The record or task the threads are about.
+  readonly about: string;
   readonly threads: readonly Thread[];
   readonly onWritten: () => void;
 }
@@ -16,7 +17,7 @@ function ThreadView({
   project,
   thread,
   onWritten,
-}: Omit<Props, "threads" | "record"> & {
+}: Omit<Props, "threads" | "about"> & {
   readonly thread: Thread;
 }) {
   const action = useAction();
@@ -53,8 +54,8 @@ function ThreadView({
   );
 }
 
-// The threads about a record, and a field to open another.
-export function Threads({ project, record, threads, onWritten }: Props) {
+// The threads about a record or a task, and a field to open another.
+export function Threads({ project, about, threads, onWritten }: Props) {
   const action = useAction();
   return (
     <section class="threads">
@@ -67,7 +68,7 @@ export function Threads({ project, record, threads, onWritten }: Props) {
         submit="Ask"
         action={action}
         onSubmit={async (text) => {
-          await askAbout(project, record, person.value ?? "", text);
+          await askAbout(project, about, person.value ?? "", text);
           onWritten();
         }}
       />

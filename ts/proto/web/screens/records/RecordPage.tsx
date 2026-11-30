@@ -4,13 +4,13 @@ import { confirmRecord, showRecord } from "../../api/records.ts";
 import { Age } from "../../parts/Age.tsx";
 import { Linked, RecordLink, recordPath } from "../../parts/RecordLink.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
+import { Threads } from "../../parts/Threads.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { answered } from "../../state/waiting.ts";
 import { openFlags } from "./flags.ts";
 import { Provenance } from "./Provenance.tsx";
 import { StatusMark } from "./StatusMark.tsx";
-import { Threads } from "./Threads.tsx";
 
 interface Props {
   readonly project: string;
@@ -104,7 +104,7 @@ export function RecordPage({ project, id, onChanged }: Props) {
         </details>
       )}
       <Provenance project={project} level3={level3} />
-      <Threads project={project} record={id} threads={threads} onWritten={changed} />
+      <Threads project={project} about={id} threads={threads} onWritten={changed} />
     </article>
   );
 }

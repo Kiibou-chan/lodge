@@ -11,14 +11,22 @@ interface DecisionHead {
   readonly changes?: readonly { readonly entry: string; readonly action: string }[];
   readonly replaces?: readonly string[];
   readonly narrows?: readonly string[];
+  // The task the decision was made in.
+  readonly workItem?: string;
   readonly quote?: { readonly text: string; readonly where: string; readonly when: string };
 }
 export function decision(head: DecisionHead, statement: string, reasoning: string): Draft {
-  const { by, scope, ...rest } = head;
+  const { by, scope, workItem, ...rest } = head;
   return [
     "decision.md",
     doc(
-      { kind: "decision", scope: scope ?? "product", decided_by: by ?? "coordinator", ...rest },
+      {
+        kind: "decision",
+        scope: scope ?? "product",
+        decided_by: by ?? "coordinator",
+        ...(workItem ? { work_item: workItem } : {}),
+        ...rest,
+      },
       `${statement}\n\n## Reasoning\n\n${reasoning}`,
     ),
   ];

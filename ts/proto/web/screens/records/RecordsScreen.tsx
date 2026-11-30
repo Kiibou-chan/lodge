@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { Redirect, useLocation } from "wouter-preact";
 import { listProjects, readOutline, readTimeline, searchRecords } from "../../api/records.ts";
+import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
 import { Split } from "../../parts/Split.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
@@ -41,19 +42,11 @@ export function RecordsScreen({ project, id }: Props) {
       <header class="screen-head">
         <h1>Records</h1>
       </header>
-      <fieldset class="chips">
-        <legend>Project</legend>
-        {(projects.data ?? []).map((each) => (
-          <button
-            key={each}
-            type="button"
-            class={each === project ? "on" : undefined}
-            onClick={() => navigate(recordPath(each))}
-          >
-            {each}
-          </button>
-        ))}
-      </fieldset>
+      <ProjectChips
+        projects={projects.data ?? []}
+        current={project}
+        onChoose={(each) => navigate(recordPath(each))}
+      />
       <div class="list-tools">
         <input
           type="search"

@@ -1,0 +1,24 @@
+.threads {
+  display: grid;
+  gap: var(--gap);
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+.threads h3 {
+  font-size: 1em;
+}
+.thread {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.messages {
+  display: grid;
+  gap: 0.6rem;
+}
+.message-text {
+  white-space: pre-line;
+}
