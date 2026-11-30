@@ -193,6 +193,18 @@ What the server lacks for this:
 - What a session is doing at the level of files and commands; today it reports a status line, its steps, and a heartbeat, and a cloud session reports only when it stops.
 - Which tasks a task needs first; the model has parent and child only.
 
+## Two kinds of plan
+
+From her first real chat, which ended in one plan for the whole project that opened at a mock step (2026-11-30).
+"I guess there's also a difference for a plan about the whole project (like what would happen now) and a plan for a specific item, right?"
+
+Her account of it: "Every project I did so far had its first plan in some broad overview shape and then that was slowly turned into smaller tasks and plans and implemented. Here and there it can happen that another of these higher level plans is needed, for example for a bigger restructuring, so it's not a one off kind of thing. And the results of these plans shape the project differently than implementation plans."
+
+What lodge has today: one kind "plan" with one list of steps per project, from mock to merge, and a step that must leave what it names; nothing varies per plan.
+lodge refuses to move a plan past its mock step without a mock.
+
+Not designed: what the higher-level plan is called, what its steps are, what it leaves behind, and how smaller plans and tasks come out of it.
+
 ## Not walked yet
 
 - The merge and what "done" leaves behind.
