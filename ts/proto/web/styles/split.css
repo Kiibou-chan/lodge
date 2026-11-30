@@ -115,21 +115,64 @@
 .answer .text-form {
   width: 100%;
 }
-.options {
+.choice,
+.choice fieldset {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.5rem;
   width: 100%;
-  counter-reset: option;
+  justify-items: start;
 }
-.options .btn {
+.choice > label {
   width: 100%;
 }
-.options .btn::before {
-  counter-increment: option;
-  content: counter(option, upper-alpha);
-  margin-right: 0.7em;
+.choice textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  font: inherit;
+  color: inherit;
+  padding: 0.4em 0.6em;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.choice-option {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.choice-option:hover,
+.choice-option.on {
+  border-color: var(--accent);
+}
+.choice-option.on {
+  background: var(--raised);
+}
+.choice-letter {
   font-family: var(--font-mono);
   color: var(--ink-soft);
+}
+.choice-text {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: start;
+}
+.choice-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.choice-text .status {
+  margin-left: 0;
+  border-color: var(--tone-confirm);
+  color: var(--tone-confirm);
 }
 .held blockquote,
 .draft blockquote {

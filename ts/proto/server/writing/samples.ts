@@ -1,7 +1,7 @@
 // Two made-up check runs: a decision that came out clean after two redrafts, and a question that
 // kept one finding. The seed publishes each run's final text.
 import { STARTING_RULES } from "./rules.ts";
-import type { Finding, Run } from "./types.ts";
+import type { Choice, Finding, Run } from "./types.ts";
 
 function finding(rule: string, phrase: string, problem: string, fix: string): Finding {
   const name = STARTING_RULES.find((each) => each.id === rule)?.name ?? rule;
@@ -90,16 +90,25 @@ export const MOVED = {
 };
 
 // The builder's question on the decision above; `closing` is the decision on when bookings close.
-export function movedQuestion(closing: string): { readonly text: string; readonly run: Run } {
+export function movedQuestion(closing: string): {
+  readonly text: string;
+  readonly run: Run;
+  readonly choice: Choice;
+} {
+  const options = [
+    { label: "No", text: "A move into a firing follows the same closing rule as a new booking." },
+    { label: "Yes", text: "A move is allowed while the firing has free shelf space." },
+  ];
   const head = [
     "May a member move a booking into a firing after its bookings have closed?",
     "",
-    "- A: No. A move into a firing follows the same closing rule as a new booking.",
-    "- B: Yes, while the firing has free shelf space.",
+    `- A: ${options[0]?.label}. ${options[0]?.text}`,
+    `- B: ${options[1]?.label}. ${options[1]?.text}`,
     "",
   ];
-  const because = (source: string) =>
-    `Recommendation: A.\nThe closing rule exists because loading the kiln takes about ninety minutes${source}, and a move into a firing adds a piece to load exactly as a new booking for that firing does.`;
+  const reason = (source: string) =>
+    `The closing rule exists because loading the kiln takes about ninety minutes${source}, and a move into a firing adds a piece to load exactly as a new booking for that firing does.`;
+  const because = (source: string) => `Recommendation: A.\n${reason(source)}`;
   const text = [...head, because(` (${closing})`)].join("\n");
   const long = finding(
     "length",
@@ -109,6 +118,7 @@ export function movedQuestion(closing: string): { readonly text: string; readonl
   );
   return {
     text,
+    choice: { options, recommended: 0, reason: reason(` (${closing})`) },
     run: {
       rounds: [
         {

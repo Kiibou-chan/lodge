@@ -31,8 +31,15 @@ interface Start extends Common {
 type Flag =
   | { readonly kind: "silent"; readonly run: string; readonly since: string }
   | { readonly kind: "fix-round"; readonly step: string; readonly round: number };
+// A question's options as data: what each means, and which one the asker recommends and why.
+interface Choice {
+  readonly options: readonly { readonly label: string; readonly text: string }[];
+  readonly recommended: number;
+  readonly reason: string;
+}
 export type ThreadItem = Common & {
   readonly kind: "thread";
+  readonly choice?: Choice;
   readonly thread: string;
   readonly session: string | null;
 };

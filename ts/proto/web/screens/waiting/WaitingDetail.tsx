@@ -28,13 +28,15 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
     item.kind === "held draft"
       ? heldDetails.value.get(heldKey(item.project, item.held))
       : undefined;
+  // A question with options as data shows them in its answer, not in its text.
+  const choice = item.kind === "thread" && item.choice !== undefined;
   // A long question reads as a heading only in its first line.
   const question = (text: string) => {
     const [first, ...rest] = text.split("\n");
     return (
       <>
         <h2 class="question">{first}</h2>
-        {rest.length > 0 && <p class="question-more">{rest.join("\n")}</p>}
+        {rest.length > 0 && !choice && <p class="question-more">{rest.join("\n")}</p>}
       </>
     );
   };

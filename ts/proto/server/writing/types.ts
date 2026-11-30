@@ -35,6 +35,13 @@ export interface Run {
   // What the redrafts were held to: one line per check of the published text against the first.
   readonly kept: readonly string[];
 }
+// A question's options as data, so that the page can ask it as a choice and not as text.
+export interface Choice {
+  readonly options: readonly { readonly label: string; readonly text: string }[];
+  // The place of the option the asker recommends, and why.
+  readonly recommended: number;
+  readonly reason: string;
+}
 export type Check =
   | { readonly state: "clean"; readonly rules: number }
   | ({

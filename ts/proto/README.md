@@ -124,6 +124,9 @@ The server has none of this, so the prototype's own server answers it from memor
 - **A text that does not come out clean** is published with its findings and marked, and she can put her own wording in its place ("Revise it yourself" in the unfolded run), which is not checked and clears the mark.
   The author, 2026-11-30, asked whether such a text should be held or published (LEFT-2): "As long as it's clear what the text is saying to an agent it's fine to just have it. It should be marked and I can revise it if I want."
   The revision lives in the prototype's memory: on the server a revised record would be a decision of hers that replaces the agent's, and a thread message has no operation that changes it.
+- **A question with options is asked as a choice**, not as text: each option with its letter, what it means, and the recommended one marked with its reason, then a note or an answer in her own words.
+  The author, 2026-11-30: "Questions should not just be text but have an appropriate dialogue."
+  One form serves a session's question with bare options and the builder's question, whose options ride along as data from the seed, since the server's `ask` takes text only and `session-ask` takes options without meanings or a recommendation.
 - Her own words are never checked, and the imported lodge records show no line, since they were written before the rules.
 
 Try: the builder's question "May a member move a booking into a firing after its bookings have closed?" in the waiting list (one finding left), and the decision it is about (clean after two redrafts).
