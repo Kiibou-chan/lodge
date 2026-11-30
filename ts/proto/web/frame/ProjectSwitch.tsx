@@ -5,6 +5,7 @@ import { listProjects } from "../api/records.ts";
 import { ProjectMark } from "../parts/mark/ProjectMark.tsx";
 import { useLoad } from "../parts/useLoad.ts";
 import { labelOf } from "../state/marks.ts";
+import { lastPlaceIn } from "../state/places.ts";
 import { noteOpened, recentScopes } from "../state/recent.ts";
 import { ALL, useScope } from "../state/scope.ts";
 import { items } from "../state/waiting.ts";
@@ -57,7 +58,7 @@ export function ProjectSwitch() {
   const preselected =
     listed.find((choice) => choice.note === "Last open") ??
     listed.find((choice) => choice.value !== current);
-  // The same place in the other scope; a record or task open in the old one is left behind.
+  // A scope opens where she left it; one she has not been in opens at the same place as this one.
   const place = location.split("/")[1] ?? "";
   return (
     <div class="project-switch">
@@ -78,7 +79,7 @@ export function ProjectSwitch() {
           onClose={() => setOpen(false)}
           onOpen={(value) => {
             setOpen(false);
-            navigate(`/${value}/${place}`);
+            navigate(lastPlaceIn(value) ?? `/${value}/${place}`);
           }}
         />
       )}

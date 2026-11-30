@@ -10,6 +10,7 @@ import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
 import { loadMarks } from "./state/marks.ts";
 import { loadPerson } from "./state/person.ts";
+import { lastPlace, notePlace } from "./state/places.ts";
 import { ALL } from "./state/scope.ts";
 import { startPolling } from "./state/waiting.ts";
 
@@ -22,8 +23,13 @@ export function App() {
   // Every address starts with the scope: all projects, or one project's name.
   const [path] = useLocation();
   const first = path.split("/")[1] ?? "";
-  if (first === "" || PLACES.some((place) => place.path === `/${first}`))
-    return <Redirect to={`/${ALL}${first === "" ? "/waiting" : path}`} replace />;
+  const scoped = first !== "" && !PLACES.some((place) => place.path === `/${first}`);
+  useEffect(() => {
+    if (scoped && path.split("/").length > 2) notePlace(first, path);
+  }, [scoped, first, path]);
+  // The bare address opens where she was last.
+  if (first === "") return <Redirect to={lastPlace() ?? `/${ALL}/waiting`} replace />;
+  if (!scoped) return <Redirect to={`/${ALL}${path}`} replace />;
   return (
     <Router base={`/${first}`}>
       <Frame>
