@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { readCheck, reviseText } from "../../api/writing.ts";
+import { Memory } from "../Memory.tsx";
 import { useLoad } from "../useLoad.ts";
 import { CheckLine } from "./CheckLine.tsx";
 
@@ -20,14 +21,16 @@ export function CheckedText({ project, target, text, children }: Props) {
     <>
       {children(revision ?? text)}
       {check && (
-        <CheckLine
-          check={check}
-          text={text}
-          onRevise={async (revised) => {
-            await reviseText(project, target, revised);
-            loaded.reload();
-          }}
-        />
+        <Memory at={`check/${target}`}>
+          <CheckLine
+            check={check}
+            text={text}
+            onRevise={async (revised) => {
+              await reviseText(project, target, revised);
+              loaded.reload();
+            }}
+          />
+        </Memory>
       )}
     </>
   );

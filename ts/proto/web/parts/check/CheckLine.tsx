@@ -1,5 +1,6 @@
 import { PenLine, Check as Tick, TriangleAlert } from "lucide-preact";
 import type { Check } from "../../api/writing.ts";
+import { Fold } from "../Fold.tsx";
 import { CheckRun } from "./CheckRun.tsx";
 
 const TIMES = ["", "once", "twice"];
@@ -24,7 +25,7 @@ export function CheckLine({ check, text, onRevise }: Props) {
   const left = check.revision === null ? check.left.length : 0;
   const end = check.revision === null ? "nothing left" : "then revised by you";
   return (
-    <details class="check" data-state={left > 0 ? "left" : "settled"}>
+    <Fold name="check" class="check" data-state={left > 0 ? "left" : "settled"}>
       <summary>
         {left > 0 ? (
           <TriangleAlert size={14} aria-hidden="true" />
@@ -35,6 +36,6 @@ export function CheckLine({ check, text, onRevise }: Props) {
         {left > 0 ? `${left} finding${left === 1 ? "" : "s"} left` : end}
       </summary>
       <CheckRun check={check} text={text} onRevise={onRevise} />
-    </details>
+    </Fold>
   );
 }

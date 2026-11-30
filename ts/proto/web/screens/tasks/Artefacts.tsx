@@ -1,7 +1,7 @@
-import { useState } from "preact/hooks";
 import { type Artefact, readArtefact } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
-import { useAction } from "../../parts/useAction.ts";
+import { useRemembered } from "../../parts/Memory.tsx";
+import { useLoad } from "../../parts/useLoad.ts";
 
 interface Props {
   readonly project: string;
@@ -14,23 +14,27 @@ function ArtefactRow({
   readonly project: string;
   readonly artefact: Artefact;
 }) {
-  const [text, setText] = useState<string | null>(null);
-  const action = useAction();
-  const toggle = () =>
-    text === null
-      ? void action.run(async () => setText(await readArtefact(project, artefact.id)))
-      : setText(null);
+  const [open, setOpen] = useRemembered(`artefact/${artefact.id}`, false);
+  const text = useLoad(
+    () => (open ? readArtefact(project, artefact.id) : Promise.resolve(null)),
+    [open, project, artefact.id],
+  );
   return (
     <li class="card">
-      <button type="button" class="artefact-name" aria-expanded={text !== null} onClick={toggle}>
+      <button
+        type="button"
+        class="artefact-name"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         {artefact.name}
       </button>
       <span class="meta">
         {artefact.kind} · version {artefact.versions} · {artefact.newest.by} ·{" "}
         <Age at={artefact.newest.at} />
       </span>
-      {text !== null && <pre class="brief">{text}</pre>}
-      {action.error && <p class="error">{action.error}</p>}
+      {open && text.data !== null && <pre class="brief">{text.data}</pre>}
+      {text.error && <p class="error">{text.error}</p>}
     </li>
   );
 }

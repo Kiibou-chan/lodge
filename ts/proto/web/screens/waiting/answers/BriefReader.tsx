@@ -1,8 +1,9 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
 import { type Brief, readBrief } from "../../../api/waiting.ts";
 import { Button } from "../../../parts/Button.tsx";
+import { useRemembered } from "../../../parts/Memory.tsx";
 import type { Action } from "../../../parts/useAction.ts";
+import { useLoad } from "../../../parts/useLoad.ts";
 
 interface Props {
   readonly project: string;
@@ -14,15 +15,20 @@ interface Props {
 }
 // The brief a session on the task would get; a launch names the brief that was read.
 export function BriefReader({ project, task, label, action, then }: Props) {
-  const [brief, setBrief] = useState<Brief | null>(null);
+  const [reading, setReading] = useRemembered("brief", false);
+  const read = useLoad(
+    () => (reading ? readBrief(project, task) : Promise.resolve(null)),
+    [reading, project, task],
+  );
+  const brief = reading ? read.data : null;
   if (brief === null)
     return (
-      <Button
-        disabled={action.pending}
-        onClick={() => void action.run(async () => setBrief(await readBrief(project, task)))}
-      >
-        {label}
-      </Button>
+      <>
+        <Button disabled={action.pending || reading} onClick={() => setReading(true)}>
+          {label}
+        </Button>
+        {read.error && <p class="error">{read.error}</p>}
+      </>
     );
   return (
     <>

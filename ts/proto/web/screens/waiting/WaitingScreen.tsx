@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import { useLocation } from "wouter-preact";
+import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { Split } from "../../parts/Split.tsx";
-import { useScope } from "../../state/scope.ts";
+import { ALL, useScope } from "../../state/scope.ts";
 import { items, loadError, loaded } from "../../state/waiting.ts";
 import { FilterBar } from "./FilterBar.tsx";
-import { type Filter, matching, NO_FILTER, projectChoices, toneChoices } from "./filters.ts";
+import {
+  type Filter,
+  matching,
+  NO_FILTER,
+  present,
+  projectChoices,
+  toneChoices,
+} from "./filters.ts";
 import { itemKey } from "./kinds.ts";
 import { useListKeys } from "./useListKeys.ts";
 import { WaitingDetail } from "./WaitingDetail.tsx";
@@ -16,10 +24,11 @@ const pathOf = (key: string) => `/waiting/${encodeURIComponent(key)}`;
 
 // The list beside the open item; at phone width, one of the two.
 export function WaitingScreen({ selected }: { readonly selected: string | undefined }) {
-  const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [, navigate] = useLocation();
   const scope = useScope();
+  const [chosen, setFilter] = useRemembered<Filter>(`waiting/filter/${scope ?? ALL}`, NO_FILTER);
   const all = items.value.filter((item) => scope === null || item.project === scope);
+  const filter = present(all, chosen);
   const shown = matching(all, filter);
   const key = selected === undefined ? null : decodeURIComponent(selected);
   const open = all.find((item) => itemKey(item) === key) ?? null;
@@ -80,7 +89,9 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
       detail={
         <>
           {open ? (
-            <WaitingDetail key={itemKey(open)} item={open} />
+            <Memory key={itemKey(open)} at={`waiting/${itemKey(open)}`}>
+              <WaitingDetail item={open} />
+            </Memory>
           ) : (
             <p class="empty">
               {key ? "This item no longer waits." : "Choose an item, or press J."}

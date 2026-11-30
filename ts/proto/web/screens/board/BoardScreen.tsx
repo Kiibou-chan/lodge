@@ -1,7 +1,9 @@
 import { Redirect, useLocation } from "wouter-preact";
 import { listProjects } from "../../api/records.ts";
 import { listTasks, readPositions } from "../../api/tasks.ts";
+import { Memory } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
+import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { boardPath } from "../tasks/paths.ts";
@@ -22,10 +24,15 @@ export function BoardScreen({ project, task }: Props) {
     return { groups, positions: await readPositions(name, groups) };
   }, [name]);
   const scope = useScope();
-  const first = projects.data?.[0];
+  const first = useLastProject("board", project) ?? projects.data?.[0];
   if (scope && project !== scope) return <Redirect to={boardPath(scope)} />;
   if (project === undefined) return first ? <Redirect to={boardPath(first)} /> : null;
-  if (task !== undefined) return <TaskPage key={task} project={project} id={task} />;
+  if (task !== undefined)
+    return (
+      <Memory key={task} at={`task/${project}/${task}`}>
+        <TaskPage project={project} id={task} />
+      </Memory>
+    );
   const groups = loaded.data?.groups ?? [];
   return (
     <section class="screen board">

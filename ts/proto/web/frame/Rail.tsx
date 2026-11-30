@@ -1,6 +1,8 @@
+import { useEffect } from "preact/hooks";
 import { Link, useLocation } from "wouter-preact";
 import { person } from "../state/person.ts";
-import { useScope } from "../state/scope.ts";
+import { recall, remember } from "../state/remembered.ts";
+import { ALL, useScope } from "../state/scope.ts";
 import { items } from "../state/waiting.ts";
 import { ProjectSwitch } from "./ProjectSwitch.tsx";
 import { PLACES } from "./places.ts";
@@ -9,6 +11,12 @@ export function Rail() {
   const [location] = useLocation();
   const scope = useScope();
   const waiting = items.value.filter((item) => scope === null || item.project === scope).length;
+  // Each place keeps the address it was left at, so that coming back shows what was open there.
+  const left = (place: string) => `place/${scope ?? ALL}${place}`;
+  useEffect(() => {
+    const place = PLACES.find((each) => location.startsWith(each.path));
+    if (place) remember(left(place.path), location);
+  }, [location, scope]);
   return (
     <nav class="rail" aria-label="Places">
       <ProjectSwitch />
@@ -19,7 +27,7 @@ export function Rail() {
           return (
             <li key={place.path} class={place.minor ? "minor" : undefined}>
               <Link
-                href={place.path}
+                href={active ? place.path : recall(left(place.path), place.path)}
                 class={`place${active ? " active" : ""}`}
                 aria-current={active ? "page" : undefined}
               >

@@ -1,4 +1,5 @@
 import type { CheckedRun } from "../../api/writing.ts";
+import { Fold } from "../Fold.tsx";
 import { TextForm } from "../TextForm.tsx";
 import { useAction } from "../useAction.ts";
 import { Findings } from "./Findings.tsx";
@@ -21,14 +22,14 @@ export function CheckRun({ check, text, onRevise }: Props) {
   return (
     <div class="check-run">
       {check.rounds.map((round, index) => (
-        <details key={round.text} class="round" open={index === 0}>
+        <Fold key={round.text} name={`round/${index}`} class="round" open={index === 0}>
           <summary>
             {index === 0 ? "First draft" : `Redraft ${index}`} ·{" "}
             {count(round.findings.length, "finding")}
           </summary>
           <WordDiff before={drafts[index - 1] ?? round.text} after={round.text} />
           <Findings findings={round.findings} />
-        </details>
+        </Fold>
       ))}
       <section>
         <h4>
@@ -47,7 +48,7 @@ export function CheckRun({ check, text, onRevise }: Props) {
         </ul>
       </section>
       {check.revision === null ? (
-        <details class="round">
+        <Fold name="revise" class="round">
           <summary>Revise it yourself</summary>
           <TextForm
             label="Your wording, which is not checked"
@@ -58,7 +59,7 @@ export function CheckRun({ check, text, onRevise }: Props) {
             onSubmit={onRevise}
           />
           {revising.error && <p class="error">{revising.error}</p>}
-        </details>
+        </Fold>
       ) : (
         <section>
           <h4>Your revision</h4>

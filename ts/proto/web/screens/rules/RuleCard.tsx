@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import type { Rule } from "../../api/writing.ts";
 import { Button } from "../../parts/Button.tsx";
+import { useRemembered } from "../../parts/Memory.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { RuleForm } from "./RuleForm.tsx";
 
@@ -13,7 +14,7 @@ interface Props {
   readonly onRemove: (id: string) => Promise<unknown>;
 }
 export function RuleCard({ rule, projects, marked, onSave, onRemove }: Props) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useRemembered("editing", false);
   const action = useAction();
   const card = useRef<HTMLLIElement>(null);
   useEffect(() => {

@@ -1,6 +1,6 @@
-import { useState } from "preact/hooks";
 import type { Rule, RuleKind } from "../../api/writing.ts";
 import { Button } from "../../parts/Button.tsx";
+import { useForget, useRemembered } from "../../parts/Memory.tsx";
 import type { Action } from "../../parts/useAction.ts";
 import { KINDS } from "./kinds.ts";
 
@@ -22,16 +22,21 @@ interface Props {
   readonly onCancel?: () => void;
 }
 export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Props) {
-  const [name, setName] = useState(rule?.name ?? "");
-  const [kind, setKind] = useState<RuleKind>(rule?.kind ?? "word");
-  const [text, setText] = useState(rule?.rule ?? "");
-  const [avoid, setAvoid] = useState(rule?.avoid.join(", ") ?? "");
-  const [prefer, setPrefer] = useState(rule?.prefer.join(", ") ?? "");
-  const [project, setProject] = useState(rule ? (rule.project ?? ALL) : (scope ?? ALL));
+  const [name, setName] = useRemembered("name", rule?.name ?? "");
+  const [kind, setKind] = useRemembered<RuleKind>("kind", rule?.kind ?? "word");
+  const [text, setText] = useRemembered("rule", rule?.rule ?? "");
+  const [avoid, setAvoid] = useRemembered("avoid", rule?.avoid.join(", ") ?? "");
+  const [prefer, setPrefer] = useRemembered("prefer", rule?.prefer.join(", ") ?? "");
+  const [project, setProject] = useRemembered(
+    "project",
+    rule ? (rule.project ?? ALL) : (scope ?? ALL),
+  );
+  // The form starts from the rule again once it is saved or given up.
+  const forget = useForget();
   const ready = name.trim() !== "" && text.trim() !== "";
   const save = () =>
-    action.run(() =>
-      onSave({
+    action.run(async () => {
+      await onSave({
         id: rule?.id ?? "",
         from: rule?.from ?? "written by you on this page",
         applies: rule?.applies ?? null,
@@ -41,8 +46,9 @@ export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Pr
         avoid: words(avoid),
         prefer: words(prefer),
         project: project === ALL ? null : project,
-      }),
-    );
+      });
+      forget();
+    });
   return (
     <form
       class="rule-form"
@@ -93,7 +99,13 @@ export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Pr
           {rule ? "Save" : "Add the rule"}
         </Button>
         {onCancel && (
-          <Button variant="quiet" onClick={onCancel}>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              forget();
+              onCancel();
+            }}
+          >
             Cancel
           </Button>
         )}

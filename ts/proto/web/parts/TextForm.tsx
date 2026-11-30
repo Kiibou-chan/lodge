@@ -1,5 +1,5 @@
-import { useState } from "preact/hooks";
 import { Button } from "./Button.tsx";
+import { useRemembered } from "./Memory.tsx";
 import type { Action } from "./useAction.ts";
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
   // The text the field starts with.
   readonly initial?: string;
 }
-// One labelled text field and its button; Ctrl+Enter sends.
+// One labelled text field and its button; Ctrl+Enter sends. What is written stays until it is sent.
 export function TextForm({
   label,
   submit,
@@ -24,9 +24,13 @@ export function TextForm({
   rows = 2,
   initial = "",
 }: Props) {
-  const [text, setText] = useState(initial);
+  const [text, setText] = useRemembered(`draft/${label}`, initial);
   const send = () => {
-    if (text.trim() !== "") void action.run(() => onSubmit(text.trim()));
+    if (text.trim() === "") return;
+    void action.run(async () => {
+      await onSubmit(text.trim());
+      setText(initial);
+    });
   };
   return (
     <form

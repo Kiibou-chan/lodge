@@ -1,4 +1,5 @@
 import type { Area } from "../../api/records.ts";
+import { Fold } from "../../parts/Fold.tsx";
 import { RecordRow } from "./RecordRow.tsx";
 
 interface Props {
@@ -17,8 +18,9 @@ export function Outline({ project, areas, openId }: Props) {
   return (
     <>
       {areas.map((area) => (
-        <details
+        <Fold
           key={area.name}
+          name={`area/${project}/${area.name}`}
           class="area"
           open={!long || area.placed.some(({ entry }) => entry.id === openId)}
         >
@@ -39,7 +41,7 @@ export function Outline({ project, areas, openId }: Props) {
               />
             ))}
           </ol>
-        </details>
+        </Fold>
       ))}
     </>
   );

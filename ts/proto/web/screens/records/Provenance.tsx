@@ -1,4 +1,5 @@
 import type { Shown } from "../../api/records.ts";
+import { Fold } from "../../parts/Fold.tsx";
 import { RecordLink } from "../../parts/RecordLink.tsx";
 
 interface Props {
@@ -8,7 +9,7 @@ interface Props {
 // Where a record comes from and what it is tied to: the quote behind it, and its relations.
 export function Provenance({ project, level3 }: Props) {
   return (
-    <details class="level">
+    <Fold name="provenance" class="level">
       <summary>Provenance</summary>
       {level3.quote && (
         <blockquote>
@@ -35,6 +36,6 @@ export function Provenance({ project, level3 }: Props) {
         ))}
       </dl>
       {!level3.quote && level3.links.length === 0 && <p class="meta">Nothing recorded.</p>}
-    </details>
+    </Fold>
   );
 }

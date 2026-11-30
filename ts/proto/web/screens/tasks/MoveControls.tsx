@@ -1,6 +1,7 @@
-import { useState } from "preact/hooks";
 import { moveBack, moveOn, type Step } from "../../api/tasks.ts";
 import { Button } from "../../parts/Button.tsx";
+import { Fold } from "../../parts/Fold.tsx";
+import { useRemembered } from "../../parts/Memory.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { answered } from "../../state/waiting.ts";
@@ -18,7 +19,7 @@ export function MoveControls({ project, task, steps, current, onMoved }: Props) 
   const at = steps.findIndex((step) => step.name === current);
   const usual = steps[at]?.onFail ?? null;
   const earlier = steps.slice(0, Math.max(at, 0)).map((step) => step.name);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useRemembered<string | null>("send-back/step", null);
   const target = picked ?? usual ?? earlier.at(-1) ?? null;
   const moved = async (move: Promise<unknown>) => {
     await answered(move);
@@ -35,7 +36,7 @@ export function MoveControls({ project, task, steps, current, onMoved }: Props) 
         Go
       </Button>
       {canGoBack && (
-        <details class="send-back">
+        <Fold name="send-back" class="send-back">
           <summary>Send back</summary>
           <label>
             <span class="label">To step</span>
@@ -56,7 +57,7 @@ export function MoveControls({ project, task, steps, current, onMoved }: Props) 
             action={action}
             onSubmit={(reason) => moved(moveBack(project, task, reason, target))}
           />
-        </details>
+        </Fold>
       )}
       {action.error && <p class="error">{action.error}</p>}
     </div>

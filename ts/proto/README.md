@@ -161,6 +161,24 @@ What is built:
 Not built: the overview page of one project, a picture as a mark, and marks on the records and task lists.
 A record's or task's address still names its project a second time (`/kiln/records/kiln/d-...`).
 
+## Every place stays as it was left: what is there
+
+Her words (2026-11-30): "When I have the all projects filter on and filter for a specific project at the top the screens should remember that.
+Generally everything should remember its state between navigation.
+Like expanding something, navigating somewhere else and then back again should still have that thing expanded."
+
+What is built:
+
+- **A place in the rail** opens at the address it was left at: the open waiting item, the open record, the open task, and the project Records and Board showed.
+  A second click on the place closes what is open and shows its list, still for the same project.
+- **Filters** stay: the waiting list's project and kind, and per project the Records tab and search words.
+  A chosen filter that no item answers to any more counts as not chosen.
+- **Folds** stay as she left them: the areas of a specification, Reasoning, Decisions behind it, Provenance, Confirm as yours, a check's drafts, Send back, Add a rule, an opened artefact, and a brief that was read.
+- **What is half written** stays until it is sent: a reply, a question, a reason, a chosen option and its note, and a rule being added or changed.
+- All of it is kept per browser tab and outlasts a reload (`state/remembered.ts`); `Memory` in `parts/` names what a part's state belongs to, `Fold` is a fold that remembers, and `useRemembered` stands where `useState` did.
+
+Not built: how far a list or a page was scrolled, and the look switch's menu, which closes.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), the board's columns (step 4), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow, Rules, and Settings in the phone's bar, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).

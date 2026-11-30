@@ -3,6 +3,7 @@ import { Link } from "wouter-preact";
 import { confirmRecord, showRecord } from "../../api/records.ts";
 import { Age } from "../../parts/Age.tsx";
 import { CheckedText } from "../../parts/check/CheckedText.tsx";
+import { Fold } from "../../parts/Fold.tsx";
 import { Linked, RecordLink, recordPath } from "../../parts/RecordLink.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { Threads } from "../../parts/Threads.tsx";
@@ -70,7 +71,7 @@ export function RecordPage({ project, id, onChanged }: Props) {
         </p>
       )}
       {confirmable && (
-        <details class="level" open={open.some((flag) => flag.startsWith("awaiting"))}>
+        <Fold name="confirm" class="level" open={open.some((flag) => flag.startsWith("awaiting"))}>
           <summary>Confirm as yours</summary>
           <TextForm
             label="Your words"
@@ -83,18 +84,18 @@ export function RecordPage({ project, id, onChanged }: Props) {
             }}
           />
           {confirming.error && <p class="error">{confirming.error}</p>}
-        </details>
+        </Fold>
       )}
       {record.kind === "decision" && level2 && (
-        <details class="level">
+        <Fold name="reasoning" class="level">
           <summary>Reasoning</summary>
           <p class="reasoning">
             <Linked project={project} text={level2} />
           </p>
-        </details>
+        </Fold>
       )}
       {record.kind === "spec" && changing.length > 0 && (
-        <details class="level">
+        <Fold name="behind" class="level">
           <summary>Decisions behind it</summary>
           <ul class="behind">
             {changing.map((decision) => (
@@ -109,7 +110,7 @@ export function RecordPage({ project, id, onChanged }: Props) {
               </li>
             ))}
           </ul>
-        </details>
+        </Fold>
       )}
       <Provenance project={project} level3={level3} />
       <Threads project={project} about={id} threads={threads} onWritten={changed} />

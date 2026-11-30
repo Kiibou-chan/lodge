@@ -5,6 +5,7 @@ import { person } from "../state/person.ts";
 import { answered } from "../state/waiting.ts";
 import { Age } from "./Age.tsx";
 import { CheckedText } from "./check/CheckedText.tsx";
+import { Memory } from "./Memory.tsx";
 import { TextForm } from "./TextForm.tsx";
 import { useAction } from "./useAction.ts";
 
@@ -51,15 +52,17 @@ function ThreadView({
         ))}
       </ol>
       {thread.state === "open" && (
-        <TextForm
-          label="Reply"
-          submit="Reply"
-          action={action}
-          onSubmit={async (text) => {
-            await answered(replyIn(project, thread.id, person.value ?? "", text));
-            onWritten();
-          }}
-        />
+        <Memory at={`thread/${thread.id}`}>
+          <TextForm
+            label="Reply"
+            submit="Reply"
+            action={action}
+            onSubmit={async (text) => {
+              await answered(replyIn(project, thread.id, person.value ?? "", text));
+              onWritten();
+            }}
+          />
+        </Memory>
       )}
       {action.error && <p class="error">{action.error}</p>}
     </article>

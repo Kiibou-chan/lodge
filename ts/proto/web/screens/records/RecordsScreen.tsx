@@ -1,9 +1,10 @@
-import { useState } from "preact/hooks";
 import { Redirect, useLocation } from "wouter-preact";
 import { listProjects, readOutline, readTimeline, searchRecords } from "../../api/records.ts";
+import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
 import { Split } from "../../parts/Split.tsx";
+import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { Outline } from "./Outline.tsx";
@@ -19,11 +20,11 @@ interface Props {
 }
 // A project's records: the specification outline or the decisions, beside the open record.
 export function RecordsScreen({ project, id }: Props) {
-  const [tab, setTab] = useState<Tab>("Specification");
-  const [query, setQuery] = useState("");
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);
   const name = project ?? "";
+  const [tab, setTab] = useRemembered<Tab>(`records/tab/${name}`, "Specification");
+  const [query, setQuery] = useRemembered(`records/query/${name}`, "");
   const wanted = query.trim();
   const outline = useLoad(() => (name ? readOutline(name) : Promise.resolve([])), [name]);
   const timeline = useLoad(() => (name ? readTimeline(name) : Promise.resolve(null)), [name]);
@@ -32,7 +33,7 @@ export function RecordsScreen({ project, id }: Props) {
     [name, wanted],
   );
   const scope = useScope();
-  const first = projects.data?.[0];
+  const first = useLastProject("records", project) ?? projects.data?.[0];
   if (scope && project !== scope) return <Redirect to={recordPath(scope)} />;
   if (project === undefined) return first ? <Redirect to={recordPath(first)} /> : null;
   const openId = id ?? null;
@@ -104,7 +105,9 @@ export function RecordsScreen({ project, id }: Props) {
       list={list}
       detail={
         openId ? (
-          <RecordPage key={openId} project={project} id={openId} onChanged={reloadLists} />
+          <Memory key={openId} at={`record/${project}/${openId}`}>
+            <RecordPage project={project} id={openId} onChanged={reloadLists} />
+          </Memory>
         ) : (
           <p class="empty">Choose a record.</p>
         )

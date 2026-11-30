@@ -1,5 +1,5 @@
-import { useState } from "preact/hooks";
 import { Button } from "../../../parts/Button.tsx";
+import { useForget, useRemembered } from "../../../parts/Memory.tsx";
 import type { Action } from "../../../parts/useAction.ts";
 
 export interface Option {
@@ -19,8 +19,9 @@ const letter = (index: number) => String.fromCharCode(65 + index);
 // A question asked as a choice: one option is picked, a note may go with it, and words of her own
 // answer it without any option.
 export function ChoiceForm({ options, recommended, action, onAnswer }: Props) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const [note, setNote] = useState("");
+  const [picked, setPicked] = useRemembered<number | null>("choice/picked", null);
+  const [note, setNote] = useRemembered("choice/note", "");
+  const forget = useForget();
   const words = note.trim();
   const answer = () => {
     const option = picked === null ? null : options[picked];
@@ -32,7 +33,11 @@ export function ChoiceForm({ options, recommended, action, onAnswer }: Props) {
       class="choice"
       onSubmit={(event) => {
         event.preventDefault();
-        if (answer() !== "") void action.run(() => onAnswer(answer()));
+        if (answer() === "") return;
+        void action.run(async () => {
+          await onAnswer(answer());
+          forget();
+        });
       }}
     >
       <fieldset>

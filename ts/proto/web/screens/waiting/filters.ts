@@ -31,6 +31,15 @@ export const toneChoices = (items: readonly WaitingItem[]) =>
     items.map((item) => KINDS[item.kind].tone),
     toneLabel,
   );
+// The filter without a choice that no item answers to any more, which would leave nothing to press.
+export function present(items: readonly WaitingItem[], filter: Filter): Filter {
+  const has = (choices: readonly Choice[], value: string | null) =>
+    choices.some((choice) => choice.value === value) ? value : null;
+  return {
+    project: has(projectChoices(items), filter.project),
+    tone: has(toneChoices(items), filter.tone),
+  };
+}
 export const matching = (items: readonly WaitingItem[], filter: Filter) =>
   items.filter(
     (item) =>
