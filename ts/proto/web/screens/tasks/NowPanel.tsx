@@ -87,7 +87,7 @@ export function NowPanel({ project, view, workflow, steps, onMoved }: Props) {
           steps={steps}
           current={position.step}
           onMoved={onMoved}
-          incomplete={lacks(workflow).missing.length + lacks(workflow).open.length > 0}
+          lacks={lacks(workflow).missing.map((given) => `a ${given.kind}`)}
         />
       )}
     </section>

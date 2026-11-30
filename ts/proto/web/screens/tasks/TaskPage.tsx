@@ -8,6 +8,7 @@ import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { labelOf } from "../../state/marks.ts";
 import { Artefacts } from "./Artefacts.tsx";
+import { FromChat } from "./FromChat.tsx";
 import { History } from "./History.tsx";
 import { NowPanel } from "./NowPanel.tsx";
 import { TaskDecisions } from "./TaskDecisions.tsx";
@@ -103,6 +104,7 @@ export function TaskPage({ project, id }: Props) {
           {workflow && <History moves={workflow.moves} />}
         </div>
         <aside class="task-side">
+          <FromChat project={project} task={task.id} />
           <Artefacts project={project} artefacts={view.artefacts} />
           <TaskDecisions project={project} decisions={view.decisions} />
         </aside>

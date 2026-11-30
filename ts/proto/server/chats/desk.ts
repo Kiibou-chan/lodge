@@ -242,6 +242,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     touched(name);
     return written;
   };
+  // What a task came from, where an accepted proposal of this chat made it: the records the
+  // chat holds, which are what the task rests on.
+  const origin = (log: ChatLog, task: string) => {
+    if (!calls(log, "answer").some((answer) => answer.made === task)) return null;
+    const replaced = new Set(calls(log, "add").map((added) => added.replaces));
+    return {
+      records: calls(log, "add")
+        .filter((added) => !replaced.has(added.record))
+        .map(({ record, title }) => ({ record, title })),
+    };
+  };
   const act = (log: ChatLog, operation: string, body: Record<string, unknown>) => {
     switch (operation) {
       case "chat-say":
@@ -257,6 +268,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       case "chat-stop":
         if (turns.halt(log)) log.put({ kind: "call", by: "person", tool: "stop" });
         return Promise.resolve({});
+      case "chat-origin":
+        return Promise.resolve(origin(log, body["task"] as string));
       case "chat-rewind":
         return goBack(log, body["to"] as string);
       case "chat-act":

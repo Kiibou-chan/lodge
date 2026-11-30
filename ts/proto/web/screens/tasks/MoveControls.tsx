@@ -14,11 +14,11 @@ interface Props {
   readonly steps: readonly Step[];
   readonly current: string;
   readonly onMoved?: () => void;
-  // Whether the step still lacks something it is to give; moving on is then not the usual move.
-  readonly incomplete?: boolean;
+  // What the step has to leave before lodge lets the task move on, where it has not yet.
+  readonly lacks?: readonly string[];
 }
 // The person's own moves of a task: a go, or a send-back with a reason to a step she names.
-export function MoveControls({ project, task, steps, current, onMoved, incomplete }: Props) {
+export function MoveControls({ project, task, steps, current, onMoved, lacks = [] }: Props) {
   const action = useAction("The move was not made");
   const at = steps.findIndex((step) => step.name === current);
   const usual = steps[at]?.onFail ?? null;
@@ -36,12 +36,15 @@ export function MoveControls({ project, task, steps, current, onMoved, incomplet
   return (
     <div class="move-controls">
       <Button
-        variant={incomplete ? "plain" : "primary"}
-        disabled={action.pending}
+        variant="primary"
+        disabled={action.pending || lacks.length > 0}
         onClick={() => void action.run(() => moved(moveOn(project, task)))}
       >
         {next === undefined || next === "done" ? "Finish the task" : `Move on to ${next}`}
       </Button>
+      {lacks.length > 0 && (
+        <span class="meta">This step has to leave {lacks.join(" and ")} first.</span>
+      )}
       {canGoBack && (
         <Fold name="send-back" class="send-back">
           <summary>Send back</summary>

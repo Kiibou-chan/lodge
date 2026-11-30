@@ -94,6 +94,13 @@ export const answerProposal = (project: string, item: string, accept: boolean) =
   call("chat-act", { project, item, accept });
 export const markSeen = (project: string, items: readonly string[]) =>
   call("chat-seen", { project, items });
+// The records of the project chat that made a task by an accepted proposal, or null for a task
+// that did not come from the chat.
+export const chatOrigin = (project: string, task: string) =>
+  call<{ readonly records: readonly { readonly record: string; readonly title: string }[] } | null>(
+    "chat-origin",
+    { project, task },
+  );
 // A blank project under a dated default name; answers with that name.
 export const newProject = async () =>
   (await call<{ readonly project: string }>("project-new")).project;

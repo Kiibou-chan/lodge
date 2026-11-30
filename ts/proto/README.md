@@ -404,6 +404,10 @@ From her first real chat (2026-11-30): "some of the questions should be settled 
 - **A rename gives the project its new name as its address** (her, 2026-11-30: "I don't like it that the address is the first temporary one").
   lodge's server has no rename, since a project's name is its key, so the prototype makes the project anew under the new name and moves its rows over; the earlier name still leads to it.
   Going back to before a rename gives the project its earlier name, label, and address again (her, 2026-11-30: "so a rename can't be rewound currently?").
+- **From the chat to the plan** (her, 2026-11-30: "it's not entirely clear from the chat action what clicking the button would do", and "having to first figure out where to navigate and finding a quite bare page without a lot of context is not great").
+  A proposal's line says what accepting does; once accepted it carries a button that opens the plan (her answer to HAND-1: "stay in the chat but have some obvious button where the plan accept action was to open the planning page").
+  The plan's page says that it came from the project chat, links back, and lists what the chat had settled (`web/screens/tasks/FromChat.tsx`).
+- **The move button names the step it leads to**, in place of "Give the go", and is off while the step has not left what lodge requires; lodge refuses the move then ("mock must leave a mock at entry 1").
 - **A session's call after its reply is refused**: the first real chat showed a reply that came before its records.
 - **The session's instructions name nobody**: "the author", and records worded about the project (her, 2026-11-30: "the tool should assume a neutral identity on an author unless otherwise stated somewhere. And possibly not even write points like "She uses the ..." but reword it differently?").
 

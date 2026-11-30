@@ -1,8 +1,9 @@
 import { Zap } from "lucide-preact";
+import { Link } from "wouter-preact";
 import { answerProposal } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
-import { Ref } from "../../parts/Ref.tsx";
+import { taskPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { Proposed } from "./view.ts";
 
@@ -11,6 +12,12 @@ const ACCEPT: Readonly<Record<Proposed["operation"], string>> = {
   "task-new": "Create the plan",
 };
 const OUTCOME = { done: "Done", declined: "Not done" } as const;
+// What pressing the accepting button does, beyond what the session wrote about its proposal.
+const EFFECT: Readonly<Record<Proposed["operation"], string>> = {
+  "project-rename": "Changes the project's name and its address.",
+  "task-new":
+    "Creates a plan in this project. It waits at its first step, and nothing is built before you move it on.",
+};
 
 interface Props {
   readonly project: string;
@@ -33,7 +40,11 @@ export function ActionLine({ project, item, onChanged }: Props) {
         <span>
           {item.title} <span class="meta">· {OUTCOME[item.state]}</span>
         </span>
-        {item.made && <Ref project={project} id={item.made} />}
+        {item.made && (
+          <Link class="btn btn-primary" href={taskPath(project, item.made)}>
+            Open the plan
+          </Link>
+        )}
       </p>
     );
   return (
@@ -41,6 +52,8 @@ export function ActionLine({ project, item, onChanged }: Props) {
       <Zap size={14} aria-hidden="true" />
       <p>
         <strong>{item.title}</strong> <span class="meta">{item.text}</span>
+        <br />
+        <span class="meta">{EFFECT[item.operation]}</span>
       </p>
       <span class="button-row">
         <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
