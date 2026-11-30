@@ -13,16 +13,7 @@ export interface Place {
 
 export const PLACES: readonly Place[] = [
   { path: "/waiting", label: "Waiting", icon: Inbox },
-  {
-    path: "/records",
-    label: "Records",
-    icon: BookOpen,
-    stub: {
-      what: "The specification outline, areas, decisions, entries, and threads, with confirming.",
-      step: 2,
-      spec: "s-y019g9",
-    },
-  },
+  { path: "/records", label: "Records", icon: BookOpen },
   {
     path: "/board",
     label: "Board",

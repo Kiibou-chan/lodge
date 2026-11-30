@@ -1,4 +1,4 @@
-.waiting {
+.split {
   display: grid;
   grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
   height: 100%;
@@ -158,17 +158,17 @@
 }
 
 @media (max-width: 760px) {
-  .waiting {
+  .split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .waiting .list-pane {
+  .split .list-pane {
     border-right: 0;
   }
-  .waiting .detail-pane,
-  .waiting.has-open .list-pane {
+  .split .detail-pane,
+  .split.has-open .list-pane {
     display: none;
   }
-  .waiting.has-open .detail-pane {
+  .split.has-open .detail-pane {
     display: block;
   }
   .back {

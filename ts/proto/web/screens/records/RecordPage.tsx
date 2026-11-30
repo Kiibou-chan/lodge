@@ -1,0 +1,110 @@
+import { ChevronLeft } from "lucide-preact";
+import { Link } from "wouter-preact";
+import { confirmRecord, showRecord } from "../../api/records.ts";
+import { Age } from "../../parts/Age.tsx";
+import { Linked, RecordLink, recordPath } from "../../parts/RecordLink.tsx";
+import { TextForm } from "../../parts/TextForm.tsx";
+import { useAction } from "../../parts/useAction.ts";
+import { useLoad } from "../../parts/useLoad.ts";
+import { answered } from "../../state/waiting.ts";
+import { openFlags } from "./flags.ts";
+import { Provenance } from "./Provenance.tsx";
+import { StatusMark } from "./StatusMark.tsx";
+import { Threads } from "./Threads.tsx";
+
+interface Props {
+  readonly project: string;
+  readonly id: string;
+  // Called after a write that changes what the lists beside the page show.
+  readonly onChanged: () => void;
+}
+// One record in its three levels: what holds, why (one step away), and where it comes from.
+export function RecordPage({ project, id, onChanged }: Props) {
+  const shown = useLoad(() => showRecord(project, id), [project, id]);
+  const confirming = useAction();
+  const changed = () => {
+    shown.reload();
+    onChanged();
+  };
+  if (shown.error) return <p class="error">{shown.error}</p>;
+  if (!shown.data || shown.data.level1.id !== id) return null;
+  const { level1: record, level2, level3, changing, threads, confirmable } = shown.data;
+  const open = openFlags(record);
+  const settled = record.flags.filter((flag) => !open.includes(flag));
+  return (
+    <article class="detail record">
+      <Link href={recordPath(project)} class="back">
+        <ChevronLeft size={16} aria-hidden="true" />
+        Records
+      </Link>
+      <header class="detail-head">
+        <StatusMark record={record} />
+        <code>{record.id}</code>
+        <span class="meta">
+          {record.area ?? record.scope} · {record.decidedBy}
+        </span>
+        <Age at={record.date} />
+      </header>
+      <h2 class="question">{record.title}</h2>
+      <p class="statement">{record.statement}</p>
+      {open.length > 0 && (
+        <ul class="flags">
+          {open.map((flag) => (
+            <li key={flag}>
+              <Linked project={project} text={flag} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {settled.length > 0 && (
+        <p class="meta">
+          <Linked project={project} text={settled.join(" · ")} />
+        </p>
+      )}
+      {confirmable && (
+        <details class="level" open={open.some((flag) => flag.startsWith("awaiting"))}>
+          <summary>Confirm as yours</summary>
+          <TextForm
+            label="Your words"
+            submit="Confirm"
+            primary
+            action={confirming}
+            onSubmit={async (words) => {
+              await answered(confirmRecord(project, id, words));
+              changed();
+            }}
+          />
+          {confirming.error && <p class="error">{confirming.error}</p>}
+        </details>
+      )}
+      {record.kind === "decision" && level2 && (
+        <details class="level">
+          <summary>Reasoning</summary>
+          <p class="reasoning">
+            <Linked project={project} text={level2} />
+          </p>
+        </details>
+      )}
+      {record.kind === "spec" && changing.length > 0 && (
+        <details class="level">
+          <summary>Decisions behind it</summary>
+          <ul class="behind">
+            {changing.map((decision) => (
+              <li key={decision.id}>
+                <RecordLink project={project} id={decision.id}>
+                  {decision.title}
+                </RecordLink>
+                <span class="meta">
+                  {" "}
+                  {decision.status} · {decision.decidedBy}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <Provenance project={project} level3={level3} />
+      <Threads project={project} record={id} threads={threads} onWritten={changed} />
+    </article>
+  );
+}

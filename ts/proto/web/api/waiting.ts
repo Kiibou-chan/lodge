@@ -1,4 +1,6 @@
 import { call } from "./client.ts";
+import { confirmRecord } from "./records.ts";
+import { replyIn } from "./threads.ts";
 import type {
   ConfirmItem,
   GoItem,
@@ -10,7 +12,6 @@ import type {
   WaitingItem,
 } from "./types.ts";
 
-const WHERE = "lodge page";
 const fieldsOf = (item: WaitingItem, operation: string) =>
   item.answers.find((answer) => answer.operation === operation)?.fields ?? {};
 
@@ -18,9 +19,9 @@ export const listWaiting = () => call<readonly WaitingItem[]>("waiting-across");
 export const listHeld = (project: string) => call<readonly Held[]>("held", { project });
 
 export const reply = (item: ThreadItem, person: string, text: string) =>
-  call("reply", { project: item.project, thread: item.thread, by: person, text, where: WHERE });
+  replyIn(item.project, item.thread, person, text);
 export const confirmDecision = (item: ConfirmItem, words: string) =>
-  call("confirm", { project: item.project, ids: [item.decision], words, area: null });
+  confirmRecord(item.project, item.decision, words);
 export const approve = (item: HeldItem) =>
   call("approve", { project: item.project, seq: item.held });
 export const decline = (item: HeldItem, reason: string) =>

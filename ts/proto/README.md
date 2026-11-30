@@ -12,19 +12,20 @@ cd ts && bun install && bun run proto
 ```
 
 Then open `http://localhost:4600`.
+Seeding takes a few seconds before the server answers.
 The server keeps its data in memory, so a restart brings the seeded list back.
 `bun run proto:check` runs Biome and `tsc` on the prototype alone.
 
 ## What runs
 
 - `server/world.ts`: the real server (`handler` from `#api`) over a database in memory, with the synthetic person `mira` signed in, so no passkey is needed.
-- `server/seed.ts`: two made-up projects, `kiln` and `tidepool`, written through the API as an agent would write them.
+- `server/seed/`: two made-up projects, `kiln` and `tidepool`, written through the API as an agent would write them: areas, entries, decisions, confirmations, and what waits.
 - `server/samples.ts`: waiting items of the kinds the seed cannot yet produce through the API, kept in memory and answering their own operations.
 - `server/main.ts`: Bun's server; it bundles `web/` itself and passes `/api/v1/*` on.
 - `web/`: the browser app, Preact with TypeScript, signals for shared state, wouter for the address, and lucide for icons.
 
-Real through the API: questions on decisions, a session's questions with options, a relayed message flagged for the person, and a held draft.
-Samples: a decision to confirm, a go, a flag, a start, and a started session.
+Real through the API: every record, a decision to confirm, questions on decisions, a session's questions with options, a relayed message flagged for the person, and a held draft.
+Samples: a go, a flag, a start, and a started session.
 
 ## Layout of `web/`
 
@@ -32,7 +33,7 @@ Samples: a decision to confirm, a go, a flag, a start, and a started session.
 |---|---|
 | `api/` | The one `call` function, the wire types, and one function per operation |
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
-| `parts/` | Pieces any screen uses: button, text form, age, the action hook |
+| `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the look switch |
 | `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
@@ -43,8 +44,8 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 
 | Step | What | State |
 |---|---|---|
-| 1 | The frame and the waiting list, in three looks | built 2026-11-30, awaiting the author's look |
-| 2 | Record pages (decision, entry, thread) and confirming | |
+| 1 | The frame and the waiting list, in three looks | built 2026-11-30 |
+| 2 | Record pages (decision, entry, thread) and confirming | built 2026-11-30, awaiting the author's look |
 | 3 | The task page | |
 | 4 | The project board by step | |
 | 5 | Talking to a session in its thread, launching one | |
@@ -64,8 +65,26 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 - The list is read again every ten seconds.
 - Looks, switched live at the top right, each light and dark: Paper (serif, hairline rules), Console (dense, system and monospace type), and Soft (separate rounded cards).
 
-Not there yet: live updates by server-sent events (s-w46592), a link from an item to its record or task (steps 2 and 3), Workflow and Settings in the phone's bar, and installing as an app (s-wrksm5).
+## Step 2: what is there
+
+- Records, per project: the specification outline (areas, and each entry indented under the one it rests on) or the decisions newest first, beside the open record.
+- Search over a project's records, any status; it replaces the two tabs while there is a query.
+- A row marks what is open on a record: awaiting a person, or an open question, doubt, or concern.
+- A record page in the levels of s-m83kjq: the statement; one step away the reasoning, or for an entry the decisions behind it; a further step away the provenance, which is the quote and every relation as a link.
+- Record IDs in flags, reasoning, and relations are links.
+- Confirm as yours, with her words, on a decision that can be confirmed; it is open when the decision awaits her and folded otherwise.
+- The threads about a record with their messages, a relayed message named by the person it was written for; Reply in an open thread, and a field to ask a new question.
+- A waiting item links to the record it is about.
+- Confirming or replying on a record page updates the waiting count.
+
+Seen while building, for the server and not changed here: a thread stays in the waiting list after an agent relays the person's reply in it, beside the flagged message itself.
+
+## Not there yet
+
+Live updates by server-sent events (s-w46592), task links (step 3), closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow and Settings in the phone's bar, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
-None yet.
+- 2026-11-30 12:04, on the three looks (PROTO-2): "Console, but I like the option generally to be able to change the look/theme".
+  Console is the default; the look and scheme switch stays as part of the product, no longer a prototype control.
+  Where the switch lives is open: it floats at the top right for now.

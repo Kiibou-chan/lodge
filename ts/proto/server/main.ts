@@ -1,6 +1,6 @@
 import index from "../web/index.html";
 import { sampleDesk } from "./samples.ts";
-import { seed } from "./seed.ts";
+import { seed } from "./seed/index.ts";
 import { openWorld } from "./world.ts";
 
 const port = Number(process.env["PORT"] ?? 4600);

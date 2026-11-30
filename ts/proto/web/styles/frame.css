@@ -73,7 +73,7 @@
   margin-left: auto;
   width: fit-content;
   padding: 0.25rem 0.6rem;
-  border: 1px dashed var(--ink-soft);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink-soft);

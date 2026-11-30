@@ -2,6 +2,7 @@ import { useEffect } from "preact/hooks";
 import { Redirect, Route, Switch } from "wouter-preact";
 import { Frame } from "./frame/Frame.tsx";
 import { PLACES } from "./frame/places.ts";
+import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
 import { StubScreen } from "./screens/StubScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
 import { loadPerson } from "./state/person.ts";
@@ -16,6 +17,9 @@ export function App() {
     <Frame>
       <Switch>
         <Route path="/waiting/:key?">{(params) => <WaitingScreen selected={params.key} />}</Route>
+        <Route path="/records/:project?/:id?">
+          {(params) => <RecordsScreen project={params.project} id={params.id} />}
+        </Route>
         {PLACES.filter((place) => place.stub).map((place) => (
           <Route key={place.path} path={place.path}>
             <StubScreen place={place} />

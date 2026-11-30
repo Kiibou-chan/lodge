@@ -27,7 +27,7 @@ function Segments<T extends string>(props: {
   );
 }
 
-// Part of the prototype only: switches the look and the colour scheme live.
+// The look and the colour scheme are the person's choice, kept in the browser.
 export function LookSwitch() {
   return (
     <details class="look-switch">

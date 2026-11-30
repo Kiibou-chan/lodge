@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { Link } from "wouter-preact";
 import type { WaitingItem } from "../../api/types.ts";
 import { Age } from "../../parts/Age.tsx";
+import { isRecordId, RecordLink } from "../../parts/RecordLink.tsx";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
 import { AnswerPanel } from "./answers/AnswerPanel.tsx";
 import { HeldContent } from "./HeldContent.tsx";
@@ -48,7 +49,14 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
         )}
         {item.about && item.about.id !== item.task?.id && (
           <Fact name="About">
-            {item.about.title} <code>{item.about.id}</code>
+            {isRecordId(item.about.id) ? (
+              <RecordLink project={item.project} id={item.about.id}>
+                {item.about.title ?? item.about.id}
+              </RecordLink>
+            ) : (
+              item.about.title
+            )}{" "}
+            <code>{item.about.id}</code>
           </Fact>
         )}
         <Fact name={item.kind === "thread" ? "Asked by" : "From"}>{item.by}</Fact>

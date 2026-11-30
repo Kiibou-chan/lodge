@@ -10,7 +10,7 @@ const stored = <T extends string>(key: string, allowed: readonly T[], fallback: 
   return value !== null && allowed.includes(value) ? value : fallback;
 };
 
-export const look = signal<Look>(stored("lodge.look", LOOKS, "paper"));
+export const look = signal<Look>(stored("lodge.look", LOOKS, "console"));
 export const scheme = signal<Scheme>(stored("lodge.scheme", SCHEMES, "system"));
 
 // A look is a set of CSS variables selected by these two attributes on the root element.

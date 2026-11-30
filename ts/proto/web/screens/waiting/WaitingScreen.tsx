@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "wouter-preact";
+import { Split } from "../../parts/Split.tsx";
 import { items, loadError, loaded } from "../../state/waiting.ts";
 import { FilterBar } from "./FilterBar.tsx";
 import { type Filter, matching, NO_FILTER, projectChoices, toneChoices } from "./filters.ts";
@@ -38,45 +39,53 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
     () => navigate("/waiting"),
   );
   return (
-    <section class={`screen waiting${open ? " has-open" : ""}`}>
-      <div class="list-pane">
-        <header class="screen-head">
-          <h1>Waiting for you</h1>
-          <span class="total">{all.length}</span>
-        </header>
-        <FilterBar
-          name="Project"
-          choices={projectChoices(all)}
-          chosen={filter.project}
-          onChoose={(project) => setFilter({ ...filter, project })}
-        />
-        <FilterBar
-          name="Kind"
-          choices={toneChoices(all)}
-          chosen={filter.tone}
-          onChoose={(tone) => setFilter({ ...filter, tone })}
-        />
-        {loadError.value && (
-          <p class="error" role="alert">
-            The waiting list could not be read: {loadError.value}
-          </p>
-        )}
-        {loaded.value && all.length === 0 && !loadError.value && (
-          <p class="empty">Nothing waits for you.</p>
-        )}
-        <ol class="rows">
-          {shown.map((item) => (
-            <WaitingRow key={itemKey(item)} item={item} active={item === open} />
-          ))}
-        </ol>
-      </div>
-      <div class="detail-pane">
-        {open ? (
-          <WaitingDetail key={itemKey(open)} item={open} />
-        ) : (
-          <p class="empty">{key ? "This item no longer waits." : "Choose an item, or press J."}</p>
-        )}
-      </div>
-    </section>
+    <Split
+      name="waiting"
+      open={open !== null}
+      list={
+        <>
+          <header class="screen-head">
+            <h1>Waiting for you</h1>
+            <span class="total">{all.length}</span>
+          </header>
+          <FilterBar
+            name="Project"
+            choices={projectChoices(all)}
+            chosen={filter.project}
+            onChoose={(project) => setFilter({ ...filter, project })}
+          />
+          <FilterBar
+            name="Kind"
+            choices={toneChoices(all)}
+            chosen={filter.tone}
+            onChoose={(tone) => setFilter({ ...filter, tone })}
+          />
+          {loadError.value && (
+            <p class="error" role="alert">
+              The waiting list could not be read: {loadError.value}
+            </p>
+          )}
+          {loaded.value && all.length === 0 && !loadError.value && (
+            <p class="empty">Nothing waits for you.</p>
+          )}
+          <ol class="rows">
+            {shown.map((item) => (
+              <WaitingRow key={itemKey(item)} item={item} active={item === open} />
+            ))}
+          </ol>
+        </>
+      }
+      detail={
+        <>
+          {open ? (
+            <WaitingDetail key={itemKey(open)} item={open} />
+          ) : (
+            <p class="empty">
+              {key ? "This item no longer waits." : "Choose an item, or press J."}
+            </p>
+          )}
+        </>
+      }
+    />
   );
 }

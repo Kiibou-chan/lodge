@@ -1,5 +1,4 @@
-// Waiting items of the kinds the seed cannot yet produce through the API: a decision to confirm,
-// a go, a flag, and the two start items. They live in memory and answer their own operations.
+// Waiting items of the kinds the seed cannot yet produce through the API: a go, a flag, and the two start items. They live in memory and answer their own operations.
 type Item = Record<string, unknown> & { readonly kind: string; readonly project: string };
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
@@ -12,16 +11,6 @@ function initial(): Item[] {
   const remind = task("k-remind", "Reminder emails", "plan");
   const export_ = task("k-export", "Export of survey sheets", "build");
   return [
-    {
-      ...common,
-      project: "kiln",
-      kind: "decision to confirm",
-      decision: "d-sample",
-      question: "Members book up to four weeks ahead",
-      about: { id: "d-sample", title: "Members book up to four weeks ahead" },
-      by: "coordinator",
-      at: ago(50),
-    },
     {
       ...common,
       project: "kiln",
@@ -94,10 +83,8 @@ const BRIEF = [
 
 function matches(item: Item, body: Record<string, unknown>): boolean {
   if (item.project !== body["project"]) return false;
-  const ids = body["ids"];
   const taskId = (item["task"] as { id: string } | null)?.id;
   return (
-    (Array.isArray(ids) && ids.includes(item["decision"])) ||
     (body["task"] !== undefined && body["task"] === taskId) ||
     (body["item"] !== undefined && body["item"] === item["item"]) ||
     (body["session"] !== undefined && body["session"] === item["session"])
@@ -105,7 +92,6 @@ function matches(item: Item, body: Record<string, unknown>): boolean {
 }
 
 const CLOSING = new Set([
-  "confirm",
   "go",
   "back",
   "start-accept",

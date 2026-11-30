@@ -1,0 +1,128 @@
+.list-tools {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.25rem var(--gap) 0.75rem;
+}
+.list-tools input {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  padding: 0.4em 0.65em;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.tabs {
+  display: flex;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  font: inherit;
+  padding: 0.3em 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.tabs button.on {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.area h2 {
+  font-size: 1em;
+  padding: 0.75rem var(--gap) 0;
+}
+.area > .meta {
+  padding: 0 var(--gap) 0.4rem;
+}
+.records .row {
+  padding-left: calc(var(--gap) + var(--depth, 0) * 1.1rem);
+}
+.row.faded .row-line {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+.row-meta.flagged {
+  color: var(--tone-held);
+}
+
+.status {
+  margin-left: 0.5em;
+  padding: 0.05em 0.5em;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 3);
+  font-size: var(--text-small);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.record-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  text-underline-offset: 0.15em;
+}
+.statement {
+  font-size: 1.1em;
+  white-space: pre-line;
+}
+.flags {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--tone-held);
+  background: var(--surface);
+  font-size: var(--text-small);
+}
+.level {
+  border-top: 1px solid var(--line);
+  padding-top: 0.6rem;
+}
+.level summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.level > :not(summary) {
+  margin-top: 0.6rem;
+}
+.level blockquote {
+  padding-left: 1rem;
+  border-left: 3px solid var(--line);
+}
+.level .facts {
+  border: 0;
+  padding: 0;
+}
+.reasoning {
+  white-space: pre-line;
+}
+.behind {
+  display: grid;
+  gap: 0.3rem;
+}
+.threads {
+  display: grid;
+  gap: var(--gap);
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+.threads h3 {
+  font-size: 1em;
+}
+.thread {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.messages {
+  display: grid;
+  gap: 0.6rem;
+}
+.message-text {
+  white-space: pre-line;
+}
