@@ -26,13 +26,19 @@ export function sessionTools(s: Seeder, log: ChatLog) {
   return {
     say: (text: string) => log.put({ kind: "message", by: "session", text }),
     heading: (title: string) => log.put({ ...call, tool: "heading", title }),
-    openPoint: (text: string, choices: readonly string[] = [], recommended?: string) =>
+    openPoint: (
+      text: string,
+      choices: readonly string[] = [],
+      recommended?: string,
+      several = false,
+    ) =>
       log.put({
         ...call,
         tool: "open-point",
         text,
         ...(choices.length > 0 ? { choices } : {}),
         ...(recommended !== undefined ? { recommended } : {}),
+        ...(several ? { several } : {}),
       }),
     settlePoint: (point: string, reason: string) =>
       log.put({ ...call, tool: "settle-point", point, reason }),

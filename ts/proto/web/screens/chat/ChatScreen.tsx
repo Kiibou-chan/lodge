@@ -14,7 +14,7 @@ import { agentName } from "../sessions/states.ts";
 import { ChatCalls } from "./ChatCalls.tsx";
 import { ChatFlow } from "./ChatFlow.tsx";
 import { ChatOutline } from "./ChatOutline.tsx";
-import { POINT_DRAFTS, type PointDrafts } from "./PointsForm.tsx";
+import { draftOf, POINT_DRAFTS, type PointDrafts } from "./pointDrafts.ts";
 import { Recorded } from "./Recorded.tsx";
 import { viewOf } from "./view.ts";
 
@@ -81,7 +81,12 @@ export function ChatScreen({ project, chooser }: Props) {
   const rewind = async (item: string) => {
     const written = await rewindChat(project, item);
     setDraft(written.text);
-    setPointDrafts(Object.fromEntries(written.answers.map((each) => [each.point, each.text])));
+    const points = new Map(chat.points.map((point) => [point.id, point]));
+    setPointDrafts(
+      Object.fromEntries(
+        written.answers.map((each) => [each.point, draftOf(points.get(each.point), each.text)]),
+      ),
+    );
     setPicked(null);
     changed();
   };

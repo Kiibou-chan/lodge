@@ -135,6 +135,12 @@ export async function seedShelfChat(s: Seeder): Promise<ChatLog> {
     "It stays, marked as gone",
   );
   tools.openPoint("May people who are not members look at the listings?", ["Yes", "No"]);
+  tools.openPoint(
+    "What may a member do with a listing of their own?",
+    ["Change it", "Withdraw it", "Mark packets as given"],
+    undefined,
+    true,
+  );
   tools.openPoint("What should a member see first when the page opens?");
   log.backdate(null);
   for (const event of log.events) if (event.id !== unseen?.id) log.seen.add(event.id);

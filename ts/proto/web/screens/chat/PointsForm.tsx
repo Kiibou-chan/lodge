@@ -4,27 +4,29 @@ import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { useAction } from "../../parts/useAction.ts";
+import { answerOf, NO_DRAFT, POINT_DRAFTS, type PointDrafts, toggled } from "./pointDrafts.ts";
 import type { Point } from "./view.ts";
-
-// What the person has written for each open point and not sent yet, by point.
-export type PointDrafts = Readonly<Record<string, string>>;
-export const POINT_DRAFTS = "draft/points";
 
 interface Props {
   readonly project: string;
   readonly points: readonly Point[];
   readonly onChanged: () => void;
 }
-// The open points as a form: each takes one of the session's choices or the person's own words,
+// The open points as a form: each takes the session's choices, the person's own words, or both,
 // and those she answers are sent together. A point she leaves empty stays open.
 export function PointsForm({ project, points, onChanged }: Props) {
   const [drafts, setDrafts] = useRemembered<PointDrafts>(POINT_DRAFTS, {});
   const action = useAction("The answers were not sent and are still in the form");
+  // A draft kept from before a point could take several choices is plain text.
+  const draftFor = (point: Point) => {
+    const kept: unknown = drafts[point.id];
+    if (typeof kept === "string") return { ...NO_DRAFT, own: kept };
+    return drafts[point.id] ?? NO_DRAFT;
+  };
   const answers: Answer[] = points.flatMap((point) => {
-    const text = drafts[point.id]?.trim() ?? "";
+    const text = answerOf(draftFor(point));
     return text === "" ? [] : [{ point: point.id, text }];
   });
-  const set = (point: string, text: string) => setDrafts({ ...drafts, [point]: text });
   const send = () => {
     if (answers.length === 0 || action.pending) return;
     void action.run(async () => {
@@ -33,7 +35,7 @@ export function PointsForm({ project, points, onChanged }: Props) {
       onChanged();
     });
   };
-  // Moves to the next point once this one has its answer by a number key.
+  // Moves to the next point once this one has its one answer by a number key.
   const next = (from: HTMLElement) =>
     from.closest("li")?.nextElementSibling?.querySelector<HTMLElement>("button, input")?.focus();
   return (
@@ -50,14 +52,13 @@ export function PointsForm({ project, points, onChanged }: Props) {
       </h2>
       <ol>
         {points.map((point) => {
-          const draft = drafts[point.id] ?? "";
-          const own = point.choices.includes(draft) ? "" : draft;
-          const chosen = point.choices.length > 0;
+          const draft = draftFor(point);
+          const set = (to: typeof draft) => setDrafts({ ...drafts, [point.id]: to });
           return (
             <li key={point.id}>
               <div class="point-body">
                 <p class="point-question">{point.text}</p>
-                {chosen && (
+                {point.choices.length > 0 && (
                   // biome-ignore lint/a11y/useSemanticElements: a fieldset would need a legend twice.
                   <div
                     class="point-choices"
@@ -67,31 +68,31 @@ export function PointsForm({ project, points, onChanged }: Props) {
                       const choice = point.choices[Number(event.key) - 1];
                       if (choice === undefined) return;
                       event.preventDefault();
-                      set(point.id, choice);
-                      next(event.currentTarget);
+                      set(toggled(point, draft, choice));
+                      if (!point.several) next(event.currentTarget);
                     }}
                   >
                     {point.choices.map((choice, index) => (
                       <button
                         key={choice}
                         type="button"
-                        aria-pressed={draft === choice}
-                        onClick={() => set(point.id, draft === choice ? "" : choice)}
+                        aria-pressed={draft.picks.includes(choice)}
+                        onClick={() => set(toggled(point, draft, choice))}
                       >
                         <kbd>{index + 1}</kbd>
                         {choice}
                         {choice === point.recommended && <span class="meta">Recommended</span>}
                       </button>
                     ))}
+                    {point.several && <span class="meta">Take any that apply</span>}
                   </div>
                 )}
-
                 <input
                   type="text"
-                  value={own}
-                  placeholder={chosen ? "Another answer…" : "Answer…"}
+                  value={draft.own}
+                  placeholder={point.choices.length > 0 ? "Add your own words…" : "Answer…"}
                   aria-label={`Answer to: ${point.text}`}
-                  onInput={(event) => set(point.id, event.currentTarget.value)}
+                  onInput={(event) => set({ ...draft, own: event.currentTarget.value })}
                 />
               </div>
             </li>

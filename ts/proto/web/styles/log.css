@@ -59,11 +59,24 @@
 }
 .answers {
   display: grid;
-  gap: 0.45rem;
+  gap: 0.6rem;
+  padding-block: 0.6rem;
 }
-.answers dt {
+.answers > div {
+  display: grid;
+  gap: 0.1rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.answer-question {
   font-size: var(--text-small);
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--ink-soft);
+}
+.answer-text {
+  white-space: pre-line;
 }
 .entry-author {
   max-width: min(80%, 38rem);

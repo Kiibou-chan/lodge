@@ -69,8 +69,8 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                     <dl class="entry entry-author answers" title={stamp(item.at)}>
                       {item.answers.map((answer) => (
                         <div key={answer.question}>
-                          <dt>{answer.question}</dt>
-                          <dd>{answer.text}</dd>
+                          <dt class="answer-question">{answer.question}</dt>
+                          <dd class="answer-text">{answer.text}</dd>
                         </div>
                       ))}
                     </dl>

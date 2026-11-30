@@ -23,6 +23,8 @@ type Call =
       readonly choices?: readonly string[];
       // The choice the session would take.
       readonly recommended?: string;
+      // Whether more than one choice may be taken.
+      readonly several?: boolean;
     }
   // The session settles a point that no record settles, with its reason.
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }

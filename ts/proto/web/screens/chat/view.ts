@@ -24,6 +24,7 @@ export interface Point {
   readonly text: string;
   readonly choices: readonly string[];
   readonly recommended: string | null;
+  readonly several: boolean;
   // open: waits for the person; answered: she answered and no record holds it yet.
   readonly state: "open" | "answered" | "settled";
   readonly answer: string | null;
@@ -129,6 +130,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           text: event.text,
           choices: event.choices ?? [],
           recommended: event.recommended ?? null,
+          several: event.several === true,
           state: "open",
           answer: null,
           record: null,

@@ -44,7 +44,12 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
       if (recommended !== undefined && !choices.includes(recommended as string))
         throw new Error('"recommended" must be one of "choices", word for word');
       return {
-        point: tools.openPoint(text("text"), choices, recommended as string | undefined).id,
+        point: tools.openPoint(
+          text("text"),
+          choices,
+          recommended as string | undefined,
+          body["several"] === true,
+        ).id,
       };
     }
     case "settle-point":

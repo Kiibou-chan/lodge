@@ -21,6 +21,8 @@ type Call =
       readonly text: string;
       readonly choices?: readonly string[];
       readonly recommended?: string;
+      // Whether more than one choice may be taken.
+      readonly several?: boolean;
     }
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   | { readonly tool: "respond"; readonly answers: readonly Answer[] }

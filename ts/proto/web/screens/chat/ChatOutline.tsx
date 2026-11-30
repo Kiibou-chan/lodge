@@ -44,7 +44,10 @@ export function ChatOutline({ chat, onGo, onPick }: Props) {
                 <span>
                   {point.text}
                   {point.answer !== null && (
-                    <span class="meta"> · You answered: {point.answer}. Not recorded yet.</span>
+                    <span class="meta">
+                      {" "}
+                      · You answered: {point.answer.replaceAll("\n", ", ")}. Not recorded yet.
+                    </span>
                   )}
                 </span>
               </li>
