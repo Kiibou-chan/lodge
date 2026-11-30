@@ -1,5 +1,6 @@
 import index from "../web/index.html";
 import { chatDesk } from "./chats/desk.ts";
+import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
 import { markDesk } from "./marks.ts";
 import { sampleDesk } from "./samples.ts";
@@ -22,6 +23,8 @@ const chats = chatDesk(
     seeders: seeded.seeders,
     create: (name) => seedProject(world, name),
     rename: marks.rename,
+    // A real session answers in the chats only where the prototype is started to.
+    ...(process.env["LODGE_PROTO_SESSION"] === "claude" ? { runTurn } : {}),
   },
   initialChats(seeded.sessions, seeded.shelf),
 );

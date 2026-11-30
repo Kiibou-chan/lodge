@@ -4,7 +4,21 @@
     {
       "name": "lodge-prototype",
       "runtimeExecutable": "bun",
-      "runtimeArgs": ["--cwd=ts", "run", "proto"],
+      "runtimeArgs": [
+        "--cwd=ts",
+        "run",
+        "proto"
+      ],
+      "port": 4600
+    },
+    {
+      "name": "lodge-prototype-session",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "--cwd=ts",
+        "run",
+        "proto:session"
+      ],
       "port": 4600
     }
   ]

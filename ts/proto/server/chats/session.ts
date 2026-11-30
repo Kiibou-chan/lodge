@@ -43,8 +43,19 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
       );
       return { id: made.id };
     }
-    case "add": {
-      const area = text("area");
+    case "add":
+    case "replace": {
+      const earlier =
+        tool === "replace"
+          ? log.events.find(
+              (event) =>
+                event.kind === "call" && event.tool === "add" && event.record === body["record"],
+            )
+          : undefined;
+      if (tool === "replace" && (earlier?.kind !== "call" || earlier.tool !== "add"))
+        throw new Error(`no record ${String(body["record"])} of this chat`);
+      const replaced = earlier?.kind === "call" && earlier.tool === "add" ? earlier : null;
+      const area = replaced?.area ?? text("area");
       const intro = typeof body["area_intro"] === "string" ? body["area_intro"] : `About: ${area}.`;
       const quote = body["quote"];
       const record = await tools.add({
@@ -53,6 +64,7 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
         text: text("text"),
         why: text("why"),
         ...(typeof quote === "string" && quote !== "" ? { quote } : {}),
+        ...(replaced ? { replaces: { record: replaced.record, entry: replaced.entry } } : {}),
       });
       return { record };
     }

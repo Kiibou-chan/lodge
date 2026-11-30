@@ -18,6 +18,10 @@ type Call =
   | {
       readonly tool: "add";
       readonly record: string;
+      // The specification entry the decision creates or edits.
+      readonly entry: string;
+      // The earlier record of this chat that this one replaces.
+      readonly replaces?: string;
       readonly title: string;
       readonly area: string;
       readonly basis: "said" | "inferred";

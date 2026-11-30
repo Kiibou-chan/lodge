@@ -2,6 +2,7 @@
 // side is made up; what its calls write and what its proposals make are real records and tasks.
 import type { Seeder } from "../seed/agent.ts";
 import { type ChatLog, chatLog } from "./log.ts";
+import type { Turn } from "./runner.ts";
 import { sessionCall } from "./session.ts";
 import { sessionTools } from "./tools.ts";
 import type { Chat, ChatEvent } from "./types.ts";
@@ -25,6 +26,8 @@ interface Deps {
   readonly seeders: Map<string, Seeder>;
   readonly create: (name: string) => Promise<Seeder>;
   readonly rename: (project: string, label: string) => void;
+  // Starts a real session for a turn; without it the desk makes the session's turn up.
+  readonly runTurn?: (project: string, input: readonly ChatEvent[]) => Promise<Turn>;
 }
 type Proposal = Extract<ChatEvent, { tool: "propose" }>;
 const calls = <T extends string>(log: ChatLog, tool: T) =>
@@ -42,8 +45,9 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   // The status line of the turn that runs in a project's chat.
   const working = new Map<string, string>();
   const turns = new Map<string, ReturnType<typeof setTimeout>>();
-  // The projects whose chat a real session answers, and how far each was handed its chat.
-  const driven = new Map<string, number>();
+  // The real session's turn that runs in a project's chat, and how far each chat was handed over.
+  const running = new Map<string, Turn>();
+  const handed = new Map<string, number>();
   const logOf = (project: string) => {
     const kept = logs.get(project) ?? chatLog(project);
     logs.set(project, kept);
@@ -71,12 +75,35 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
 
   const stop = (log: ChatLog) => {
     const turn = turns.get(log.project);
-    if (turn === undefined) return {};
+    const real = running.get(log.project);
+    if (turn === undefined && real === undefined) return {};
     clearTimeout(turn);
     turns.delete(log.project);
+    real?.stop();
     working.delete(log.project);
     log.put({ kind: "call", by: "person", tool: "stop" });
     return {};
+  };
+  // A real session's turn: it is handed everything the person said and did since the last one.
+  // What arrives while it runs starts the next turn once it has ended.
+  const realTurn = async (log: ChatLog, run: NonNullable<Deps["runTurn"]>) => {
+    if (running.has(log.project)) return;
+    const input = log.events
+      .slice(handed.get(log.project) ?? 0)
+      .filter((event) => event.by === "person");
+    handed.set(log.project, log.events.length);
+    working.set(log.project, "Working");
+    const turn = await run(log.project, input);
+    running.set(log.project, turn);
+    const failed = await turn.ended;
+    running.delete(log.project);
+    working.delete(log.project);
+    const stopped = log.events.at(-1)?.kind === "call" && log.events.at(-1)?.by === "person";
+    if (failed !== null && !stopped) says(log, `The session's turn failed: ${failed}`);
+    const waits = log.events
+      .slice(handed.get(log.project))
+      .some((event) => event.kind === "message" && event.by === "person");
+    if (waits) void realTurn(log, run);
   };
   // The session's made-up turn: it works for a moment, answers, and adds her first sentence as a
   // record in her words, to show how one forms.
@@ -167,26 +194,15 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           return Promise.resolve(view(log));
         case "chat-say": {
           log.put({ kind: "message", by: "person", text: body["text"] as string });
-          if (driven.has(log.project)) working.set(log.project, "Waiting for the session");
+          if (deps.runTurn && deps.seeders.has(log.project)) void realTurn(log, deps.runTurn);
           else takeTurn(log, body["text"] as string);
           return Promise.resolve({});
         }
-        case "chat-drive":
-          driven.set(log.project, log.events.length);
-          return Promise.resolve({});
-        // What a real session's turn starts with: everything the person said and did since the
-        // session was last handed the chat.
-        case "chat-turn": {
-          const from = driven.get(log.project) ?? 0;
-          driven.set(log.project, log.events.length);
-          return Promise.resolve(log.events.slice(from).filter((event) => event.by === "person"));
-        }
-        // A call by a real session; its reply ends its turn. A refusal is its answer, not a
+        // A call by a real session. A refusal is its answer, not a
         // failure of the request, so that the session can read it.
         case "chat-call": {
           const seeder = deps.seeders.get(log.project);
           if (!seeder) return Promise.resolve({ error: "this project is read only here" });
-          if (body["tool"] === "say") working.delete(log.project);
           return sessionCall(sessionTools(seeder, log), log, body).catch((error: unknown) => ({
             error: error instanceof Error ? error.message : String(error),
           }));

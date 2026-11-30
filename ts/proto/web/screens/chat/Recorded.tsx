@@ -23,7 +23,9 @@ interface Props {
 // Everything the chat produced: its records by area, each with how far it stands, and the work
 // it proposed. A record's row opens the record in place, with its threads.
 export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Props) {
-  const cards = chat.items.filter((item) => item.kind === "record");
+  const cards = chat.items
+    .filter((item) => item.kind === "record")
+    .filter((card) => !card.replaced);
   const proposals = chat.items.filter((item) => item.kind === "action");
   const areas = [...new Set(cards.map((card) => card.area))];
   const open = cards.filter((card) => {

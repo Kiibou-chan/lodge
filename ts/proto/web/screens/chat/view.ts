@@ -20,6 +20,8 @@ export type Recorded = Placed & {
   readonly area: string;
   readonly basis: "said" | "inferred";
   readonly seen: boolean;
+  // Whether a later record of the chat replaced this one.
+  readonly replaced: boolean;
 };
 // An operation with an effect, which the session proposes and the person answers.
 export type Proposed = Placed & {
@@ -65,10 +67,14 @@ function noticeOf(call: Call, title: string): string | null {
 export function viewOf({ events, seen, ...chat }: Chat): ChatView {
   const shown = new Set(seen);
   const titles = new Map<string, string>();
+  const replaced = new Set<string>();
   const answers = new Map<string, Extract<Call, { tool: "answer" }>>();
   for (const event of events) {
     if (event.kind !== "call") continue;
-    if (event.tool === "add") titles.set(event.record, event.title);
+    if (event.tool === "add") {
+      titles.set(event.record, event.title);
+      if (event.replaces) replaced.add(event.replaces);
+    }
     if (event.tool === "answer") answers.set(event.proposal, event);
   }
   let open: readonly string[] = [];
@@ -95,6 +101,7 @@ export function viewOf({ events, seen, ...chat }: Chat): ChatView {
           area: event.area,
           basis: event.basis,
           seen: shown.has(id),
+          replaced: replaced.has(event.record),
         });
         break;
       case "propose": {

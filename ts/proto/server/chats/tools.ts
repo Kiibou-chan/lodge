@@ -13,6 +13,8 @@ export interface Note {
   readonly why: string;
   // Her words the record rests on; without them the session concluded it.
   readonly quote?: string;
+  // The earlier record this one replaces, with the entry it edits.
+  readonly replaces?: { readonly record: string; readonly entry: string };
 }
 
 // What a session can do in a project's chat, each as one call that the chat's log keeps. `add`
@@ -25,10 +27,11 @@ export function sessionTools(s: Seeder, log: ChatLog) {
     openPoints: (points: readonly string[]) => log.put({ ...call, tool: "open-points", points }),
     propose: (operation: Proposable, title: string, text: string, value: string) =>
       log.put({ ...call, tool: "propose", operation, title, text, value }),
-    // Adds a decision with the entry it creates, and confirms it with her words where it has them.
+    // Adds a decision with the entry it creates, or with the entry it edits where it replaces an
+    // earlier record, and confirms it with her words where it has them.
     async add(n: Note) {
       const [name, title, intro] = n.area;
-      const id = await s.mint();
+      const id = n.replaces?.entry ?? (await s.mint());
       const first = !log.events.some(
         (event) => event.kind === "call" && event.tool === "add" && event.area === title,
       );
@@ -38,20 +41,23 @@ export function sessionTools(s: Seeder, log: ChatLog) {
           {
             title: n.title,
             by: ROLE,
-            changes: [{ entry: id, action: "create" }],
+            changes: [{ entry: id, action: n.replaces ? "edit" : "create" }],
+            ...(n.replaces ? { replaces: [n.replaces.record] } : {}),
             ...(n.quote ? { quote: { text: n.quote, where: "project chat", when } } : {}),
           },
           n.text,
           n.why,
         ),
-        entry(id, name, n.title, n.text),
-        ...(first ? [area(name, title, intro, [id])] : []),
+        entry(id, name, n.title, n.text, n.replaces ? { base: await s.base(id) } : {}),
+        ...(first && !n.replaces ? [area(name, title, intro, [id])] : []),
       );
       if (n.quote) await s.confirm(record, n.quote);
       log.put({
         ...call,
         tool: "add",
         record,
+        entry: id,
+        ...(n.replaces ? { replaces: n.replaces.record } : {}),
         title: n.title,
         area: title,
         basis: n.quote ? "said" : "inferred",

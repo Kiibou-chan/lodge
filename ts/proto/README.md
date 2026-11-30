@@ -369,6 +369,22 @@ The calls and what lodge lacks for them are in [WALKTHROUGH.md](WALKTHROUGH.md),
 Still made up: the session's replies, and the turn that adds her first sentence as a record.
 Not built: a session that answers in a thread, or reacts to what she did beside the chat.
 
+## A real session in a project's chat
+
+Her question on the list of calls (2026-11-30): "if an agent would actually make these calls - if this is what realistically would happen, not if it hypothetically could happen."
+
+- **`bun run proto:session`** (launch entry `lodge-prototype-session`) starts the prototype so that a real session answers in the chats of the made-up and the new projects: the Claude command line on Sonnet, one continued conversation per project, started for each turn (`server/chats/runner.ts`).
+  Without it the session's turn is made up as before.
+- **Its instructions** are [SESSION-CHAT.md](SESSION-CHAT.md), in place of a system prompt; the shell with `curl` is its only tool, and it runs outside the repository.
+- **A turn's input** is everything she said and did since the session's last turn; what arrives while a turn runs starts the next one.
+- **`chat-call`** is how the session makes its calls (`server/chats/session.ts`); a refusal comes back as an answer it can read.
+- **`replace`** was added after the first real turns: asked to correct a record, the session could only add a second one, and said so.
+
+First real turns, on a made-up seed swap and a made-up word counter: the session added one record per thing said, kept its list of open points up to date every turn, asked one question back each turn, proposed a rename when asked for a name, and set no heading at all.
+The hand-written chat differs in each of these points but the proposal.
+
+Nothing typed by her in a real run is kept in the repository.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).

@@ -1,4 +1,10 @@
-import { CircleCheck, CircleDashed, type LucideIcon, MessageCircleWarning } from "lucide-preact";
+import {
+  CircleCheck,
+  CircleDashed,
+  CircleSlash,
+  type LucideIcon,
+  MessageCircleWarning,
+} from "lucide-preact";
 import type { Shown } from "../../api/records.ts";
 import type { Recorded } from "./view.ts";
 
@@ -14,7 +20,15 @@ const openThreads = (shown: Shown) =>
 
 // How far a record the chat wrote down stands: her own words stand at once, what the session
 // concluded stays unconfirmed until she confirms it, and an open thread outranks both.
+// A record that a later one replaced no longer stands at all.
 export function standingOf(item: Recorded, shown: Shown | undefined): Standing {
+  if (item.replaced)
+    return {
+      title: "Replaced by a later record",
+      note: "Replaced",
+      icon: CircleSlash,
+      tone: undefined,
+    };
   if (shown && openThreads(shown) > 0)
     return {
       title: "Has an open thread",

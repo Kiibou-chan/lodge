@@ -28,6 +28,7 @@ Reading:
 
 - `chat-read`: the whole chat so far, as the list of messages and calls.
 - `spec` with `"area": null`: the project's specification by area.
+- `search` with `"query"`, `"filters": {"status": "any"}`, `"limit"`: records that match a text.
 - `show` with `"ref"`, `"reasoning": true`, `"provenance": true`: one record with its threads.
 
 Writing, all through `chat-call` with a `"tool"`:
@@ -39,6 +40,8 @@ Writing, all through `chat-call` with a `"tool"`:
   `area` is the title of the area of the specification it belongs to; a new title makes a new area, and `area_intro` is one sentence on what the area holds.
   With `quote`, her own words copied exactly from one of her messages, the record is hers and stands confirmed.
   Without `quote` the record is yours: something you concluded or chose, shown to her as not confirmed.
+- `replace` with `record`, `title`, `text`, `why`, and optionally `quote`: replaces a record of this chat with a corrected one.
+  The earlier record no longer stands, and its specification entry takes the new text.
 - `propose` with `operation`, `title`, `text`, `value`: asks for her yes before something with an effect happens.
   Operations: `project-rename` (`value` is the new name) and `task-new` (creates a plan; `value` is its title, `text` what it covers).
   Nothing happens until she answers; her answer arrives in a later turn.
