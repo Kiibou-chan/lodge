@@ -122,10 +122,11 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     );
   };
   // The name a label makes for a project, which no other project has; empty where it makes none.
-  const freeName = (label: string) => {
+  // A project that already has the label's name keeps it.
+  const freeName = (label: string, own: string) => {
     const base = slug(label);
     let name = base;
-    for (let n = 2; deps.seeders.has(name); n += 1) name = `${base}-${n}`;
+    for (let n = 2; name !== own && deps.seeders.has(name); n += 1) name = `${base}-${n}`;
     return name;
   };
   // Gives a project another name, with everything it holds. The server has no rename, since a
@@ -156,7 +157,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   // Runs the operation a proposal names; answers with the ID of what it made.
   const carryOut = async (log: ChatLog, proposal: Proposal): Promise<string | null> => {
     if (proposal.operation === "project-rename") {
-      const name = await move(log, freeName(proposal.value)).catch(() => log.project);
+      const name = await move(log, freeName(proposal.value, log.project)).catch(() => log.project);
       deps.rename(name, proposal.value);
       return null;
     }
@@ -323,7 +324,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           kept.project.startsWith("new-") &&
           !kept.label.startsWith("New ")
         )
-          deps.rename(await move(log, freeName(kept.label)), kept.label);
+          deps.rename(await move(log, freeName(kept.label, kept.project)), kept.label);
       }
     },
   };

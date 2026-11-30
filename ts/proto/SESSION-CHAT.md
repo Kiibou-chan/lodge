@@ -82,7 +82,8 @@ Writing, all through `chat-call` with a `"tool"`:
 A project is done in parts, and the roadmap lists them in order.
 The first chat of a project ends in its roadmap, and not in a plan: once the chat has settled what the project is for and what it holds, name its parts with `part`, each with the records and points that belong to it, and ask for the author's go with one `propose` of `roadmap`.
 Three to seven parts are the usual size; a part is large enough to get a plan of its own.
-The author starts each part's plan on the roadmap, so you do not propose `task-new` for a part.
+The author starts each part's plan on the roadmap, so you do not propose `task-new` for a part, and `task-new` is refused while the project has no parts.
+When the author asks what comes next and the project has no roadmap, the roadmap comes next.
 After that, give every record and every open point its `part` where it belongs to one.
 The author changes the roadmap on its own page too, and those changes arrive as events of a turn; take them as settled, and do not ask about them again.
 

@@ -84,6 +84,14 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
       const operation = text("operation");
       if (!PROPOSABLE.includes(operation))
         throw new Error(`propose takes the operations ${PROPOSABLE.join(", ")}`);
+      // A project's first plan is the plan of a part, which the author starts on the roadmap.
+      if (
+        operation === "task-new" &&
+        !log.events.some((e) => e.kind === "call" && e.tool === "part")
+      )
+        throw new Error(
+          "this project has no roadmap yet: name its parts with part, and propose the roadmap",
+        );
       const made = tools.propose(
         operation as Proposable,
         text("title"),
