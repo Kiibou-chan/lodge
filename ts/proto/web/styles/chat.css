@@ -155,10 +155,7 @@
 .point-question {
   font-weight: 600;
 }
-.point-choices .point-other {
-  border-style: dashed;
-  color: var(--ink-soft);
-}
+
 .point-choices {
   display: flex;
   flex-wrap: wrap;
@@ -187,11 +184,12 @@
 }
 .points-form input {
   width: 100%;
-  padding: 0.35rem 0.6rem;
+  padding: 0.25rem 0.6rem;
+  font-size: var(--text-small);
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);
-  font: inherit;
+  font-family: inherit;
   color: inherit;
 }
 .fresh {
