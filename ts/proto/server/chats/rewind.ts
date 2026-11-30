@@ -17,7 +17,7 @@ export async function rewind(log: ChatLog, to: string, deps: Deps) {
   const target = log.events[index];
   const rows = log.marks.get(to);
   if (target === undefined || rows === undefined)
-    throw new Error("The chat cannot go back to this message.");
+    throw new Error("The chat cannot go back to this point. Reload the page and try again.");
   await deps.rows.put(log.project, rows);
   const undone = log.cut(index);
   // A thread she opened in the undone stretch gets a new ID when it is opened again.

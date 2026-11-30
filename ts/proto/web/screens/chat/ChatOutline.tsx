@@ -32,7 +32,7 @@ export function ChatOutline({ chat, onGo, onPick }: Props) {
       </ol>
       {open.length > 0 && (
         <>
-          <h2 class="label">Open points</h2>
+          <h2 class="label">Not settled</h2>
           <ul class="outline-points">
             {open.map((point) => (
               <li key={point.id}>

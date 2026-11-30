@@ -65,7 +65,7 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
             case "answers":
               return (
                 <li key={item.id} id={item.id}>
-                  <OwnEntry onRewind={back(item)}>
+                  <OwnEntry onRewind={back(item)} what="answers">
                     <dl class="entry entry-author answers" title={stamp(item.at)}>
                       {item.answers.map((answer) => (
                         <div key={answer.question}>

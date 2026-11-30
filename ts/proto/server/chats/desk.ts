@@ -139,8 +139,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     says(
       log,
       result
-        ? `Created the plan ${result}. It stands at its first step and waits there.`
-        : `Renamed to ${proposal.value}.\nIn this prototype, the project's address keeps its old name.`,
+        ? `Created the plan “${proposal.value}”. It is at its first step.`
+        : `Renamed to “${proposal.value}”.\nIn this prototype, the project's address keeps its old name.`,
     );
     return {};
   };

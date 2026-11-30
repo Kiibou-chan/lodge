@@ -33,8 +33,8 @@ export function ChatCalls({ chat }: { readonly chat: Chat }) {
   return (
     <div class="chat-flow chat-calls">
       <p class="meta">
-        The chat as a session reads it back: each message, and each call to lodge by you or by the
-        session. The page draws the chat from this list alone.
+        What a session reads when it takes up this chat: each message, and each call to lodge made
+        by you or by the session.
       </p>
       <ol>
         {chat.events.map((event) => (

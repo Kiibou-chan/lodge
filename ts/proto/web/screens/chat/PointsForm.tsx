@@ -39,13 +39,15 @@ export function PointsForm({ project, points, onChanged }: Props) {
   return (
     <form
       class="points-form"
-      aria-label="Open points"
+      aria-labelledby="points-form-title"
       onSubmit={(event) => {
         event.preventDefault();
         send();
       }}
     >
-      <h2 class="label">Open points</h2>
+      <h2 class="label" id="points-form-title">
+        Open points
+      </h2>
       <ol>
         {points.map((point) => {
           const draft = drafts[point.id] ?? "";

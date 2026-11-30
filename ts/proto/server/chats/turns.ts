@@ -53,7 +53,8 @@ export function chatTurns(deps: Deps) {
     if (real.get(log.project) !== turn) return;
     real.delete(log.project);
     working.delete(log.project);
-    if (failed !== null) says(log, `The session's turn failed: ${failed}`);
+    if (failed !== null)
+      says(log, `The session did not reply: ${failed}\nSend your message again.`);
     const waits = log.events
       .slice(log.turns.at(-1)?.upTo)
       .some(
@@ -70,7 +71,7 @@ export function chatTurns(deps: Deps) {
       madeUp.delete(log.project);
       const seeder = deps.seeders.get(log.project);
       const said = firstSentence(text);
-      let failed: string | null = seeder ? null : "this project is read only here";
+      let failed: string | null = seeder ? null : "this project is read-only in the prototype";
       if (seeder)
         await sessionTools(seeder, log)
           .add({
