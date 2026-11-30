@@ -147,12 +147,7 @@ export async function seedShelfChat(s: Seeder): Promise<ChatLog> {
     mock: true,
     records: recorded("Seeds change hands"),
   });
-  tools.propose(
-    "roadmap",
-    "Set up the roadmap",
-    "Three parts, the list first. Each gets its own plan when you start it.",
-    "",
-  );
+  tools.propose("roadmap", "", "The list comes first, since it is what a member opens.", "");
   tools.todo("Ask the committee for the list of members' email addresses");
   tools.openPoint(
     "What happens to a listing once its packets are gone?",

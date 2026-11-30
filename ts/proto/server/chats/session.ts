@@ -59,8 +59,11 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
       };
     case "todo":
       return { id: tools.todo(text("text"), part()).id };
+    // A reply with no text ends the turn and puts no message.
     case "say":
-      return { id: tools.say(text("text")).id };
+      return typeof body["text"] === "string" && body["text"].trim() === ""
+        ? {}
+        : { id: tools.say(text("text")).id };
     case "heading":
       return { id: tools.heading(text("title")).id };
     case "open-point": {
@@ -94,7 +97,7 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
         );
       const made = tools.propose(
         operation as Proposable,
-        text("title"),
+        operation === "roadmap" ? "" : text("title"),
         text("text"),
         operation === "roadmap" ? "" : text("value"),
       );

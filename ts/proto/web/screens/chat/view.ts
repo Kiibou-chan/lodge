@@ -1,4 +1,5 @@
 import type { Chat, ChatEvent, Proposable } from "../../api/chat.ts";
+import { count } from "../../parts/count.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
 
 interface Placed {
@@ -214,7 +215,11 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           id,
           at,
           operation: event.operation,
-          title: event.title,
+          // The page names a roadmap proposal itself, by what it holds.
+          title:
+            event.operation === "roadmap"
+              ? `A roadmap of ${count(roadmap.asked.get(id)?.length ?? 0, "part")}`
+              : event.title,
           text: event.text,
           state: answer ? (answer.accept ? "done" : "declined") : "asks",
           made: answer?.made ?? null,
