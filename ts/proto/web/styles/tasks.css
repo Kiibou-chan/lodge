@@ -1,20 +1,9 @@
 .board-tools {
   padding: var(--pad);
 }
-.task-groups {
-  display: grid;
-  gap: var(--gap);
-  padding: var(--pad);
-  max-width: 60rem;
-}
-.task-group,
 .task-rows {
   display: grid;
   gap: var(--row-gap);
-}
-.task-rows.nested {
-  margin-left: 1.25rem;
-  border-left: 1px solid var(--line);
 }
 .task-row {
   display: grid;
@@ -50,7 +39,6 @@
   color: var(--ink-soft);
 }
 
-.board,
 .task-page {
   height: 100%;
   overflow-y: auto;

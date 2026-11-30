@@ -71,7 +71,7 @@ export interface TaskDecision {
 type TaskFlag =
   | { readonly kind: "silent"; readonly run: string; readonly since: string }
   | { readonly kind: "fix-round"; readonly step: string; readonly round: number };
-export interface Position {
+interface Position {
   readonly step: string;
   readonly entry: number;
   readonly since: string;
@@ -106,16 +106,15 @@ export const readTask = (project: string, task: string) =>
 export const listTasks = async (project: string) =>
   (await call<{ readonly items: readonly TaskGroup[] }>("task-list", { project })).items;
 
-// The step each task is at; the API has no single read for it, so this reads every task.
-export async function readPositions(
+// Every task of the groups as `brief` answers it; the API has no single read for a board, so
+// this reads each task.
+export async function readViews(
   project: string,
   groups: readonly TaskGroup[],
-): Promise<ReadonlyMap<string, Position>> {
+): Promise<ReadonlyMap<string, TaskView>> {
   const ids = groups.flatMap((group) => [group.task.id, ...group.children.map((c) => c.id)]);
   const views = await Promise.all(ids.map((id) => readTask(project, id)));
-  return new Map(
-    views.flatMap((view) => (view.workflow ? [[view.task.id, view.workflow.position]] : [])),
-  );
+  return new Map(views.map((view) => [view.task.id, view]));
 }
 
 // The steps of the workflow that tasks of `kind` follow, empty when the project follows none.

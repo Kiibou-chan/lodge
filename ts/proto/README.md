@@ -38,7 +38,7 @@ Samples: a flag, a start, and a started session, each about a seeded task, and e
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
 | `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, agent text with its check line (`check/`, word diffs by the `diff` library), and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the open project dialogue, the look switch |
-| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `tasks/` the task page that Board opens |
+| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `board/` the columns and cards, `tasks/` the task page that Board opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
 
 A look is a set of CSS variables selected by `data-look` and `data-scheme` on the root element, so a new look is one file and no screen changes.
@@ -50,7 +50,7 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 | 1 | The frame and the waiting list, in three looks | built 2026-11-30 |
 | 2 | Record pages (decision, entry, thread) and confirming | built 2026-11-30, awaiting the author's look |
 | 3 | The task page, with a plain task list to reach it | built 2026-11-30, awaiting the author's look |
-| 4 | The project board by step | |
+| 4 | The project board by step | built 2026-11-30, awaiting the author's look |
 | 5 | Talking to a session in its thread, launching one | |
 | 6 | The workflow view and changing it | |
 
@@ -84,7 +84,7 @@ Seen while building, for the server and not changed here: a thread stays in the 
 
 ## Step 3: what is there
 
-- Board, per project: every plan with its child tasks under it, each with its step; the columns by step come with step 4.
+- Board, per project: reaches every task; step 4 gave it its columns.
 - A task page (s-h1e6jc): the workflow's steps with the one the task is at, who acts now, what moves it on, and what the step still misses (outputs and checklist items).
 - Go, and Send back with a reason to the step the workflow names for a failure or to an earlier step; the same controls answer a go in the waiting list.
 - A plan's child tasks with their steps, and a way up from a child to its plan.
@@ -99,6 +99,23 @@ Seen while building, for the server and not changed here:
 - No single read gives the step of every task of a project, so the list reads each task's brief.
 - The reason of a send-back shows in the task's moves, and no thread message appeared for it (s-pyr5rx says it becomes one).
 - A step that moves on by the start of the next step only moves when a runner starts that run, so the seed moves tasks with the person's go, and every seeded move reads as hers.
+
+## Step 4: what is there
+
+- Board, per project (s-bxws89): one column per step, a card per plan and per task with no plan, and a plan's child tasks inside its card.
+- The columns are the plan workflow's steps in order, a step only the task workflow has after the step it follows there (`recheck` after `fix`), and `done` last; a project with no workflow has `open` and `done`.
+- A card: title, kind, who it is assigned to, how long it has been at the step, and what needs a look: that it waits for you (counted from the waiting list), a flag, and what a running session last said it is doing.
+- A card that waits for you has a coloured left edge; within a column the card longest at the step is first.
+- A plan's card lists its open child tasks with their steps and their own marks, and counts the done ones.
+- A column folds to a narrow strip with its name and count; empty columns and `done` are folded at first, and what is folded is remembered per project.
+- Below 761 pixels the columns stack, folded ones as one line each.
+
+The order of work, in her words: "it might make sense to first mock every functional part in since some of these interact so all of that can be taken into account."
+So the per-kind designs for the answers in Waiting wait until steps 5 and 6 are in.
+After those, gloss comes in as a real, busy project (GLOSS-1, A: converted from its queue software's data, read at run time from a path outside this repository, nothing of it committed): "maybe at a point where there were a lot of items queued and running at the same time to really have a real project at a state that needs a management software like this most".
+For the common parts: "I would like you to consider reusing parts of gloss' code for common parts."
+
+Not in this step: dragging a card to another step (a task moves by Go and Send back on its page), a filter by assignee, who acts at a column's step, and a link from "Waits for you" to the waiting item.
 
 ## A real project beside the made-up ones
 
@@ -219,7 +236,7 @@ Not built: pages for threads and sessions, so their references do not link yet.
 
 ## Not there yet
 
-Live updates by server-sent events (s-w46592), the board's columns (step 4), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow, Rules, and Settings in the phone's bar, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
+Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow, Rules, and Settings in the phone's bar, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 

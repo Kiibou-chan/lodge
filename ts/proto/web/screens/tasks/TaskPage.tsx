@@ -1,5 +1,5 @@
 import { Link } from "wouter-preact";
-import { readPositions, readSteps, readTask, type TaskView } from "../../api/tasks.ts";
+import { readSteps, readTask, readViews, type TaskView } from "../../api/tasks.ts";
 import { Linked, Ref } from "../../parts/Ref.tsx";
 import { Threads } from "../../parts/Threads.tsx";
 import { boardPath, taskPath } from "../../parts/taskPaths.ts";
@@ -16,8 +16,8 @@ interface Props {
   readonly id: string;
 }
 function Children({ project, view }: { readonly project: string; readonly view: TaskView }) {
-  const positions = useLoad(
-    () => readPositions(project, [{ task: view.task, children: view.children }]),
+  const views = useLoad(
+    () => readViews(project, [{ task: view.task, children: view.children }]),
     [project, view.task.id, view.children.length],
   );
   if (view.task.kind !== "plan") return null;
@@ -33,7 +33,7 @@ function Children({ project, view }: { readonly project: string; readonly view: 
               key={child.id}
               project={project}
               task={child}
-              position={positions.data?.get(child.id)}
+              step={views.data?.get(child.id)?.workflow?.position.step}
             />
           ))}
         </div>
