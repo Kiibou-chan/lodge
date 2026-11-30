@@ -203,7 +203,18 @@ Her account of it: "Every project I did so far had its first plan in some broad 
 What lodge has today: one kind "plan" with one list of steps per project, from mock to merge, and a step that must leave what it names; nothing varies per plan.
 lodge refuses to move a plan past its mock step without a mock.
 
-Not designed: what the higher-level plan is called, what its steps are, what it leaves behind, and how smaller plans and tasks come out of it.
+Where it went the same day, as the agent's proposal with her answers:
+
+- The higher-level plan is not a task with steps. It belongs to the project and forms in the chat as **parts** in an order, recorded the way decisions are, one line where each came up.
+  lodge refuses a plan under a plan ("a plan has no parent; tasks nest one level deep"), which is one reason.
+- Her next question: "where and how the results of this plan would be displayed, as it's effectively then the roadmap of the project and everything down the road would interact with that in some way."
+- ROAD-1, where the roadmap lives: Overview becomes it ("A I guess?"). Its top level is the parts in order; sorting by attention stays as a second view.
+- The place is also the hub for later changes: "the central hub for later additions/changes to the roadmap, order of points, todos etc."
+- A sketch shown in the session, to which she said "I think that's a good start": a part's row with a drag handle, number, name, state, and counts of settled records and open points; unfolded, its plan with the plan's step, what was settled, and its open points; "Plan this part" on a part without a plan; a mark "needs a mock" on a part; parked and dropped parts folded under the list; a flat list of to-dos under the parts, each tagged with a part or none; and two views, "Parts" and "By attention".
+- A part's state comes from its plan: not planned, then the plan's step, then done.
+
+Open: how a plan for a part without a face skips the mock step (the smallest answer is a second plan workflow without it, chosen when the plan is created), whether "Plan this part" is her act or the session's proposal, how a change she makes in the hub reaches the session, and how to keep an open point, a to-do, and a task visibly apart.
+Later, not in a first version: which part depends on which, milestones, dates.
 
 ## Not walked yet
 
