@@ -109,7 +109,7 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                 <li key={item.id} class="record-lines">
                   <span class="label">Parts</span>
                   <div>
-                    {item.items.map((each) => (
+                    {item.items.map((each, at) => (
                       <Link
                         key={each.id}
                         id={each.id}
@@ -117,7 +117,8 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                         href={boardPath(project)}
                       >
                         <Milestone size={14} aria-hidden="true" />
-                        <span>{each.name}</span>
+                        <span class="part-number">{at + 1}</span>
+                        <span class="part-line-name">{each.name}</span>
                         <span class="meta">{each.text}</span>
                         {each.mock && <span class="tag">Needs a mock</span>}
                       </Link>

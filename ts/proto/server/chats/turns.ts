@@ -34,6 +34,8 @@ export function chatTurns(deps: Deps) {
   const real = new Map<string, Turn>();
   // The chats whose running turn has given its reply.
   const spoke = new Set<string>();
+  // The chats whose running turn was asked once to look at its reply again.
+  const asked = new Set<string>();
   const says = (log: ChatLog, text: string) => log.put({ kind: "message", by: "session", text });
 
   // A real session's turn: it is handed everything the person said and did since the last one.
@@ -45,6 +47,7 @@ export function chatTurns(deps: Deps) {
     const upTo = log.events.length;
     working.set(log.project, "Working");
     spoke.delete(log.project);
+    asked.delete(log.project);
     const turn = await run(log.project, input, from);
     log.turns.push({ upTo, conversation: turn.conversation, rules: turn.rules });
     real.set(log.project, turn);
@@ -124,5 +127,15 @@ export function chatTurns(deps: Deps) {
       return null;
     },
     replied: (project: string) => void spoke.add(project),
+    // Whether a real session's reply is sent back once before it is taken: true the first time
+    // in a turn that made calls of its own, whose lines the page shows already.
+    sendsBack(log: ChatLog): boolean {
+      if (!deps.runTurn || asked.has(log.project)) return false;
+      const made = log.events
+        .slice(log.turns.at(-1)?.upTo)
+        .some((event) => event.by === "session" && event.kind === "call");
+      if (made) asked.add(log.project);
+      return made;
+    },
   };
 }

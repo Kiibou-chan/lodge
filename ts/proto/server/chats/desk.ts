@@ -13,6 +13,9 @@ import { chatTurns, type RunTurn } from "./turns.ts";
 import type { Answer, Chat, ChatEvent } from "./types.ts";
 
 const AGENT = "claude-code";
+// What a session is told once when it replies in a turn that made calls.
+const SECOND_LOOK =
+  "Not taken yet. The page shows every record, part, point, and proposal of this turn as a line, with its text. Strike from your reply every sentence that says what those lines say, including why the parts are in their order where the proposal says it. Then send say again: with what is left, or with an empty text where nothing is left.";
 // How long the desk waits after a change before it writes a chat to its file.
 const SAVE_MS = 800;
 // The local date, as a new project's default name carries it.
@@ -205,6 +208,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     const seeder = deps.seeders.get(log.project);
     const refusal = seeder ? turns.refusal(log.project) : "this project is read only here";
     if (!seeder || refusal !== null) return { error: refusal };
+    const reply = body["tool"] === "say" && String(body["text"] ?? "").trim() !== "";
+    if (reply && turns.sendsBack(log)) return { error: SECOND_LOOK };
     try {
       const result = await sessionCall(sessionTools(seeder, log), log, body);
       if (body["tool"] === "say") turns.replied(log.project);

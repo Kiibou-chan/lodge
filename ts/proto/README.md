@@ -423,7 +423,7 @@ The first version, built from the sketch she called "a good start".
 - **A part is one call in the chat's list** (`part`): a name, one line on what it is, a mark that it needs a mock, and the earlier records and open points that belong to it.
   Later records and open points name their part themselves.
   In the chat a part is one line where it came up.
-- **The first chat ends in a roadmap, not in a plan**: the session names the parts and proposes "Set up the roadmap", which lists them; her yes puts them on the roadmap and creates no plan.
+- **The first chat ends in a roadmap, not in a plan**: the session names the parts, which the chat lists in their order, and proposes the roadmap under them; her yes puts them on the roadmap and creates no plan.
   The made-up seed swap ends this way.
 - **Overview opens on the roadmap** (`web/screens/roadmap/`): the parts in order, each with its place, name, how far it is (proposed, not planned, its plan's step), and how much the chat settled and left open for it.
   Unfolded, a part shows its plan, those records, and those open points.
@@ -433,6 +433,7 @@ The first version, built from the sketch she called "a good start".
 - **To-dos** stand under the parts: one line each, with a part or none, added by her or by the session (`todo`, `todo-done`).
 - **A plan's page names its part**, links back to the roadmap, and lists what was settled for that part.
 - **Beside the chat, the records group by part**, with a switch to the areas of the specification; an open point in the form carries its part's name.
+- **A reply that retells the turn** (her, 2026-11-30: "that's still duplicate information"): the instructions alone did not stop it, so a session's reply in a turn that made calls is sent back once, with the request to strike what the lines already say; a turn may end with no reply.
 - **A turn that ends without its reply says so in the chat.**
   The first real turn with these calls tried to make them through a shell function, which the session's shell refuses, and ended silent; the instructions now ask for one call per command.
 

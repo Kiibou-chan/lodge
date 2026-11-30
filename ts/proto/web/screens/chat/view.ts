@@ -60,8 +60,6 @@ export type Proposed = Placed & {
   readonly text: string;
   readonly state: "asks" | "done" | "declined";
   readonly made: string | null;
-  // The names of the parts a roadmap proposal asks the go for.
-  readonly parts: readonly string[];
 };
 // A part of the project, where the session named it.
 export type Named = Placed & {
@@ -223,7 +221,6 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           text: event.text,
           state: answer ? (answer.accept ? "done" : "declined") : "asks",
           made: answer?.made ?? null,
-          parts: (roadmap.asked.get(id) ?? []).flatMap((part) => names.get(part) ?? []),
         });
         break;
       }

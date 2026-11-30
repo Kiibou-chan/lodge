@@ -15,11 +15,9 @@ const ACCEPT: Readonly<Record<Proposed["operation"], string>> = {
 const OUTCOME = { done: "Done", declined: "Not done" } as const;
 // What pressing the accepting button does, beyond what the session wrote about its proposal.
 const EFFECT: Readonly<Record<Proposed["operation"], string>> = {
-  "project-rename": "Changes the project's name and its address.",
-  "task-new":
-    "Creates a plan in this project. It waits at its first step, and nothing is built before you move it on.",
-  roadmap:
-    "Puts these parts on the roadmap in Overview. No plan is created yet: you start each part's plan from its row.",
+  "project-rename": "Changes the name and the address.",
+  "task-new": "The plan waits at its first step. Nothing is built before you move it on.",
+  roadmap: "The parts go on the roadmap in Overview. No plan is created yet.",
 };
 
 interface Props {
@@ -58,18 +56,11 @@ export function ActionLine({ project, item, onChanged }: Props) {
   return (
     <div class="action-line" id={item.id} data-tone="start">
       <Zap size={14} aria-hidden="true" />
-      <p>
-        <strong>{item.title}</strong> <span class="meta">{item.text}</span>
-        <br />
-        <span class="meta">{EFFECT[item.operation]}</span>
-      </p>
-      {item.parts.length > 0 && (
-        <ol class="proposed-parts">
-          {item.parts.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ol>
-      )}
+      <div class="action-text">
+        <strong>{item.title}</strong>
+        <p>{item.text}</p>
+        <p class="meta">{EFFECT[item.operation]}</p>
+      </div>
       <span class="button-row">
         <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
           {ACCEPT[item.operation]}

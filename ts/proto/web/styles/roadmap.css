@@ -204,17 +204,11 @@
 .todo-form input {
   flex: 1 1 14rem;
 }
-.proposed-parts {
-  flex-basis: 100%;
-  padding-left: 2.6rem;
-  list-style: decimal;
-  font-size: var(--text-small);
-}
 .part-line {
   flex-wrap: wrap;
   text-decoration: none;
 }
-.part-line > span:first-of-type {
+.part-line-name {
   color: var(--ink);
 }
 .part-line .meta {
