@@ -19,8 +19,11 @@ const GAP = { yes: null, partly: "Partly in lodge", no: "Not in lodge yet" } as 
 const WHO = { person: "You", session: "Session" } as const;
 
 // The arguments of a call, without what every event carries.
-const argsOf = ({ id, at, by, kind, ...rest }: ChatEvent) =>
-  "tool" in rest ? JSON.stringify({ ...rest, tool: undefined }, null, 1) : "";
+function argsOf({ id, at, by, kind, ...rest }: ChatEvent): readonly [string, string][] {
+  return Object.entries(rest)
+    .filter(([name]) => name !== "tool")
+    .map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]);
+}
 
 // The chat as a session reads it back: every message, and every call to lodge by the person or
 // the session, in order. The page draws the chat from this list alone.
@@ -34,21 +37,24 @@ export function ChatCalls({ chat }: { readonly chat: Chat }) {
       <ol>
         {chat.events.map((event) => (
           <li key={event.id} class="call-row" data-by={event.by}>
-            <span class="meta">
-              {stamp(event.at)} · {WHO[event.by]}
-            </span>
+            <span class="meta">{stamp(event.at)}</span>
+            <span class="meta">{WHO[event.by]}</span>
             {event.kind === "message" ? (
               <p class="call-text">{event.text}</p>
             ) : (
-              <>
+              <p class="call-made">
                 <code>{event.tool}</code>
                 {GAP[IN_LODGE[event.tool]] && (
                   <span class="kind" data-tone="held">
                     {GAP[IN_LODGE[event.tool]]}
                   </span>
                 )}
-                <pre class="call-args">{argsOf(event)}</pre>
-              </>
+                {argsOf(event).map(([name, value]) => (
+                  <span key={name} class="call-arg">
+                    <span class="meta">{name}</span> {value}
+                  </span>
+                ))}
+              </p>
             )}
           </li>
         ))}
