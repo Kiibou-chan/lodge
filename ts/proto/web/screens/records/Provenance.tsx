@@ -1,6 +1,6 @@
 import type { Shown } from "../../api/records.ts";
 import { Fold } from "../../parts/Fold.tsx";
-import { RecordLink } from "../../parts/RecordLink.tsx";
+import { Ref } from "../../parts/Ref.tsx";
 
 interface Props {
   readonly project: string;
@@ -21,7 +21,7 @@ export function Provenance({ project, level3 }: Props) {
       )}
       {level3.workItem && (
         <p class="meta">
-          Work item <code>{level3.workItem}</code>
+          Work item <Ref project={project} id={level3.workItem} />
         </p>
       )}
       <dl class="facts">
@@ -29,7 +29,7 @@ export function Provenance({ project, level3 }: Props) {
           <>
             <dt key={`${label}${id}`}>{label}</dt>
             <dd>
-              <RecordLink project={project} id={id} />
+              <Ref project={project} id={id} />
               {status !== "current" && <span class="status">{status}</span>}
             </dd>
           </>

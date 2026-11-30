@@ -2,6 +2,7 @@ import { Link } from "wouter-preact";
 import type { WaitingItem } from "../../api/types.ts";
 import { Age } from "../../parts/Age.tsx";
 import { ProjectTag } from "../../parts/mark/ProjectTag.tsx";
+import { Linked } from "../../parts/Ref.tsx";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
 import { headline, itemKey, KINDS, kindLabel } from "./kinds.ts";
 
@@ -30,7 +31,9 @@ export function WaitingRow({ item, active }: Props) {
       >
         <span class="row-head">
           <kind.icon size={14} aria-hidden="true" />
-          <span class="row-line">{line}</span>
+          <span class="row-line">
+            <Linked project={item.project} text={line} plain />
+          </span>
           <span class={old ? "old" : undefined}>
             <Age at={item.at} />
           </span>

@@ -3,10 +3,10 @@ import { listProjects } from "../../api/records.ts";
 import { listTasks, readPositions } from "../../api/tasks.ts";
 import { Memory } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
+import { boardPath } from "../../parts/taskPaths.ts";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
-import { boardPath } from "../tasks/paths.ts";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { TaskRow } from "../tasks/TaskRow.tsx";
 

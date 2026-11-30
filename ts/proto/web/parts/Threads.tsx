@@ -6,6 +6,7 @@ import { answered } from "../state/waiting.ts";
 import { Age } from "./Age.tsx";
 import { CheckedText } from "./check/CheckedText.tsx";
 import { Memory } from "./Memory.tsx";
+import { Linked, Ref } from "./Ref.tsx";
 import { TextForm } from "./TextForm.tsx";
 import { useAction } from "./useAction.ts";
 
@@ -27,7 +28,7 @@ function ThreadView({
   return (
     <article class="thread" id={thread.id}>
       <header class="meta">
-        {thread.raises} · {thread.state} · <code>{thread.id}</code>
+        {thread.raises} · {thread.state} · <Ref project={project} id={thread.id} own />
       </header>
       <ol class="messages">
         {thread.messages.map((message, index) => (
@@ -38,14 +39,20 @@ function ThreadView({
               {message.where && ` · ${message.where}`} · <Age at={message.when} />
             </span>
             {message.by === person.value || message.for ? (
-              <p class="message-text">{message.text}</p>
+              <p class="message-text">
+                <Linked project={project} text={message.text} />
+              </p>
             ) : (
               <CheckedText
                 project={project}
                 target={messageTarget(thread.id, index)}
                 text={message.text}
               >
-                {(text) => <p class="message-text">{text}</p>}
+                {(text) => (
+                  <p class="message-text">
+                    <Linked project={project} text={text} />
+                  </p>
+                )}
               </CheckedText>
             )}
           </li>

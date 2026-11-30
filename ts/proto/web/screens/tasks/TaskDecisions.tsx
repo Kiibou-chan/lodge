@@ -1,5 +1,5 @@
 import type { TaskDecision } from "../../api/tasks.ts";
-import { RecordLink } from "../../parts/RecordLink.tsx";
+import { Ref } from "../../parts/Ref.tsx";
 
 interface Props {
   readonly project: string;
@@ -15,11 +15,9 @@ export function TaskDecisions({ project, decisions }: Props) {
         <ul class="cards">
           {decisions.map((decision) => (
             <li key={decision.id} class="card">
-              <RecordLink project={project} id={decision.id}>
-                {decision.title}
-              </RecordLink>
+              <Ref project={project} id={decision.id} title={decision.title} />
               <span class="meta">
-                {decision.decidedBy} · {decision.date.slice(0, 10)} · <code>{decision.id}</code>
+                {decision.decidedBy} · {decision.date.slice(0, 10)}
               </span>
             </li>
           ))}

@@ -4,7 +4,8 @@ import { confirmRecord, showRecord } from "../../api/records.ts";
 import { Age } from "../../parts/Age.tsx";
 import { CheckedText } from "../../parts/check/CheckedText.tsx";
 import { Fold } from "../../parts/Fold.tsx";
-import { Linked, RecordLink, recordPath } from "../../parts/RecordLink.tsx";
+import { RecordLink, recordPath } from "../../parts/RecordLink.tsx";
+import { Linked, Ref } from "../../parts/Ref.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { Threads } from "../../parts/Threads.tsx";
 import { useAction } from "../../parts/useAction.ts";
@@ -42,7 +43,7 @@ export function RecordPage({ project, id, onChanged }: Props) {
       </Link>
       <header class="detail-head">
         <StatusMark record={record} />
-        <code>{record.id}</code>
+        <Ref project={project} id={record.id} own />
         <span class="meta">
           {record.area ?? record.scope} · {record.decidedBy}
         </span>

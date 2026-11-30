@@ -1,11 +1,12 @@
 import { Link } from "wouter-preact";
 import { readPositions, readSteps, readTask, type TaskView } from "../../api/tasks.ts";
+import { Linked, Ref } from "../../parts/Ref.tsx";
 import { Threads } from "../../parts/Threads.tsx";
+import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { Artefacts } from "./Artefacts.tsx";
 import { History } from "./History.tsx";
 import { NowPanel } from "./NowPanel.tsx";
-import { boardPath, taskPath } from "./paths.ts";
 import { Sessions } from "./Sessions.tsx";
 import { TaskDecisions } from "./TaskDecisions.tsx";
 import { TaskRow } from "./TaskRow.tsx";
@@ -66,9 +67,14 @@ export function TaskPage({ project, id }: Props) {
       <header class="task-head">
         <h1>{task.title}</h1>
         <p class="meta">
-          {task.kind} · {task.state} · {task.assignee ?? "not assigned"} · <code>{task.id}</code>
+          {task.kind} · {task.state} · {task.assignee ?? "not assigned"} ·{" "}
+          <Ref project={project} id={task.id} own />
         </p>
-        {task.text && <p class="statement">{task.text}</p>}
+        {task.text && (
+          <p class="statement">
+            <Linked project={project} text={task.text} />
+          </p>
+        )}
       </header>
       <div class="task-body">
         <div class="task-main">
@@ -93,7 +99,7 @@ export function TaskPage({ project, id }: Props) {
           {workflow && <History moves={workflow.moves} />}
         </div>
         <aside class="task-side">
-          <Sessions sessions={view.sessions} />
+          <Sessions project={project} sessions={view.sessions} />
           <Artefacts project={project} artefacts={view.artefacts} />
           <TaskDecisions project={project} decisions={view.decisions} />
         </aside>

@@ -6,10 +6,9 @@ import { messageTarget } from "../../api/writing.ts";
 import { Age } from "../../parts/Age.tsx";
 import { CheckedText } from "../../parts/check/CheckedText.tsx";
 import { ProjectTag } from "../../parts/mark/ProjectTag.tsx";
-import { isRecordId, RecordLink } from "../../parts/RecordLink.tsx";
+import { Linked, Ref } from "../../parts/Ref.tsx";
 import { person } from "../../state/person.ts";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
-import { taskPath } from "../tasks/paths.ts";
 import { AnswerPanel } from "./answers/AnswerPanel.tsx";
 import { HeldContent } from "./HeldContent.tsx";
 import { KindMark } from "./KindMark.tsx";
@@ -36,7 +35,9 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
     const [first, ...rest] = text.split("\n");
     return (
       <>
-        <h2 class="question">{first}</h2>
+        <h2 class="question">
+          <Linked project={item.project} text={first ?? ""} />
+        </h2>
         {rest.length > 0 && !choice && <p class="question-more">{rest.join("\n")}</p>}
       </>
     );
@@ -64,29 +65,19 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
       <dl class="facts">
         {item.task && (
           <Fact name="Task">
-            <Link href={taskPath(item.project, item.task.id)} class="record-link">
-              {item.task.title}
-            </Link>{" "}
-            <code>{item.task.id}</code>
+            <Ref project={item.project} id={item.task.id} title={item.task.title} />
             {item.task.step && <span class="step">{item.task.step}</span>}
           </Fact>
         )}
         {item.about && item.about.id !== item.task?.id && (
           <Fact name="About">
-            {isRecordId(item.about.id) ? (
-              <RecordLink project={item.project} id={item.about.id}>
-                {item.about.title ?? item.about.id}
-              </RecordLink>
-            ) : (
-              item.about.title
-            )}{" "}
-            <code>{item.about.id}</code>
+            <Ref project={item.project} id={item.about.id} title={item.about.title ?? undefined} />
           </Fact>
         )}
         <Fact name={item.kind === "thread" ? "Asked by" : "From"}>{item.by}</Fact>
         {"session" in item && item.session && (
           <Fact name="Session">
-            <code>{item.session}</code>
+            <Ref project={item.project} id={item.session} />
           </Fact>
         )}
         {"agent" in item && <Fact name="Agent">{item.agent}</Fact>}

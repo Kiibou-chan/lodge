@@ -1,9 +1,14 @@
 import type { Session } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
+import { Ref } from "../../parts/Ref.tsx";
 
 const MARK: Readonly<Record<string, string>> = { done: "✓", doing: "▸" };
 
-function SessionCard({ session }: { readonly session: Session }) {
+interface CardProps {
+  readonly project: string;
+  readonly session: Session;
+}
+function SessionCard({ project, session }: CardProps) {
   const live = session.ended === null;
   return (
     <li class="card">
@@ -12,7 +17,7 @@ function SessionCard({ session }: { readonly session: Session }) {
           {live ? "Running" : "Ended"}
         </span>{" "}
         · {session.agent}
-        {session.stamp && ` · ${session.stamp.step}`} · <code>{session.id}</code> ·{" "}
+        {session.stamp && ` · ${session.stamp.step}`} · <Ref project={project} id={session.id} /> ·{" "}
         <Age at={session.ended?.at ?? session.started} />
       </span>
       {session.status && <p>{session.status}</p>}
@@ -28,7 +33,11 @@ function SessionCard({ session }: { readonly session: Session }) {
     </li>
   );
 }
-export function Sessions({ sessions }: { readonly sessions: readonly Session[] }) {
+interface Props {
+  readonly project: string;
+  readonly sessions: readonly Session[];
+}
+export function Sessions({ project, sessions }: Props) {
   const newestFirst = [...sessions].reverse();
   return (
     <section>
@@ -38,7 +47,7 @@ export function Sessions({ sessions }: { readonly sessions: readonly Session[] }
       ) : (
         <ul class="cards">
           {newestFirst.map((session) => (
-            <SessionCard key={session.id} session={session} />
+            <SessionCard key={session.id} project={project} session={session} />
           ))}
         </ul>
       )}

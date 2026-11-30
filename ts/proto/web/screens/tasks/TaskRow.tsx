@@ -1,6 +1,6 @@
 import { Link } from "wouter-preact";
 import type { Position, Task } from "../../api/tasks.ts";
-import { taskPath } from "./paths.ts";
+import { taskPath } from "../../parts/taskPaths.ts";
 
 interface Props {
   readonly project: string;
@@ -16,7 +16,7 @@ export function TaskRow({ project, task, position }: Props) {
       </span>
       <span class="task-title">{task.title}</span>
       <span class="meta">
-        {task.kind} · {task.assignee ?? "not assigned"} · <code>{task.id}</code>
+        {task.kind} · {task.assignee ?? "not assigned"}
       </span>
     </Link>
   );
