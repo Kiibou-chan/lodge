@@ -27,7 +27,8 @@ export interface Roadmap {
   // The part each record and each open point of the chat belongs to.
   readonly ofRecord: ReadonlyMap<string, string>;
   readonly ofPoint: ReadonlyMap<string, string>;
-  // The parts each roadmap proposal asks the go for.
+  // The parts each roadmap proposal asks the go for: as they stand while it waits, and as they
+  // stood when it was answered.
   readonly asked: ReadonlyMap<string, readonly string[]>;
   // The roadmap proposal that waits for the person's answer.
   readonly waits: string | null;
@@ -43,6 +44,8 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
   const ofPoint = new Map<string, string>();
   const asked = new Map<string, readonly string[]>();
   const open = new Set<string>();
+  const records = new Set<string>();
+  const proposed = () => order.filter((each) => parts.get(each)?.state === "proposed");
   const change = (id: string, how: Partial<Part>) => {
     const part = parts.get(id);
     if (part) parts.set(id, { ...part, ...how });
@@ -69,6 +72,26 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
         for (const part of event.parts) parts.delete(part);
         order = order.filter((each) => parts.has(each));
         break;
+      // A change to a part outdates what a check found about it.
+      case "part-edit": {
+        const { name, text, mock } = event;
+        change(event.part, {
+          ...(name !== undefined ? { name } : {}),
+          ...(text !== undefined ? { text } : {}),
+          ...(mock !== undefined ? { mock } : {}),
+          notes: [],
+        });
+        break;
+      }
+      case "place":
+        for (const item of event.items) {
+          const of = records.has(item) ? ofRecord : ofPoint;
+          change(of.get(item) ?? "", { notes: [] });
+          if (event.part === null) of.delete(item);
+          else of.set(item, event.part);
+        }
+        if (event.part !== null) change(event.part, { notes: [] });
+        break;
       case "part-move": {
         order = order.filter((each) => each !== event.part);
         const at = event.before === null ? -1 : order.indexOf(event.before);
@@ -83,12 +106,9 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
         break;
       case "propose":
         if (event.operation !== "roadmap") break;
-        asked.set(
-          id,
-          order.filter((each) => parts.get(each)?.state === "proposed"),
-        );
+        asked.set(id, proposed());
         open.add(id);
-        for (const part of asked.get(id) ?? [])
+        for (const part of proposed())
           change(part, {
             notes: (event.findings ?? []).flatMap((each) =>
               each.part === part ? [each.text] : [],
@@ -96,11 +116,13 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
           });
         break;
       case "answer":
-        if (!open.delete(event.proposal) || !event.accept) break;
-        for (const part of asked.get(event.proposal) ?? [])
-          if (parts.get(part)?.state === "proposed") change(part, { state: "on" });
+        // The go is for the parts as they are proposed when it is given.
+        if (!open.delete(event.proposal)) break;
+        asked.set(event.proposal, proposed());
+        if (event.accept) for (const part of proposed()) change(part, { state: "on" });
         break;
       case "add": {
+        records.add(event.record);
         const part = event.part ?? (event.replaces && ofRecord.get(event.replaces));
         if (part) ofRecord.set(event.record, part);
         break;
@@ -119,6 +141,7 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
       default:
     }
   }
+  for (const id of open) asked.set(id, proposed());
   const kept = (of: Map<string, string>) => new Map([...of].filter(([, part]) => parts.has(part)));
   return {
     parts: order.flatMap((id) => parts.get(id) ?? []),

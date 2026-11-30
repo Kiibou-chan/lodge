@@ -82,7 +82,17 @@ type Call =
     }
   // The session took back parts it named, before the person's go, to name them again.
   | { readonly tool: "parts-withdraw"; readonly parts: readonly string[] }
-  // The person put a part before another one, or last.
+  // A part's name, its line, or whether it has a face was changed, in place.
+  | {
+      readonly tool: "part-edit";
+      readonly part: string;
+      readonly name?: string;
+      readonly text?: string;
+      readonly mock?: boolean;
+    }
+  // Records and open points of the chat were put into a part, or out of every part.
+  | { readonly tool: "place"; readonly items: readonly string[]; readonly part: string | null }
+  // A part was put before another one, or last.
   | { readonly tool: "part-move"; readonly part: string; readonly before: string | null }
   // The person parked a part, dropped it, or took it up again.
   | { readonly tool: "part-set"; readonly part: string; readonly state: PartStanding }
@@ -141,6 +151,16 @@ export const chatOrigin = (project: string, task: string) =>
 // What the person does on the roadmap; each is kept as a call in the chat's list.
 export const addPart = (project: string, name: string, text: string, mock: boolean) =>
   call("chat-part-add", { project, name, text, mock });
+export const editPart = (
+  project: string,
+  part: string,
+  name: string,
+  text: string,
+  mock: boolean,
+) => call("chat-part-edit", { project, part, name, text, mock });
+// Puts records and open points of the chat into a part, or out of every part.
+export const placeItems = (project: string, items: readonly string[], part: string | null) =>
+  call("chat-place", { project, items, part });
 // Puts a part before another one, or last.
 export const movePart = (project: string, part: string, before: string | null) =>
   call("chat-part-move", { project, part, before });

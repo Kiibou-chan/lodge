@@ -1,24 +1,26 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical } from "lucide-preact";
-import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { PartNotes } from "../../parts/PartNotes.tsx";
-import { Ref } from "../../parts/Ref.tsx";
 import { sentence } from "../../parts/sentence.ts";
 import { chatPath } from "../../parts/taskPaths.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
 import { stepOf, type Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
 import type { Point, Recorded } from "../chat/view.ts";
+import { type PartFields, PartForm } from "./PartForm.tsx";
+import { PartHolds, type Placing } from "./PartHolds.tsx";
 import type { DragOrder } from "./useDragOrder.ts";
 
 // What the person can do to a part from its row.
 interface PartActs {
   readonly plan: () => void;
   readonly set: (state: PartStanding) => void;
+  readonly edit: (fields: PartFields) => void;
   // Absent for the first and the last row, and for a part that is not on the list.
   readonly up?: (() => void) | undefined;
   readonly down?: (() => void) | undefined;
@@ -39,6 +41,7 @@ interface Props {
   readonly onToggle: () => void;
   readonly drag: DragOrder | null;
   readonly acts: PartActs;
+  readonly placing: Placing;
 }
 
 // How far a part is: waiting for the go, without a plan, or at its plan's step.
@@ -49,20 +52,13 @@ function standingOf({ part, group, views }: Pick<Props, "part" | "group" | "view
   return { text: sentence(step), done: group.task.state === "done", tone: undefined };
 }
 
-function Section({ title, children }: { title: string; children: ComponentChildren }) {
-  return (
-    <section>
-      <h3 class="label">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
 // One part of the roadmap as a row: its place, its name, how far it is, and how much the chat
 // settled and left open for it. Unfolded, it shows its plan, those records, and those points.
 export function PartRow(props: Props) {
   const { project, part, number, records, points, group, views, open, onToggle, drag, acts } =
     props;
+  const { placing } = props;
+  const [editing, setEditing] = useState(false);
   const standing = standingOf(props);
   const Chevron = open ? ChevronDown : ChevronRight;
   const listed = part.state === "on" || part.state === "proposed";
@@ -118,7 +114,17 @@ export function PartRow(props: Props) {
       </div>
       {open && (
         <div class="part-body">
-          {part.text !== "" && <p>{part.text}</p>}
+          {editing ? (
+            <PartForm
+              initial={part}
+              submit="Save the changes"
+              busy={acts.busy}
+              onSubmit={acts.edit}
+              onClose={() => setEditing(false)}
+            />
+          ) : (
+            part.text !== "" && <p>{part.text}</p>
+          )}
           <PartNotes notes={checked} />
           {bare && (
             <p class="meta">
@@ -145,36 +151,13 @@ export function PartRow(props: Props) {
               </p>
             )
           )}
-          {records.length > 0 && (
-            <Section title={`Recorded · ${records.length}`}>
-              <ul class="part-refs">
-                {records.map((each) => (
-                  <li key={each.id}>
-                    <Ref project={project} id={each.record} title={each.title} />
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-          {points.length > 0 && (
-            <Section title={`Open points · ${points.length}`}>
-              <ul class="part-points">
-                {points.map((point) => (
-                  <li key={point.id}>
-                    {point.text}
-                    {point.answer !== null && (
-                      <span class="meta"> · Answered, not recorded yet</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <Link class="meta" href={chatPath(project)}>
-                {points.length === 1
-                  ? "Answer this point in the chat"
-                  : "Answer these points in the chat"}
-              </Link>
-            </Section>
-          )}
+          <PartHolds
+            project={project}
+            records={records}
+            points={points}
+            part={part.id}
+            placing={placing}
+          />
           <div class="button-row part-acts">
             {acts.up && (
               <button
@@ -197,6 +180,11 @@ export function PartRow(props: Props) {
               >
                 <ArrowDown size={15} aria-hidden="true" />
               </button>
+            )}
+            {!editing && (
+              <Button variant="quiet" disabled={acts.busy} onClick={() => setEditing(true)}>
+                Edit this part
+              </Button>
             )}
             {listed ? (
               <>

@@ -81,8 +81,10 @@ export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
 // What a quiet line says about a call made beside the conversation, given the title of the
-// record, the text of the point, or the name of the part it concerns.
-function noticeOf(call: Call, title: string): string | null {
+// record, the text of the point, or the name of the part it concerns, and for records and points
+// that were moved the name of the part they went to.
+function noticeOf(call: Call, title: string, to = ""): string | null {
+  const who = call.by === "person" ? "You" : "The session";
   switch (call.tool) {
     case "stop":
       return "You stopped the reply.";
@@ -101,7 +103,13 @@ function noticeOf(call: Call, title: string): string | null {
     case "part":
       return `You added the part “${call.name}” to the roadmap.`;
     case "part-move":
-      return `You moved the part “${title}” on the roadmap.`;
+      return `${who} moved the part “${title}” on the roadmap.`;
+    case "part-edit":
+      return `${who} edited the part “${title}”.`;
+    case "place":
+      return call.part === null
+        ? `${who} removed ${title} from its part.`
+        : `${who} moved ${title} to the part “${to}”.`;
     case "part-set":
       return {
         on: `You put the part “${title}” back on the list.`,
@@ -146,6 +154,19 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   const roadmap = roadmapOf(events);
   const names = new Map(roadmap.parts.map((part) => [part.id, part.name]));
   const todos = new Map(roadmap.todos.map((todo) => [todo.id, todo.text]));
+  // How a line names records and points that were moved: the one by its title, several by number.
+  const placed = (ids: readonly string[]) => {
+    const [first] = ids;
+    if (ids.length === 1)
+      return `“${titles.get(first ?? "") ?? points.get(first ?? "")?.text ?? ""}”`;
+    const records = ids.filter((id) => titles.has(id)).length;
+    return [
+      records > 0 && count(records, "record"),
+      ids.length > records && count(ids.length - records, "open point"),
+    ]
+      .filter(Boolean)
+      .join(" and ");
+  };
   const items: ChatItem[] = [];
   for (const event of events) {
     const { id, at } = event;
@@ -245,10 +266,13 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
             ? points.get(event.point)?.text
             : event.tool === "todo-done"
               ? todos.get(event.todo)
-              : "part" in event
-                ? names.get(event.part ?? "")
-                : titles.get(record);
-        const text = noticeOf(event, about ?? "");
+              : event.tool === "place"
+                ? placed(event.items)
+                : "part" in event
+                  ? names.get(event.part ?? "")
+                  : titles.get(record);
+        const to = event.tool === "place" ? names.get(event.part ?? "") : "";
+        const text = noticeOf(event, about ?? "", to);
         if (text) items.push({ kind: "notice", id, at, text });
       }
     }

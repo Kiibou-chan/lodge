@@ -21,12 +21,15 @@ export function standing(log: ChatLog): Standing {
   let order: string[] = [];
   const ofRecord = new Map<string, string>();
   const ofPoint = new Map<string, string>();
+  // The roadmap proposals that wait for the person's answer.
   const asked = new Map<string, readonly string[]>();
   const proposed = () => order.filter((id) => parts.get(id)?.state === "proposed");
-  const set = (id: string, state: StandingPart["state"]) => {
+  const change = (id: string, how: Partial<StandingPart>) => {
     const part = parts.get(id);
-    if (part) parts.set(id, { ...part, state });
+    if (part) parts.set(id, { ...part, ...how });
   };
+  const set = (id: string, state: StandingPart["state"]) => change(id, { state });
+  const records = new Set<string>();
   for (const event of log.events) {
     if (event.kind !== "call") continue;
     switch (event.tool) {
@@ -40,6 +43,22 @@ export function standing(log: ChatLog): Standing {
         for (const id of event.parts) parts.delete(id);
         order = order.filter((id) => parts.has(id));
         break;
+      case "part-edit": {
+        const { name, text, mock } = event;
+        change(event.part, {
+          ...(name !== undefined ? { name } : {}),
+          ...(text !== undefined ? { text } : {}),
+          ...(mock !== undefined ? { mock } : {}),
+        });
+        break;
+      }
+      case "place":
+        for (const item of event.items) {
+          const of = records.has(item) ? ofRecord : ofPoint;
+          if (event.part === null) of.delete(item);
+          else of.set(item, event.part);
+        }
+        break;
       case "part-move": {
         order = order.filter((id) => id !== event.part);
         const at = event.before === null ? -1 : order.indexOf(event.before);
@@ -50,14 +69,16 @@ export function standing(log: ChatLog): Standing {
         set(event.part, event.state);
         break;
       case "propose":
-        if (event.operation === "roadmap") asked.set(event.id, proposed());
+        if (event.operation === "roadmap") asked.set(event.id, []);
         break;
+      // The go is for the parts as they are proposed when it is given.
       case "answer":
-        if (event.accept) for (const id of asked.get(event.proposal) ?? []) set(id, "on");
-        asked.delete(event.proposal);
+        if (asked.delete(event.proposal) && event.accept)
+          for (const id of proposed()) set(id, "on");
         break;
       // A record that corrects an earlier one stays in the earlier one's part.
       case "add": {
+        records.add(event.record);
         const part = event.part ?? (event.replaces && ofRecord.get(event.replaces));
         if (part) ofRecord.set(event.record, part);
         break;
@@ -73,6 +94,6 @@ export function standing(log: ChatLog): Standing {
     parts: order.flatMap((id) => parts.get(id) ?? []),
     ofRecord: kept(ofRecord),
     ofPoint: kept(ofPoint),
-    asked: [...asked.values()].at(-1) ?? [],
+    asked: asked.size > 0 ? proposed() : [],
   };
 }

@@ -131,7 +131,9 @@ The calls the prototype's chat uses, as the agent proposes them; the list is her
 | `stop` | her | Stops the reply that runs | No |
 | `part` | either | Names one part of the project, with one line on it, whether it needs a mock, and the earlier records and points that belong to it; its ID names the part | No |
 | `parts-withdraw` | session | Takes back the parts it named before the person's go, to name them again after a check of the roadmap | No |
-| `part-move`, `part-set`, `part-plan` | her | On the roadmap: puts a part before another, moves it to later or drops it or takes it up again, and creates its plan | No; the plan itself is `task-new` |
+| `part-edit` | either | Changes a part's name, its line, or whether it needs a mock, in place | No |
+| `place` | either | Puts records and open points of the chat into a part, or out of every part | No |
+| `part-move`, `part-set`, `part-plan` | her, and `part-move` the session too | On the roadmap: puts a part before another, moves it to later or drops it or takes it up again, and creates its plan | No; the plan itself is `task-new` |
 | `todo`, `todo-done` | either, her | Notes something to do that is too small for a plan, and ticks it off | No |
 
 Three things are not calls:

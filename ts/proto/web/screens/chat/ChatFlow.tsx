@@ -36,6 +36,14 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
     item.rewindable ? () => onRewind(item.id) : undefined;
   const { box, content } = useFollowEnd<HTMLDivElement, HTMLOListElement>();
   const watch = useSeen((ids) => void markSeen(project, ids));
+  // A part's number on the roadmap as it is now; none for a part that is not on the list.
+  const place = new Map(
+    chat.roadmap.parts
+      .filter((part) => part.state === "on" || part.state === "proposed")
+      .map((part, at) => [part.id, at + 1]),
+  );
+  const inOrder = <T extends { readonly id: string }>(parts: readonly T[]) =>
+    [...parts].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity));
   return (
     <div class="chat-flow" ref={box}>
       {items.length === 0 && (
@@ -111,11 +119,11 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                 <li key={item.id} class="record-lines">
                   <span class="label">Parts</span>
                   <div>
-                    {item.items.map((each, at) => (
+                    {inOrder(item.items).map((each) => (
                       <Fragment key={each.id}>
                         <Link id={each.id} class="record-line part-line" href={boardPath(project)}>
                           <Milestone size={14} aria-hidden="true" />
-                          <span class="part-number">{at + 1}</span>
+                          <span class="part-number">{place.get(each.id)}</span>
                           <span class="part-line-name">{each.name}</span>
                           <span class="meta">{each.text}</span>
                           {each.mock && <span class="tag">Needs a mock</span>}

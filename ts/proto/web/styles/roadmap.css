@@ -126,6 +126,36 @@
   padding: 0.25rem 0 0.25rem 1rem;
   list-style: disc;
 }
+.part-refs li,
+.part-points li > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+}
+.part-points li {
+  display: list-item;
+}
+.move-to {
+  padding: 0.05rem 0.3rem;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+.move-to:hover,
+.move-to:focus-visible {
+  color: var(--ink);
+  border-color: var(--line);
+}
+.part-points .move-to {
+  margin-left: 0.6rem;
+}
+.apart {
+  padding: 0 0 0.5rem;
+}
 .part-acts {
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);

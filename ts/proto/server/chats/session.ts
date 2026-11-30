@@ -74,6 +74,25 @@ export async function sessionCall(
       const { name, mock } = { name: text("name"), mock: body["mock"] === true };
       return { part: tools.part({ name, text: text("text"), mock, records, points }).id };
     }
+    case "part-edit": {
+      const how = {
+        ...(body["name"] !== undefined ? { name: text("name") } : {}),
+        ...(body["text"] !== undefined ? { text: text("text") } : {}),
+        ...(typeof body["mock"] === "boolean" ? { mock: body["mock"] } : {}),
+      };
+      if (Object.keys(how).length === 0)
+        throw new Error('part-edit changes "name", "text", or "mock": give at least one');
+      return { id: tools.editPart(partOf(log, body["part"]).id, how).id };
+    }
+    case "part-move": {
+      const before = body["before"] == null ? null : partOf(log, body["before"]).id;
+      return { id: tools.movePart(partOf(log, body["part"]).id, before).id };
+    }
+    case "place": {
+      const items = [...texts("records").map(record), ...texts("points").map(point)];
+      if (items.length === 0) throw new Error('place needs "records" or "points"');
+      return { id: tools.place(items, part() ?? null).id };
+    }
     case "withdraw-parts": {
       const { parts, asked } = standing(log);
       if (asked.length > 0)

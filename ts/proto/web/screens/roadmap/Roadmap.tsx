@@ -2,8 +2,10 @@ import { Link } from "wouter-preact";
 import {
   addPart,
   addTodo,
+  editPart,
   movePart,
   type PartStanding,
+  placeItems,
   planPart,
   setPart,
   setTodoDone,
@@ -21,6 +23,7 @@ import type { Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
 import type { ChatView } from "../chat/view.ts";
 import { AddPart } from "./AddPart.tsx";
+import { PartHolds, type Placing } from "./PartHolds.tsx";
 import { PartRow } from "./PartRow.tsx";
 import { Todos } from "./Todos.tsx";
 import { useDragOrder } from "./useDragOrder.ts";
@@ -61,6 +64,17 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
   const records = chat.items
     .filter((item) => item.kind === "record")
     .filter((item) => !item.replaced);
+  const points = chat.points.filter((point) => point.state !== "settled");
+  const placing: Placing = {
+    targets: parts.filter((part) => part.state !== "dropped"),
+    busy: action.pending,
+    place: (item, part) => act(() => placeItems(project, [item], part)),
+  };
+  // The records and open points that belong to no part.
+  const apart = {
+    records: records.filter((each) => each.part === null),
+    points: points.filter((point) => point.part === null),
+  };
   const row = (part: Part, at: number | null) => (
     <PartRow
       key={part.id}
@@ -68,7 +82,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       part={part}
       number={at === null ? null : at + 1}
       records={records.filter((each) => each.part === part.id)}
-      points={chat.points.filter((point) => point.part === part.id && point.state !== "settled")}
+      points={points.filter((point) => point.part === part.id)}
       group={groups.find((group) => group.task.id === part.task)}
       views={views}
       open={open.includes(part.id)}
@@ -76,10 +90,12 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
         setOpen(open.includes(part.id) ? open.filter((id) => id !== part.id) : [...open, part.id])
       }
       drag={at === null ? null : drag}
+      placing={placing}
       acts={{
         busy: action.pending,
         plan: () => act(() => planPart(project, part.id)),
         set: (state) => act(() => setPart(project, part.id, state)),
+        edit: ({ name, text, mock }) => act(() => editPart(project, part.id, name, text, mock)),
         up:
           at !== null && at > 0
             ? () => act(() => movePart(project, part.id, listed[at - 1]?.id ?? null))
@@ -107,7 +123,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       <ol class="parts">{listed.map(row)}</ol>
       <AddPart
         busy={action.pending}
-        onAdd={(name, text, mock) => act(() => addPart(project, name, text, mock))}
+        onAdd={({ name, text, mock }) => act(() => addPart(project, name, text, mock))}
       />
       <Failure of={action} />
       {ASIDE.map(({ state, title }) => {
@@ -126,6 +142,23 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
           )
         );
       })}
+      {parts.length > 0 && apart.records.length + apart.points.length > 0 && (
+        <ListGroup
+          title="No part"
+          facts={[
+            apart.records.length > 0 && count(apart.records.length, "record"),
+            apart.points.length > 0 && count(apart.points.length, "open point"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          folded={fold.folded("apart", true)}
+          onFold={() => fold.toggleFold("apart", true)}
+        >
+          <div class="part-body apart">
+            <PartHolds project={project} {...apart} part={null} placing={placing} />
+          </div>
+        </ListGroup>
+      )}
       {loose.length > 0 && (
         <ListGroup
           title="Plans without a part"

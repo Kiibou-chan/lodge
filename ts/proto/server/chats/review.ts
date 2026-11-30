@@ -59,6 +59,6 @@ export function sentBack(log: ChatLog, findings: readonly Finding[]): string {
   return [
     "Not proposed yet. A check of the roadmap found:",
     ...findings.map((each) => `- ${each.part} "${names.get(each.part) ?? ""}": ${each.text}`),
-    "Fix what you agree with, and leave what you find wrong. To change parts, call withdraw-parts, which takes back every part you named, and name them again with part in the order and with the records and points they should have. Then propose the roadmap again. What the check still finds then is shown to the author on the part.",
+    "Fix what you agree with, and leave what you find wrong. Change a part in place with part-edit, part-move, and place; or call withdraw-parts, which takes back every part you named, and name them again. Then propose the roadmap again. What the check still finds then is shown to the author on the part.",
   ].join("\n");
 }

@@ -89,7 +89,17 @@ type Call =
     }
   // The session took back parts it named, before the person's go, to name them again.
   | { readonly tool: "parts-withdraw"; readonly parts: readonly string[] }
-  // The person put a part before another one, or last.
+  // A part's name, its line, or whether it has a face was changed, in place.
+  | {
+      readonly tool: "part-edit";
+      readonly part: string;
+      readonly name?: string;
+      readonly text?: string;
+      readonly mock?: boolean;
+    }
+  // Records and open points of the chat were put into a part, or out of every part.
+  | { readonly tool: "place"; readonly items: readonly string[]; readonly part: string | null }
+  // A part was put before another one, or last.
   | { readonly tool: "part-move"; readonly part: string; readonly before: string | null }
   // The person parked a part, dropped it, or took it up again.
   | { readonly tool: "part-set"; readonly part: string; readonly state: PartStanding }

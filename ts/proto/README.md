@@ -448,6 +448,15 @@ The first version, built from the sketch she called "a good start".
   One roadmap and faults the agent wrote itself: a small sample.
 - **A corrected record stays in its part**: the server dropped it from the part before, so a plan's "Recorded for this part" lost every record that was replaced (`server/chats/standing.ts` now reads a part's records the way the page does).
 
+- **A roadmap can be revised, before the go and after it** (her, 2026-11-30: "can a proposed roadmap be revised before it's accepted (or after)?", and of changing a part in place: "should be possible for me or the session"): a part's name, its line, and whether it has a screen change in place (`part-edit`), a record or an open point moves to another part or out of every part (`place`), and a part moves on the list (`part-move`).
+  She does it in Overview: "Edit this part" on the row, a "Move to part…" menu beside each record and open point, and a folded group "No part" for what belongs to none.
+  The session does it with the same three calls; each change shows as a quiet line in the chat, and going back takes it back like any other entry.
+- **A waiting roadmap proposal stands for the parts as they are when she answers**: a change to a proposed part and a further part the session names both join it, so nothing is proposed twice.
+  Before, a part named after the proposal was left out of it, and the session could not change a proposed part at all while the proposal waited.
+  A change to a part removes what the check found about it; nothing is checked again.
+
+Real turn for the revision, on the made-up tool shed: asked, while the proposal waited, to rename the third part, do the opening days second, and add a part for the damage ledger, the session made one `part-edit`, one `part-move`, one record, and one `part`, and ended the turn without a reply and without a second proposal.
+
 First real turn with the check, on a made-up tool shed whose brief asked for the reminders first: the session put them first, the check sent the proposal back, the session named the six parts again with members and tools before loans, said why in the proposal's line, and one finding was left on a part.
 That finding was a weak one, which is the check's cost: she reads what the session did not agree with, right or wrong.
 Not settled: the check does not know what she asked for, so it argued against her order; the session followed the check and gave its reason.
@@ -455,7 +464,7 @@ Not settled: the check does not know what she asked for, so it argued against he
 First real turn, on a made-up tool library: four records, four parts in an order with a reason, two of them marked as needing a mock, and one roadmap proposal.
 
 Not in lodge, beyond the calls themselves: a plan knows nothing of a part, and lodge has one list of steps for every plan, so the plan of a part without a face still starts at the mock step and cannot leave it.
-The agent's choices, not hers: that "Plan this part" is her button and not the session's proposal, that a part the session names is not on the roadmap before her go while one she adds is, and that a part cannot be renamed or its records moved to another part yet.
+The agent's choices, not hers: that "Plan this part" is her button and not the session's proposal, that a part the session names is not on the roadmap before her go while one she adds is, that the session changes a part on the roadmap without asking first, as it adds a record, and that a part added to a waiting proposal is not checked.
 
 ## Not there yet
 

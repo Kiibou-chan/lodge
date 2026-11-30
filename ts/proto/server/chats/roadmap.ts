@@ -18,6 +18,16 @@ export function partOf(log: ChatLog, id: unknown): Part {
   if (!part) throw new Error(`There is no part ${String(id)} in this project. Reload the page.`);
   return part;
 }
+// The records and open points of a chat among these IDs, or a refusal.
+function itemsOf(log: ChatLog, ids: unknown): readonly string[] {
+  const known = new Set([
+    ...callsOf(log, "add").map((each) => each.record),
+    ...callsOf(log, "open-point").map((each) => each.id),
+  ]);
+  if (!Array.isArray(ids) || ids.length === 0 || ids.some((id) => !known.has(id)))
+    throw new Error("This record or open point is no longer in the chat. Reload the page.");
+  return ids as string[];
+}
 // The plan that was created for a part, with the part it was created for.
 export const planned = (log: ChatLog, task: string) => {
   const made = callsOf(log, "part-plan").find((each) => each.task === task);
@@ -61,6 +71,26 @@ export function roadmapAct(
           name: text("name", "the part's name"),
           text: typeof body["text"] === "string" ? body["text"].trim() : "",
           ...(body["mock"] === true ? { mock: true } : {}),
+        }),
+      );
+    case "chat-part-edit":
+      return done(
+        log.put({
+          ...call,
+          tool: "part-edit",
+          part: partOf(log, body["part"]).id,
+          name: text("name", "the part's name"),
+          text: typeof body["text"] === "string" ? body["text"].trim() : "",
+          mock: body["mock"] === true,
+        }),
+      );
+    case "chat-place":
+      return done(
+        log.put({
+          ...call,
+          tool: "place",
+          items: itemsOf(log, body["items"]),
+          part: body["part"] == null ? null : partOf(log, body["part"]).id,
         }),
       );
     case "chat-part-move": {
