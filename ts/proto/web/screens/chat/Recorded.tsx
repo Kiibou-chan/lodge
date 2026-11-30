@@ -43,7 +43,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
           onClick={() => onPick(picked === card.id ? null : card.id)}
         >
           <standing.icon size={14} aria-label={standing.title} />
-          <span>{shown?.level1.title ?? card.record}</span>
+          <span>{shown?.level1.title ?? ""}</span>
           {!card.seen && <span class="fresh">New</span>}
         </button>
         {picked === card.id && shown && (
@@ -74,7 +74,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
       ))}
       {proposals.length > 0 && (
         <section>
-          <h2 class="label">Proposed work</h2>
+          <h2 class="label">Proposals</h2>
           <ul class="recorded-rows">
             {proposals.map((proposal) => (
               <li key={proposal.id}>

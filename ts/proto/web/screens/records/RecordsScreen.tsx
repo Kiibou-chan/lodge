@@ -81,23 +81,25 @@ export function RecordsScreen({ project, id }: Props) {
           </div>
         )}
       </div>
-      {wanted ? (
-        <RecordList
-          project={project}
-          records={found.data ?? []}
-          openId={openId}
-          empty={found.error ? failureText(found) : "No record matches your search."}
-        />
-      ) : tab === "Specification" ? (
-        <Outline project={project} areas={outline.data ?? []} openId={openId} />
-      ) : (
-        <DecisionGroups
-          project={project}
-          records={timeline.data?.items ?? []}
-          more={timeline.data?.more ?? 0}
-          openId={openId}
-        />
-      )}
+      {wanted
+        ? (found.data || found.error) && (
+            <RecordList
+              project={project}
+              records={found.data ?? []}
+              openId={openId}
+              empty={found.error ? failureText(found) : "No record matches your search."}
+            />
+          )
+        : tab === "Specification"
+          ? outline.data && <Outline project={project} areas={outline.data} openId={openId} />
+          : timeline.data && (
+              <DecisionGroups
+                project={project}
+                records={timeline.data.items}
+                more={timeline.data.more}
+                openId={openId}
+              />
+            )}
     </>
   );
   return (
