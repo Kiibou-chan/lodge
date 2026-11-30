@@ -2,6 +2,7 @@
 // side is made up; what its calls write and what its proposals make are real records and tasks.
 import type { Seeder } from "../seed/agent.ts";
 import { type ChatLog, chatLog } from "./log.ts";
+import { sessionCall } from "./session.ts";
 import { sessionTools } from "./tools.ts";
 import type { Chat, ChatEvent } from "./types.ts";
 
@@ -41,6 +42,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   // The status line of the turn that runs in a project's chat.
   const working = new Map<string, string>();
   const turns = new Map<string, ReturnType<typeof setTimeout>>();
+  // The projects whose chat a real session answers, and how far each was handed its chat.
+  const driven = new Map<string, number>();
   const logOf = (project: string) => {
     const kept = logs.get(project) ?? chatLog(project);
     logs.set(project, kept);
@@ -164,8 +167,29 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           return Promise.resolve(view(log));
         case "chat-say": {
           log.put({ kind: "message", by: "person", text: body["text"] as string });
-          takeTurn(log, body["text"] as string);
+          if (driven.has(log.project)) working.set(log.project, "Waiting for the session");
+          else takeTurn(log, body["text"] as string);
           return Promise.resolve({});
+        }
+        case "chat-drive":
+          driven.set(log.project, log.events.length);
+          return Promise.resolve({});
+        // What a real session's turn starts with: everything the person said and did since the
+        // session was last handed the chat.
+        case "chat-turn": {
+          const from = driven.get(log.project) ?? 0;
+          driven.set(log.project, log.events.length);
+          return Promise.resolve(log.events.slice(from).filter((event) => event.by === "person"));
+        }
+        // A call by a real session; its reply ends its turn. A refusal is its answer, not a
+        // failure of the request, so that the session can read it.
+        case "chat-call": {
+          const seeder = deps.seeders.get(log.project);
+          if (!seeder) return Promise.resolve({ error: "this project is read only here" });
+          if (body["tool"] === "say") working.delete(log.project);
+          return sessionCall(sessionTools(seeder, log), log, body).catch((error: unknown) => ({
+            error: error instanceof Error ? error.message : String(error),
+          }));
         }
         case "chat-stop":
           return Promise.resolve(stop(log));
