@@ -10,6 +10,8 @@ const instructions = async () =>
 
 export interface Turn {
   readonly conversation: string;
+  // Which text of the instructions the turn runs under.
+  readonly rules: string;
   // Settles when the session's process ends; with a text when it failed.
   readonly ended: Promise<string | null>;
   readonly stop: () => void;
@@ -17,22 +19,31 @@ export interface Turn {
 // Starts one turn of the real session of a project's chat: the Claude command line with the
 // chat's instruction text in place of its system prompt and the shell as its only tool. It runs
 // outside the repository, so that no project file steers it. Each turn leaves a conversation of
-// its own that continues the one of `from`, so that a rewind can continue an earlier one.
+// its own that continues the one of `from`, so that a rewind can continue an earlier one. A turn
+// under changed instructions continues none: the session's own earlier turns would pull it back
+// to what the instructions said then, so it reads the chat's list anew.
 export async function runTurn(
   project: string,
   input: readonly ChatEvent[],
-  from: string | null,
+  from: { readonly conversation: string; readonly rules?: string } | null,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
+  const text = await instructions();
+  const rules = Bun.hash(text).toString(36);
+  const resumed = from !== null && from.rules === rules;
+  const anew =
+    from !== null && !resumed
+      ? "This conversation of yours is new, and the chat is not: read it with chat-read first.\n"
+      : "";
   const process = Bun.spawn(
     [
       "claude",
       "--print",
-      `Project: ${project}\nTurn input:\n${JSON.stringify(input, null, 1)}`,
+      `Project: ${project}\n${anew}Turn input:\n${JSON.stringify(input, null, 1)}`,
       "--model",
       MODEL,
       "--system-prompt",
-      await instructions(),
+      text,
       "--tools",
       "Bash",
       "--allowedTools",
@@ -40,7 +51,7 @@ export async function runTurn(
       "--setting-sources",
       "local",
       "--strict-mcp-config",
-      ...(from === null ? [] : ["--resume", from, "--fork-session"]),
+      ...(resumed ? ["--resume", from.conversation, "--fork-session"] : []),
       "--session-id",
       conversation,
     ],
@@ -48,6 +59,7 @@ export async function runTurn(
   );
   return {
     conversation,
+    rules,
     ended: process.exited.then(async (code) =>
       code === 0 ? null : (await new Response(process.stderr).text()).trim() || `exit ${code}`,
     ),

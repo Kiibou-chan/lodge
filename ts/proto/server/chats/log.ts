@@ -2,9 +2,11 @@ import type { Rows } from "../rows.ts";
 import type { ChatEvent, Fresh } from "./types.ts";
 
 // A turn of a real session: how far the chat was handed to it, and the conversation it left.
-interface TurnMark {
+export interface TurnMark {
   readonly upTo: number;
   readonly conversation: string;
+  // Which text of the instructions the turn ran under.
+  readonly rules?: string;
 }
 // Something the person did beside the chat, as the server took it, under the event that notes it.
 interface Beside {

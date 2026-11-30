@@ -1,5 +1,5 @@
 import type { Seeder } from "../seed/agent.ts";
-import type { ChatLog } from "./log.ts";
+import type { ChatLog, TurnMark } from "./log.ts";
 import type { Turn } from "./runner.ts";
 import { sessionTools } from "./tools.ts";
 import type { ChatEvent } from "./types.ts";
@@ -18,7 +18,7 @@ const firstSentence = (text: string) =>
 export type RunTurn = (
   project: string,
   input: readonly ChatEvent[],
-  from: string | null,
+  from: TurnMark | null,
 ) => Promise<Turn>;
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
@@ -45,8 +45,8 @@ export function chatTurns(deps: Deps) {
     const upTo = log.events.length;
     working.set(log.project, "Working");
     spoke.delete(log.project);
-    const turn = await run(log.project, input, from?.conversation ?? null);
-    log.turns.push({ upTo, conversation: turn.conversation });
+    const turn = await run(log.project, input, from);
+    log.turns.push({ upTo, conversation: turn.conversation, rules: turn.rules });
     real.set(log.project, turn);
     const failed = await turn.ended;
     // A turn that was stopped or rewound away is no longer the one that runs.
