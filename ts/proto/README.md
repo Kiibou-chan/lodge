@@ -59,8 +59,8 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 - The frame: a rail of places at the left, a bar at the bottom below 761 pixels; Waiting carries the count.
 - Places not built yet say what they will hold, their step, and the specification entries they follow.
 - The waiting list beside the open item; at phone width one of the two, with a way back.
-- Rows: kind, project, age, what is asked, and the task or record it is about.
-- Filters by project and by kind, each shown once there is more than one to choose between.
+- Rows: what is asked and its age, then the kind, the task or record it is about, and the project.
+- The list is grouped by what an item needs, as described under "The waiting list by need"; a filter by project shows once there is more than one.
 - The open item: the question, its facts (task, step, record, asker, session), what a held item holds, and its answer.
 - Answers by kind: options as buttons and a reply in her words; Confirm with her words; Approve and Decline, or Confirm and Reverse for a flagged item; Go and Send back; Read the task; Read the brief, Launch, and Dismiss; Confirm and Stop.
 - After an answer the item at the same place opens.
@@ -171,13 +171,31 @@ What is built:
 
 - **A place in the rail** opens at the address it was left at: the open waiting item, the open record, the open task, and the project Records and Board showed.
   A second click on the place closes what is open and shows its list, still for the same project.
-- **Filters** stay: the waiting list's project and kind, and per project the Records tab and search words.
+- **Filters** stay: the waiting list's project, the groups she folded or opened in full, and per project the Records tab and search words.
   A chosen filter that no item answers to any more counts as not chosen.
 - **Folds** stay as she left them: the areas of a specification, Reasoning, Decisions behind it, Provenance, Confirm as yours, a check's drafts, Send back, Add a rule, an opened artefact, and a brief that was read.
 - **What is half written** stays until it is sent: a reply, a question, a reason, a chosen option and its note, and a rule being added or changed.
 - All of it is kept per browser tab and outlasts a reload (`state/remembered.ts`); `Memory` in `parts/` names what a part's state belongs to, `Fold` is a fold that remembers, and `useRemembered` stands where `useState` did.
 
 Not built: how far a list or a page was scrolled, and the look switch's menu, which closes.
+
+## The waiting list by need: what is there
+
+Her words (2026-11-30): "for all of the lists of things in waiting and records they grow a lot for bigger projects.
+Currently it's just a rather uninspiring list of items and I'm wondering what could be done about that."
+Of three sketches (grouped by need, grouped by subject, a dense table) she chose "A, by need", and on the detailed sketch: "I'd probably have to use it to see what I would want differently there".
+
+What is built:
+
+- **Four groups**, the most pressing first: "Work is stopped" (what a session asks, a session ready to start, a task waiting for a go), "Asked of you" (questions in threads), "Yours to rule" (decisions to confirm, held items, flags, texts written for her), and "To know" (sessions that started without her).
+  A group with nothing in it is not shown.
+- **A group's heading** says how many items it has and how long the oldest has waited, and folds the group.
+- **Inside a group** the oldest comes first, an age over a day is coloured, and the first five items show until "N more" is pressed.
+- **A row** has two lines: what is asked beside the kind's icon and the age, then the kind in words, the subject, and the project.
+- The kind filter is gone, since the groups do its work; J and K move through the rows on the page.
+- Which need a kind belongs to is the prototype's own table (`screens/waiting/needs.ts`); the server does not say whether a session is stopped behind a thread question.
+
+Not built: the same for Records, and one row per subject inside a group.
 
 ## Not there yet
 

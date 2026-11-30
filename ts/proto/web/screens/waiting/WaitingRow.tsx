@@ -3,8 +3,9 @@ import type { WaitingItem } from "../../api/types.ts";
 import { Age } from "../../parts/Age.tsx";
 import { ProjectTag } from "../../parts/mark/ProjectTag.tsx";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
-import { KindMark } from "./KindMark.tsx";
-import { headline, itemKey, KINDS } from "./kinds.ts";
+import { headline, itemKey, KINDS, kindLabel } from "./kinds.ts";
+
+const DAY = 86_400_000;
 
 interface Props {
   readonly item: WaitingItem;
@@ -17,27 +18,30 @@ export function WaitingRow({ item, active }: Props) {
       : undefined;
   const line = headline(item, held);
   const about = item.task?.title ?? item.about?.title ?? null;
+  const kind = KINDS[item.kind];
+  const old = Date.now() - Date.parse(item.at) > DAY;
   return (
     <li>
       <Link
         href={`/waiting/${encodeURIComponent(itemKey(item))}`}
-        class={`row${active ? " active" : ""}`}
-        data-tone={KINDS[item.kind].tone}
+        class={`row waiting-row${active ? " active" : ""}`}
+        data-tone={kind.tone}
         aria-current={active ? "true" : undefined}
       >
-        <span class="row-top">
-          <KindMark item={item} />
-          <ProjectTag project={item.project} />
-          <Age at={item.at} />
-        </span>
-        <span class="row-line">{line}</span>
-        {about !== null && about !== line && (
-          <span class="row-meta">
-            {about}
-            {item.task?.step && ` · ${item.task.step}`}
-            {item.options.length > 0 && ` · ${item.options.length} options`}
+        <span class="row-head">
+          <kind.icon size={14} aria-hidden="true" />
+          <span class="row-line">{line}</span>
+          <span class={old ? "old" : undefined}>
+            <Age at={item.at} />
           </span>
-        )}
+        </span>
+        <span class="row-meta">
+          {kindLabel(item)}
+          {about !== null && about !== line && ` · ${about}`}
+          {item.task?.step && ` · ${item.task.step}`}
+          {item.options.length > 0 && ` · ${item.options.length} options`}
+          <ProjectTag project={item.project} />
+        </span>
       </Link>
     </li>
   );

@@ -67,6 +67,68 @@
   color: var(--ink-soft);
 }
 
+.need h2 {
+  margin: 0;
+  font-size: inherit;
+}
+.need h2 button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.7rem var(--gap) 0.35rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.need-facts {
+  margin-left: auto;
+  font-size: var(--text-small);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.need-more {
+  margin: 0 var(--gap) 0.4rem;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.need-more:hover {
+  color: var(--accent);
+}
+.row-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.row-head svg {
+  align-self: start;
+  margin-top: 0.25em;
+  color: var(--tone);
+}
+.row-head .old .age {
+  color: var(--tone-held);
+  font-weight: 600;
+}
+.waiting-row .row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  margin-left: calc(14px + 0.5rem);
+}
+.waiting-row .project-tag {
+  margin-left: auto;
+}
+
 .detail {
   display: grid;
   gap: var(--gap);

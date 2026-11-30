@@ -5,18 +5,12 @@ import { Split } from "../../parts/Split.tsx";
 import { ALL, useScope } from "../../state/scope.ts";
 import { items, loadError, loaded } from "../../state/waiting.ts";
 import { FilterBar } from "./FilterBar.tsx";
-import {
-  type Filter,
-  matching,
-  NO_FILTER,
-  present,
-  projectChoices,
-  toneChoices,
-} from "./filters.ts";
+import { present, projectChoices } from "./filters.ts";
 import { itemKey } from "./kinds.ts";
+import { NeedGroup } from "./NeedGroup.tsx";
+import { type GroupView, grouped, PLAIN_VIEW, toggled, visible } from "./needs.ts";
 import { useListKeys } from "./useListKeys.ts";
 import { WaitingDetail } from "./WaitingDetail.tsx";
-import { WaitingRow } from "./WaitingRow.tsx";
 
 // Below this width the list and the open item take turns.
 const WIDE = matchMedia("(min-width: 761px)");
@@ -26,12 +20,20 @@ const pathOf = (key: string) => `/waiting/${encodeURIComponent(key)}`;
 export function WaitingScreen({ selected }: { readonly selected: string | undefined }) {
   const [, navigate] = useLocation();
   const scope = useScope();
-  const [chosen, setFilter] = useRemembered<Filter>(`waiting/filter/${scope ?? ALL}`, NO_FILTER);
+  const [chosen, setProject] = useRemembered<string | null>(
+    `waiting/project/${scope ?? ALL}`,
+    null,
+  );
+  const [view, setView] = useRemembered<GroupView>(`waiting/groups/${scope ?? ALL}`, PLAIN_VIEW);
   const all = items.value.filter((item) => scope === null || item.project === scope);
-  const filter = present(all, chosen);
-  const shown = matching(all, filter);
+  const project = present(all, chosen);
   const key = selected === undefined ? null : decodeURIComponent(selected);
   const open = all.find((item) => itemKey(item) === key) ?? null;
+  const groups = grouped(all.filter((item) => project === null || item.project === project)).map(
+    (group) => ({ group, rows: visible(group, view, key) }),
+  );
+  // The rows on the page from the top down, which J and K move through.
+  const shown = groups.flatMap(({ rows }) => rows);
   // Once the open item is answered it leaves the list; the item now at its place opens instead.
   const place = useRef(0);
   const gone = key !== null && open === null && loaded.value;
@@ -62,14 +64,8 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
           <FilterBar
             name="Project"
             choices={projectChoices(all)}
-            chosen={filter.project}
-            onChoose={(project) => setFilter({ ...filter, project })}
-          />
-          <FilterBar
-            name="Kind"
-            choices={toneChoices(all)}
-            chosen={filter.tone}
-            onChoose={(tone) => setFilter({ ...filter, tone })}
+            chosen={project}
+            onChoose={setProject}
           />
           {loadError.value && (
             <p class="error" role="alert">
@@ -79,11 +75,17 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
           {loaded.value && all.length === 0 && !loadError.value && (
             <p class="empty">Nothing waits for you.</p>
           )}
-          <ol class="rows">
-            {shown.map((item) => (
-              <WaitingRow key={itemKey(item)} item={item} active={item === open} />
-            ))}
-          </ol>
+          {groups.map(({ group, rows }) => (
+            <NeedGroup
+              key={group.need.id}
+              group={group}
+              shown={rows}
+              folded={view.folded.includes(group.need.id)}
+              open={open}
+              onFold={() => setView({ ...view, folded: toggled(view.folded, group.need.id) })}
+              onLength={() => setView({ ...view, full: toggled(view.full, group.need.id) })}
+            />
+          ))}
         </>
       }
       detail={
