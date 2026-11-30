@@ -5,6 +5,8 @@ Built fast, without test-first, reviews, or a plan (the author, 2026-11-30: "dir
 Code quality still holds: "follow the code quality standards of maintainability and modularity" (the author, 2026-11-30).
 Biome, `tsc`, the import rules, and knip stay green; the usual cycle rebuilds each slice later with this as its specification.
 
+How working with lodge should go, from the author's seat, is in [WALKTHROUGH.md](WALKTHROUGH.md); the design continues from there.
+
 ## Try it
 
 ```bash
