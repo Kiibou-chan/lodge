@@ -133,12 +133,31 @@
 }
 .points-form ol {
   display: grid;
-  gap: 0.9rem;
+  counter-reset: point;
 }
 .points-form li {
   display: grid;
-  gap: 0.4rem;
-  border-radius: 6px;
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+  gap: 0.5rem 0.4rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+  counter-increment: point;
+}
+.points-form li::before {
+  content: counter(point);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.point-body {
+  display: grid;
+  gap: 0.5rem;
+}
+.point-question {
+  font-weight: 600;
+}
+.point-choices .point-other {
+  border-style: dashed;
+  color: var(--ink-soft);
 }
 .point-choices {
   display: flex;

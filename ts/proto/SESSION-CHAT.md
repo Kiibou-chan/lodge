@@ -51,7 +51,7 @@ Writing, all through `chat-call` with a `"tool"`:
   The earlier record no longer stands, and its specification entry takes the new text.
 - `open-point` with `text`, and optionally `choices` and `recommended`: notes one thing the chat has to settle, and answers with the point's ID.
   `text` is one question, answerable on its own.
-  `choices` is a list of two to four short answers where you see them; `recommended` repeats the one you would take, word for word.
+  `choices` is a list of two to four short answers where you see them, and `text` then does not list them again; `recommended` repeats the one you would take, word for word.
   The page shows the open points as a form to answer in.
   Every question to the author is an `open-point`, and a reply holds no question: it may say that points are open, never ask them again.
   The author's answers arrive as `respond`, each with the point's ID; a point without an answer stays open.
