@@ -1,5 +1,4 @@
 import type { WaitingItem } from "../../api/types.ts";
-import { itemKey } from "./kinds.ts";
 
 // What an item needs from the person, the most pressing first.
 const NEEDS = [
@@ -38,32 +37,4 @@ export function grouped(items: readonly WaitingItem[]): Group[] {
     need,
     items: oldestFirst.filter((item) => needOf(item) === need.id),
   })).filter((group) => group.items.length > 0);
-}
-
-// The groups the person folded, and the ones she asked to see in full.
-export interface GroupView {
-  readonly folded: readonly string[];
-  readonly full: readonly string[];
-}
-export const PLAIN_VIEW: GroupView = { folded: [], full: [] };
-export const toggled = (ids: readonly string[], id: string) =>
-  ids.includes(id) ? ids.filter((each) => each !== id) : [...ids, id];
-
-// A group shows this many items until it is asked for the rest.
-export const SHORT = 5;
-
-// The rows a group shows: none when folded, and otherwise the first few, or all of them when asked
-// or when the open item lies further down.
-export function visible(
-  group: Group,
-  view: GroupView,
-  open: string | null,
-): readonly WaitingItem[] {
-  if (view.folded.includes(group.need.id)) return [];
-  const short = group.items.slice(0, SHORT);
-  const hidesOpen =
-    open !== null &&
-    group.items.some((item) => itemKey(item) === open) &&
-    !short.some((item) => itemKey(item) === open);
-  return view.full.includes(group.need.id) || hidesOpen ? group.items : short;
 }

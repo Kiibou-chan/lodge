@@ -173,7 +173,7 @@ What is built:
   A second click on the place closes what is open and shows its list, still for the same project.
 - **Filters** stay: the waiting list's project, the groups she folded or opened in full, and per project the Records tab and search words.
   A chosen filter that no item answers to any more counts as not chosen.
-- **Folds** stay as she left them: the areas of a specification, Reasoning, Decisions behind it, Provenance, Confirm as yours, a check's drafts, Send back, Add a rule, an opened artefact, and a brief that was read.
+- **Folds** stay as she left them: the groups of the waiting list and of Records, Reasoning, Decisions behind it, Provenance, Confirm as yours, a check's drafts, Send back, Add a rule, an opened artefact, and a brief that was read.
 - **What is half written** stays until it is sent: a reply, a question, a reason, a chosen option and its note, and a rule being added or changed.
 - All of it is kept per browser tab and outlasts a reload (`state/remembered.ts`); `Memory` in `parts/` names what a part's state belongs to, `Fold` is a fold that remembers, and `useRemembered` stands where `useState` did.
 
@@ -195,7 +195,27 @@ What is built:
 - The kind filter is gone, since the groups do its work; J and K move through the rows on the page.
 - Which need a kind belongs to is the prototype's own table (`screens/waiting/needs.ts`); the server does not say whether a session is stopped behind a thread question.
 
-Not built: the same for Records, and one row per subject inside a group.
+- **Records** has the same groups ("then the same treatment for the records page"): decisions under "Await you", then the ones in effect by when they were made (Today, This week, This month, Earlier), then "No longer in effect", folded at first; a specification's areas fold the same way and say how many entries await her.
+  Search results stay one flat list.
+- The group heading, the fold, and "N more" are one part (`parts/group/`), used by both places.
+
+Not built: one row per subject inside a group.
+
+## References and briefs: what is there
+
+Her words (2026-11-30): "ids should not be displayed as plain ids but as nicely marked up links.", then "Can the id be substituted by something more meaningful?", and on the brief: "In "Read the brief" I get an unrendered Markdown document which is not very nice to read..".
+
+What is built:
+
+- **A reference** (`parts/Ref.tsx`) stands wherever an ID stood: a chip with the icon of what it names (decision, specification entry, task, thread, session) and its title in place of the ID, linking to the thing where it has a page.
+  The ID is in the tooltip, and stays visible on the page of the thing itself, where it is what one quotes.
+- IDs inside a text become references too: a waiting item's question, thread messages, a task's text, a record's flags and reasoning, and the lines of a brief.
+- A title the page does not have is read from the server once and kept (`state/titles.ts`); the server has no operation that answers several IDs with their titles, so each is one read.
+- **A brief** is set as a page (`parts/brief/`): its sections under headings, what lodge wrote before a line's bar as a label, indented lines under the line they belong to, an empty section on one line, and IDs as references.
+  The text as the session reads it is one fold away.
+- **An artefact** with a name ending in `.md` is shown as rendered Markdown (`marked`, cleaned with `dompurify`); other artefacts stay plain text.
+
+Not built: pages for threads and sessions, so their references do not link yet.
 
 ## Not there yet
 

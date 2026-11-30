@@ -1,5 +1,6 @@
 import { type Artefact, readArtefact } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
+import { Markdown } from "../../parts/Markdown.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
 
@@ -33,7 +34,13 @@ function ArtefactRow({
         {artefact.kind} · version {artefact.versions} · {artefact.newest.by} ·{" "}
         <Age at={artefact.newest.at} />
       </span>
-      {open && text.data !== null && <pre class="brief">{text.data}</pre>}
+      {open &&
+        text.data !== null &&
+        (artefact.name.endsWith(".md") ? (
+          <Markdown text={text.data} />
+        ) : (
+          <pre class="brief">{text.data}</pre>
+        ))}
       {text.error && <p class="error">{text.error}</p>}
     </li>
   );

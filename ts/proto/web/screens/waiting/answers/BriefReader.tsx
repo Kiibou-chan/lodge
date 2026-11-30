@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { type Brief, readBrief } from "../../../api/waiting.ts";
 import { Button } from "../../../parts/Button.tsx";
+import { BriefView } from "../../../parts/brief/BriefView.tsx";
 import { useRemembered } from "../../../parts/Memory.tsx";
 import type { Action } from "../../../parts/useAction.ts";
 import { useLoad } from "../../../parts/useLoad.ts";
@@ -35,7 +36,7 @@ export function BriefReader({ project, task, label, action, then }: Props) {
     );
   return (
     <>
-      <pre class="brief">{brief.brief}</pre>
+      <BriefView project={project} text={brief.brief} />
       {then?.(brief)}
     </>
   );

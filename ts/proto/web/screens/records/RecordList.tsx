@@ -6,10 +6,8 @@ interface Props {
   readonly records: readonly Summary[];
   readonly openId: string | null;
   readonly empty: string;
-  // How many further records the list leaves out.
-  readonly more?: number;
 }
-export function RecordList({ project, records, openId, empty, more = 0 }: Props) {
+export function RecordList({ project, records, openId, empty }: Props) {
   if (records.length === 0) return <p class="empty">{empty}</p>;
   return (
     <>
@@ -23,7 +21,6 @@ export function RecordList({ project, records, openId, empty, more = 0 }: Props)
           />
         ))}
       </ol>
-      {more > 0 && <p class="empty">{more} older ones are not listed; search finds them.</p>}
     </>
   );
 }

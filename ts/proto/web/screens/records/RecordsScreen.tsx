@@ -7,6 +7,7 @@ import { Split } from "../../parts/Split.tsx";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
+import { DecisionGroups } from "./DecisionGroups.tsx";
 import { Outline } from "./Outline.tsx";
 import { RecordList } from "./RecordList.tsx";
 import { RecordPage } from "./RecordPage.tsx";
@@ -88,12 +89,11 @@ export function RecordsScreen({ project, id }: Props) {
       ) : tab === "Specification" ? (
         <Outline project={project} areas={outline.data ?? []} openId={openId} />
       ) : (
-        <RecordList
+        <DecisionGroups
           project={project}
           records={timeline.data?.items ?? []}
           more={timeline.data?.more ?? 0}
           openId={openId}
-          empty="No decisions yet."
         />
       )}
     </>

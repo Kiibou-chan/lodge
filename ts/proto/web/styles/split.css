@@ -67,11 +67,11 @@
   color: var(--ink-soft);
 }
 
-.need h2 {
+.group h2 {
   margin: 0;
   font-size: inherit;
 }
-.need h2 button {
+.group h2 button {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -85,13 +85,16 @@
   text-align: left;
   cursor: pointer;
 }
-.need-facts {
+.group-facts {
   margin-left: auto;
   font-size: var(--text-small);
   font-weight: 400;
   color: var(--ink-soft);
 }
-.need-more {
+.group > .meta {
+  padding: 0 var(--gap) 0.4rem;
+}
+.group-more {
   margin: 0 var(--gap) 0.4rem;
   padding: 0.2rem 0;
   border: 0;
@@ -101,7 +104,7 @@
   font-size: var(--text-small);
   cursor: pointer;
 }
-.need-more:hover {
+.group-more:hover {
   color: var(--accent);
 }
 .row-head {
@@ -282,4 +285,54 @@
   .detail {
     padding: var(--gap);
   }
+}
+
+.brief-view,
+.markdown {
+  padding: var(--pad) calc(var(--pad) * 1.3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+.brief-view {
+  display: grid;
+  gap: 0.5rem;
+}
+.brief-view h3 {
+  font-size: 1.05em;
+}
+.brief-view h4 {
+  margin: 0.5rem 0 0.2rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95em;
+}
+.brief-view h4 .meta {
+  font-weight: 400;
+}
+.brief-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  padding: 0.1rem 0 0.1rem calc(var(--depth, 0) * 1.2rem);
+}
+.brief-line .label {
+  min-width: 5.5rem;
+}
+.markdown > * + * {
+  margin-top: 0.6em;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-size: 1.05em;
+  margin-top: 1em;
+}
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4em;
+}
+.markdown pre {
+  overflow-x: auto;
 }

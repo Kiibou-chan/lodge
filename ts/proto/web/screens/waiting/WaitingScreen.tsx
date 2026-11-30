@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "preact/hooks";
 import { useLocation } from "wouter-preact";
+import { Age } from "../../parts/Age.tsx";
+import { ListGroup } from "../../parts/group/ListGroup.tsx";
+import { useGroups } from "../../parts/group/useGroups.ts";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { Split } from "../../parts/Split.tsx";
 import { ALL, useScope } from "../../state/scope.ts";
@@ -7,10 +10,10 @@ import { items, loadError, loaded } from "../../state/waiting.ts";
 import { FilterBar } from "./FilterBar.tsx";
 import { present, projectChoices } from "./filters.ts";
 import { itemKey } from "./kinds.ts";
-import { NeedGroup } from "./NeedGroup.tsx";
-import { type GroupView, grouped, PLAIN_VIEW, toggled, visible } from "./needs.ts";
+import { grouped } from "./needs.ts";
 import { useListKeys } from "./useListKeys.ts";
 import { WaitingDetail } from "./WaitingDetail.tsx";
+import { WaitingRow } from "./WaitingRow.tsx";
 
 // Below this width the list and the open item take turns.
 const WIDE = matchMedia("(min-width: 761px)");
@@ -24,13 +27,19 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
     `waiting/project/${scope ?? ALL}`,
     null,
   );
-  const [view, setView] = useRemembered<GroupView>(`waiting/groups/${scope ?? ALL}`, PLAIN_VIEW);
+  const view = useGroups(`waiting/${scope ?? ALL}`);
   const all = items.value.filter((item) => scope === null || item.project === scope);
   const project = present(all, chosen);
   const key = selected === undefined ? null : decodeURIComponent(selected);
   const open = all.find((item) => itemKey(item) === key) ?? null;
   const groups = grouped(all.filter((item) => project === null || item.project === project)).map(
-    (group) => ({ group, rows: visible(group, view, key) }),
+    ({ need, items: inGroup }) => ({
+      need,
+      inGroup,
+      rows: view.folded(need.id)
+        ? []
+        : view.shortened(need.id, inGroup, (item) => itemKey(item) === key),
+    }),
   );
   // The rows on the page from the top down, which J and K move through.
   const shown = groups.flatMap(({ rows }) => rows);
@@ -75,16 +84,26 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
           {loaded.value && all.length === 0 && !loadError.value && (
             <p class="empty">Nothing waits for you.</p>
           )}
-          {groups.map(({ group, rows }) => (
-            <NeedGroup
-              key={group.need.id}
-              group={group}
-              shown={rows}
-              folded={view.folded.includes(group.need.id)}
-              open={open}
-              onFold={() => setView({ ...view, folded: toggled(view.folded, group.need.id) })}
-              onLength={() => setView({ ...view, full: toggled(view.full, group.need.id) })}
-            />
+          {groups.map(({ need, inGroup, rows }) => (
+            <ListGroup
+              key={need.id}
+              title={need.title}
+              facts={
+                <>
+                  {inGroup.length} · oldest {inGroup[0] && <Age at={inGroup[0].at} />}
+                </>
+              }
+              folded={view.folded(need.id)}
+              onFold={() => view.toggleFold(need.id)}
+              rest={view.rest(inGroup, rows)}
+              onLength={() => view.toggleLength(need.id)}
+            >
+              <ol class="rows">
+                {rows.map((item) => (
+                  <WaitingRow key={itemKey(item)} item={item} active={item === open} />
+                ))}
+              </ol>
+            </ListGroup>
           ))}
         </>
       }
