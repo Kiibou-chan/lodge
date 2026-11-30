@@ -5,6 +5,7 @@ import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
 import { Split } from "../../parts/Split.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
+import { useScope } from "../../state/scope.ts";
 import { Outline } from "./Outline.tsx";
 import { RecordList } from "./RecordList.tsx";
 import { RecordPage } from "./RecordPage.tsx";
@@ -30,7 +31,9 @@ export function RecordsScreen({ project, id }: Props) {
     () => (name && wanted ? searchRecords(name, wanted) : Promise.resolve([])),
     [name, wanted],
   );
+  const scope = useScope();
   const first = projects.data?.[0];
+  if (scope && project !== scope) return <Redirect to={recordPath(scope)} />;
   if (project === undefined) return first ? <Redirect to={recordPath(first)} /> : null;
   const openId = id ?? null;
   const reloadLists = () => {
@@ -42,11 +45,13 @@ export function RecordsScreen({ project, id }: Props) {
       <header class="screen-head">
         <h1>Records</h1>
       </header>
-      <ProjectChips
-        projects={projects.data ?? []}
-        current={project}
-        onChoose={(each) => navigate(recordPath(each))}
-      />
+      {!scope && (
+        <ProjectChips
+          projects={projects.data ?? []}
+          current={project}
+          onChoose={(each) => navigate(recordPath(each))}
+        />
+      )}
       <div class="list-tools">
         <input
           type="search"

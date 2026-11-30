@@ -3,6 +3,7 @@ import { listProjects } from "../../api/records.ts";
 import { listTasks, readPositions } from "../../api/tasks.ts";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
+import { useScope } from "../../state/scope.ts";
 import { boardPath } from "../tasks/paths.ts";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { TaskRow } from "../tasks/TaskRow.tsx";
@@ -20,7 +21,9 @@ export function BoardScreen({ project, task }: Props) {
     const groups = name ? await listTasks(name) : [];
     return { groups, positions: await readPositions(name, groups) };
   }, [name]);
+  const scope = useScope();
   const first = projects.data?.[0];
+  if (scope && project !== scope) return <Redirect to={boardPath(scope)} />;
   if (project === undefined) return first ? <Redirect to={boardPath(first)} /> : null;
   if (task !== undefined) return <TaskPage key={task} project={project} id={task} />;
   const groups = loaded.data?.groups ?? [];
@@ -30,11 +33,13 @@ export function BoardScreen({ project, task }: Props) {
         <h1>Board</h1>
       </header>
       <div class="board-tools">
-        <ProjectChips
-          projects={projects.data ?? []}
-          current={project}
-          onChoose={(each) => navigate(boardPath(each))}
-        />
+        {!scope && (
+          <ProjectChips
+            projects={projects.data ?? []}
+            current={project}
+            onChoose={(each) => navigate(boardPath(each))}
+          />
+        )}
       </div>
       {loaded.data && groups.length === 0 && <p class="empty">No tasks yet.</p>}
       <div class="task-groups">

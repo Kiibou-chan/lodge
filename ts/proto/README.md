@@ -133,6 +133,21 @@ Try: the builder's question "May a member move a booking into a firing after its
 
 Open: whether a text whose meaning is unclear to an agent, not only its form, should be held, whether the mark also shows in the lists, whether a rule learnt from a thread is proposed to her as in gloss, and which texts each rule is checked against.
 
+## One project or all of them: what is there
+
+The author, 2026-11-30: "I do like it to be able to see all projects at once, but I think having a better separation between projects - being able to open one specifically - would be good."
+On a switcher in the rail against a Projects place with a page per project (PROJ-1), she took the switcher: "I guess a project could still have a main sort of page with A if we come to that. A sort of dashboard/overview thing."
+
+- The rail lists "All projects" and each project with how much waits there, and the one chosen narrows every place: the waiting list and its count, Records, Board, and Rules (the rules for every project and the project's own).
+- The address starts with the choice (`/all/waiting`, `/kiln/board`), so a narrowed view can be linked and reloaded.
+- Inside one project, Records and Board lose their project chips and the waiting list its project filter.
+- At phone width the list folds behind the name of the current choice, as the first thing in the bar.
+
+Her first reaction, to a dropdown in the rail: "hm, that's not very nice to look at"; the list replaced it.
+
+Not built: the overview page of one project, and the same for all projects.
+A record's or task's address still names its project a second time (`/kiln/records/kiln/d-...`), and rows inside one project still carry its name.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), the board's columns (step 4), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow, Rules, and Settings in the phone's bar, and installing as an app (s-wrksm5).

@@ -3,6 +3,7 @@ import { listProjects } from "../../api/records.ts";
 import { listRules, type Rule, removeRule, saveRule } from "../../api/writing.ts";
 import { useAction } from "../../parts/useAction.ts";
 import { useLoad } from "../../parts/useLoad.ts";
+import { useScope } from "../../state/scope.ts";
 import { KINDS } from "./kinds.ts";
 import { RuleCard } from "./RuleCard.tsx";
 import { RuleForm } from "./RuleForm.tsx";
@@ -19,7 +20,11 @@ export function RulesScreen({ marked }: { readonly marked: string | undefined })
     await saveRule(rule);
     rules.reload();
   };
-  const all = rules.data ?? [];
+  const scope = useScope();
+  // In one project: the rules for every project and its own.
+  const all = (rules.data ?? []).filter(
+    (rule) => scope === null || rule.project === null || rule.project === scope,
+  );
   return (
     <section class="screen rules">
       <header class="screen-head">
@@ -35,7 +40,8 @@ export function RulesScreen({ marked }: { readonly marked: string | undefined })
         <details class="level add-rule">
           <summary>Add a rule</summary>
           <RuleForm
-            key={added}
+            key={`${added}${scope}`}
+            scope={scope}
             rule={null}
             projects={projects}
             action={adding}

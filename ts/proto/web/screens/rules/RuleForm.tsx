@@ -14,18 +14,20 @@ const ALL = "";
 interface Props {
   // The rule being changed, or null for a new one.
   readonly rule: Rule | null;
+  // The project a new rule starts in; absent or null for all projects.
+  readonly scope?: string | null;
   readonly projects: readonly string[];
   readonly action: Action;
   readonly onSave: (rule: Rule) => Promise<unknown>;
   readonly onCancel?: () => void;
 }
-export function RuleForm({ rule, projects, action, onSave, onCancel }: Props) {
+export function RuleForm({ rule, scope, projects, action, onSave, onCancel }: Props) {
   const [name, setName] = useState(rule?.name ?? "");
   const [kind, setKind] = useState<RuleKind>(rule?.kind ?? "word");
   const [text, setText] = useState(rule?.rule ?? "");
   const [avoid, setAvoid] = useState(rule?.avoid.join(", ") ?? "");
   const [prefer, setPrefer] = useState(rule?.prefer.join(", ") ?? "");
-  const [project, setProject] = useState(rule?.project ?? ALL);
+  const [project, setProject] = useState(rule ? (rule.project ?? ALL) : (scope ?? ALL));
   const ready = name.trim() !== "" && text.trim() !== "";
   const save = () =>
     action.run(() =>

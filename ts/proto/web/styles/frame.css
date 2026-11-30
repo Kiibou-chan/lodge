@@ -22,6 +22,39 @@
   font-size: 1.25rem;
   padding: 0 0.6rem;
 }
+.project-switch {
+  display: grid;
+  gap: 0.15rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+.project-switch .label {
+  padding: 0 0.6rem 0.15rem;
+}
+.project-current {
+  display: none;
+}
+.project-list {
+  display: grid;
+  gap: 0.1rem;
+}
+.scope-choice {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+.scope-choice:hover {
+  color: var(--ink);
+}
+.scope-choice.active {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset var(--mark) 0 0 var(--accent);
+}
 .places {
   display: grid;
   gap: 0.15rem;
@@ -134,6 +167,44 @@
     display: flex;
     flex: 1;
     justify-content: space-around;
+  }
+  .project-switch {
+    position: relative;
+    align-content: center;
+    padding: 0;
+    border-bottom: 0;
+  }
+  .project-switch .label {
+    display: none;
+  }
+  .project-current {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    max-width: 6.5rem;
+    padding: 0.35rem 0.5rem;
+    font: inherit;
+    font-size: var(--text-small);
+    font-weight: 600;
+    color: var(--ink);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .project-list {
+    display: none;
+  }
+  .project-switch.open .project-list {
+    display: grid;
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    min-width: 12rem;
+    padding: 0.35rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
   }
   .place {
     position: relative;

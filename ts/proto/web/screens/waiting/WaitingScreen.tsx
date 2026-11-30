@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "wouter-preact";
 import { Split } from "../../parts/Split.tsx";
+import { useScope } from "../../state/scope.ts";
 import { items, loadError, loaded } from "../../state/waiting.ts";
 import { FilterBar } from "./FilterBar.tsx";
 import { type Filter, matching, NO_FILTER, projectChoices, toneChoices } from "./filters.ts";
@@ -17,7 +18,8 @@ const pathOf = (key: string) => `/waiting/${encodeURIComponent(key)}`;
 export function WaitingScreen({ selected }: { readonly selected: string | undefined }) {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [, navigate] = useLocation();
-  const all = items.value;
+  const scope = useScope();
+  const all = items.value.filter((item) => scope === null || item.project === scope);
   const shown = matching(all, filter);
   const key = selected === undefined ? null : decodeURIComponent(selected);
   const open = all.find((item) => itemKey(item) === key) ?? null;
