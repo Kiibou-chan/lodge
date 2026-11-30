@@ -14,9 +14,6 @@
   padding-right: 6rem;
   border-bottom: 1px solid var(--line);
 }
-.chat-head .crumbs {
-  flex-basis: 100%;
-}
 .chat-head h1 {
   font-size: var(--head-size);
 }
@@ -116,17 +113,28 @@
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
 }
+.chat-screen {
+  --chat-col: 44rem;
+  --chat-you-bg: color-mix(in srgb, var(--ink) 7%, var(--bg));
+  --inset: color-mix(in srgb, var(--ink) 5%, var(--bg));
+  --send-idle-bg: color-mix(in srgb, var(--ink) 8%, transparent);
+}
 .chat-flow {
-  display: grid;
-  align-content: start;
-  gap: 0.9rem;
   padding: var(--gap);
   overflow-y: auto;
+  /* The log is kept at its end by its own rule; the browser's scroll anchoring would move it as
+     the cards above take their height. */
+  overflow-anchor: none;
+  /* What scrolls out under the head fades rather than being cut along a hard line. */
+  mask-image: linear-gradient(to bottom, transparent, #000 0.75rem);
 }
-.chat-flow > * {
+.chat-flow .log,
+.chat-middle > .chat-row {
   width: 100%;
-  max-width: 46rem;
+  max-width: var(--chat-col);
   margin-inline: auto;
+}
+.chat-flow .log > li {
   scroll-margin-top: 0.75rem;
 }
 .chat-blank {
@@ -138,7 +146,7 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding-top: 0.6rem;
+  padding-top: 0.4rem;
 }
 .chat-topic h2 {
   font-size: var(--text-small);
@@ -150,6 +158,9 @@
   content: "";
   flex: 1;
   border-top: 1px solid var(--line);
+}
+.chat-chooser {
+  flex-basis: 100%;
 }
 .record-card,
 .action-card {
@@ -193,16 +204,6 @@
 }
 .card-threads .threads h3 {
   display: none;
-}
-.chat-foot {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0 var(--gap) var(--gap);
-}
-.chat-foot > * {
-  width: 100%;
-  max-width: 46rem;
-  margin-inline: auto;
 }
 .sheet-shade {
   display: none;
@@ -266,7 +267,8 @@
   .chat-head {
     padding-right: 0.75rem;
   }
-  .chat-head .crumbs {
+  .chat-head h1 {
+    flex-basis: 100%;
     padding-right: 5.5rem;
   }
   .chat-sheets button:last-child {

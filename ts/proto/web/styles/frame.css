@@ -119,8 +119,14 @@ kbd {
   border-top: 1px solid var(--line);
 }
 .places {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 0.15rem;
+}
+/* Settings stands apart from the places of the day's work. */
+.places li:last-child {
+  margin-top: auto;
 }
 .place {
   display: flex;
@@ -149,7 +155,6 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 .rail-foot {
-  margin-top: auto;
   padding: 0 0.6rem;
   font-size: var(--text-small);
   color: var(--ink-soft);
@@ -213,10 +218,12 @@ kbd {
     display: none;
   }
   .places {
-    display: flex;
-    flex: 1;
+    flex-direction: row;
     min-width: 0;
     justify-content: space-around;
+  }
+  .places li:last-child {
+    margin-top: 0;
   }
   .project-switch {
     align-self: center;

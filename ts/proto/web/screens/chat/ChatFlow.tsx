@@ -1,9 +1,8 @@
-import { useEffect, useRef } from "preact/hooks";
 import { type Chat, markSeen } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
+import { Entry, Notice, Working } from "../../parts/chat/Entry.tsx";
+import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
 import { Memory } from "../../parts/Memory.tsx";
-import { Turn } from "../sessions/Conversation.tsx";
-import { agentName } from "../sessions/states.ts";
 import { ActionCard } from "./ActionCard.tsx";
 import { RecordCard } from "./RecordCard.tsx";
 import { useSeen } from "./useSeen.ts";
@@ -14,63 +13,69 @@ interface Props {
   readonly onChanged: () => void;
 }
 // The talk, oldest first: what was said, the headings the session gave it, and the records and
-// proposals where they came up. It opens at its end and follows what arrives.
+// proposals where they came up. It opens at its end and follows what arrives while it shows it.
 export function ChatFlow({ chat, records, onChanged }: Props) {
   const { project, items } = chat;
-  const end = useRef<HTMLLIElement>(null);
-  // The cards get their height once their records are read, so the end is sought again then.
-  const loaded = records.size > 0;
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [items.length, loaded]);
+  const { box, content } = useFollowEnd<HTMLDivElement, HTMLOListElement>();
   const watch = useSeen((ids) => void markSeen(project, ids));
-  if (items.length === 0)
-    return (
-      <div class="chat-flow">
+  return (
+    <div class="chat-flow" ref={box}>
+      {items.length === 0 && (
         <p class="chat-blank">
           Nothing has been said yet.
           <br />
           Say what this project is for. The session writes down what you settle as you go, and asks
           before it does anything with an effect.
         </p>
-      </div>
-    );
-  return (
-    <ol class="chat-flow">
-      {items.map((item) => {
-        switch (item.kind) {
-          case "topic":
-            return (
-              <li key={item.id} id={item.id} class="chat-topic">
-                <h2>{item.title}</h2>
-              </li>
-            );
-          case "message":
-            return (
-              <li key={item.id} id={item.id} class="turn" data-by={item.by}>
-                <Turn project={project} agent={agentName(chat.agent)} message={item} />
-              </li>
-            );
-          case "record":
-            return (
-              <li key={item.id} id={item.id} ref={item.seen ? null : watch}>
-                <Memory at={`card/${item.id}`}>
-                  <RecordCard
-                    project={project}
-                    item={item}
-                    shown={records.get(item.record)}
-                    onChanged={onChanged}
-                  />
-                </Memory>
-              </li>
-            );
-          default:
-            return (
-              <li key={item.id} id={item.id}>
-                <ActionCard project={project} item={item} onChanged={onChanged} />
-              </li>
-            );
-        }
-      })}
-      <li ref={end} aria-hidden="true" />
-    </ol>
+      )}
+      <ol class="log" ref={content}>
+        {items.map((item) => {
+          switch (item.kind) {
+            case "topic":
+              return (
+                <li key={item.id} id={item.id} class="chat-topic">
+                  <h2>{item.title}</h2>
+                </li>
+              );
+            case "message":
+              return (
+                <li key={item.id} id={item.id}>
+                  <Entry project={project} by={item.by} text={item.text} at={item.at} />
+                </li>
+              );
+            case "notice":
+              return (
+                <li key={item.id} id={item.id}>
+                  <Notice text={item.text} at={item.at} />
+                </li>
+              );
+            case "record":
+              return (
+                <li key={item.id} id={item.id} ref={item.seen ? null : watch}>
+                  <Memory at={`card/${item.id}`}>
+                    <RecordCard
+                      project={project}
+                      item={item}
+                      shown={records.get(item.record)}
+                      onChanged={onChanged}
+                    />
+                  </Memory>
+                </li>
+              );
+            default:
+              return (
+                <li key={item.id} id={item.id}>
+                  <ActionCard project={project} item={item} onChanged={onChanged} />
+                </li>
+              );
+          }
+        })}
+        {chat.state === "working" && (
+          <li>
+            <Working text={chat.status} />
+          </li>
+        )}
+      </ol>
+    </div>
   );
 }

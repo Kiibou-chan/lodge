@@ -11,6 +11,8 @@ type Said = Placed & {
   readonly by: "session" | "person";
   readonly text: string;
 };
+// A quiet line on what happened to the session, such as a stopped turn.
+type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
 // A record the session wrote down where it came up.
 type Recorded = Placed & {
   readonly kind: "record";
@@ -35,7 +37,7 @@ export type Proposed = Placed & {
   // The ID of what the action made, for a plan its task.
   readonly made: string | null;
 };
-export type ChatItem = Topic | Said | Recorded | Proposed;
+export type ChatItem = Topic | Said | Noticed | Recorded | Proposed;
 
 export interface Chat {
   readonly project: string;

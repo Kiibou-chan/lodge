@@ -11,6 +11,8 @@ type Said = Placed & {
   readonly by: "session" | "person";
   readonly text: string;
 };
+// A quiet line on what happened to the session, such as a stopped turn.
+type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
 // A record the session wrote down where it came up.
 export type Recorded = Placed & {
   readonly kind: "record";
@@ -33,7 +35,7 @@ export type Proposed = Placed & {
   // The ID of what the action made, for a plan its task.
   readonly made: string | null;
 };
-type ChatItem = Topic | Said | Recorded | Proposed;
+type ChatItem = Topic | Said | Noticed | Recorded | Proposed;
 
 // A project's chat, as the prototype's server makes it up.
 export interface Chat {
@@ -48,6 +50,8 @@ export interface Chat {
 
 export const readChat = (project: string) => call<Chat>("chat-read", { project });
 export const sayInChat = (project: string, text: string) => call("chat-say", { project, text });
+// Stops the turn that runs; answers whether one ran.
+export const stopTurn = (project: string) => call("chat-stop", { project });
 export const answerProposal = (project: string, item: string, accept: boolean) =>
   call("chat-act", { project, item, accept });
 export const markSeen = (project: string, items: readonly string[]) =>

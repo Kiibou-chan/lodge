@@ -1,0 +1,167 @@
+/* A conversation with a session, wherever it shows: the log, the field, and the session's state. */
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  line-height: 1.6;
+}
+.entry {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.log > li:has(> .entry-author) {
+  display: flex;
+  justify-content: flex-end;
+}
+.entry-author {
+  max-width: min(80%, 38rem);
+  padding: 0.45rem 0.9rem;
+  border-radius: 10px;
+  background: var(--chat-you-bg, color-mix(in srgb, var(--ink) 7%, var(--bg)));
+}
+.entry .markdown {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.entry-session {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.entry.working {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.working-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.working-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+}
+@keyframes working-dot {
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .working-dots i {
+    animation: working-dot 1.2s ease-in-out infinite;
+  }
+  .working-dots i:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .working-dots i:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+.session-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.session-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+.session-dot[data-state="idle"] {
+  background: var(--tone-confirm);
+}
+.session-dot[data-state="working"] {
+  background: var(--tone-start);
+}
+.session-dot[data-state="asks"] {
+  background: var(--tone-question);
+}
+@keyframes session-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .session-dot[data-state="working"] {
+    animation: session-pulse 1.4s ease-in-out infinite;
+  }
+}
+.chat-row {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.5rem var(--gap) 0.75rem;
+}
+.session-panel .chat-row {
+  padding-inline: 0;
+}
+.chat-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--inset, color-mix(in srgb, var(--ink) 5%, var(--bg)));
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+.chat-field:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.chat-field textarea {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0.3rem 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow-y: hidden;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+}
+.chat-field textarea.overflowing {
+  overflow-y: auto;
+}
+.chat-field textarea::placeholder {
+  color: var(--ink-soft);
+}
+.chat-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--send-idle-bg, color-mix(in srgb, var(--ink) 8%, transparent));
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.chat-send.ready {
+  background: var(--ink);
+  color: var(--bg);
+}
+.chat-send:hover {
+  filter: brightness(1.2);
+}
+.chat-keys {
+  padding-inline: 0.25rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}

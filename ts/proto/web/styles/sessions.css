@@ -41,46 +41,6 @@
 .session-steps .run-steps {
   padding-top: 0.5rem;
 }
-.conversation {
-  display: grid;
-  align-content: start;
-  gap: 0.9rem;
-}
-.turn {
-  display: grid;
-  gap: 0.2rem;
-  padding-left: 0.7rem;
-  border-left: 2px solid var(--line);
-}
-.turn[data-by="person"] {
-  border-left-color: var(--accent);
-}
-.turn .markdown {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.status-line {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
-  font-size: var(--text-small);
-  color: var(--tone, var(--ink-soft));
-}
-.status-line .btn {
-  margin-left: auto;
-  font-size: var(--text-small);
-}
-.composer {
-  display: grid;
-  gap: 0.5rem;
-}
-.composer fieldset {
-  border: 0;
-  padding: 0;
-}
 .start-fold summary,
 .ended-session summary {
   cursor: pointer;

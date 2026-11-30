@@ -1,19 +1,135 @@
 .threads {
   display: grid;
-  gap: var(--gap);
+  gap: 0.6rem;
   border-top: 1px solid var(--line);
   padding-top: 0.75rem;
 }
 .threads h3 {
   font-size: 1em;
 }
+.threads h3 .meta {
+  font-weight: 400;
+}
+.threads .chat-row {
+  padding: 0;
+}
+/* A thread's state is said in words, not drawn as a colour. */
 .thread {
   display: grid;
-  gap: 0.6rem;
-  padding: 0.75rem;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 6px;
+  line-height: 1.45;
+}
+.thread:focus-visible,
+.thread:focus-within {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 0.5px var(--accent);
+}
+.thread .thead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.thread summary.thead {
+  cursor: pointer;
+  list-style: none;
+}
+.thread summary.thead::-webkit-details-marker {
+  display: none;
+}
+.thread.folded[open] summary {
+  margin-bottom: 0.5rem;
+}
+.thread-kind {
+  font-weight: 600;
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-track);
+}
+.thread .quote {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-style: italic;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.thread .thead .ref {
+  margin-left: auto;
+}
+.thread .quote + .ref,
+.thread .thead:has(.quote) .ref {
+  margin-left: 0;
+  order: 3;
+}
+.thread-turns {
+  display: grid;
+  gap: 0.5rem;
+}
+.thread .turn {
+  display: grid;
+  gap: 0.2rem;
+  max-width: 90%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.thread .turn.you {
+  justify-self: end;
+}
+.thread .who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.thread .turn.you .who {
+  justify-self: end;
+}
+.thread .ini {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  color: var(--on-accent);
+  background: var(--tone-start);
+}
+.thread .turn.you .ini {
+  background: var(--accent);
+}
+.thread .turn .body {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.thread .turn.you .body {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.thread-act {
+  flex: none;
+  align-self: center;
+  padding: 0.15rem 0.5rem;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.thread-act:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .messages {
   display: grid;

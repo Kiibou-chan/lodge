@@ -3,7 +3,8 @@
 Branch `claude/ui-mocking-proto-df737b`, not merged to `main`.
 Built fast, without test-first, reviews, or a plan (the author, 2026-11-30: "directly produce a runnable interactive UI without the usual procedure").
 Code quality still holds: "follow the code quality standards of maintainability and modularity" (the author, 2026-11-30).
-Biome, `tsc`, the import rules, and knip stay green; the usual cycle rebuilds each slice later with this as its specification.
+Biome, `tsc`, the import rules, and knip stay green.
+The code is kept: it is working code that still needs review and tests, and is not rebuilt (the author, 2026-11-30: "It sounds wasteful to me to just rebuilt this exactly.").
 
 How working with lodge should go, from the author's seat, is in [WALKTHROUGH.md](WALKTHROUGH.md); the design continues from there.
 
@@ -284,7 +285,7 @@ Not built: pages for threads and sessions, so their references do not link yet.
 Built on 2026-11-30 from [WALKTHROUGH.md](WALKTHROUGH.md), sections "A new project" to "Threads on cards".
 Parts 2 and 3, the plan's page and the mock's view, are not built.
 
-Try it: open the project `new-…` dated yesterday, then Overview, then Project chat; or press the plus beside the project's name for a blank one.
+Try it: open the project `new-…` dated yesterday, then Chat; or press the plus beside the project's name for a blank one.
 
 What is built:
 
@@ -316,6 +317,28 @@ Not built: editing a card in place, the session rewriting a card after a correct
 The same layout for a task's session is not built either; a task's sessions are as before.
 
 Not checked: the dialogue's New project button on the rendered page, since the screenshots do not capture a modal dialogue.
+
+## The chat and threads after gloss, a place for the chat, and judged text
+
+Her words (2026-11-30): "for the chat more than anything right now it would make sense to do what gloss is doing/reuse code from there", "everything that's going on in the chat and the look and feel of everything (slightly adapted of course, but generally)", "And same for threads. The margin threads there had a lot of work that would apply here more or less exactly.", "having a separate place for the project chat (and other chats that are not item specific would make more sense than having it under "Overview"", "think about ordering the places in the left bar", and "run each string you display in the gui through a judge with rules for how to write good UI text for good UX".
+
+gloss's chat (about 4,000 lines) and its margin threads (about 17,000) were read at run time for what they do and how they look; nothing of them is copied, since they are written against Electron and an editor.
+
+What is built:
+
+- **Shared chat parts** (`parts/chat/`), used by the project chat and a task's sessions: a log entry (her words in a bubble at the right, the session's as plain text, the time in the tooltip), the working line with dots, a quiet notice line, the session dot with its words, the field, and the rule that keeps a log at its end.
+- **The field** grows with what is written, Enter sends, Shift+Enter starts a line, and the round button sends; while a turn runs and the field is empty the button stops the turn, and so does Esc.
+- **The log follows its end** only while it shows it (within 48 px), as gloss's does; the browser's scroll anchoring is off there.
+- **Thread cards** (`parts/thread/`), used on a record's page, a task's page, and a record's card in the chat: state in words and not in colour, turns with her own at the right and a disc with the speaker's initial, a reply field, Resolve (R on the card, Enter goes to the reply), open threads first, and a resolved thread folded to one line.
+- **Chat is a place** in the rail (`/chat`), with a row of projects while all projects show; the Overview's line leads there.
+- **The places are in the order of a day**: Waiting (what calls her back), Chat (where work begins), Overview (where she watches), Records (what came out); Settings stands apart at the foot of the rail.
+- **Rules for interface text** are in [UI-TEXT.md](UI-TEXT.md), the agent's own fifteen and eight taken from published guidance; a subagent judges every string against them.
+
+Not built from gloss's chat: questions as cards with numbered options and an answer chip, the list for `@` and for `/`, pictures, the box with a turn's progress, session notices folded together, the compaction line, rewind, and the column's width edges.
+Not built from gloss's threads: titles, drafts kept while typing, undo, proposals with their diffs, and the keys between cards.
+
+Not checked on the rendered page: the thread cards and the phone rail with five places, since screenshots stopped working during this round.
+Not applied yet: the judge's findings on the strings.
 
 ## Not there yet
 

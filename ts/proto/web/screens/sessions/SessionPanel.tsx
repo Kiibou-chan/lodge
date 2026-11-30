@@ -2,10 +2,11 @@ import { ChevronRight } from "lucide-preact";
 import { type Session, sayTo, stopSession } from "../../api/sessions.ts";
 import { Age } from "../../parts/Age.tsx";
 import { Button } from "../../parts/Button.tsx";
+import { ChatField } from "../../parts/chat/ChatField.tsx";
+import { Working } from "../../parts/chat/Entry.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { RunSteps, StepBar } from "../../parts/RunSteps.tsx";
 import { useAction } from "../../parts/useAction.ts";
-import { Composer } from "./Composer.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { agentName, stateOf } from "./states.ts";
 
@@ -34,6 +35,16 @@ function Steps({ session }: { readonly session: Session }) {
 export function SessionPanel({ session, onChanged }: Props) {
   const action = useAction();
   const state = stateOf(session);
+  const options = session.state === "asks" ? (session.messages.at(-1)?.options ?? []) : [];
+  const say = async (text: string) => {
+    await sayTo(session.project, session.id, text);
+    onChanged();
+  };
+  const end = () =>
+    action.run(async () => {
+      await stopSession(session.project, session.id);
+      onChanged();
+    });
   return (
     <div class="session-panel" data-tone={state.tone} id={session.id}>
       <p class="meta session-facts">
@@ -41,44 +52,39 @@ export function SessionPanel({ session, onChanged }: Props) {
           <state.icon size={14} aria-hidden="true" />
           {state.title}
         </span>
-        {agentName(session.agent)}
-        {session.machine && ` on ${session.machine}`} · started <Age at={session.started} ago />
+        {session.state !== "working" && session.ended === null && session.status}
+        <span>
+          {agentName(session.agent)}
+          {session.machine && ` on ${session.machine}`} · started <Age at={session.started} ago />
+        </span>
+        {session.ended === null && (
+          <Button variant="quiet" disabled={action.pending} onClick={() => void end()}>
+            Stop the session
+          </Button>
+        )}
       </p>
       {session.steps.length > 0 && <Steps session={session} />}
-      <Conversation
-        project={session.project}
-        agent={agentName(session.agent)}
-        messages={session.messages}
-      />
+      <Conversation project={session.project} messages={session.messages} />
       {session.ended ? (
         <p class="meta">
           Ended <Age at={session.ended.at} ago />. {session.ended.why}
         </p>
       ) : (
         <>
-          <p class="status-line" data-tone={state.tone} role="status">
-            <state.icon size={13} aria-hidden="true" />
-            {session.status}
-            <Button
-              variant="quiet"
-              disabled={action.pending}
-              onClick={() =>
-                void action.run(async () => {
-                  await stopSession(session.project, session.id);
-                  onChanged();
-                })
-              }
-            >
-              Stop the session
-            </Button>
-          </p>
-          <Composer
-            state={session.state}
-            options={session.state === "asks" ? session.messages.at(-1)?.options : undefined}
-            onSend={async (text) => {
-              await sayTo(session.project, session.id, text);
-              onChanged();
-            }}
+          {session.state === "working" && <Working text={session.status} />}
+          {options.length > 0 && (
+            <fieldset class="button-row" aria-label="Answer with one of its options">
+              {options.map((option) => (
+                <Button key={option} disabled={action.pending} onClick={() => void say(option)}>
+                  {option}
+                </Button>
+              ))}
+            </fieldset>
+          )}
+          <ChatField
+            who={agentName(session.agent)}
+            working={session.state === "working"}
+            onSend={say}
           />
         </>
       )}

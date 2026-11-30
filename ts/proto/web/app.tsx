@@ -3,6 +3,7 @@ import { Redirect, Route, Router, Switch, useLocation } from "wouter-preact";
 import { Frame } from "./frame/Frame.tsx";
 import { PLACES } from "./frame/places.ts";
 import { BoardScreen } from "./screens/board/BoardScreen.tsx";
+import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
 import { SessionRedirect } from "./screens/sessions/SessionRedirect.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
@@ -28,6 +29,7 @@ export function App() {
       <Frame>
         <Switch>
           <Route path="/waiting/:key?">{(params) => <WaitingScreen selected={params.key} />}</Route>
+          <Route path="/chat/:project?">{(params) => <ChatPlace project={params.project} />}</Route>
           <Route path="/records/:project?/:id?">
             {(params) => <RecordsScreen project={params.project} id={params.id} />}
           </Route>

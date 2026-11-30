@@ -11,3 +11,5 @@ export const askAbout = (
   text: string,
   raises: "question" | "doubt" = "question",
 ) => call("ask", { project, ref, raises, by: person, text, where: WHERE });
+export const closeThread = (project: string, thread: string, person: string) =>
+  call("close", { project, thread, by: person, text: null, where: WHERE });

@@ -6,7 +6,7 @@ import { chatPath } from "../../parts/taskPaths.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { stateOf } from "../sessions/states.ts";
 
-// The way from the overview into the project chat, with what was last said in it.
+// The way from the overview into the project's chat in its own place, with what was last said.
 export function ChatCard({ project }: { readonly project: string }) {
   const chat = useLoad(() => readChat(project), [project]).data;
   const last = chat?.items.findLast((item) => item.kind === "message");

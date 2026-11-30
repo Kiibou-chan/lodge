@@ -62,9 +62,21 @@ export function chatDesk(deps: Deps, initial: readonly Chat[]) {
 
   // The session's made-up turn: it works for a moment, answers, and writes her first sentence
   // down as a record, to show how one forms.
+  const turns = new Map<string, ReturnType<typeof setTimeout>>();
+  const stop = (project: string) => {
+    const turn = turns.get(project);
+    if (turn === undefined) return {};
+    clearTimeout(turn);
+    turns.delete(project);
+    put(project, { kind: "notice", text: "You stopped the turn." });
+    change(project, settled);
+    return {};
+  };
   const takeTurn = (project: string, text: string) => {
+    clearTimeout(turns.get(project));
     change(project, (chat) => ({ ...chat, state: "working", status: "Reading your message" }));
-    setTimeout(async () => {
+    const turn = setTimeout(async () => {
+      turns.delete(project);
       const seeder = deps.seeders.get(project);
       const note = seeder ? await writeDown(seeder, text) : null;
       says(
@@ -83,6 +95,7 @@ export function chatDesk(deps: Deps, initial: readonly Chat[]) {
         });
       change(project, settled);
     }, ANSWER_MS);
+    turns.set(project, turn);
   };
 
   const carryOut = async (project: string, action: Proposed): Promise<string | null> => {
@@ -145,6 +158,8 @@ export function chatDesk(deps: Deps, initial: readonly Chat[]) {
           takeTurn(project, body["text"] as string);
           return Promise.resolve({});
         }
+        case "chat-stop":
+          return Promise.resolve(stop(project));
         case "chat-act":
           return answerAction(project, body["item"] as string, body["accept"] === true);
         case "chat-seen": {
