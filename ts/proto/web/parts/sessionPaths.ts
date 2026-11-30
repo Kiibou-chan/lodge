@@ -1,7 +1,4 @@
-const part = encodeURIComponent;
-export const sessionPath = (project: string, id: string) => `/sessions/${part(project)}/${id}`;
-// Where a session is launched: on a task, on a project as a chat, or with both still to choose.
-export const launchPath = (project?: string, task?: string) =>
-  ["/sessions/new", ...(project ? [part(project)] : []), ...(project && task ? [task] : [])].join(
-    "/",
-  );
+// Where a session chip leads: the address resolves to the page of the session's task, or to the
+// project chat.
+export const sessionPath = (project: string, id: string) =>
+  `/session/${encodeURIComponent(project)}/${id}`;

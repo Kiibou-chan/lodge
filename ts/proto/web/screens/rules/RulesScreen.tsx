@@ -25,10 +25,7 @@ export function RulesScreen({ marked }: { readonly marked: string | undefined })
     (rule) => scope === null || rule.project === null || rule.project === scope,
   );
   return (
-    <section class="screen rules">
-      <header class="screen-head">
-        <h1>Writing rules</h1>
-      </header>
+    <section class="rules">
       <div class="rules-body">
         <p class="rules-intro">
           Every text an agent writes is checked against these {all.length} rules before it is

@@ -7,9 +7,9 @@ import { useLoad } from "../../parts/useLoad.ts";
 import { Artefacts } from "./Artefacts.tsx";
 import { History } from "./History.tsx";
 import { NowPanel } from "./NowPanel.tsx";
-import { Sessions } from "./Sessions.tsx";
 import { TaskDecisions } from "./TaskDecisions.tsx";
 import { TaskRow } from "./TaskRow.tsx";
+import { TaskSessions } from "./TaskSessions.tsx";
 
 interface Props {
   readonly project: string;
@@ -89,6 +89,7 @@ export function TaskPage({ project, id }: Props) {
           ) : (
             <p class="meta">This project follows no workflow, so the task has no step.</p>
           )}
+          <TaskSessions project={project} view={view} onChanged={loaded.reload} />
           <Children project={project} view={view} />
           <Threads
             project={project}
@@ -99,7 +100,6 @@ export function TaskPage({ project, id }: Props) {
           {workflow && <History moves={workflow.moves} />}
         </div>
         <aside class="task-side">
-          <Sessions project={project} task={task.id} sessions={view.sessions} />
           <Artefacts project={project} artefacts={view.artefacts} />
           <TaskDecisions project={project} decisions={view.decisions} />
         </aside>

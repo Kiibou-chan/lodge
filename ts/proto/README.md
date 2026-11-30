@@ -38,7 +38,7 @@ Samples: a flag, a start, and a started session, each about a seeded task, and e
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
 | `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, agent text with its check line (`check/`, word diffs by the `diff` library), and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the open project dialogue, the look switch |
-| `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `board/` the project overview, `sessions/` the list of sessions, a session's page, and the form that starts one, `tasks/` the task page that Overview opens |
+| `screens/<place>/` | One folder per screen or part of one; `waiting/answers/` has one component per kind of answer, `board/` the project overview, `sessions/` a session with its conversation and the form that starts one, as the task page and the project chat show them, `tasks/` the task page that Overview opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
 
 A look is a set of CSS variables selected by `data-look` and `data-scheme` on the root element, so a new look is one file and no screen changes.
@@ -57,7 +57,6 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 ## Step 1: what is there
 
 - The frame: a rail of places at the left, a bar at the bottom below 761 pixels; Waiting carries the count.
-- Places not built yet say what they will hold, their step, and the specification entries they follow.
 - The waiting list beside the open item; at phone width one of the two, with a way back.
 - Rows: what is asked and its age, then the kind, the task or record it is about, and the project.
 - The list is grouped by what an item needs, as described under "The waiting list by need"; a filter by project shows once there is more than one.
@@ -127,23 +126,38 @@ Not in this step: a filter by assignee, the order in which queued work is taken,
 
 ## Step 5: what is there
 
-- Sessions, a place of its own: the sessions lodge launched, grouped by what they need, the one that asks you first: Need your answer, Working, Idle, and Ended (folded at first), each heading with the state's icon and colour.
-- A session's page (s-anc255): what it works on, the agent and machine, its steps, and the conversation with it, the session's text set as Markdown with record and task IDs as links under their titles.
+- A session has no page of its own: it sits on the page of its task, under Sessions (s-anc255).
+- A session there: its state, the agent and machine, its steps as a checklist, and the conversation with it, the session's text set as Markdown with record and task IDs as links under their titles.
 - A line above the field says what the session is doing now, as it last reported.
 - A question's options answer it with one click; the field below takes an answer in her own words.
 - A message written while the session works is read when its turn is over.
-- Stop the session ends it; an ended session says why it ended and offers to start another on the same task.
-- Start a session (New, or from a task's page): the project, a task or the project alone, the agent (Claude Code, Codex, or a cloud session), and a note; on a task, the brief is read before Launch.
-- A project chat is a session that belongs to a project and no task: it is started with a first message and listed with the others.
-- A session chip anywhere opens that session's page; a session the server knows only by its reports has a page with its status and steps and no conversation.
+- Stop the session ends it; ended sessions stay on the task, folded, with their conversations.
+- Start a session, on the task's page: the agent (Claude Code, Codex, or a cloud session) and a note; the brief is read before Launch.
+- The project chat is a session that belongs to a project and no task: a card at the top of the Overview leads to it, and it is started with a first message.
+- A session chip anywhere leads to the session's task, or to the project chat.
+- A session the server knows only by its reports shows under the others with its status and steps and no conversation.
 
 Made up in the prototype's server, since the real one launches nothing without a runner on a machine: the sessions and their conversations (`server/sessions/`), the answer a session gives (it says that it is made up), the brief of a task outside the sample start items, and the project chat, which the server does not have yet.
-The conversation here is the session's own; on the real server it is the thread of its task, so the questions of the session on the booking form show both here and as threads in Waiting, and answering in one place does not answer the other.
+The conversation here is the session's own; on the real server it is a thread of its task, so the questions of the session on the booking form show both in its conversation and under Threads, and answering in one place does not answer the other.
 
 For the chat, gloss's code was read (`src/features/chat`): it is written against Electron's process messages and its own log format, about 5,000 lines, so nothing of it is copied.
 Taken from it as ideas: the status line above the field, sending while the session works, and answering a question by its options or in own words.
 
 Not in this step: live updates (the page asks again every few seconds), pictures and files in a message, stopping only the running turn, going back to an earlier point of a conversation, the session's tool calls, usage, and an artefact's own thread (s-xakcm0).
+
+## The places: what is there
+
+Four places in the rail: Waiting, Overview, Records, and Settings.
+
+- **Waiting** is the one list of what needs her, across projects.
+- **Overview** is a project's work: its chat, and its plans and tasks by how much they need a look; a task's page holds its sessions.
+- **Records** is what a project knows: decisions and specification entries.
+- **Settings** holds what is set up once: the project's mark, the writing rules, and the workflow (step 6), as three areas in a list at its left.
+
+Before, the rail had seven: Waiting, Records, Board, Sessions, Workflow, Rules, and Settings.
+Asked whether the layout makes sense ("Do you think the general layout of the UI as it is currently done makes sense?"), I said only partly: Waiting, Overview, and Sessions all answered what needs her, with the same question in three places; the places were cut by kind of thing and not by how she works; a task and its session were two pages for one thing; and configuration had the weight of daily work.
+Her answer: "Yes, restructure".
+Open: there is no list of what runs now across all projects, which she may want for watching several sessions at once.
 
 ## A real project beside the made-up ones
 
@@ -264,7 +278,7 @@ Not built: pages for threads and sessions, so their references do not link yet.
 
 ## Not there yet
 
-Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow, Rules, and Settings in the phone's bar, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
+Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
@@ -279,3 +293,5 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
   Shorter titles, each with the state's icon and a rule in its colour; what bothered her is a guess.
 - 2026-11-30 15:04, on the New button in the list head: "that button there looks a bit.. misplaced?"
   It sits at the right edge of the list head now and says "New session".
+- 2026-11-30 15:14, on Settings with its areas as chips: "the area selection in settings needs to work differently, chips are not the right way to do that."
+  The areas are a list at the left of Settings now, each with a line on what it holds.

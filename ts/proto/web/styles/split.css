@@ -348,6 +348,3 @@
 .group[data-tone] h2 button {
   border-bottom: 2px solid var(--tone);
 }
-.sessions .row-head {
-  grid-template-columns: minmax(0, 1fr) auto;
-}

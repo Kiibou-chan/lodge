@@ -1,7 +1,7 @@
 import { Link } from "wouter-preact";
 import type { Finding } from "../../api/writing.ts";
 
-const rulePath = (id?: string) => (id ? `/rules/${id}` : "/rules");
+const rulePath = (id?: string) => (id ? `/settings/rules/${id}` : "/settings/rules");
 
 // What a check found: the rule, the words it is about, what is wrong with them, and the fix asked.
 export function Findings({ findings }: { readonly findings: readonly Finding[] }) {

@@ -25,7 +25,7 @@ export function Rail() {
           const active = location.startsWith(place.path);
           const count = place.path === "/waiting" ? waiting : 0;
           return (
-            <li key={place.path} class={place.minor ? "minor" : undefined}>
+            <li key={place.path}>
               <Link
                 href={active ? place.path : recall(left(place.path), place.path)}
                 class={`place${active ? " active" : ""}`}

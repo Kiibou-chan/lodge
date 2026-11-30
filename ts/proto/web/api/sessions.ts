@@ -8,7 +8,7 @@ export interface Message {
   readonly options?: readonly string[];
 }
 // A session lodge launched, as the prototype's server makes them up.
-export interface SessionSummary {
+export interface Session {
   readonly id: string;
   readonly project: string;
   // Null for a project chat, which belongs to the project and no task.
@@ -21,19 +21,19 @@ export interface SessionSummary {
   readonly state: "asks" | "working" | "idle";
   readonly status: string;
   readonly steps: readonly { readonly text: string; readonly state: string }[];
-}
-export interface Session extends SessionSummary {
   readonly messages: readonly Message[];
 }
 export interface Opening {
   readonly project: string;
-  readonly task: SessionSummary["task"];
+  readonly task: Session["task"];
   readonly agent: string;
   // The person's first message; empty for a session that starts from its brief alone.
   readonly text: string;
 }
 
-export const listSessions = () => call<readonly SessionSummary[]>("sessions-across");
+// The sessions on a task, or with null the project's chats; the newest first.
+export const sessionsOf = (project: string, task: string | null) =>
+  call<readonly Session[]>("sessions-of", { project, task });
 export const readSession = (project: string, session: string) =>
   call<Session>("session-read", { project, session });
 export const sayTo = (project: string, session: string, text: string) =>

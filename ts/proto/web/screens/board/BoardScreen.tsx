@@ -5,13 +5,15 @@ import { ListGroup } from "../../parts/group/ListGroup.tsx";
 import { useGroups } from "../../parts/group/useGroups.ts";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
-import { boardPath } from "../../parts/taskPaths.ts";
+import { boardPath, CHAT } from "../../parts/taskPaths.ts";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { items } from "../../state/waiting.ts";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { byAttention } from "./attention.ts";
+import { ChatCard } from "./ChatCard.tsx";
+import { ChatPage } from "./ChatPage.tsx";
 import { PlanCard } from "./PlanCard.tsx";
 import { stepOf, stepsOf } from "./steps.ts";
 
@@ -64,7 +66,6 @@ function Overview({ project }: { readonly project: string }) {
   if (loaded.error) return <p class="empty error">{loaded.error}</p>;
   if (!loaded.data) return null;
   const { groups, views, steps } = loaded.data;
-  if (groups.length === 0) return <p class="empty">No tasks yet.</p>;
   const all = groups.flatMap((group) => [group.task, ...group.children]);
   const at = (name: string) => all.filter((task) => stepOf(task, views) === name).length;
   const chosen = step !== null && steps.includes(step) ? step : null;
@@ -75,6 +76,7 @@ function Overview({ project }: { readonly project: string }) {
   );
   return (
     <div class="overview">
+      <ChatCard project={project} />
       <StepFilter
         counts={steps.map((name) => [name, at(name)])}
         chosen={chosen}
@@ -113,6 +115,7 @@ export function BoardScreen({ project, task }: Props) {
   const first = useLastProject("board", project) ?? projects.data?.[0];
   if (scope && project !== scope) return <Redirect to={boardPath(scope)} />;
   if (project === undefined) return first ? <Redirect to={boardPath(first)} /> : null;
+  if (task === CHAT) return <ChatPage project={project} />;
   if (task !== undefined)
     return (
       <Memory key={task} at={`task/${project}/${task}`}>

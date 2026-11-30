@@ -61,7 +61,14 @@ export function sessionDesk(ids: SampleSessions) {
   return {
     // The desk's answer to an operation on its sessions, or undefined when it has none.
     answer(operation: string, body: Record<string, unknown>): unknown {
-      if (operation === "sessions-across") return sessions.map(({ messages, ...rest }) => rest);
+      if (operation === "sessions-of")
+        return sessions
+          .filter(
+            (session) =>
+              session.project === body["project"] &&
+              (session.task?.id ?? null) === (body["task"] ?? null),
+          )
+          .reverse();
       if (operation === "session-open") return { session: open(body as unknown as Opening).id };
       const hit = sessions.find((session) => session.id === body["session"]);
       if (!hit) return undefined;

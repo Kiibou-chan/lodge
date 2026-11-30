@@ -12,11 +12,13 @@ interface Props {
 // What the session and the person wrote to each other, oldest first; a new message is scrolled to.
 export function Conversation({ project, agent, messages }: Props) {
   const end = useRef<HTMLLIElement>(null);
+  // A message that arrives is scrolled to; the page does not move when it is first drawn.
+  const seen = useRef(messages.length);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
+    if (messages.length > seen.current) end.current?.scrollIntoView({ block: "nearest" });
+    seen.current = messages.length;
   }, [messages.length]);
-  if (messages.length === 0)
-    return <p class="meta">Nothing was written in this session's thread.</p>;
+  if (messages.length === 0) return <p class="meta">Nothing was written to or by this session.</p>;
   return (
     <ol class="conversation">
       {messages.map((message) => (
