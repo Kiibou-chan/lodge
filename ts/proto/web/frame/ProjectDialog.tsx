@@ -1,7 +1,9 @@
 import { Search } from "lucide-preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { ProjectMark } from "../parts/mark/ProjectMark.tsx";
+import { labelOf as projectLabel } from "../state/marks.ts";
 import { ALL } from "../state/scope.ts";
+import { NewProject } from "./NewProject.tsx";
 
 export interface ProjectChoice {
   // A project's name, or the word for all projects.
@@ -20,7 +22,7 @@ interface Props {
 }
 // Without a search, the list stops here and says how many more there are.
 const SHOWN = 7;
-const labelOf = (value: string) => (value === ALL ? "All projects" : value);
+const labelOf = (value: string) => (value === ALL ? "All projects" : projectLabel(value));
 const waits = (count: number) => (count > 0 ? `${count} waiting` : "nothing waits");
 
 // A dialogue over the page to open one project or all: a search field, the choices with how much
@@ -90,6 +92,7 @@ export function ProjectDialog({ choices, preselected, onOpen, onClose }: Props) 
         {found.length > shown.length && (
           <p class="meta">{found.length - shown.length} more, type to find them</p>
         )}
+        <NewProject labelled onMade={onClose} />
         <p class="project-keys meta">
           <kbd>↑</kbd> <kbd>↓</kbd> choose <kbd>Enter</kbd> open <kbd>Esc</kbd> close
         </p>

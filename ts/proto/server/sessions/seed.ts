@@ -10,8 +10,8 @@ const says = (hours: number, text: string, options?: readonly string[]): Message
 });
 const she = (hours: number, text: string): Message => ({ by: "person", text, at: ago(hours) });
 
-// The made-up sessions the place starts with: one that asks, one at work, a project chat, one
-// that started without the person, and one that ended.
+// The made-up sessions the place starts with: one that asks, one at work, one that started
+// without the person, and one that ended.
 export function initialSessions(ids: SampleSessions): DeskSession[] {
   return [
     {
@@ -67,30 +67,6 @@ export function initialSessions(ids: SampleSessions): DeskSession[] {
         says(
           1.1,
           "Understood.\nThe second request will answer with the booking that already exists, not with an error.",
-        ),
-      ],
-    },
-    {
-      id: "r-chat01",
-      project: "kiln",
-      task: null,
-      agent: "claude-code",
-      machine: "workbench",
-      started: ago(26),
-      ended: null,
-      state: "idle",
-      status: "Idle",
-      steps: [],
-      messages: [
-        she(26, "What is still open before members can book a firing from their phone?"),
-        says(
-          25.9,
-          `Three things, in the order they block:\n\n1. **The booking form** (${ids.form.task}) waits for your answers on the layout.\n2. **Storing bookings** (${ids.store}) is in its fix round after the review found a double booking.\n3. **The confirmation email** has nobody assigned and no session.\n\nThe plan (${ids.booking}) moves on once all three are done.`,
-        ),
-        she(25.5, "And the waiting list for full firings?"),
-        says(
-          25.4,
-          "It is a plan of its own and still at its mock.\nNothing in the booking plan depends on it.",
         ),
       ],
     },

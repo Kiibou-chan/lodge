@@ -1,20 +1,18 @@
-import { type Session, sayTo } from "../../api/sessions.ts";
 import { Button } from "../../parts/Button.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { useAction } from "../../parts/useAction.ts";
 
 interface Props {
-  readonly session: Session;
-  readonly onSent: () => void;
+  // asks: the session waits for an answer; working: it reads the message when its turn is over.
+  readonly state: "asks" | "working" | "idle";
+  // The answers the session's question offers, each sent with one click.
+  readonly options?: readonly string[] | undefined;
+  readonly label?: string;
+  readonly onSend: (text: string) => Promise<unknown>;
 }
-// The field the person writes to a live session in; a question's options answer it with one click.
-export function Composer({ session, onSent }: Props) {
+// The field the person writes to a live session in.
+export function Composer({ state, options = [], label, onSend }: Props) {
   const action = useAction();
-  const send = async (text: string) => {
-    await sayTo(session.project, session.id, text);
-    onSent();
-  };
-  const options = session.state === "asks" ? (session.messages.at(-1)?.options ?? []) : [];
   return (
     <div class="composer">
       {options.length > 0 && (
@@ -23,7 +21,7 @@ export function Composer({ session, onSent }: Props) {
             <Button
               key={option}
               disabled={action.pending}
-              onClick={() => void action.run(() => send(option))}
+              onClick={() => void action.run(() => onSend(option))}
             >
               {option}
             </Button>
@@ -31,12 +29,12 @@ export function Composer({ session, onSent }: Props) {
         </fieldset>
       )}
       <TextForm
-        label={session.state === "asks" ? "Your answer" : "Message"}
+        label={label ?? (state === "asks" ? "Your answer" : "Message")}
         submit="Send"
         primary
         action={action}
-        placeholder={session.state === "working" ? "It reads this when its turn is over." : ""}
-        onSubmit={send}
+        placeholder={state === "working" ? "It reads this when its turn is over." : ""}
+        onSubmit={onSend}
       />
       {action.error && <p class="error">{action.error}</p>}
     </div>

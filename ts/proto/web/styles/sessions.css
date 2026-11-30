@@ -110,9 +110,6 @@
   padding: 0.4em 0.55em;
   resize: vertical;
 }
-.chat-page .session-list {
-  max-width: 48rem;
-}
 .chat-card {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);

@@ -18,7 +18,8 @@ const STATES: Readonly<Record<Session["state"] | "ended", State>> = {
   idle: { title: "Idle", icon: Bot, tone: "start" },
   ended: { title: "Ended", icon: CircleStop, tone: undefined },
 };
-export const stateOf = (session: Session): State => STATES[session.ended ? "ended" : session.state];
+export const stateOf = (session: Pick<Session, "ended" | "state">): State =>
+  STATES[session.ended ? "ended" : session.state];
 
 const AGENTS: Readonly<Record<string, string>> = {
   "claude-code": "Claude Code",

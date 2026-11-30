@@ -1,4 +1,5 @@
-// A project's mark, which the server has no setting for yet: kept in memory, by project.
+// A project's mark and its label, which the server has no setting for yet: kept in memory, by
+// project.
 interface Mark {
   // The name of an icon, or null for the project's initials.
   readonly icon: string | null;
@@ -8,10 +9,14 @@ interface Mark {
 
 export function markDesk() {
   const marks = new Map<string, Mark>();
+  // The name a project is shown under once it was renamed; the server's key stays its first name.
+  const labels = new Map<string, string>();
   return {
+    rename: (project: string, label: string) => void labels.set(project, label),
     // The desk's answer to one of its operations, or undefined for any other.
     answer(operation: string, body: Record<string, unknown>): unknown {
-      if (operation === "project-marks") return { marks: Object.fromEntries(marks) };
+      if (operation === "project-marks")
+        return { marks: Object.fromEntries(marks), labels: Object.fromEntries(labels) };
       if (operation !== "project-mark-set") return undefined;
       marks.set(body["project"] as string, body["mark"] as Mark);
       return {};

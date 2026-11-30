@@ -4,9 +4,11 @@ import { navigate } from "wouter-preact/use-browser-location";
 import { listProjects } from "../api/records.ts";
 import { ProjectMark } from "../parts/mark/ProjectMark.tsx";
 import { useLoad } from "../parts/useLoad.ts";
+import { labelOf } from "../state/marks.ts";
 import { noteOpened, recentScopes } from "../state/recent.ts";
 import { ALL, useScope } from "../state/scope.ts";
 import { items } from "../state/waiting.ts";
+import { NewProject } from "./NewProject.tsx";
 import { type ProjectChoice, ProjectDialog } from "./ProjectDialog.tsx";
 
 const typing = (target: EventTarget | null) =>
@@ -19,7 +21,8 @@ export function ProjectSwitch() {
   const current = scope ?? ALL;
   const [location] = useLocation();
   const [open, setOpen] = useState(false);
-  const projects = useLoad(listProjects, []).data ?? [];
+  // Read again whenever the dialogue opens, since a project may have been made since.
+  const projects = useLoad(listProjects, [open]).data ?? [];
   useEffect(() => noteOpened(scope), [scope]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -65,8 +68,9 @@ export function ProjectSwitch() {
         onClick={() => setOpen(true)}
       >
         <ProjectMark project={scope} />
-        <span class="project-name">{scope ?? "All projects"}</span>
+        <span class="project-name">{scope ? labelOf(scope) : "All projects"}</span>
       </button>
+      <NewProject />
       {open && (
         <ProjectDialog
           choices={listed}

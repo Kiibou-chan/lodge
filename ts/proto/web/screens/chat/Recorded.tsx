@@ -1,0 +1,85 @@
+import { Zap } from "lucide-preact";
+import type { Recorded as Card, Chat, Proposed } from "../../api/chat.ts";
+import type { Shown } from "../../api/records.ts";
+import { standingOf } from "./standing.ts";
+
+const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
+  asks: "waits for you",
+  done: "done",
+  declined: "not done",
+};
+
+interface Props {
+  readonly chat: Chat;
+  readonly records: ReadonlyMap<string, Shown>;
+  readonly onGo: (item: string) => void;
+}
+// Everything the talk produced: its records by area, each with how far it stands, and the work
+// it proposed. A row leads to its card in the talk.
+export function Recorded({ chat, records, onGo }: Props) {
+  const cards = chat.items.filter((item) => item.kind === "record");
+  const proposals = chat.items.filter((item) => item.kind === "action");
+  const areas = [...new Set(cards.map((card) => card.area))];
+  const open = cards.filter((card) => {
+    const shown = records.get(card.record);
+    return shown?.confirmable === true;
+  }).length;
+  const unseen = cards.filter((card) => !card.seen).length;
+  const row = (card: Card) => {
+    const shown = records.get(card.record);
+    const standing = standingOf(card, shown);
+    return (
+      <li key={card.id}>
+        <button type="button" data-tone={standing.tone} onClick={() => onGo(card.id)}>
+          <standing.icon size={14} aria-label={standing.title} />
+          <span>{shown?.level1.title ?? card.record}</span>
+          {!card.seen && <span class="fresh">new</span>}
+        </button>
+      </li>
+    );
+  };
+  return (
+    <>
+      <h2 class="label">Recorded</h2>
+      <p class="meta">
+        {cards.length === 0
+          ? "Nothing yet."
+          : [
+              `${cards.length} ${cards.length === 1 ? "record" : "records"}`,
+              open > 0 && `${open} not confirmed`,
+              unseen > 0 && `${unseen} not yet seen`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+      </p>
+      {areas.map((area) => (
+        <section key={area}>
+          <h3>{area}</h3>
+          <ul class="recorded-rows">{cards.filter((card) => card.area === area).map(row)}</ul>
+        </section>
+      ))}
+      {proposals.length > 0 && (
+        <section>
+          <h2 class="label">Proposed work</h2>
+          <ul class="recorded-rows">
+            {proposals.map((proposal) => (
+              <li key={proposal.id}>
+                <button
+                  type="button"
+                  data-tone={proposal.state === "asks" ? "start" : undefined}
+                  onClick={() => onGo(proposal.id)}
+                >
+                  <Zap size={14} aria-hidden="true" />
+                  <span>
+                    {proposal.title}
+                    <span class="meta"> · {PROPOSAL[proposal.state]}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}

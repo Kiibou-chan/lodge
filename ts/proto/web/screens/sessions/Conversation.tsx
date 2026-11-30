@@ -9,6 +9,27 @@ interface Props {
   readonly agent: string;
   readonly messages: readonly Message[];
 }
+interface TurnProps {
+  readonly project: string;
+  readonly agent: string;
+  readonly message: Pick<Message, "by" | "text" | "at">;
+}
+// One message, under who wrote it and when.
+export function Turn({ project, agent, message }: TurnProps) {
+  return (
+    <>
+      <span class="meta">
+        <strong>{message.by === "person" ? (person.value ?? "You") : agent}</strong> ·{" "}
+        <Age at={message.at} />
+      </span>
+      {message.by === "person" ? (
+        <p class="message-text">{message.text}</p>
+      ) : (
+        <Markdown text={message.text} project={project} />
+      )}
+    </>
+  );
+}
 // What the session and the person wrote to each other, oldest first; a new message is scrolled to.
 export function Conversation({ project, agent, messages }: Props) {
   const end = useRef<HTMLLIElement>(null);
@@ -23,15 +44,7 @@ export function Conversation({ project, agent, messages }: Props) {
     <ol class="conversation">
       {messages.map((message) => (
         <li key={message.at + message.by} class="turn" data-by={message.by}>
-          <span class="meta">
-            <strong>{message.by === "person" ? (person.value ?? "You") : agent}</strong> ·{" "}
-            <Age at={message.at} />
-          </span>
-          {message.by === "person" ? (
-            <p class="message-text">{message.text}</p>
-          ) : (
-            <Markdown text={message.text} project={project} />
-          )}
+          <Turn project={project} agent={agent} message={message} />
         </li>
       ))}
       <li ref={end} aria-hidden="true" />

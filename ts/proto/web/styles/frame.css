@@ -209,18 +209,21 @@ kbd {
     border-right: 0;
     border-top: 1px solid var(--line);
   }
-  .rail-foot,
+  .rail-foot {
+    display: none;
+  }
   .places {
     display: flex;
     flex: 1;
+    min-width: 0;
     justify-content: space-around;
   }
   .project-switch {
     align-self: center;
   }
   .project-current {
-    max-width: 7.5rem;
-    padding: 0.35rem 0.5rem;
+    max-width: 5.5rem;
+    padding: 0.35rem 0.4rem;
     font-size: var(--text-small);
   }
   .project-dialog {
@@ -236,7 +239,7 @@ kbd {
     position: relative;
     flex-direction: column;
     gap: 0.1rem;
-    padding: 0.35rem 0.6rem;
+    padding: 0.35rem 0.4rem;
     font-size: var(--text-small);
   }
   .badge {

@@ -1,0 +1,290 @@
+.chat-screen {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr) 19rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+.chat-head {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.75rem;
+  padding: var(--pad);
+  padding-right: 6rem;
+  border-bottom: 1px solid var(--line);
+}
+.chat-head .crumbs {
+  flex-basis: 100%;
+}
+.chat-head h1 {
+  font-size: var(--head-size);
+}
+.chat-sheets {
+  display: none;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+.chat-sheets button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.chat-sheets button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.chat-side {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.chat-outline {
+  border-right: 1px solid var(--line);
+}
+.chat-recorded {
+  border-left: 1px solid var(--line);
+}
+.chat-side section {
+  display: grid;
+  gap: 0.3rem;
+}
+.chat-side h3 {
+  font-size: 1em;
+}
+.outline-topics,
+.recorded-rows {
+  display: grid;
+  gap: 0.1rem;
+}
+.outline-topics button,
+.recorded-rows button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.3rem 0.45rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.outline-topics button {
+  grid-template-columns: minmax(0, 1fr);
+  border-left: var(--mark) solid var(--line);
+  border-radius: 0;
+}
+.outline-topics button:hover,
+.recorded-rows button:hover {
+  background: var(--raised);
+}
+.recorded-rows svg {
+  margin-top: 0.2em;
+  color: var(--tone, var(--ink-soft));
+}
+.outline-open {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  color: var(--ink-soft);
+}
+.fresh {
+  padding: 0 0.4em;
+  font-size: var(--text-small);
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 1em;
+}
+.chat-middle {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.chat-flow {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  padding: var(--gap);
+  overflow-y: auto;
+}
+.chat-flow > * {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+  scroll-margin-top: 0.75rem;
+}
+.chat-blank {
+  padding-top: 20vh;
+  text-align: center;
+  color: var(--ink-soft);
+}
+.chat-topic {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-top: 0.6rem;
+}
+.chat-topic h2 {
+  font-size: var(--text-small);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-track);
+  color: var(--ink-soft);
+}
+.chat-topic::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.record-card,
+.action-card {
+  display: grid;
+  gap: 0.4rem;
+  min-height: 3rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone, var(--line));
+  border-radius: var(--radius);
+}
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+}
+.card-head .ref {
+  margin-left: auto;
+}
+.card-title {
+  font-weight: 600;
+}
+.card-quote {
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--accent);
+  color: var(--ink-soft);
+  font-style: italic;
+}
+.card-moves .btn {
+  font-size: var(--text-small);
+}
+.card-threads summary {
+  cursor: pointer;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.card-threads .threads {
+  margin-top: 0.5rem;
+}
+.card-threads .threads h3 {
+  display: none;
+}
+.chat-foot {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 var(--gap) var(--gap);
+}
+.chat-foot > * {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+.sheet-shade {
+  display: none;
+}
+.project-switch {
+  display: flex;
+  align-items: center;
+}
+.project-current {
+  min-width: 0;
+}
+.new-project {
+  display: inline-flex;
+  padding: 0.3rem;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.new-project:hover {
+  color: var(--ink);
+  background: var(--raised);
+}
+/* Below this width the outline is a sheet; on a phone what was recorded is one too. */
+@media (max-width: 1100px) {
+  .chat-screen {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+  .chat-sheets {
+    display: inline-flex;
+  }
+  .chat-sheets button:last-child {
+    display: none;
+  }
+  .chat-outline {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(20rem, 86vw);
+    transform: translateX(-100%);
+    transition: transform 0.15s;
+    box-shadow: 0 0 24px rgb(0 0 0 / 0.25);
+  }
+  [data-sheet="outline"] .chat-outline {
+    transform: none;
+  }
+  [data-sheet] .sheet-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgb(0 0 0 / 0.4);
+    border: 0;
+  }
+}
+@media (max-width: 760px) {
+  .chat-screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chat-head {
+    padding-right: 0.75rem;
+  }
+  .chat-head .crumbs {
+    padding-right: 5.5rem;
+  }
+  .chat-sheets button:last-child {
+    display: inline-flex;
+  }
+  .chat-recorded {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 30;
+    width: min(20rem, 86vw);
+    transform: translateX(100%);
+    transition: transform 0.15s;
+    box-shadow: 0 0 24px rgb(0 0 0 / 0.25);
+  }
+  [data-sheet="recorded"] .chat-recorded {
+    transform: none;
+  }
+  .new-project {
+    display: none;
+  }
+}

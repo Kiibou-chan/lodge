@@ -10,10 +10,10 @@ import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { items } from "../../state/waiting.ts";
+import { ChatScreen } from "../chat/ChatScreen.tsx";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { byAttention } from "./attention.ts";
 import { ChatCard } from "./ChatCard.tsx";
-import { ChatPage } from "./ChatPage.tsx";
 import { PlanCard } from "./PlanCard.tsx";
 import { stepOf, stepsOf } from "./steps.ts";
 
@@ -115,7 +115,12 @@ export function BoardScreen({ project, task }: Props) {
   const first = useLastProject("board", project) ?? projects.data?.[0];
   if (scope && project !== scope) return <Redirect to={boardPath(scope)} />;
   if (project === undefined) return first ? <Redirect to={boardPath(first)} /> : null;
-  if (task === CHAT) return <ChatPage project={project} />;
+  if (task === CHAT)
+    return (
+      <Memory key={project} at={`chat/${project}`}>
+        <ChatScreen project={project} />
+      </Memory>
+    );
   if (task !== undefined)
     return (
       <Memory key={task} at={`task/${project}/${task}`}>

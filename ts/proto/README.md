@@ -23,6 +23,7 @@ The server keeps its data in memory, so a restart brings the seeded list back.
 - `server/world.ts`: the real server (`handler` from `#api`) over a database in memory, with the synthetic person `mira` signed in, so no passkey is needed.
 - `server/seed/`: two made-up projects, `kiln` and `tidepool`, written through the API as an agent would write them: areas, entries, decisions, confirmations, and what waits.
 - `server/seed/lodge-own.ts`: lodge's own records, read from this checkout at `HEAD` and imported as the server's `import` does, as a third project `lodge`; nothing of them is copied into the prototype, and the author's records become `mira`'s.
+- `server/chats/`: the project chats, which the server does not have: made-up conversations in memory, whose records and plans are real ones of the project; a third made-up project, a day into its first talk, is seeded for it.
 - `server/samples.ts`: waiting items of the kinds the seed cannot yet produce through the API, kept in memory and answering their own operations.
 - `server/writing/`: the writing rules and the checks of agent text, which the server does not have: rules in memory, and two made-up check runs whose final text the seed publishes.
 - `server/main.ts`: Bun's server; it bundles `web/` itself and passes `/api/v1/*` on.
@@ -40,7 +41,7 @@ Samples: a flag, a start, and a started session, each about a seeded task, and e
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
 | `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, agent text with its check line (`check/`, word diffs by the `diff` library), and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the open project dialogue, the look switch |
-| `screens/<place>/` | One folder per screen or part of one; `waiting/answers/` has one component per kind of answer, `board/` the project overview, `sessions/` a session with its conversation and the form that starts one, as the task page and the project chat show them, `tasks/` the task page that Overview opens |
+| `screens/<place>/` | One folder per screen or part of one; `waiting/answers/` has one component per kind of answer, `board/` the project overview, `chat/` a project's chat with its outline and what it recorded, `sessions/` a session with its conversation and the form that starts one, as the task page shows them, `tasks/` the task page that Overview opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
 
 A look is a set of CSS variables selected by `data-look` and `data-scheme` on the root element, so a new look is one file and no screen changes.
@@ -135,7 +136,7 @@ Not in this step: a filter by assignee, the order in which queued work is taken,
 - A message written while the session works is read when its turn is over.
 - Stop the session ends it; ended sessions stay on the task, folded, with their conversations.
 - Start a session, on the task's page: the agent (Claude Code, Codex, or a cloud session) and a note; the brief is read before Launch.
-- The project chat is a session that belongs to a project and no task: a card at the top of the Overview leads to it, and it is started with a first message.
+- The project chat belongs to a project and no task: a card at the top of the Overview leads to it. It was a session in a list at first, and is the three-column chat of the rebuild now (see below).
 - A session chip anywhere leads to the session's task, or to the project chat.
 - A session the server knows only by its reports shows under the others with its status and steps and no conversation.
 
@@ -277,6 +278,44 @@ What is built:
 - **An artefact** with a name ending in `.md` is shown as rendered Markdown (`marked`, cleaned with `dompurify`); other artefacts stay plain text.
 
 Not built: pages for threads and sessions, so their references do not link yet.
+
+## The rebuild from the walkthrough, part 1: a project's chat
+
+Built on 2026-11-30 from [WALKTHROUGH.md](WALKTHROUGH.md), sections "A new project" to "Threads on cards".
+Parts 2 and 3, the plan's page and the mock's view, are not built.
+
+Try it: open the project `new-…` dated yesterday, then Overview, then Project chat; or press the plus beside the project's name for a blank one.
+
+What is built:
+
+- **New project** is one action: the plus beside the project's name, or the button in the project dialogue.
+  It makes a blank project named `new-` and the date, and opens its chat.
+  The walkthrough's example has a space in the name; the server's names allow none, so it is a hyphen.
+- **The chat is three columns** (`screens/chat/`): the outline on the left, the talk in the middle, and what it recorded on the right.
+  Below 1100 px the outline opens as a sheet from a button, and at phone width what was recorded does too.
+- **The outline** lists the headings the session gave the talk and, under them, what the talk left open; a heading scrolls the talk there.
+- **A record is a card where it came up**: its title and text, her words it rests on, its area, and how far it stands.
+  "In your words" stands at once; "Its reading, not confirmed" has a Confirm button and blocks nothing; an open thread outranks both.
+  A card is a real decision of the project with the entry it creates, so it is in Records too.
+- **Objecting takes one move**: Wrong opens a field and raises a doubt; Confusing raises a question with one click and no text from her.
+  The walkthrough says concern and doubt; the server's API takes doubt and question.
+- **Threads fold open under the card** and are the record's own threads, the same as on its page in Records.
+- **An action with an effect asks first**: a card with what it would do and two buttons.
+  Rename gives the project a label, shown in the rail, the dialogue, and the chat; the addresses keep the first name, since the server uses the name as its key.
+  Create the plan makes a real plan, which stands at its mock step.
+- **The page knows what she has seen**: a card that was not on her screen before is marked "new", and the right column counts those; a card counts as seen once most of it showed.
+- **What was recorded** lists the records by area with their standing and the proposed work with its state; a row scrolls the talk to its card.
+- The Overview's line into the chat shows what was last said.
+
+Made up, and said so on the page: the session.
+It answers any message with a fixed text and writes her first sentence down as a record in her words, to show how one forms.
+The seeded project is a day into a talk about a seed swap for an allotment society: five headings, six records, a doubt on one of them, and two proposals.
+The chats live in the prototype's server (`server/chats/`); the real server keeps no conversation.
+
+Not built: editing a card in place, the session rewriting a card after a correction, the session answering in a card's thread, a review of what is unseen before the first work starts, discarding a project that never got past its chat, a sketch inside a message, and setup proposed when the first build needs it.
+The same layout for a task's session is not built either; a task's sessions are as before.
+
+Not checked: the dialogue's New project button on the rendered page, since the screenshots do not capture a modal dialogue.
 
 ## Not there yet
 

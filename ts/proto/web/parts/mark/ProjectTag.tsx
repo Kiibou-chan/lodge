@@ -1,3 +1,4 @@
+import { labelOf } from "../../state/marks.ts";
 import { useScope } from "../../state/scope.ts";
 import { ProjectMark } from "./ProjectMark.tsx";
 
@@ -8,7 +9,7 @@ export function ProjectTag({ project }: { readonly project: string }) {
   return (
     <span class="project-tag">
       <ProjectMark project={project} small />
-      <span class="project">{project}</span>
+      <span class="project">{labelOf(project)}</span>
     </span>
   );
 }

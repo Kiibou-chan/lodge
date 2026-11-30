@@ -1,3 +1,5 @@
+import { labelOf } from "../state/marks.ts";
+
 interface Props {
   readonly projects: readonly string[];
   readonly current: string;
@@ -14,7 +16,7 @@ export function ProjectChips({ projects, current, onChoose }: Props) {
           class={each === current ? "on" : undefined}
           onClick={() => onChoose(each)}
         >
-          {each}
+          {labelOf(each)}
         </button>
       ))}
     </fieldset>

@@ -1,6 +1,9 @@
 import index from "../web/index.html";
+import { chatDesk } from "./chats/desk.ts";
+import { initialChats } from "./chats/seed.ts";
 import { markDesk } from "./marks.ts";
 import { sampleDesk } from "./samples.ts";
+import { seedProject } from "./seed/agent.ts";
 import { seed } from "./seed/index.ts";
 import { sessionDesk } from "./sessions/desk.ts";
 import { runAsSession } from "./sessions/runs.ts";
@@ -14,6 +17,14 @@ const marks = markDesk();
 const seeded = await seed(world);
 const samples = sampleDesk(seeded.tasks);
 const sessions = sessionDesk(seeded.sessions);
+const chats = chatDesk(
+  {
+    seeders: seeded.seeders,
+    create: (name) => seedProject(world, name),
+    rename: marks.rename,
+  },
+  initialChats(seeded.sessions, seeded.shelf),
+);
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 
@@ -44,7 +55,8 @@ async function api(operation: string, body: Record<string, unknown>): Promise<Re
     samples.answer(operation, body) ??
     fromSessions ??
     writing.answer(operation, body) ??
-    marks.answer(operation, body);
+    marks.answer(operation, body) ??
+    (await chats.answer(operation, body));
   if (sampled !== undefined) return Response.json({ result: sampled });
   if (operation === "launch-read") return Response.json({ result: await briefFor(body) });
   if (operation === "session-read")

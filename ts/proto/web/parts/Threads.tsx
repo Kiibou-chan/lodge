@@ -16,12 +16,14 @@ interface Props {
   readonly about: string;
   readonly threads: readonly Thread[];
   readonly onWritten: () => void;
+  // Leaves out the field that opens another thread, where the caller has its own ways to.
+  readonly closed?: boolean;
 }
 function ThreadView({
   project,
   thread,
   onWritten,
-}: Omit<Props, "threads" | "about"> & {
+}: Pick<Props, "project" | "onWritten"> & {
   readonly thread: Thread;
 }) {
   const action = useAction();
@@ -77,7 +79,7 @@ function ThreadView({
 }
 
 // The threads about a record or a task, and a field to open another.
-export function Threads({ project, about, threads, onWritten }: Props) {
+export function Threads({ project, about, threads, onWritten, closed }: Props) {
   const action = useAction();
   return (
     <section class="threads">
@@ -85,15 +87,17 @@ export function Threads({ project, about, threads, onWritten }: Props) {
       {threads.map((thread) => (
         <ThreadView key={thread.id} project={project} thread={thread} onWritten={onWritten} />
       ))}
-      <TextForm
-        label={threads.length > 0 ? "Another question" : "Ask a question about this"}
-        submit="Ask"
-        action={action}
-        onSubmit={async (text) => {
-          await askAbout(project, about, person.value ?? "", text);
-          onWritten();
-        }}
-      />
+      {!closed && (
+        <TextForm
+          label={threads.length > 0 ? "Another question" : "Ask a question about this"}
+          submit="Ask"
+          action={action}
+          onSubmit={async (text) => {
+            await askAbout(project, about, person.value ?? "", text);
+            onWritten();
+          }}
+        />
+      )}
       {action.error && <p class="error">{action.error}</p>}
     </section>
   );

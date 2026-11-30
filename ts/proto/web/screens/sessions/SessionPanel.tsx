@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-preact";
-import { type Session, stopSession } from "../../api/sessions.ts";
+import { type Session, sayTo, stopSession } from "../../api/sessions.ts";
 import { Age } from "../../parts/Age.tsx";
 import { Button } from "../../parts/Button.tsx";
 import { Fold } from "../../parts/Fold.tsx";
@@ -72,7 +72,14 @@ export function SessionPanel({ session, onChanged }: Props) {
               Stop the session
             </Button>
           </p>
-          <Composer session={session} onSent={onChanged} />
+          <Composer
+            state={session.state}
+            options={session.state === "asks" ? session.messages.at(-1)?.options : undefined}
+            onSend={async (text) => {
+              await sayTo(session.project, session.id, text);
+              onChanged();
+            }}
+          />
         </>
       )}
       {action.error && <p class="error">{action.error}</p>}

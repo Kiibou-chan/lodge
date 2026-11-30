@@ -11,11 +11,19 @@ export interface Mark {
 const UNSET: Mark = { icon: null, hue: null };
 
 const marks = signal<Readonly<Record<string, Mark>>>({});
+// The name a renamed project is shown under; its address keeps the name it was made with.
+const labels = signal<Readonly<Record<string, string>>>({});
 
 export const markOf = (project: string): Mark => marks.value[project] ?? UNSET;
 
+export const labelOf = (project: string): string => labels.value[project] ?? project;
+
 export async function loadMarks(): Promise<void> {
-  marks.value = (await call<{ marks: Record<string, Mark> }>("project-marks")).marks;
+  const read = await call<{ marks: Record<string, Mark>; labels: Record<string, string> }>(
+    "project-marks",
+  );
+  marks.value = read.marks;
+  labels.value = read.labels;
 }
 export async function setMark(project: string, mark: Mark): Promise<void> {
   await call("project-mark-set", { project, mark });
