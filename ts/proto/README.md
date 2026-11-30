@@ -22,12 +22,13 @@ The server keeps its data in memory, so a restart brings the seeded list back.
 - `server/seed/`: two made-up projects, `kiln` and `tidepool`, written through the API as an agent would write them: areas, entries, decisions, confirmations, and what waits.
 - `server/seed/lodge-own.ts`: lodge's own records, read from this checkout at `HEAD` and imported as the server's `import` does, as a third project `lodge`; nothing of them is copied into the prototype, and the author's records become `mira`'s.
 - `server/samples.ts`: waiting items of the kinds the seed cannot yet produce through the API, kept in memory and answering their own operations.
+- `server/writing/`: the writing rules and the checks of agent text, which the server does not have: rules in memory, and two made-up check runs whose final text the seed publishes.
 - `server/main.ts`: Bun's server; it bundles `web/` itself and passes `/api/v1/*` on.
 - `web/`: the browser app, Preact with TypeScript, signals for shared state, wouter for the address, and lucide for icons.
 
 Real through the API: every record, a decision to confirm, questions on decisions, a session's questions with options, a relayed message flagged for the person, and a held draft.
 Real since step 3: the default workflow adopted in `kiln`, plans and child tasks at different steps, sessions with a status and steps, artefacts, a go that waits, and a start that waits for a runner.
-Samples: a flag, a start, and a started session, each about a seeded task.
+Samples: a flag, a start, and a started session, each about a seeded task, and everything about writing rules.
 
 ## Layout of `web/`
 
@@ -35,7 +36,7 @@ Samples: a flag, a start, and a started session, each about a seeded task.
 |---|---|
 | `api/` | The one `call` function, the wire types, and one function per operation |
 | `state/` | Signals: the waiting list, the signed-in person, the look and scheme |
-| `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, and the action and loading hooks |
+| `parts/` | Pieces any screen uses: button, text form, age, the list-beside-item layout, record links, threads, the project chooser, the check line under agent text (`check/`, word diffs by the `diff` library), and the action and loading hooks |
 | `frame/` | Navigation, the list of places, the look switch |
 | `screens/<place>/` | One folder per screen; `waiting/answers/` has one component per kind of answer, `tasks/` the task page that Board opens |
 | `styles/` | Layout by CSS variables only; `styles/looks/` has one file per look |
@@ -106,9 +107,29 @@ gloss keeps no lodge records, so the project is lodge itself: 348 decisions, 282
 It has records and decisions to confirm only; no tasks, sessions, or workflow, so those screens still run on `kiln`.
 What the real size changed: a specification of more than 40 entries opens with its areas folded and counted, the area of the open record unfolded, and the decisions list says how many older ones it leaves out.
 
+## Writing rules: what is there
+
+The author, 2026-11-30: "I would like to have writing rules here just like in gloss which every string and entry an agent writes is checked against and corrected", "It's about form, so not only ruled out words", and "Also a check-redraft process like in gloss?".
+The server has none of this, so the prototype's own server answers it from memory (`server/writing/`): the rules can be added, changed, and removed, and the checks are two made-up runs.
+
+- **Rules** (`/rules`): 18 rules in gloss's three kinds (words, structure, argument), each with its sentence, optional words to avoid and prefer, where it came from, and whether it holds for one project or one kind of text only.
+  The set (RULESET-1: A) is her gloss rules that fit records and messages, some of them changed to fit, and two from her instructions to agents (the form of a question, no filler).
+  Left out: rules for academic prose, "premises before conclusions" (a decision states first and reasons after), and "only people act" (a specification has software acting).
+- **Under a text an agent wrote** (a record's statement, a thread's message, a question in the waiting list): one line saying how its check went.
+  "Checked against 18 writing rules, nothing found", or "Redrafted twice", which unfolds into the run in order: the first draft with its findings, each redraft marked against the draft before it, and the published text with what still stands.
+  A finding names the rule (a link to it), quotes the words, and gives the problem and the fix asked.
+- **The loop**, taken from gloss's paragraph loop and cut down: the text is judged against the rules before it is published, the agent that wrote it redrafts what was found, and after two redrafts it is published with the findings left.
+  Each run ends with what the redrafts were held to: record IDs, numbers, and quoted words unchanged, and no statement added or dropped unless a finding asked for it.
+  Not taken from gloss: two competing writers and the pairwise judge.
+- Her own words are never checked, and the imported lodge records show no line, since they were written before the rules.
+
+Try: the builder's question "May a member move a booking into a firing after its bookings have closed?" in the waiting list (one finding left), and the decision it is about (clean after two redrafts).
+
+Open: what she does with a finding that is left (redraft once more, or call the finding wrong), whether a rule learnt from a thread is proposed to her as in gloss, and which texts each rule is checked against.
+
 ## Not there yet
 
-Live updates by server-sent events (s-w46592), the board's columns (step 4), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow and Settings in the phone's bar, and installing as an app (s-wrksm5).
+Live updates by server-sent events (s-w46592), the board's columns (step 4), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, Workflow, Rules, and Settings in the phone's bar, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 

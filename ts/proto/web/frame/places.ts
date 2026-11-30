@@ -1,4 +1,13 @@
-import { BookOpen, Bot, Inbox, Kanban, type LucideIcon, Settings, Workflow } from "lucide-preact";
+import {
+  BookOpen,
+  Bot,
+  Inbox,
+  Kanban,
+  type LucideIcon,
+  Settings,
+  SpellCheck,
+  Workflow,
+} from "lucide-preact";
 
 export interface Place {
   readonly path: string;
@@ -36,6 +45,7 @@ export const PLACES: readonly Place[] = [
       spec: "s-fns8m3",
     },
   },
+  { path: "/rules", label: "Rules", icon: SpellCheck, minor: true },
   {
     path: "/settings",
     label: "Settings",

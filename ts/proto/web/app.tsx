@@ -4,6 +4,7 @@ import { Frame } from "./frame/Frame.tsx";
 import { PLACES } from "./frame/places.ts";
 import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
+import { RulesScreen } from "./screens/rules/RulesScreen.tsx";
 import { StubScreen } from "./screens/StubScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
 import { loadPerson } from "./state/person.ts";
@@ -24,6 +25,7 @@ export function App() {
         <Route path="/board/:project?/:task?">
           {(params) => <BoardScreen project={params.project} task={params.task} />}
         </Route>
+        <Route path="/rules/:rule?">{(params) => <RulesScreen marked={params.rule} />}</Route>
         {PLACES.filter((place) => place.stub).map((place) => (
           <Route key={place.path} path={place.path}>
             <StubScreen place={place} />

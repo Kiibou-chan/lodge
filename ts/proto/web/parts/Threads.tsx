@@ -1,8 +1,10 @@
 import type { Thread } from "../api/records.ts";
 import { askAbout, replyIn } from "../api/threads.ts";
+import { messageTarget } from "../api/writing.ts";
 import { person } from "../state/person.ts";
 import { answered } from "../state/waiting.ts";
 import { Age } from "./Age.tsx";
+import { CheckLine } from "./check/CheckLine.tsx";
 import { TextForm } from "./TextForm.tsx";
 import { useAction } from "./useAction.ts";
 
@@ -27,7 +29,7 @@ function ThreadView({
         {thread.raises} · {thread.state} · <code>{thread.id}</code>
       </header>
       <ol class="messages">
-        {thread.messages.map((message) => (
+        {thread.messages.map((message, index) => (
           <li key={message.when + message.by}>
             <span class="meta">
               <strong>{message.for ?? message.by}</strong>
@@ -35,6 +37,9 @@ function ThreadView({
               {message.where && ` · ${message.where}`} · <Age at={message.when} />
             </span>
             <p class="message-text">{message.text}</p>
+            {message.by !== person.value && !message.for && (
+              <CheckLine project={project} target={messageTarget(thread.id, index)} />
+            )}
           </li>
         ))}
       </ol>

@@ -2,8 +2,11 @@ import { ChevronLeft } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { Link } from "wouter-preact";
 import type { WaitingItem } from "../../api/types.ts";
+import { messageTarget } from "../../api/writing.ts";
 import { Age } from "../../parts/Age.tsx";
+import { CheckLine } from "../../parts/check/CheckLine.tsx";
 import { isRecordId, RecordLink } from "../../parts/RecordLink.tsx";
+import { person } from "../../state/person.ts";
 import { heldDetails, heldKey } from "../../state/waiting.ts";
 import { taskPath } from "../tasks/paths.ts";
 import { AnswerPanel } from "./answers/AnswerPanel.tsx";
@@ -40,6 +43,9 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
       </header>
       <h2 class="question">{first}</h2>
       {rest.length > 0 && <p class="question-more">{rest.join("\n")}</p>}
+      {item.kind === "thread" && item.by !== person.value && (
+        <CheckLine project={item.project} target={messageTarget(item.thread, 0)} />
+      )}
       {held && <HeldContent held={held} />}
       <dl class="facts">
         {item.task && (
