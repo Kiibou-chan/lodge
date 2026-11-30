@@ -119,7 +119,7 @@ Not in this step: dragging a card to another step (a task moves by Go and Send b
 
 ## Step 5: what is there
 
-- Sessions, a place of its own: the sessions lodge launched, grouped by what they need, the one that asks you first: Ask you, At work, Wait for your next message, and Ended (folded at first).
+- Sessions, a place of its own: the sessions lodge launched, grouped by what they need, the one that asks you first: Need your answer, Working, Idle, and Ended (folded at first), each heading with the state's icon and colour.
 - A session's page (s-anc255): what it works on, the agent and machine, its steps, and the conversation with it, the session's text set as Markdown with record and task IDs as links under their titles.
 - A line above the field says what the session is doing now, as it last reported.
 - A question's options answer it with one click; the field below takes an answer in her own words.

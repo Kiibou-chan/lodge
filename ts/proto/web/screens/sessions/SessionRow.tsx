@@ -20,7 +20,6 @@ export function SessionRow({ session, active }: Props) {
         aria-current={active ? "true" : undefined}
       >
         <span class="row-head">
-          <state.icon size={14} aria-hidden="true" />
           <span class="row-line">{nameOf(session)}</span>
           <Age at={session.ended?.at ?? session.started} />
         </span>

@@ -59,7 +59,7 @@ export function SessionsScreen({ open }: Props) {
             <span class="total">{live} running</span>
             <Link href={launchPath(scope ?? undefined)} class="btn btn-plain new-session">
               <Plus size={14} aria-hidden="true" />
-              New
+              New session
             </Link>
           </header>
           {loaded.error && <p class="error">{loaded.error}</p>}
@@ -68,6 +68,8 @@ export function SessionsScreen({ open }: Props) {
             <ListGroup
               key={state.id}
               title={state.title}
+              icon={state.icon}
+              tone={state.tone}
               facts={sessions.length}
               folded={view.folded(state.id, state.folded)}
               onFold={() => view.toggleFold(state.id, state.folded)}

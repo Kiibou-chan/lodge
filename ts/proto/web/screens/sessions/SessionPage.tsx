@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-preact";
+import { ChevronLeft, ChevronRight } from "lucide-preact";
 import { Link } from "wouter-preact";
 import { readSession, stopSession } from "../../api/sessions.ts";
 import { Age } from "../../parts/Age.tsx";
@@ -6,6 +6,7 @@ import { Button } from "../../parts/Button.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { ProjectTag } from "../../parts/mark/ProjectTag.tsx";
 import { Ref } from "../../parts/Ref.tsx";
+import { RunSteps, StepBar } from "../../parts/RunSteps.tsx";
 import { launchPath } from "../../parts/sessionPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import { usePolled } from "../../parts/useLoad.ts";
@@ -13,7 +14,6 @@ import { Composer } from "./Composer.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { agentName, nameOf, stateOf } from "./states.ts";
 
-const MARK: Readonly<Record<string, string>> = { done: "✓", doing: "▸" };
 const POLL_MS = 2000;
 
 interface Props {
@@ -65,15 +65,14 @@ export function SessionPage({ project, id, onChanged }: Props) {
       {session.steps.length > 0 && (
         <Fold name="steps" open class="session-steps">
           <summary>
-            Its steps · {done} of {session.steps.length} done
+            <ChevronRight size={14} aria-hidden="true" />
+            Its steps
+            <StepBar steps={session.steps} />
+            <span>
+              {done} of {session.steps.length}
+            </span>
           </summary>
-          <ol class="run-steps">
-            {session.steps.map((step) => (
-              <li key={step.text} data-state={step.state}>
-                <span aria-hidden="true">{MARK[step.state] ?? "·"}</span> {step.text}
-              </li>
-            ))}
-          </ol>
+          <RunSteps steps={session.steps} />
         </Fold>
       )}
       <Conversation

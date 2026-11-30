@@ -2,9 +2,8 @@ import { Link } from "wouter-preact";
 import type { Session } from "../../api/tasks.ts";
 import { Age } from "../../parts/Age.tsx";
 import { Ref } from "../../parts/Ref.tsx";
+import { RunSteps } from "../../parts/RunSteps.tsx";
 import { launchPath } from "../../parts/sessionPaths.ts";
-
-const MARK: Readonly<Record<string, string>> = { done: "✓", doing: "▸" };
 
 interface CardProps {
   readonly project: string;
@@ -23,15 +22,7 @@ function SessionCard({ project, session }: CardProps) {
         <Age at={session.ended?.at ?? session.started} />
       </span>
       {session.status && <p>{session.status}</p>}
-      {session.steps.length > 0 && (
-        <ol class="run-steps">
-          {session.steps.map((step) => (
-            <li key={step.text} data-state={step.state}>
-              <span aria-hidden="true">{MARK[step.state] ?? "·"}</span> {step.text}
-            </li>
-          ))}
-        </ol>
-      )}
+      {session.steps.length > 0 && <RunSteps steps={session.steps} />}
     </li>
   );
 }

@@ -17,9 +17,9 @@ interface State {
 }
 // The groups of the sessions list, the one that needs the person first.
 const STATES: readonly State[] = [
-  { id: "asks", title: "Ask you", icon: MessageCircleQuestion, tone: "question" },
-  { id: "working", title: "At work", icon: LoaderCircle, tone: "go" },
-  { id: "idle", title: "Wait for your next message", icon: Bot, tone: "start" },
+  { id: "asks", title: "Need your answer", icon: MessageCircleQuestion, tone: "question" },
+  { id: "working", title: "Working", icon: LoaderCircle, tone: "go" },
+  { id: "idle", title: "Idle", icon: Bot, tone: "start" },
   { id: "ended", title: "Ended", icon: CircleStop, tone: undefined, folded: true },
 ];
 
