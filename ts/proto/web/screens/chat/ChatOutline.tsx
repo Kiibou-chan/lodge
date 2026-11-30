@@ -4,7 +4,7 @@ import type { ChatView, Point } from "./view.ts";
 interface Props {
   readonly chat: ChatView;
   readonly onGo: (item: string) => void;
-  // Opens the record a point was settled by.
+  // Opens the record a point was settled by; a point settled without one goes to its line.
   readonly onPick: (item: string) => void;
 }
 const waits = (point: Point) => point.state !== "settled";
@@ -60,20 +60,16 @@ export function ChatOutline({ chat, onGo, onPick }: Props) {
           <h2 class="label">Settled</h2>
           <ul class="outline-points outline-settled">
             {settled.map((point) => {
-              const { record } = point;
+              const { settledAt } = point;
+              const open = () =>
+                settledAt !== null && (point.record ? onPick(settledAt) : onGo(settledAt));
               return (
                 <li key={point.id}>
                   <Check size={13} aria-hidden="true" />
-                  {record !== null ? (
-                    <button type="button" onClick={() => onPick(record)}>
-                      {point.text}
-                    </button>
-                  ) : (
-                    <span>
-                      {point.text}
-                      <span class="meta"> · No record: {point.reason}</span>
-                    </span>
-                  )}
+                  <button type="button" onClick={open}>
+                    {point.text}
+                    {!point.record && <span class="meta"> · No record</span>}
+                  </button>
                 </li>
               );
             })}

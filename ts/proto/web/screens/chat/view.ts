@@ -28,9 +28,9 @@ export interface Point {
   // open: waits for the person; answered: she answered and no record holds it yet.
   readonly state: "open" | "answered" | "settled";
   readonly answer: string | null;
-  // The chat item of the record that settled it, or the session's reason where none did.
-  readonly record: string | null;
-  readonly reason: string | null;
+  // The chat item that settled it: a record, or the line with the session's reason.
+  readonly settledAt: string | null;
+  readonly record: boolean;
 }
 // A quiet line on something that happened beside the conversation.
 type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
@@ -80,7 +80,7 @@ function noticeOf(call: Call, title: string): string | null {
     case "close":
       return `You resolved a thread on “${title}”.`;
     case "settle-point":
-      return `The session settled “${title}”: ${call.reason}`;
+      return `Settled without a record: “${title}”. ${call.reason}`;
     default:
       return null;
   }
@@ -133,8 +133,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           several: event.several === true,
           state: "open",
           answer: null,
-          record: null,
-          reason: null,
+          settledAt: null,
+          record: false,
         });
         break;
       case "respond":
@@ -152,7 +152,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           settle(answer.point, { state: "answered", answer: answer.text });
         break;
       case "add":
-        for (const point of event.settles ?? []) settle(point, { state: "settled", record: id });
+        for (const point of event.settles ?? [])
+          settle(point, { state: "settled", settledAt: id, record: true });
         items.push({
           kind: "record",
           id,
@@ -181,8 +182,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       case "answer":
         break;
       default: {
-        if (event.tool === "settle-point")
-          settle(event.point, { state: "settled", reason: event.reason });
+        if (event.tool === "settle-point") settle(event.point, { state: "settled", settledAt: id });
         const record = "record" in event ? event.record : "ref" in event ? event.ref : "";
         const about =
           event.tool === "settle-point" ? points.get(event.point)?.text : titles.get(record);

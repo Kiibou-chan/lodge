@@ -63,6 +63,7 @@ Writing, all through `chat-call` with a `"tool"`:
   Operations: `project-rename` (`value` is the new name) and `task-new` (creates a plan; `value` is its title, `text` what it covers).
   Nothing happens until the author answers; the answer arrives in a later turn.
 - `heading` with `title`: heads the stretch of the chat that follows it; the page lists the headings as an outline.
+  Set one as the first call of a turn whenever the author's message starts a new subject, and for the first message of a chat; a few words, naming the subject.
 - `reply` with `thread` and `text`: answers in a thread the author opened on a record of this chat.
 
 ## Rules for what you write

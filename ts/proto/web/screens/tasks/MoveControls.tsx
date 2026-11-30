@@ -14,12 +14,15 @@ interface Props {
   readonly steps: readonly Step[];
   readonly current: string;
   readonly onMoved?: () => void;
+  // Whether the step still lacks something it is to give; moving on is then not the usual move.
+  readonly incomplete?: boolean;
 }
 // The person's own moves of a task: a go, or a send-back with a reason to a step she names.
-export function MoveControls({ project, task, steps, current, onMoved }: Props) {
+export function MoveControls({ project, task, steps, current, onMoved, incomplete }: Props) {
   const action = useAction("The move was not made");
   const at = steps.findIndex((step) => step.name === current);
   const usual = steps[at]?.onFail ?? null;
+  const next = steps[at]?.onPass;
   const earlier = steps.slice(0, Math.max(at, 0)).map((step) => step.name);
   const [picked, setPicked] = useRemembered<string | null>("send-back/step", null);
   // A step chosen before the task moved may no longer lie behind it.
@@ -33,11 +36,11 @@ export function MoveControls({ project, task, steps, current, onMoved }: Props) 
   return (
     <div class="move-controls">
       <Button
-        variant="primary"
+        variant={incomplete ? "plain" : "primary"}
         disabled={action.pending}
         onClick={() => void action.run(() => moved(moveOn(project, task)))}
       >
-        Give the go
+        {next === undefined || next === "done" ? "Finish the task" : `Move on to ${next}`}
       </Button>
       {canGoBack && (
         <Fold name="send-back" class="send-back">

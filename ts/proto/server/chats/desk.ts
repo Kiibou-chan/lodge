@@ -99,7 +99,6 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           : { state: "idle", status: "Ready" }),
     };
   };
-  const says = (log: ChatLog, text: string) => log.put({ kind: "message", by: "session", text });
 
   // Puts what the person wrote, with the project's rows as they were before it, and starts the
   // turn that answers it.
@@ -180,13 +179,6 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     // A rename moves the chat to the project's new name.
     const now = logOf(log.project);
     now.put({ kind: "call", by: "person", tool: "answer", proposal: id, accept, made: result });
-    if (accept)
-      says(
-        now,
-        result
-          ? `Created the plan “${proposal.value}”. It is at its first step.`
-          : `Renamed to “${proposal.value}”.`,
-      );
     touched(now.project);
     return {};
   };

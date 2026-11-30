@@ -12,11 +12,17 @@ interface Props {
   readonly steps: readonly Step[];
   readonly onMoved: () => void;
 }
+// What the step is to give and has not yet: artefacts, and lines of its checklist.
+function lacks(workflow: TaskWorkflow) {
+  return {
+    missing: workflow.gives.filter((given) => given.versions.length === 0),
+    open: workflow.checklist.filter(
+      (line) => line.reported.length === 0 && line.check?.outcome !== "confirmed",
+    ),
+  };
+}
 function Missing({ workflow }: { readonly workflow: TaskWorkflow }) {
-  const missing = workflow.gives.filter((given) => given.versions.length === 0);
-  const open = workflow.checklist.filter(
-    (line) => line.reported.length === 0 && line.check?.outcome !== "confirmed",
-  );
+  const { missing, open } = lacks(workflow);
   if (missing.length === 0 && open.length === 0) return null;
   return (
     <div>
@@ -81,6 +87,7 @@ export function NowPanel({ project, view, workflow, steps, onMoved }: Props) {
           steps={steps}
           current={position.step}
           onMoved={onMoved}
+          incomplete={lacks(workflow).missing.length + lacks(workflow).open.length > 0}
         />
       )}
     </section>
