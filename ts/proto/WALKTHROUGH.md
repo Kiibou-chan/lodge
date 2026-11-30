@@ -199,6 +199,36 @@ What follows for the drawing (the agent's):
 
 Not known: what she looked up in a ledger while a build ran.
 
+## What a plan holds, and at what distance
+
+Beside its tasks and their order, a plan of lodge's own holds: its goal and scope, the calls made beyond the specification, the questions and calls that wait for her, constraints for every task, a focus for reviewers, the names it takes from and gives to other plans, a done criterion per task, the review findings with where the plan answers each, and what the build changed against the plan.
+Its ledger holds a line per task (commit, review counts, fix round, recheck, parked minors), the rulings, notes on sibling plans, and what is open for her.
+
+Plans of a second, larger project were read at run time on the same day, from 2 to 41 tasks; nothing of them is kept here.
+They add six kinds of content: the state of the code today, conflicts with existing records and corrections to the brief, the rulings each task serves, marks on tasks (may run in parallel, must run last) with a line where the plan may stop early, figures measured before and after, and hard stops and risks.
+Three things about size: the largest plans are several sub-plans with a branch each, so three levels; a plan can be held by a neighbour's branch and not by its own tasks; and a plan of two tasks is a page of text, where a drawing would be noise.
+
+Proposed by the agent, and agreed by her on 2026-11-30 as the list to build from ("Yes, add it").
+
+At a glance:
+
+1. The goal in one line.
+2. What needs her: questions, rulings to confirm, and flags, each as a count.
+3. Whether it is held, and by what: a neighbour's branch, her answer, or a limit.
+4. The drawing, from about five tasks up; below that a plain list. Sub-plans fold to one box each.
+5. Open Blocking and Important findings.
+6. Where it ends: the branch, the line where it may stop early if it has one, and whether the merge waits for her go.
+
+One click away:
+
+1. Rulings and calls, each with the tasks that serve it.
+2. Conflicts with existing records and corrections to the brief.
+3. Scope: in, and left out.
+4. A task: its brief, done criterion, report, findings, and commit.
+5. Figures before and after, where the plan measures something.
+
+Out of the way: the state of the code today, the constraints, the reviewers' focus, hard stops and risks, probes, and the full text.
+
 ## Next
 
 1. Her reaction to a drawing of one real plan in that shape.
