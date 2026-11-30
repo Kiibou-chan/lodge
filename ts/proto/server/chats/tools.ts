@@ -1,7 +1,7 @@
 import type { Seeder } from "../seed/agent.ts";
 import { area, decision, entry } from "../seed/drafts.ts";
 import type { ChatLog } from "./log.ts";
-import type { Proposable } from "./types.ts";
+import type { Finding, Proposable } from "./types.ts";
 
 // The role the session writes records and thread messages as.
 const ROLE = "coordinator";
@@ -66,8 +66,24 @@ export function sessionTools(s: Seeder, log: ChatLog) {
       log.put({ ...call, tool: "todo", text, ...(part !== undefined ? { part } : {}) }),
     settlePoint: (point: string, reason: string) =>
       log.put({ ...call, tool: "settle-point", point, reason }),
-    propose: (operation: Proposable, title: string, text: string, value: string) =>
-      log.put({ ...call, tool: "propose", operation, title, text, value }),
+    withdrawParts: (parts: readonly string[]) =>
+      log.put({ ...call, tool: "parts-withdraw", parts }),
+    propose: (
+      operation: Proposable,
+      title: string,
+      text: string,
+      value: string,
+      findings: readonly Finding[] = [],
+    ) =>
+      log.put({
+        ...call,
+        tool: "propose",
+        operation,
+        title,
+        text,
+        value,
+        ...(findings.length > 0 ? { findings } : {}),
+      }),
     // Adds a decision with the entry it creates, or with the entry it edits where it replaces an
     // earlier record, and confirms it with her words where it has them.
     async add(n: Note) {

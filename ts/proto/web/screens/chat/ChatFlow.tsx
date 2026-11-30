@@ -1,9 +1,11 @@
 import { Milestone } from "lucide-preact";
+import { Fragment } from "preact";
 import { Link } from "wouter-preact";
 import { markSeen } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { Entry, Notice, Working } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
+import { PartNotes } from "../../parts/PartNotes.tsx";
 import { stamp } from "../../parts/stamp.ts";
 import { boardPath } from "../../parts/taskPaths.ts";
 import { ActionLine } from "./ActionLine.tsx";
@@ -110,18 +112,16 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                   <span class="label">Parts</span>
                   <div>
                     {item.items.map((each, at) => (
-                      <Link
-                        key={each.id}
-                        id={each.id}
-                        class="record-line part-line"
-                        href={boardPath(project)}
-                      >
-                        <Milestone size={14} aria-hidden="true" />
-                        <span class="part-number">{at + 1}</span>
-                        <span class="part-line-name">{each.name}</span>
-                        <span class="meta">{each.text}</span>
-                        {each.mock && <span class="tag">Needs a mock</span>}
-                      </Link>
+                      <Fragment key={each.id}>
+                        <Link id={each.id} class="record-line part-line" href={boardPath(project)}>
+                          <Milestone size={14} aria-hidden="true" />
+                          <span class="part-number">{at + 1}</span>
+                          <span class="part-line-name">{each.name}</span>
+                          <span class="meta">{each.text}</span>
+                          {each.mock && <span class="tag">Needs a mock</span>}
+                        </Link>
+                        <PartNotes notes={each.notes} />
+                      </Fragment>
                     ))}
                   </div>
                 </li>

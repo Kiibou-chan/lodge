@@ -1,5 +1,6 @@
 import type { Seeder } from "../seed/agent.ts";
 import type { ChatLog } from "./log.ts";
+import { standing } from "./standing.ts";
 import type { ChatEvent, PartStanding } from "./types.ts";
 
 type Body = Readonly<Record<string, unknown>>;
@@ -13,7 +14,7 @@ const callsOf = <T extends string>(log: ChatLog, tool: T) =>
   );
 // The part of a chat with this ID, or a refusal.
 export function partOf(log: ChatLog, id: unknown): Part {
-  const part = callsOf(log, "part").find((each) => each.id === id);
+  const part = standing(log).parts.find((each) => each.id === id);
   if (!part) throw new Error(`There is no part ${String(id)} in this project. Reload the page.`);
   return part;
 }
@@ -22,14 +23,13 @@ export const planned = (log: ChatLog, task: string) => {
   const made = callsOf(log, "part-plan").find((each) => each.task === task);
   return made ? partOf(log, made.part) : null;
 };
-// The records of the chat that belong to a part: those added to it, and earlier ones the part
-// took in when it was named.
+// The records of the chat that belong to a part and still stand.
 export function recordsOf(log: ChatLog, part: Part) {
   const added = callsOf(log, "add");
   const replaced = new Set(added.map((each) => each.replaces));
+  const { ofRecord } = standing(log);
   return added.filter(
-    (each) =>
-      !replaced.has(each.record) && (each.part === part.id || part.records?.includes(each.record)),
+    (each) => !replaced.has(each.record) && ofRecord.get(each.record) === part.id,
   );
 }
 

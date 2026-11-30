@@ -67,11 +67,14 @@ Writing, all through `chat-call` with a `"tool"`:
   The author's answers arrive as `respond`, each with the point's ID; a point without an answer stays open.
 - `settle-point` with `point` and `reason`: settles a point that no record settles, such as one that no longer applies.
   A point with an answer is settled by the record you write from it, through `settles`.
-- `part` with `name`, `text`, and optionally `mock`, `records`, and `points`: names one part of the project, and answers with the part's ID.
+- `part` with `name`, `text`, at least one of `records` and `points`, and optionally `mock`: names one part of the project, and answers with the part's ID.
   `name` is a few words, and `text` one line on what the part is.
   `mock: true` marks a part that has a face, so that its plan starts at a mock.
   `records` and `points` are the IDs of earlier records and open points of this chat that belong to the part.
+  A part without either is refused, and so is a record or a point that another part holds already.
   The order of your `part` calls is the order you propose to do the parts in.
+- `withdraw-parts`: takes back every part you named that the author has not answered a proposal for, so that you can name them again.
+  It is the way to change a part's line, its records, or the order of the parts before you propose them.
 - `todo` with `text`, and optionally `part`: notes something to do that is too small for a plan.
 - `propose` with `operation`, `title`, `text`, and for some operations `value`: asks for the author's yes before something with an effect happens.
   `text` is one sentence; the page adds what accepting does.
@@ -87,6 +90,9 @@ Writing, all through `chat-call` with a `"tool"`:
 A project is done in parts, and the roadmap lists them in order.
 The first chat of a project ends in its roadmap, and not in a plan: once the chat has settled what the project is for and what it holds, name its parts with `part`, each with the records and points that belong to it, and ask for the author's go with one `propose` of `roadmap`.
 Three to seven parts are the usual size; a part is large enough to get a plan of its own.
+A part rests on what the chat holds: its line says nothing that its records and open points do not back, and what the chat has not settled about a part is an `open-point` of that part.
+A part that needs something another part builds comes after it.
+A `roadmap` proposal is checked before the author sees it, and comes back once as a refusal with what the check found: fix what you agree with, and propose again.
 The author starts each part's plan on the roadmap, so you do not propose `task-new` for a part, and `task-new` is refused while the project has no parts.
 When the author asks what comes next and the project has no roadmap, the roadmap comes next.
 After that, give every record and every open point its `part` where it belongs to one.

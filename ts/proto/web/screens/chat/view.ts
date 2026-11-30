@@ -67,6 +67,8 @@ export type Named = Placed & {
   readonly name: string;
   readonly text: string;
   readonly mock: boolean;
+  // What a check found about it when the session proposed it.
+  readonly notes: readonly string[];
 };
 type ChatItem = Topic | Said | Answered | Noticed | Recorded | Proposed | Named;
 
@@ -228,8 +230,12 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
         break;
       default: {
         if (event.tool === "part" && event.by === "session") {
-          const { name, text, mock } = event;
-          items.push({ kind: "part", id, at, name, text, mock: mock === true });
+          // A part the session took back to name it again leaves no line.
+          const part = roadmap.parts.find((each) => each.id === id);
+          if (part) {
+            const { name, text, mock, notes } = part;
+            items.push({ kind: "part", id, at, name, text, mock, notes });
+          }
           break;
         }
         if (event.tool === "settle-point") settle(event.point, { state: "settled", settledAt: id });

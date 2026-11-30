@@ -17,6 +17,7 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   respond: "no",
   stop: "no",
   part: "no",
+  "parts-withdraw": "no",
   "part-move": "no",
   "part-set": "no",
   "part-plan": "partly",

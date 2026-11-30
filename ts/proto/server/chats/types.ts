@@ -10,6 +10,11 @@ interface Placed {
 export type Proposable = "project-rename" | "task-new" | "roadmap";
 // Whether a part is on the list, parked for later, or not done at all.
 export type PartStanding = "on" | "later" | "dropped";
+// One thing a check found about a part of a proposed roadmap, as a sentence.
+export interface Finding {
+  readonly part: string;
+  readonly text: string;
+}
 export interface Answer {
   readonly point: string;
   readonly text: string;
@@ -57,6 +62,8 @@ type Call =
       readonly operation: Proposable;
       readonly title: string;
       readonly text: string;
+      // What a check of the roadmap still found when the proposal was made, each on one part.
+      readonly findings?: readonly Finding[];
       // The new name, or the plan's title.
       readonly value: string;
     }
@@ -80,6 +87,8 @@ type Call =
       readonly records?: readonly string[];
       readonly points?: readonly string[];
     }
+  // The session took back parts it named, before the person's go, to name them again.
+  | { readonly tool: "parts-withdraw"; readonly parts: readonly string[] }
   // The person put a part before another one, or last.
   | { readonly tool: "part-move"; readonly part: string; readonly before: string | null }
   // The person parked a part, dropped it, or took it up again.

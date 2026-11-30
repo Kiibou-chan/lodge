@@ -130,6 +130,7 @@ The calls the prototype's chat uses, as the agent proposes them; the list is her
 | `settle-point` | session | Settles a point that no record settles, with a reason; a record settles points through `settles` on `add` | No |
 | `stop` | her | Stops the reply that runs | No |
 | `part` | either | Names one part of the project, with one line on it, whether it needs a mock, and the earlier records and points that belong to it; its ID names the part | No |
+| `parts-withdraw` | session | Takes back the parts it named before the person's go, to name them again after a check of the roadmap | No |
 | `part-move`, `part-set`, `part-plan` | her | On the roadmap: puts a part before another, moves it to later or drops it or takes it up again, and creates its plan | No; the plan itself is `task-new` |
 | `todo`, `todo-done` | either, her | Notes something to do that is too small for a plan, and ticks it off | No |
 

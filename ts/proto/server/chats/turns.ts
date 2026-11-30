@@ -34,8 +34,14 @@ export function chatTurns(deps: Deps) {
   const real = new Map<string, Turn>();
   // The chats whose running turn has given its reply.
   const spoke = new Set<string>();
-  // The chats whose running turn was asked once to look at its reply again.
-  const asked = new Set<string>();
+  // What the running turn of a chat was sent back for once already.
+  const sent = new Map<string, Set<string>>();
+  // Whether the running turn of a chat meets this for the first time; notes that it did.
+  const first = (project: string, what: string) => {
+    const before = sent.get(project) ?? new Set<string>();
+    sent.set(project, before);
+    return !before.has(what) && before.add(what) !== undefined;
+  };
   const says = (log: ChatLog, text: string) => log.put({ kind: "message", by: "session", text });
 
   // A real session's turn: it is handed everything the person said and did since the last one.
@@ -47,7 +53,7 @@ export function chatTurns(deps: Deps) {
     const upTo = log.events.length;
     working.set(log.project, "Working");
     spoke.delete(log.project);
-    asked.delete(log.project);
+    sent.delete(log.project);
     const turn = await run(log.project, input, from);
     log.turns.push({ upTo, conversation: turn.conversation, rules: turn.rules });
     real.set(log.project, turn);
@@ -130,12 +136,16 @@ export function chatTurns(deps: Deps) {
     // Whether a real session's reply is sent back once before it is taken: true the first time
     // in a turn that made calls of its own, whose lines the page shows already.
     sendsBack(log: ChatLog): boolean {
-      if (!deps.runTurn || asked.has(log.project)) return false;
+      if (!deps.runTurn) return false;
       const made = log.events
         .slice(log.turns.at(-1)?.upTo)
         .some((event) => event.by === "session" && event.kind === "call");
-      if (made) asked.add(log.project);
-      return made;
+      return made && first(log.project, "reply");
+    },
+    first,
+    // Says what the running turn of a chat is doing; nothing where none runs.
+    note(project: string, status: string) {
+      if (working.has(project)) working.set(project, status);
     },
   };
 }

@@ -5,6 +5,7 @@ import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
+import { PartNotes } from "../../parts/PartNotes.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { sentence } from "../../parts/sentence.ts";
 import { chatPath } from "../../parts/taskPaths.ts";
@@ -65,6 +66,9 @@ export function PartRow(props: Props) {
   const standing = standingOf(props);
   const Chevron = open ? ChevronDown : ChevronRight;
   const listed = part.state === "on" || part.state === "proposed";
+  const bare = records.length + points.length === 0;
+  // A check's findings belong to the proposal, and go with the person's answer to it.
+  const checked = part.state === "proposed" ? part.notes : [];
   return (
     <li
       class="part"
@@ -98,6 +102,8 @@ export function PartRow(props: Props) {
           {[
             records.length > 0 && count(records.length, "record"),
             points.length > 0 && count(points.length, "open point"),
+            bare && "No records or open points",
+            checked.length > 0 && count(checked.length, "finding"),
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -113,6 +119,12 @@ export function PartRow(props: Props) {
       {open && (
         <div class="part-body">
           {part.text !== "" && <p>{part.text}</p>}
+          <PartNotes notes={checked} />
+          {bare && (
+            <p class="meta">
+              Records and open points appear here once the chat adds them for this part.
+            </p>
+          )}
           {group ? (
             <PlanCard project={project} group={group} views={views} />
           ) : part.state === "proposed" ? (

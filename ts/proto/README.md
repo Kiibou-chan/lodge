@@ -437,6 +437,21 @@ The first version, built from the sketch she called "a good start".
 - **A turn that ends without its reply says so in the chat.**
   The first real turn with these calls tried to make them through a shell function, which the session's shell refuses, and ended silent; the instructions now ask for one call per command.
 
+- **A part rests on what the chat holds** (her, 2026-11-30: "Should every part in the roadmap have some evidence it's based on?"): a part the session names without a record or an open point of the chat is refused, and so is a record or a point that another part holds already.
+  A part she adds needs none; its row says "No records or open points".
+- **A check of the roadmap before she sees the proposal** (her: "Might a light per item judge/review be worth it?"; `server/chats/judge.ts`, `review.ts`): for each part the proposal asks the go for, a model with no tool reads the part's line beside the statements of its records and its open points, and answers whether a record belongs to another part and whether the line claims something nothing backs; one more call reads the whole roadmap for a part placed before one it needs, and for a part too large for one plan.
+  What it finds goes to the session first, once, as a refusal of the proposal; the session takes its parts back with `withdraw-parts`, names them again, and proposes again.
+  What the check still finds then is kept with the proposal and shown under the part in the chat, and on the part's row in Overview until she answers.
+  A check that fails or cannot be read finds nothing, and no finding blocks her answer.
+- **Which model checks** was measured on a made-up roadmap of six parts with four planted faults, two runs for each model: Haiku and Sonnet both caught all four, Haiku added four false findings in twelve per-part calls and Sonnet none, and neither called the too-large part too large unless it saw the whole roadmap.
+  So both shapes of question run on Sonnet.
+  One roadmap and faults the agent wrote itself: a small sample.
+- **A corrected record stays in its part**: the server dropped it from the part before, so a plan's "Recorded for this part" lost every record that was replaced (`server/chats/standing.ts` now reads a part's records the way the page does).
+
+First real turn with the check, on a made-up tool shed whose brief asked for the reminders first: the session put them first, the check sent the proposal back, the session named the six parts again with members and tools before loans, said why in the proposal's line, and one finding was left on a part.
+That finding was a weak one, which is the check's cost: she reads what the session did not agree with, right or wrong.
+Not settled: the check does not know what she asked for, so it argued against her order; the session followed the check and gave its reason.
+
 First real turn, on a made-up tool library: four records, four parts in an order with a reason, two of them marked as needing a mock, and one roadmap proposal.
 
 Not in lodge, beyond the calls themselves: a plan knows nothing of a part, and lodge has one list of steps for every plan, so the plan of a part without a face still starts at the mock step and cannot leave it.

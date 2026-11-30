@@ -1,7 +1,8 @@
 import type { ChatLog } from "./log.ts";
 import { partOf } from "./roadmap.ts";
+import { standing } from "./standing.ts";
 import type { sessionTools } from "./tools.ts";
-import type { Proposable } from "./types.ts";
+import type { Finding, Proposable } from "./types.ts";
 
 type Tools = ReturnType<typeof sessionTools>;
 type Body = Readonly<Record<string, unknown>>;
@@ -17,8 +18,14 @@ const slug = (title: string) =>
     .replace(/^-|-$/gu, "");
 
 // One call of a real session in a project's chat, as it arrives over the wire: checks the
-// arguments, runs the tool, and answers with what it made.
-export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promise<unknown> {
+// arguments, runs the tool, and answers with what it made. `findings` is what a check of the
+// roadmap found, kept with the roadmap proposal this call makes.
+export async function sessionCall(
+  tools: Tools,
+  log: ChatLog,
+  body: Body,
+  findings: readonly Finding[] = [],
+): Promise<unknown> {
   const tool = body["tool"];
   const text = (name: string) => {
     const value = body[name];
@@ -47,16 +54,35 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
     return id;
   };
   switch (tool) {
-    case "part":
-      return {
-        part: tools.part({
-          name: text("name"),
-          text: text("text"),
-          mock: body["mock"] === true,
-          records: texts("records").map(record),
-          points: texts("points").map(point),
-        }).id,
-      };
+    case "part": {
+      const records = texts("records").map(record);
+      const points = texts("points").map(point);
+      // A part the session names rests on something the chat holds, and on nothing twice.
+      if (records.length + points.length === 0)
+        throw new Error(
+          'a part rests on at least one record or open point of this chat: add the record or open the point first, and name it in "records" or "points"',
+        );
+      const { ofRecord, ofPoint } = standing(log);
+      const held = [
+        ...records.filter((id) => ofRecord.has(id)),
+        ...points.filter((id) => ofPoint.has(id)),
+      ];
+      if (held.length > 0)
+        throw new Error(
+          `${held.join(", ")} ${held.length === 1 ? "is" : "are"} in another part already: a record or an open point is in one part only`,
+        );
+      const { name, mock } = { name: text("name"), mock: body["mock"] === true };
+      return { part: tools.part({ name, text: text("text"), mock, records, points }).id };
+    }
+    case "withdraw-parts": {
+      const { parts, asked } = standing(log);
+      if (asked.length > 0)
+        throw new Error("the roadmap proposal waits for the author's answer; its parts stay");
+      const own = parts.filter((each) => each.state === "proposed").map((each) => each.id);
+      if (own.length === 0) throw new Error("no part of yours waits to be proposed");
+      tools.withdrawParts(own);
+      return { withdrawn: own };
+    }
     case "todo":
       return { id: tools.todo(text("text"), part()).id };
     // A reply with no text ends the turn and puts no message.
@@ -95,11 +121,14 @@ export async function sessionCall(tools: Tools, log: ChatLog, body: Body): Promi
         throw new Error(
           "this project has no roadmap yet: name its parts with part, and propose the roadmap",
         );
+      if (operation === "roadmap" && !standing(log).parts.some((e) => e.state === "proposed"))
+        throw new Error("no part waits to be proposed: name the parts with part first");
       const made = tools.propose(
         operation as Proposable,
         operation === "roadmap" ? "" : text("title"),
         text("text"),
         operation === "roadmap" ? "" : text("value"),
+        operation === "roadmap" ? findings : [],
       );
       return { id: made.id };
     }

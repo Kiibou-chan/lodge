@@ -1,5 +1,6 @@
 import index from "../web/index.html";
 import { chatDesk } from "./chats/desk.ts";
+import { askClaude, roadmapJudge } from "./chats/judge.ts";
 import { chatKeep } from "./chats/keep.ts";
 import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
@@ -29,7 +30,9 @@ const chats = chatDesk(
     keep: chatKeep(),
     person: (operation, body) => ask(operation, body).catch(() => null),
     // A real session answers in the chats only where the prototype is started to.
-    ...(process.env["LODGE_PROTO_SESSION"] === "claude" ? { runTurn } : {}),
+    ...(process.env["LODGE_PROTO_SESSION"] === "claude"
+      ? { runTurn, judge: roadmapJudge(askClaude) }
+      : {}),
   },
   initialChats(seeded.sessions, seeded.shelf),
 );

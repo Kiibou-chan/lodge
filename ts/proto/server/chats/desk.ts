@@ -3,8 +3,10 @@
 // real records and tasks.
 import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
+import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
+import { reviewRoadmap, sentBack } from "./review.ts";
 import { rewind } from "./rewind.ts";
 import { planned, recordsOf, roadmapAct } from "./roadmap.ts";
 import { sessionCall } from "./session.ts";
@@ -37,6 +39,8 @@ interface Deps {
   // An operation as the person; null where the server refuses it.
   readonly person: (operation: string, body: Record<string, unknown>) => Promise<unknown>;
   readonly runTurn?: RunTurn | undefined;
+  // Checks a roadmap before a real session's proposal of it reaches the person.
+  readonly judge?: Judge | undefined;
 }
 type Proposal = Extract<ChatEvent, { tool: "propose" }>;
 const calls = <T extends string>(log: ChatLog, tool: T) =>
@@ -202,6 +206,15 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     touched(name);
     return { project: name };
   };
+  // What the check finds in the roadmap a call proposes; nothing for any other call.
+  const checked = async (log: ChatLog, seeder: Seeder, body: Record<string, unknown>) => {
+    if (!deps.judge || body["tool"] !== "propose" || body["operation"] !== "roadmap") return [];
+    turns.note(log.project, "Checking the roadmap");
+    const label = deps.label(log.project) ?? log.project;
+    return reviewRoadmap(deps.judge, seeder, log, label).finally(() =>
+      turns.note(log.project, "Working"),
+    );
+  };
   // A call by a real session. A refusal is its answer, not a failure of the request, so that the
   // session can read it.
   const sessionCalls = async (log: ChatLog, body: Record<string, unknown>) => {
@@ -211,7 +224,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     const reply = body["tool"] === "say" && String(body["text"] ?? "").trim() !== "";
     if (reply && turns.sendsBack(log)) return { error: SECOND_LOOK };
     try {
-      const result = await sessionCall(sessionTools(seeder, log), log, body);
+      const findings = await checked(log, seeder, body);
+      // The check takes a while, and the turn may have been stopped or rewound in it.
+      if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
+      if (findings.length > 0 && turns.first(log.project, "roadmap"))
+        return { error: sentBack(log, findings) };
+      const result = await sessionCall(sessionTools(seeder, log), log, body, findings);
       if (body["tool"] === "say") turns.replied(log.project);
       return result;
     } catch (error) {

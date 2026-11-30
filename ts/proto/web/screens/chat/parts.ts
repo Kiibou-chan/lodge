@@ -11,6 +11,8 @@ export interface Part {
   readonly state: "proposed" | PartStanding;
   // The plan created for it.
   readonly task: string | null;
+  // What a check found about it when the session proposed it.
+  readonly notes: readonly string[];
 }
 export interface Todo {
   readonly id: string;
@@ -57,10 +59,15 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
           mock: event.mock === true,
           state: event.by === "person" ? "on" : "proposed",
           task: null,
+          notes: [],
         });
         order.push(id);
         for (const record of event.records ?? []) ofRecord.set(record, id);
         for (const point of event.points ?? []) ofPoint.set(point, id);
+        break;
+      case "parts-withdraw":
+        for (const part of event.parts) parts.delete(part);
+        order = order.filter((each) => parts.has(each));
         break;
       case "part-move": {
         order = order.filter((each) => each !== event.part);
@@ -81,6 +88,12 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
           order.filter((each) => parts.get(each)?.state === "proposed"),
         );
         open.add(id);
+        for (const part of asked.get(id) ?? [])
+          change(part, {
+            notes: (event.findings ?? []).flatMap((each) =>
+              each.part === part ? [each.text] : [],
+            ),
+          });
         break;
       case "answer":
         if (!open.delete(event.proposal) || !event.accept) break;
@@ -106,11 +119,12 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
       default:
     }
   }
+  const kept = (of: Map<string, string>) => new Map([...of].filter(([, part]) => parts.has(part)));
   return {
     parts: order.flatMap((id) => parts.get(id) ?? []),
     todos: [...todos.values()],
-    ofRecord,
-    ofPoint,
+    ofRecord: kept(ofRecord),
+    ofPoint: kept(ofPoint),
     asked,
     waits: [...open].at(-1) ?? null,
   };
