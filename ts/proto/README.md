@@ -493,6 +493,52 @@ A second look (2026-12-01) at the rest of the place found more, fixed too:
 Looked at and left as it is: the folded groups' headings with their counts, a ticked to-do, a to-do's part as a chip, a check's findings on a row at phone width, and "By attention" for a project with a roadmap.
 Not looked at: the to-dos at phone width.
 
+## A log with undo: designed in sketches, not built
+
+Her question (2026-12-01): "Should there be a general log for all actions with the option to revert things?"
+Seven sketches in the session followed, none of them in the prototype.
+Nothing of it is in lodge proper either; her ruling on scope: "changes to lodge proper are not outside the scope of this".
+
+What the sketches settled on:
+
+- **One log for each project**, of everything done to it, attempts included, newest first.
+  A chat session's turn is one entry that unfolds to its single changes, and a merge is one entry.
+  An undo is an entry itself, and the entry it undoes stays and says so.
+- **Work that is not merged is not in the log.**
+  It is a list in the Sessions place, one row for each plan, since the tasks of a plan share one branch and merge together.
+  The row leads with the next action: answer, merge, or open; stopping and dropping sit behind a menu.
+- **When an undo is refused**, the entry says why and names what to undo first:
+
+  | Entry | Undo is refused when |
+  |---|---|
+  | Change to a part | A later change touched the same field of the same part |
+  | Record | A later record replaces, narrows, or confirms it |
+  | Merge | Taking its commits out does not apply cleanly, or the checks fail with them out |
+  | Accepting the roadmap | Any of its parts has a plan |
+  | Rename | The project was renamed again later |
+
+- **A record is never removed.**
+  Taking one back writes a new record that says so.
+- **lodge changes the main branch itself on the author's request**, for a merge and for the undo of one.
+  Her words: "I don't see why lodge can't change main on an author request".
+  The checks run before the branch moves, only a person can ask, and history is only added to.
+- **Every change to the main branch goes through one queue**, each checked on top of the one before it, so that none is overtaken while its checks run.
+- **Merging asks first**, with a link to the change, whether the author has opened it, and the review's verdict.
+- **Dropping a plan's work asks first.**
+  It stops the plan's sessions and deletes its branch.
+  The records the work wrote are listed with a tick box each, and the author chooses which to take back; those not confirmed start ticked, and one that others build on cannot be ticked.
+
+What lodge proper lacks for this, read from `ts/src` on 2026-12-01:
+
+- A decision stores what it replaces, narrows, and confirms, so dependence between records can be read.
+- lodge reads the repository to check claims, and writes to it only when it exports records.
+  Merging, reverting, running the checks, and deleting a branch without a session are new for the runner.
+- A merge is not kept as an event with its commits.
+- Records are kept by the server and not on a branch, so they count for the project as soon as they are written.
+- Not checked: whether parallel sessions get working copies of their own.
+
+Wording that is the agent's guess: "checks" for the gate, and "main branch".
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
