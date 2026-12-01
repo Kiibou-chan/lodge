@@ -6,6 +6,7 @@ import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
+import { stamp } from "../../parts/stamp.ts";
 import { logPath } from "../../parts/taskPaths.ts";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
@@ -25,6 +26,29 @@ type Order = (typeof ORDERS)[number]["id"];
 type By = (typeof BY)[number]["id"];
 const undoable = (entry: LogEntry): boolean =>
   entry.undo?.state === "open" || (entry.changes ?? []).some(undoable);
+
+const DAY_MS = 86_400_000;
+const dayOf = (at: string) => stamp(at).slice(0, 10);
+// The entries under the day they were made on, in the order given.
+function daysOf(entries: readonly LogEntry[]): readonly (readonly [string, LogEntry[]])[] {
+  const days: [string, LogEntry[]][] = [];
+  for (const entry of entries) {
+    const day = dayOf(entry.at);
+    const last = days.at(-1);
+    if (last?.[0] === day) last[1].push(entry);
+    else days.push([day, [entry]]);
+  }
+  return days;
+}
+// A day as its heading names it: "Today, 1 December", or the date alone for an earlier day.
+function dayTitle(day: string): string {
+  const date = new Date(`${day}T12:00`);
+  const long = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const now = Date.now();
+  if (day === dayOf(new Date(now).toISOString())) return `Today, ${long}`;
+  if (day === dayOf(new Date(now - DAY_MS).toISOString())) return `Yesterday, ${long}`;
+  return long;
+}
 
 interface ChoiceProps<T extends string> {
   readonly legend: string;
@@ -104,17 +128,22 @@ function Entries({ project }: { readonly project: string }) {
             </Button>
           </div>
         )}
-        <ol>
-          {(order === "oldest" ? shown : shown.toReversed()).map((entry) => (
-            <LogRow
-              key={entry.id}
-              project={project}
-              entry={entry}
-              reversed={order === "newest"}
-              onChanged={loaded.reload}
-            />
-          ))}
-        </ol>
+        {daysOf(order === "oldest" ? shown : shown.toReversed()).map(([day, entries]) => (
+          <section key={day}>
+            <h2 class="log-day">{dayTitle(day)}</h2>
+            <ol>
+              {entries.map((entry) => (
+                <LogRow
+                  key={entry.id}
+                  project={project}
+                  entry={entry}
+                  reversed={order === "newest"}
+                  onChanged={loaded.reload}
+                />
+              ))}
+            </ol>
+          </section>
+        ))}
       </div>
     </>
   );

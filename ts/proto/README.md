@@ -503,12 +503,16 @@ What is there:
 
 - **A place called Log**, after Records in the rail, for one project at a time.
   Its place in the navigation is the agent's guess.
-- **One line for each thing done**: its age, who did it, what it was, and at the end of the line an Undo button, when it was undone, or why it cannot be undone.
-  A line about a record or a plan leads there.
+- **One line for each thing done**, under day headings: its time, who did it, an icon for the action, the action's words, and a chip for the record, part, plan, or to-do it was done to, which leads there.
+  At the end of the line is an Undo button, when it was undone, or why it cannot be undone.
+- **A second line says what was there before and is there now**: the earlier name, the part a record came from and went to, a part's place in the order, or the changed words of a description.
+  Her question (14:35): "could the log be more informative formatted/structured than just text?"
+  Two sketches and a self review came first; the words "Postponed" and "Reordered" of the second sketch became "Moved … to later" and "Reordered" after the text judge, to match the roadmap.
+  A long title is cut inside its chip, so it reads in full only on the record's page.
 - **Oldest first, opened at its end**, after her "flip it, I think that would be more intuitive" (2026-12-01 14:30); the sketches had newest first.
   On her "maybe the log should also just have ordering and filtering anyways?": a switch for the order, a filter by who did it, and one for what can still be undone.
   Which filters are worth having is the agent's guess.
-- **A session's turn is one line** that unfolds to its single changes, each with its own undo.
+- **A session's turn is one line** that says what it holds ("Recorded 1 record · added 8 parts") and unfolds to its single changes, each with its own undo.
   There is no undo for a whole turn.
 - **Undo works for** adding, editing, moving, parking, and dropping a part, moving records and open points between parts, ticking a to-do, a record, accepting the roadmap, and renaming the project.
   It writes ordinary calls that put back what was there, and one call that names them, so a session reads an undo as it reads any other change (`server/chats/undo.ts`, `server/chats/history.ts`).
@@ -519,7 +523,8 @@ What is there:
 - **An undo cannot be undone.**
 
 Not built: merges, work that is not merged, the queue, the two dialogues that ask first, and the "narrows" and "confirms" halves of the record rule, which the chat's calls do not carry.
-Checked on the rendered page at 1280 wide and at phone width, on a scratch server; not checked: the Undo button at phone width, and the look in the two other looks.
+Checked on the rendered page at 1280 wide and at phone width, on a scratch server; not checked: the two other looks, and the light scheme at phone width.
+The sixth place did not fit the rail at phone width, so the places there share the width and the project's name is cut shorter.
 
 What the sketches settled on:
 

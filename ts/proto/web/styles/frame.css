@@ -218,7 +218,9 @@ kbd {
     display: none;
   }
   .places {
+    flex: 1;
     flex-direction: row;
+    gap: 0;
     min-width: 0;
     justify-content: space-around;
   }
@@ -229,7 +231,7 @@ kbd {
     align-self: center;
   }
   .project-current {
-    max-width: 5.5rem;
+    max-width: 4.5rem;
     padding: 0.35rem 0.4rem;
     font-size: var(--text-small);
   }
@@ -246,7 +248,7 @@ kbd {
     position: relative;
     flex-direction: column;
     gap: 0.1rem;
-    padding: 0.35rem 0.4rem;
+    padding: 0.35rem 0.15rem;
     font-size: var(--text-small);
   }
   .badge {

@@ -8,15 +8,50 @@ type UndoState =
   | { readonly state: "open" }
   | { readonly state: "refused"; readonly why: string }
   | { readonly state: "done"; readonly at: string };
+// What a line of the log names: a record, a part, a plan, a to-do, or an open point.
+interface LogRef {
+  readonly kind: "record" | "part" | "plan" | "todo" | "point";
+  readonly id: string;
+  readonly title: string;
+}
+// What was there before or is there now: a thing, or a few words.
+type Side = LogRef | string;
+type LogAction =
+  | "add"
+  | "replace"
+  | "change"
+  | "move"
+  | "reorder"
+  | "postpone"
+  | "drop"
+  | "restore"
+  | "remove"
+  | "accept"
+  | "decline"
+  | "confirm"
+  | "thread"
+  | "tick"
+  | "stop"
+  | "undo"
+  | "turn";
+// What a call did: the kind of action, its words, the thing it was done to, and what that was
+// before and is now.
+interface Line {
+  readonly action: LogAction;
+  readonly verb: string;
+  readonly about?: LogRef;
+  // The words after the thing, where the line has some.
+  readonly tail?: string;
+  readonly before?: Side;
+  readonly now?: Side;
+  // Whether before and now are two wordings of one text, to be shown by their difference.
+  readonly reworded?: boolean;
+}
 // One thing that was done to a project, as its log lists it.
-export interface LogEntry {
+export interface LogEntry extends Line {
   readonly id: string;
   readonly at: string;
   readonly by: "person" | "session";
-  readonly text: string;
-  // The record or the task the entry is about.
-  readonly record?: string;
-  readonly task?: string;
   // Absent for an entry of a kind that has no undo.
   readonly undo?: UndoState;
   // The single changes of a session's turn.
@@ -36,133 +71,229 @@ const BY_SESSION: readonly Call["tool"][] = [
 ];
 const NOT_LOGGED: readonly Call["tool"][] = ["respond", "reopen"];
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const STATES = { on: "On the list", later: "Later", dropped: "Dropped", proposed: "Proposed" };
+const NO_PART = "No part";
+const ordinal = (n: number) => {
+  const tens = n % 100;
+  const suffix = tens > 10 && tens < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suffix}`;
+};
 
-// What each call did, as a line of the log, with the record or task it is about.
+interface PartNow {
+  name: string;
+  text: string;
+  mock: boolean;
+  state: keyof typeof STATES;
+}
+// What each call did, as a line of the log.
 function lines(events: Events) {
-  const parts = new Map<string, { name: string; text: string; mock: boolean }>();
+  const parts = new Map<string, PartNow>();
+  let order: string[] = [];
   const titles = new Map<string, string>();
   const points = new Map<string, string>();
   const todos = new Map<string, string>();
+  const placed = new Map<string, string>();
   const proposals = new Map<string, Extract<Call, { tool: "propose" }>>();
-  const made = new Map<string, Pick<LogEntry, "text" | "record" | "task">>();
-  const part = (id: string | null) => `“${parts.get(id ?? "")?.name ?? ""}”`;
-  const title = (record: string) => `“${titles.get(record) ?? ""}”`;
-  const line = (call: Call): Pick<LogEntry, "text" | "record" | "task"> | null => {
+  const made = new Map<string, Line>();
+  const part = (id: string): LogRef => ({ kind: "part", id, title: parts.get(id)?.name ?? "" });
+  const record = (id: string): LogRef => ({ kind: "record", id, title: titles.get(id) ?? "" });
+  const todo = (id: string): LogRef => ({ kind: "todo", id, title: todos.get(id) ?? "" });
+  const item = (id: string): LogRef =>
+    titles.has(id) ? record(id) : { kind: "point", id, title: points.get(id) ?? "" };
+  const place = (id: string) => `${ordinal(order.indexOf(id) + 1)} of ${order.length}`;
+  const line = (call: Call): Line | null => {
     switch (call.tool) {
       case "part":
-        parts.set(call.id, { name: call.name, text: call.text, mock: call.mock === true });
-        return { text: `Added part ${part(call.id)}` };
-      case "parts-withdraw":
-        return {
-          text:
-            call.parts.length === 1
-              ? `Removed part ${part(call.parts[0] ?? "")}`
-              : `Removed ${plural(call.parts.length, "part")}`,
-        };
+        parts.set(call.id, {
+          name: call.name,
+          text: call.text,
+          mock: call.mock === true,
+          state: call.by === "person" ? "on" : "proposed",
+        });
+        order.push(call.id);
+        for (const each of [...(call.records ?? []), ...(call.points ?? [])])
+          placed.set(each, call.id);
+        return { action: "add", verb: "Added", about: part(call.id) };
+      case "parts-withdraw": {
+        const [only] = call.parts;
+        const said: Line =
+          call.parts.length === 1 && only
+            ? { action: "remove", verb: "Removed", about: part(only) }
+            : { action: "remove", verb: `Removed ${plural(call.parts.length, "part")}` };
+        order = order.filter((id) => !call.parts.includes(id));
+        return said;
+      }
       case "part-edit": {
         const was = parts.get(call.part);
         if (!was) return null;
         const is = {
+          ...was,
           name: call.name ?? was.name,
           text: call.text ?? was.text,
           mock: call.mock ?? was.mock,
         };
         parts.set(call.part, is);
+        const about = part(call.part);
         const changed = (["name", "text", "mock"] as const).filter(
           (each) => was[each] !== is[each],
         );
         const [only] = changed;
-        if (changed.length !== 1) return { text: `Changed several details of part “${is.name}”` };
-        if (only === "name") return { text: `Renamed part “${was.name}” to “${is.name}”` };
-        if (only === "text") return { text: `Changed the description of part “${is.name}”` };
-        return { text: `Marked part “${is.name}” as having ${is.mock ? "a" : "no"} screen` };
+        const change = { action: "change", about } as const;
+        if (changed.length !== 1) return { ...change, verb: "Changed several details of" };
+        if (only === "name") return { ...change, verb: "Renamed", before: was.name };
+        if (only === "text")
+          return {
+            ...change,
+            verb: "Changed the description of",
+            before: was.text,
+            now: is.text,
+            reworded: true,
+          };
+        const screen = (has: boolean) => (has ? "Has a screen" : "No screen");
+        return {
+          ...change,
+          verb: "Changed the screen setting of",
+          before: screen(was.mock),
+          now: screen(is.mock),
+        };
       }
       case "place": {
         const [first] = call.items;
-        const records = call.items.filter((item) => titles.has(item)).length;
-        const what =
-          call.items.length === 1
-            ? `“${titles.get(first ?? "") ?? points.get(first ?? "") ?? ""}”`
-            : [
-                records > 0 && plural(records, "record"),
-                call.items.length > records && plural(call.items.length - records, "open point"),
-              ]
-                .filter(Boolean)
-                .join(" and ");
+        const from = placed.get(first ?? "");
+        const records = call.items.filter((each) => titles.has(each)).length;
+        for (const each of call.items)
+          if (call.part === null) placed.delete(each);
+          else placed.set(each, call.part);
+        const now = call.part === null ? NO_PART : part(call.part);
+        if (call.items.length === 1 && first)
+          return {
+            action: "move",
+            verb: "Moved",
+            about: item(first),
+            tail: "to another part",
+            before: from === undefined ? NO_PART : part(from),
+            now,
+          };
+        const what = [
+          records > 0 && plural(records, "record"),
+          call.items.length > records && plural(call.items.length - records, "open point"),
+        ]
+          .filter(Boolean)
+          .join(" and ");
+        return { action: "move", verb: `Moved ${what} to another part`, now };
+      }
+      case "part-move": {
+        const before = place(call.part);
+        order = order.filter((id) => id !== call.part);
+        const at = call.before === null ? -1 : order.indexOf(call.before);
+        order.splice(at < 0 ? order.length : at, 0, call.part);
         return {
-          text:
-            call.part === null
-              ? `Removed ${what} from ${call.items.length === 1 ? "its part" : "their parts"}`
-              : `Moved ${what} to part ${part(call.part)}`,
+          action: "reorder",
+          verb: "Reordered",
+          about: part(call.part),
+          before,
+          now: place(call.part),
         };
       }
-      case "part-move":
+      case "part-set": {
+        const was = parts.get(call.part);
+        if (!was) return null;
+        parts.set(call.part, { ...was, state: call.state });
+        const how = {
+          on: { action: "restore", verb: "Put", tail: "back on the list" },
+          later: { action: "postpone", verb: "Moved", tail: "to later" },
+          dropped: { action: "drop", verb: "Dropped" },
+        } as const;
         return {
-          text:
-            call.before === null
-              ? `Moved part ${part(call.part)} to the end`
-              : `Moved part ${part(call.part)} before ${part(call.before)}`,
+          ...how[call.state],
+          about: part(call.part),
+          before: STATES[was.state],
+          now: STATES[call.state],
         };
-      case "part-set":
-        return {
-          text: {
-            on: `Put part ${part(call.part)} back on the list`,
-            later: `Moved part ${part(call.part)} to later`,
-            dropped: `Dropped part ${part(call.part)}`,
-          }[call.state],
-        };
+      }
       case "part-plan":
-        return { text: `Created the plan for part ${part(call.part)}`, task: call.task };
+        return {
+          action: "add",
+          verb: "Created the plan",
+          about: { kind: "plan", id: call.task, title: parts.get(call.part)?.name ?? "" },
+        };
       case "todo":
         todos.set(call.id, call.text);
-        return { text: `Added to-do “${call.text}”` };
+        return { action: "add", verb: "Added", about: todo(call.id) };
       case "todo-done":
-        return {
-          text: `${call.done ? "Ticked" : "Unticked"} to-do “${todos.get(call.todo) ?? ""}”`,
-        };
+        return { action: "tick", verb: call.done ? "Ticked" : "Unticked", about: todo(call.todo) };
       case "open-point":
         points.set(call.id, call.text);
+        if (call.part) placed.set(call.id, call.part);
         return null;
       case "add": {
         titles.set(call.record, call.title);
-        const text = call.replaces
-          ? `Recorded ${title(call.record)} in place of ${title(call.replaces)}`
-          : `Recorded ${title(call.record)}`;
-        return { text, record: call.record };
+        const into = call.part ?? (call.replaces && placed.get(call.replaces));
+        if (into) placed.set(call.record, into);
+        return call.replaces
+          ? {
+              action: "replace",
+              verb: "Replaced a record with",
+              about: record(call.record),
+              before: record(call.replaces),
+            }
+          : { action: "add", verb: "Recorded", about: record(call.record) };
       }
       case "propose":
         proposals.set(call.id, call);
         return null;
+      case "reopen":
+        for (const id of call.parts) {
+          const was = parts.get(id);
+          if (was) parts.set(id, { ...was, state: "proposed" });
+        }
+        return null;
       case "answer": {
         const proposal = proposals.get(call.proposal);
         if (!proposal) return null;
-        const verb = call.accept ? "Accepted" : "Declined";
-        if (proposal.operation === "roadmap") return { text: `${verb} the roadmap` };
+        const action = call.accept ? "accept" : "decline";
+        if (proposal.operation === "roadmap") {
+          if (call.accept)
+            for (const [id, each] of parts)
+              if (each.state === "proposed") parts.set(id, { ...each, state: "on" });
+          return { action, verb: call.accept ? "Accepted the roadmap" : "Declined the roadmap" };
+        }
         if (proposal.operation === "project-rename")
-          return {
-            text: call.accept
-              ? `Renamed the project to “${proposal.value}”`
-              : `Declined the name “${proposal.value}”`,
-          };
-        return {
-          text: call.accept
-            ? `Created the plan “${proposal.value}”`
-            : `Declined the plan “${proposal.value}”`,
-          ...(call.made ? { task: call.made } : {}),
-        };
+          return call.accept
+            ? {
+                action: "change",
+                verb: "Renamed the project",
+                ...(call.before !== undefined ? { before: call.before } : {}),
+                now: proposal.value,
+              }
+            : { action, verb: `Declined the name “${proposal.value}”` };
+        return call.accept && call.made
+          ? {
+              action: "add",
+              verb: "Created the plan",
+              about: { kind: "plan", id: call.made, title: proposal.value },
+            }
+          : { action, verb: `Declined the plan “${proposal.value}”` };
       }
       case "confirm":
-        return { text: `Confirmed ${title(call.record)}`, record: call.record };
+        return { action: "confirm", verb: "Confirmed", about: record(call.record) };
       case "ask":
-        return { text: `Opened a thread on ${title(call.ref)}`, record: call.ref };
+        return { action: "thread", verb: "Opened a thread on", about: record(call.ref) };
       case "reply":
-        return { text: `Replied in a thread on ${title(call.ref)}`, record: call.ref };
+        return { action: "thread", verb: "Replied in a thread on", about: record(call.ref) };
       case "close":
-        return { text: `Resolved a thread on ${title(call.ref)}`, record: call.ref };
+        return { action: "thread", verb: "Resolved a thread on", about: record(call.ref) };
       case "stop":
-        return { text: "Stopped the session’s reply" };
-      case "undo":
-        return { text: `Undid: ${made.get(call.of)?.text ?? ""}` };
+        return { action: "stop", verb: "Stopped the session’s reply" };
+      case "undo": {
+        const undone = made.get(call.of);
+        return {
+          action: "undo",
+          verb: `Undid: ${(undone?.verb ?? "").replace(/^./u, (first) => first.toLowerCase())}`,
+          ...(undone?.about ? { about: undone.about } : {}),
+          ...(undone?.tail ? { tail: undone.tail } : {}),
+        };
+      }
       default:
         return null;
     }
@@ -172,6 +303,28 @@ function lines(events: Events) {
     if (said) made.set(event.id, said);
   }
   return made;
+}
+
+// What a turn's changes come to, by what was done to how many of what.
+const TALLIES: readonly (readonly [LogAction, LogRef["kind"], string, string])[] = [
+  ["add", "record", "recorded", "record"],
+  ["replace", "record", "replaced", "record"],
+  ["add", "part", "added", "part"],
+  ["change", "part", "changed", "part"],
+  ["reorder", "part", "reordered", "part"],
+  ["remove", "part", "removed", "part"],
+  ["move", "record", "moved", "record"],
+  ["move", "point", "moved", "open point"],
+  ["add", "todo", "added", "to-do"],
+  ["thread", "record", "replied in", "thread"],
+];
+function tally(changes: readonly LogEntry[]): string {
+  const said = TALLIES.flatMap(([action, kind, verb, noun]) => {
+    const n = changes.filter((each) => each.action === action && each.about?.kind === kind).length;
+    return n === 0 ? [] : [`${verb} ${plural(n, noun)}`];
+  });
+  const text = said.length > 0 ? said.join(" · ") : `made ${plural(changes.length, "change")}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // A project's log: everything done to it, in the order it was done. What a session changed in one turn is
@@ -202,7 +355,8 @@ export function historyOf(events: Events, writable: boolean): readonly LogEntry[
               id: first.id,
               at: last.at,
               by: "session",
-              text: `Made ${turn.length} changes`,
+              action: "turn",
+              verb: tally(turn),
               changes: turn,
             },
       );
@@ -215,7 +369,13 @@ export function historyOf(events: Events, writable: boolean): readonly LogEntry[
     if (event.kind !== "call" || !said || written.has(event.id) || NOT_LOGGED.includes(event.tool))
       continue;
     if (event.by === "session" && !BY_SESSION.includes(event.tool)) continue;
-    const entry = { id: event.id, at: event.at, by: event.by, ...said, ...undoOf(event) };
+    const entry: LogEntry = {
+      id: event.id,
+      at: event.at,
+      by: event.by,
+      ...said,
+      ...undoOf(event),
+    };
     if (event.by === "session") turn.push(entry);
     else entries.push(entry);
   }
