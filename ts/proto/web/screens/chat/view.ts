@@ -3,6 +3,7 @@ import { count } from "../../parts/count.ts";
 import { type CheckRun, checksOf } from "./checks.ts";
 import { noticeOf } from "./notices.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
+import { draftOf } from "./pointDrafts.ts";
 
 interface Placed {
   readonly id: string;
@@ -19,7 +20,12 @@ type Said = Placed & {
 // The person's answers to open points, sent together.
 type Answered = Placed & {
   readonly kind: "answers";
-  readonly answers: readonly { readonly question: string; readonly text: string }[];
+  // Each answer as the choices she took and the words she added.
+  readonly answers: readonly {
+    readonly question: string;
+    readonly picks: readonly string[];
+    readonly own: string;
+  }[];
   readonly rewindable: boolean;
 };
 // One thing the chat has to settle, as the session noted it.
@@ -41,6 +47,10 @@ export interface Point {
   readonly record: boolean;
   // The part of the project it belongs to.
   readonly part: string | null;
+  // Whether it waits for its part's plan, out of the form: the session left it for later, she
+  // has not taken it up, and the part has no plan. The server reads the same from the same list
+  // (server/chats/points.ts).
+  readonly waits: boolean;
 }
 // A quiet line on something that happened beside the conversation.
 type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
@@ -71,6 +81,10 @@ export type Proposed = Placed & {
   readonly text: string;
   readonly state: "asks" | "done" | "declined";
   readonly made: string | null;
+  // The new name, for a rename.
+  readonly value: string;
+  // How many open points wait for the plans of a roadmap's parts.
+  readonly waiting: number;
   // How many changes its parts took since the roadmap was last checked.
   readonly changed: number;
 };
@@ -155,8 +169,12 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       .join(" and ");
   };
   const items: ChatItem[] = [];
+  // Where the items stood when the person last wrote or answered.
+  let lastOwn = -1;
   for (const event of events) {
     const { id, at } = event;
+    if (event.by === "person" && (event.kind === "message" || event.tool === "respond"))
+      lastOwn = items.length;
     if (event.kind === "message") {
       items.push({
         kind: "message",
@@ -186,6 +204,18 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           settledAt: null,
           record: false,
           part: roadmap.ofPoint.get(id) ?? null,
+          waits: event.later === true,
+        });
+        if (event.later)
+          items.push({ kind: "notice", id, at, text: `Left for later: “${event.text}”` });
+        break;
+      case "point-now":
+        settle(event.point, { waits: false });
+        items.push({
+          kind: "notice",
+          id,
+          at,
+          text: `Asked now: “${points.get(event.point)?.text ?? ""}”`,
         });
         break;
       case "respond":
@@ -195,14 +225,19 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           at,
           answers: event.answers.map((answer) => ({
             question: points.get(answer.point)?.text ?? "",
-            text: answer.text,
+            ...draftOf(points.get(answer.point), answer.text),
           })),
           rewindable: back.has(id),
         });
         for (const answer of event.answers)
           settle(answer.point, { state: "answered", answer: answer.text });
         break;
-      case "add":
+      case "add": {
+        // A record replaced before she wrote anything again was never hers to read.
+        const earlier = items.findLastIndex(
+          (item) => item.kind === "record" && item.record === event.replaces,
+        );
+        if (earlier > lastOwn) items.splice(earlier, 1);
         // A record that waits for her after its check settles nothing yet.
         if (!checks.ofRecord.has(event.record))
           for (const point of event.settles ?? [])
@@ -222,6 +257,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           settles: (event.settles ?? []).length > 0,
         });
         break;
+      }
       case "propose": {
         const answer = answers.get(id);
         const runs = checks.ofProposal.get(id) ?? [];
@@ -247,6 +283,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           text: event.text,
           state: answer ? (answer.accept ? "done" : "declined") : "asks",
           made: answer?.made ?? null,
+          value: event.value,
+          waiting: 0,
           changed: answer ? 0 : (checks.changed.get(id) ?? 0),
         });
         break;
@@ -290,5 +328,19 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       }
     }
   }
-  return { ...chat, items, points: [...points.values()], roadmap };
+  // A point stops waiting once its part has a plan.
+  const planned = new Set(roadmap.parts.filter((part) => part.task !== null).map((p) => p.id));
+  const listed = [...points.values()].map((point) => ({
+    ...point,
+    waits: point.waits && point.state === "open" && !planned.has(point.part ?? ""),
+  }));
+  const waiting = listed.filter((point) => point.waits).length;
+  return {
+    ...chat,
+    items: items.map((item) =>
+      item.kind === "action" && item.operation === "roadmap" ? { ...item, waiting } : item,
+    ),
+    points: listed,
+    roadmap,
+  };
 }

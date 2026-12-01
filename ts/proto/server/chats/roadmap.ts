@@ -1,5 +1,6 @@
 import type { Seeder } from "../seed/agent.ts";
 import type { ChatLog } from "./log.ts";
+import { openPoints, waitingPoints } from "./points.ts";
 import { standing } from "./standing.ts";
 import type { ChatEvent, PartStanding } from "./types.ts";
 
@@ -41,6 +42,12 @@ export function recordsOf(log: ChatLog, part: Part) {
   return added.filter(
     (each) => !replaced.has(each.record) && ofRecord.get(each.record) === part.id,
   );
+}
+
+// The open points of a part, which its plan has to settle.
+export function pointsOf(log: ChatLog, part: Part) {
+  const { ofPoint } = standing(log);
+  return openPoints(log.events).filter((each) => ofPoint.get(each.id) === part.id);
 }
 
 // What the person does on the roadmap. Each is kept as a call in the chat's list, so that the
@@ -127,6 +134,11 @@ export function roadmapAct(
           log.put({ ...call, tool: "part-plan", part: part.id, task: id });
           return { task: id };
         });
+    }
+    case "chat-point-now": {
+      const point = waitingPoints(log.events).find((each) => each.id === body["point"]);
+      if (!point) throw new Error("This point is no longer left for later. Reload the page.");
+      return done(log.put({ ...call, tool: "point-now", point: point.id }));
     }
     case "chat-todo-add":
       return done(log.put({ ...call, tool: "todo", text: text("text", "the to-do"), ...tag() }));

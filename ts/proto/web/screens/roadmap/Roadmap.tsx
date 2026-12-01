@@ -9,6 +9,7 @@ import {
   planPart,
   setPart,
   setTodoDone,
+  takeUpPoint,
 } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { count } from "../../parts/count.ts";
@@ -69,6 +70,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
     targets: parts.filter((part) => part.state !== "dropped"),
     busy: action.pending,
     place: (item, part) => act(() => placeItems(project, [item], part)),
+    takeUp: (point) => act(() => takeUpPoint(project, point)),
   };
   // The records and open points that belong to no part.
   const apart = {

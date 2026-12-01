@@ -9,7 +9,8 @@ interface JudgedPart {
   // Whether the proposal asks the go for it; the others are on the roadmap already.
   readonly fresh: boolean;
   readonly records: readonly string[];
-  readonly points: readonly string[];
+  // Its open points; one that waits is asked when the part is planned, and not before.
+  readonly points: readonly { readonly text: string; readonly waits: boolean }[];
 }
 // Reads a roadmap and answers with what it found, each finding on one part.
 export type Judge = (project: string, parts: readonly JudgedPart[]) => Promise<Verdict>;
@@ -18,13 +19,17 @@ const FRAME = (project: string) =>
   `The project is called "${project}". Its roadmap lists parts in the order they are done. Each part gets one plan and is built on its own.`;
 const ANSWER = `${JSON_ONLY}: {"findings": [{"part": "<P number>", "finding": "<one sentence>"}]}.
 An empty list means nothing is wrong. Report only what you are sure of, and nothing about wording.
+An open question that is left for when its part is planned is meant to wait, and is no finding.
 A finding is one plain sentence in British English that names parts by their names in double quotes, never by a P or R number.`;
 
 const label = (at: number) => `P${at + 1}`;
 const body = (part: JudgedPart) =>
   [
     ...part.records.map((text, at) => `  R${at + 1}: ${text}`),
-    ...part.points.map((text) => `  Open question: ${text}`),
+    ...part.points.map(
+      ({ text, waits }) =>
+        `  Open question${waits ? ", left for when this part is planned" : ""}: ${text}`,
+    ),
   ].join("\n");
 const line = (part: JudgedPart, at: number) => `${label(at)} "${part.name}": ${part.text}`;
 

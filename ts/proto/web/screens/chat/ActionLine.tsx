@@ -45,7 +45,10 @@ export function ActionLine({ project, item, onChanged }: Props) {
       <p class="action-line" id={item.id}>
         <Zap size={14} aria-hidden="true" />
         <span>
-          {item.title} <span class="meta">· {OUTCOME[item.state]}</span>
+          {item.operation === "project-rename"
+            ? `Rename the project to “${item.value}”`
+            : item.title}{" "}
+          <span class="meta">· {OUTCOME[item.state]}</span>
         </span>
         {item.made && (
           <Link class="btn btn-primary" href={taskPath(project, item.made)}>
@@ -65,7 +68,11 @@ export function ActionLine({ project, item, onChanged }: Props) {
       <div class="action-text">
         <strong>{item.title}</strong>
         <p>{item.text}</p>
-        <p class="meta">{EFFECT[item.operation]}</p>
+        <p class="meta">
+          {EFFECT[item.operation]}
+          {item.waiting > 0 &&
+            ` ${count(item.waiting, "open point")} ${item.waiting === 1 ? "is asked when its part is" : "are asked when their parts are"} planned.`}
+        </p>
         {item.changed > 0 && (
           <p class="meta">
             <span class="tag">Changed since the check</span> {count(item.changed, "change")} to its

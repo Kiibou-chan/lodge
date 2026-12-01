@@ -38,8 +38,11 @@ export function standingOf(item: Recorded, shown: Shown | undefined): Standing {
     };
   if (shown?.confirmable)
     return {
-      title: "Written by the session, not confirmed",
-      note: "Not confirmed",
+      title:
+        item.basis === "said"
+          ? "Written from your words. The check found something, so it is not confirmed."
+          : "Concluded by the session, not confirmed",
+      note: item.basis === "said" ? "Not confirmed" : "Concluded by the session",
       icon: CircleDashed,
       tone: "question",
     };

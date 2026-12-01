@@ -587,7 +587,7 @@ What the reading found: a record marked as her own words said more than she had 
   The reply waits: its first `say` comes back once with everything the checks found, together with the second look at the reply that was there before.
   What still stands after the session's second `say` is kept in the chat's list as a `check` call and shown to her.
   A turn that ends without a reply closes its checks the same way.
-- **The roadmap's check is kept**: each run is a `check` call with what it found, shown as one line before the proposal ("Roadmap check · 2 times · 2 findings, then nothing found") that unfolds to each run.
+- **The roadmap's check is kept**: each run is a `check` call with what it found, shown as one line before the proposal ("Roadmap check · 2 runs · 2 findings, then nothing found") that unfolds to each run.
   The Log has the same line in the session's turn, and parts a session named and took back in a turn no longer count there.
 - **A check that could not run says so**: "Check failed", with "Check again" on a record and on a waiting roadmap.
 - **The Log** lists a check of a record or an open point that found something, and a turn that left a question without an answer.
@@ -599,12 +599,43 @@ The agent's choices, not hers: that a failed check leaves a record unconfirmed, 
 Checked on a scratch server with a stand-in command for the model: a turn with one clean record, one record that overstated a question, an open point with overlapping choices, and an unanswered question came back once with three findings and kept three `check` calls; a record's failed check, a roadmap sent back once, a changed proposal, "Check again" for both, and her confirming the held record, which settled its point.
 Not checked: a turn of a real session under the new instructions, the real model's findings and how often they are wrong, and the two other looks.
 
+## Answers as her words, and points that wait: what is there
+
+The author, 2026-12-01, on a real chat of hers under the new checks: "how come some of the points are now unconfirmed and some are confirmed?".
+What the reading found: the session had marked a record as its own wherever her answer was a choice plus a note, and where it had added something of its own to her words.
+
+- **An answer is read with its point.**
+  A choice she took says what the choice says, "Both" takes the choices it points at, and her added words count too.
+  A record from an answer quotes the whole answer, and the check reads the quote beside the point and its choices (`server/chats/checkers.ts`).
+- **A record that would say more than she did is split**: the record keeps to her words, and what the session would add becomes an open point with its recommendation.
+  Her words: "would it make sense to mark something as confirmed "a database" with an open question "which"? not everything might have to be settled right there and then."
+  The session's instructions say so, and so does the send-back of the record check.
+  A record of the session's own is left for a conclusion that no question fits.
+- **An open point can wait** (`later`), after her "there should be a rule for what becomes and open question and what should be settled now. That depends on the point of the step in the project I guess?".
+  The rule: a point may wait when every one of its answers leaves the project's parts and their order the same; otherwise it is asked now.
+  The check of an open point tests a waiting point against that.
+  A waiting point stays out of the chat's form: the chat notes it as "Left for later", the outline lists it, and the roadmap shows it at its part with "Ask now".
+  It enters the form when she creates the part's plan or presses "Ask now" (`server/chats/points.ts`); no session turn is needed for that.
+  A roadmap is not proposed while a waiting point belongs to no part, and its proposal says how many points wait.
+  A plan's page lists the open points of its part.
+- **From her visual review of the same chat**: an answer shows the choices she took with a tick and her own words set apart; a record replaced before she wrote again leaves no line; a proposal that waits further up is pointed at from the chat's end; an answered rename says the name; the header says once what waits; a part's line keeps its row with a long name; runs of the roadmap's check that ended the same are said once, and a run she started says so.
+
+Not built: nothing stops a session from marking a record from an answer as its own, the instructions alone ask for it; a waiting point cannot be sent back to waiting once it is asked; a point without a part that waits before the roadmap shows in the outline only.
+The agent's choices, not hers: that a waiting point enters the form when the plan is created and not earlier, that it holds up neither the roadmap nor other parts, and that a point that waits needs a part once the project has parts.
+
+Checked on a scratch server with a stand-in command for the model: a record from an answer of a choice and a note was confirmed; a waiting point stayed out of the form, refused a roadmap while it had no part, showed at its part, and entered the form by "Ask now" and by the part's plan; her chat's copy at desk and phone width.
+Not checked: a turn of a real session under the new instructions, and whether the real model's check tells a point that can wait from one that cannot.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-01 16:01, on what a session adds to her words: "would it make sense to mark something as confirmed "a database" with an open question "which"? not everything might have to be settled right there and then."
+  A record keeps to her words, and the rest is an open point that can wait for its part's plan.
+- 2026-12-01 15:56, on a real chat under the new checks: "how come some of the points are now unconfirmed and some are confirmed?"
+  An answer now counts as her words together with its point and its choices.
 - 2026-12-01 15:43, on the project's name, which only a session's proposal could change: "Can I also manually change the project name?"
 - 2026-12-01 14:45, after a real chat of hers was read back: "I'm also wondering if more things could benefit from an automatic review step."
   Records in her words, open points, and the reply are checked now, and every run of the roadmap's check is kept.

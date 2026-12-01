@@ -4,6 +4,8 @@ import type { ChatEvent, Verdict } from "../../api/chat.ts";
 export interface CheckRun extends Verdict {
   readonly id: string;
   readonly at: string;
+  // person: she had it run again.
+  readonly by: "person" | "session";
 }
 // What the checks of a chat come to, as its list of calls gives it.
 interface Checks {
@@ -59,7 +61,7 @@ export function checksOf(events: readonly ChatEvent[]): Checks {
             findings.map((each) => each.text),
           );
         else if (event.of === "roadmap") {
-          const run = { id, at, outcome, findings };
+          const run = { id, at, by: event.by, outcome, findings };
           if (event.about === "") early.push(run);
           else {
             ofProposal.set(event.about, [...(ofProposal.get(event.about) ?? []), run]);

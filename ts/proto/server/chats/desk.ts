@@ -11,7 +11,7 @@ import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
 import { rewind } from "./rewind.ts";
-import { planned, recordsOf, roadmapAct } from "./roadmap.ts";
+import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
 import type { Answer, Chat, ChatEvent } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
@@ -295,11 +295,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const origin = (log: ChatLog, task: string) => {
     const pick = ({ record, title }: { record: string; title: string }) => ({ record, title });
     const part = planned(log, task);
-    if (part) return { part: part.name, records: recordsOf(log, part).map(pick) };
+    if (part)
+      return {
+        part: part.name,
+        records: recordsOf(log, part).map(pick),
+        points: pointsOf(log, part).map((point) => point.text),
+      };
     if (!calls(log, "answer").some((answer) => answer.made === task)) return null;
     const replaced = new Set(calls(log, "add").map((added) => added.replaces));
     return {
       part: null,
+      points: [],
       records: calls(log, "add")
         .filter((added) => !replaced.has(added.record))
         .map(pick),

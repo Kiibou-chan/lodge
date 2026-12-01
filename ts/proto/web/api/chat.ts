@@ -44,7 +44,11 @@ type Call =
       readonly several?: boolean;
       // The part of the project the point belongs to.
       readonly part?: string;
+      // Whether the point waits for its part's plan, and is not asked before.
+      readonly later?: boolean;
     }
+  // The person took up a point that waited for its part's plan.
+  | { readonly tool: "point-now"; readonly point: string }
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   | { readonly tool: "respond"; readonly answers: readonly Answer[] }
   | {
@@ -182,7 +186,12 @@ export const chatOrigin = (project: string, task: string) =>
   call<{
     readonly part: string | null;
     readonly records: readonly { readonly record: string; readonly title: string }[];
+    // The open points the plan has to settle.
+    readonly points: readonly string[];
   } | null>("chat-origin", { project, task });
+// Takes up a point that waited for its part's plan, so that the chat asks it now.
+export const takeUpPoint = (project: string, point: string) =>
+  call("chat-point-now", { project, point });
 // What the person does on the roadmap; each is kept as a call in the chat's list.
 export const addPart = (project: string, name: string, text: string, mock: boolean) =>
   call("chat-part-add", { project, name, text, mock });

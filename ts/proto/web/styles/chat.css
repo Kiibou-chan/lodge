@@ -292,6 +292,21 @@
   color: var(--tone, var(--ink-soft));
   white-space: nowrap;
 }
+.waits-above {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  font-size: var(--text-small);
+  color: var(--ink);
+  text-decoration: none;
+  border-left: 2px solid var(--tone);
+  background: var(--raised);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.waits-above svg {
+  color: var(--tone);
+}
 .action-line {
   display: flex;
   flex-wrap: wrap;
@@ -457,6 +472,9 @@
   .chat-head h1 {
     flex-basis: 100%;
     padding-right: 5.5rem;
+  }
+  .chat-head .session-state {
+    flex-basis: 100%;
   }
   .chat-sheets button:last-child {
     display: inline-flex;

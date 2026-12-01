@@ -13,7 +13,7 @@ interface Props {
 export function FromChat({ project, task }: Props) {
   const origin = useLoad(() => chatOrigin(project, task), [project, task]);
   if (!origin.data) return null;
-  const { part, records } = origin.data;
+  const { part, records, points } = origin.data;
   return (
     <section>
       <h3>{part === null ? "From the project chat" : "From the roadmap"}</h3>
@@ -25,6 +25,21 @@ export function FromChat({ project, task }: Props) {
         {part !== null && " · "}
         <Link href={chatPath(project)}>Open the chat</Link>
       </p>
+      {points.length > 0 && (
+        <>
+          <p class="label">Open points to answer in this plan</p>
+          <ul class="part-points">
+            {points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          <Link class="meta" href={chatPath(project)}>
+            {points.length === 1
+              ? "Answer the open point in the chat"
+              : "Answer the open points in the chat"}
+          </Link>
+        </>
+      )}
       {records.length > 0 && (
         <p class="label">{part === null ? "Recorded in the chat" : "Recorded for this part"}</p>
       )}

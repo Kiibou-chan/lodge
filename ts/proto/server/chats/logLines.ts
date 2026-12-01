@@ -295,6 +295,11 @@ export function lines(events: readonly ChatEvent[]) {
           before: call.before,
           now: call.name,
         };
+      case "point-now":
+        return {
+          action: "restore",
+          verb: `Asked the open point “${points.get(call.point) ?? ""}” now`,
+        };
       case "stop":
         return { action: "stop", verb: "Stopped the session’s reply" };
       case "undo": {

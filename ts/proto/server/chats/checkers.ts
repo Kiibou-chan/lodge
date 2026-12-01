@@ -16,8 +16,8 @@ export interface RecordAsked {
   readonly title: string;
   readonly text: string;
   readonly why?: string;
-  // The open points the record settles, as they were put to her.
-  readonly asked: readonly string[];
+  // The open points the record settles, as they were put to her, each with its choices.
+  readonly asked: readonly { readonly text: string; readonly choices: readonly string[] }[];
 }
 export interface PointAsked {
   readonly text: string;
@@ -25,6 +25,10 @@ export interface PointAsked {
   readonly recommended?: string | undefined;
   readonly why?: string | undefined;
   readonly several: boolean;
+  // Whether the session leaves the point for when its part is planned.
+  readonly later: boolean;
+  // The names of the project's parts so far, in order.
+  readonly parts: readonly string[];
 }
 export interface ReplyAsked {
   // What the person wrote since the session's last reply.
@@ -35,17 +39,21 @@ export interface ReplyAsked {
 }
 
 const list = (lines: readonly string[]) => lines.map((line) => `- ${line}`).join("\n");
+const question = (asked: RecordAsked["asked"][number]) =>
+  asked.choices.length > 0
+    ? `${asked.text} Offered answers: ${asked.choices.map((each) => `"${each}"`).join(", ")}.`
+    : asked.text;
 const aboutRecord = (r: RecordAsked) => `${FRAME}
 It wrote the record below and marked it as the author's own words restated, so that it counts as confirmed by the author without asking.
 
-${r.asked.length > 0 ? `What the assistant had asked:\n${list(r.asked)}\n\n` : ""}The author's words: "${r.quote}"
+${r.asked.length > 0 ? `What the assistant had asked:\n${list(r.asked.map(question))}\n\n` : ""}The author's words: "${r.quote}"
 
 The record:
 Title: ${r.title}
 Statement: ${r.text}${r.why === undefined ? "" : `\nReasoning: ${r.why}`}
 
 Questions:
-A: Does the title or the statement say something the author's words do not say, or say it more firmly? A question, a "maybe", an "ideally", or an "or" of hers that the record turns into a settled fact counts. Taking one of the assistant's offered answers word for word is a clear answer.
+A: Does the title or the statement say something the author's words do not say, or say it more firmly? A question, a "maybe", an "ideally", or an "or" of hers that the record turns into a settled fact counts. Taking one of the assistant's offered answers word for word is a clear answer, and it says what that offered answer says. "Both" or "all" takes the offered answers it points at. Words of hers after an offered answer add to it.
 ${r.why === undefined ? "" : 'B: Does the reasoning only say that the author chose it, without a reason? "No reason was given" is fine, and so is a reason the author gave.\n'}
 ${TO_AUTHOR}
 ${ANSWER("<the finding>")}`;
@@ -57,7 +65,11 @@ ${p.choices.length > 0 ? `Choices:\n${list(p.choices)}` : "No choices are offere
 
 Questions:
 A: Does the point ask more than one thing, so that one answer cannot settle it?
-${p.several || p.choices.length === 0 ? "" : "B: Can two of the choices be true together, so that taking one is the wrong form of answer?\n"}
+${p.several || p.choices.length === 0 ? "" : "B: Can two of the choices be true together, so that taking one is the wrong form of answer?\n"}${
+  p.later
+    ? `C: The assistant leaves this point for later, when one part of the project is planned. The project is done in parts${p.parts.length > 0 ? `: ${p.parts.map((each) => `"${each}"`).join(", ")}` : ""}. Would one of the answers add a part, take one away, or change their order? Then the point cannot wait.\n`
+    : ""
+}
 ${TO_AUTHOR.replace("what you wrote, and what the assistant made of it", "what is wrong with the point as it is put to you")}
 ${ANSWER("<the finding>")}`;
 const aboutReply = (r: ReplyAsked) => `${FRAME}

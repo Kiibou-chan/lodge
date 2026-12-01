@@ -17,7 +17,7 @@ export function RoadmapCheckedLine({ project, item, onChanged }: Props) {
   const action = useAction("The roadmap was not checked");
   const { runs } = item;
   const failed = runs.at(-1)?.outcome === "failed";
-  const plain = runs.every((run) => run.outcome === "clean");
+  const plain = runs.length === 1 && runs[0]?.outcome === "clean";
   const head = (
     <>
       <ListChecks size={14} aria-hidden="true" />

@@ -96,14 +96,13 @@ export function ChatScreen({ project, chooser }: Props) {
     changed();
   };
   const toggle = (which: Sheet) => setSheet(sheet === which ? null : which);
-  const cards = ids.length;
+  const cards = chat.items.filter((item) => item.kind === "record" && !item.replaced).length;
   return (
     <section class="screen chat-screen" data-sheet={sheet ?? undefined}>
       <header class="chat-head">
         <h1>{labelOf(project)}</h1>
         <span class="meta">Project chat · {agentName(chat.agent)}</span>
-        <SessionDot state={chat.state} />
-        {chat.state === "asks" && <span class="meta">{chat.status}</span>}
+        <SessionDot state={chat.state} words={chat.state === "asks" ? chat.status : undefined} />
         <button
           type="button"
           class="chat-calls-switch"

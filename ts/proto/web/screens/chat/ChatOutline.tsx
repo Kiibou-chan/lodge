@@ -1,4 +1,4 @@
-import { Check, Circle, CircleDot } from "lucide-preact";
+import { Check, Circle, CircleDot, Clock } from "lucide-preact";
 import type { ChatView, Point } from "./view.ts";
 
 interface Props {
@@ -13,7 +13,9 @@ const waits = (point: Point) => point.state !== "settled";
 // settled, each with the record that settled it.
 export function ChatOutline({ chat, onGo, onPick }: Props) {
   const topics = chat.items.filter((item) => item.kind === "topic");
-  const open = chat.points.filter(waits);
+  const open = chat.points.filter((point) => waits(point) && !point.waits);
+  const later = chat.points.filter((point) => point.waits);
+  const parts = new Map(chat.roadmap.parts.map((part) => [part.id, part.name]));
   const settled = chat.points.filter((point) => !waits(point));
   return (
     <>
@@ -49,6 +51,28 @@ export function ChatOutline({ chat, onGo, onPick }: Props) {
                       · You answered: {point.answer.replaceAll("\n", ", ")}. Not recorded yet.
                     </span>
                   )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {later.length > 0 && (
+        <>
+          <h2 class="label">Left for later</h2>
+          <ul class="outline-points">
+            {later.map((point) => (
+              <li key={point.id}>
+                <Clock size={13} aria-hidden="true" />
+                <span>
+                  {point.text}
+                  <span class="meta">
+                    {" "}
+                    ·{" "}
+                    {parts.has(point.part ?? "")
+                      ? `Asked when “${parts.get(point.part ?? "")}” is planned`
+                      : "Asked when its part is planned"}
+                  </span>
                 </span>
               </li>
             ))}

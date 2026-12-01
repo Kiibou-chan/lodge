@@ -1,4 +1,5 @@
 import type { ChatLog } from "./log.ts";
+import { waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
 import type { sessionTools } from "./tools.ts";
@@ -16,6 +17,16 @@ const slug = (title: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/gu, "-")
     .replace(/^-|-$/gu, "");
+
+// Why a roadmap cannot be proposed yet where a point that waits belongs to no part; null where
+// every waiting point has its part.
+export function unplacedPoints(log: ChatLog): string | null {
+  const { ofPoint } = standing(log);
+  const apart = waitingPoints(log.events).filter((each) => !ofPoint.has(each.id));
+  if (apart.length === 0) return null;
+  const one = apart.length === 1;
+  return `${apart.map((each) => each.id).join(", ")} ${one ? "waits" : "wait"} for a part's plan and ${one ? "belongs" : "belong"} to no part: give each to its part with place, in "points"`;
+}
 
 // One call of a real session in a project's chat, as it arrives over the wire: checks the
 // arguments, runs the tool, and answers with what it made. `findings` is what a check of the
@@ -118,15 +129,19 @@ export async function sessionCall(
         throw new Error('"recommended" must be one of "choices", word for word');
       if (recommended !== undefined && typeof body["why"] !== "string")
         throw new Error('a recommendation needs "why": one short reason the author can weigh');
+      const later = body["later"] === true;
+      // Once the project has parts, a point that waits says which part's plan it waits for.
+      if (later && part() === undefined && standing(log).parts.length > 0)
+        throw new Error('a point that waits belongs to a part: give "part"');
       return {
-        point: tools.openPoint(
-          text("text"),
+        point: tools.openPoint(text("text"), {
           choices,
-          recommended as string | undefined,
-          body["several"] === true,
-          part(),
-          recommended === undefined ? undefined : text("why"),
-        ).id,
+          recommended: recommended as string | undefined,
+          why: recommended === undefined ? undefined : text("why"),
+          several: body["several"] === true,
+          part: part(),
+          later,
+        }).id,
       };
     }
     case "settle-point":
@@ -145,6 +160,8 @@ export async function sessionCall(
         );
       if (operation === "roadmap" && !standing(log).parts.some((e) => e.state === "proposed"))
         throw new Error("no part waits to be proposed: name the parts with part first");
+      const unplaced = operation === "roadmap" ? unplacedPoints(log) : null;
+      if (unplaced !== null) throw new Error(unplaced);
       const made = tools.propose(
         operation as Proposable,
         operation === "roadmap" ? "" : text("title"),

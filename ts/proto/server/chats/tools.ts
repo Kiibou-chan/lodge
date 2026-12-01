@@ -28,6 +28,16 @@ export interface PartNote {
   readonly records?: readonly string[];
   readonly points?: readonly string[];
 }
+// How an open point is put: the answers the session sees, the one it would take and why, and
+// whether it waits for its part's plan.
+export interface PointNote {
+  readonly choices?: readonly string[];
+  readonly recommended?: string | undefined;
+  readonly why?: string | undefined;
+  readonly several?: boolean;
+  readonly part?: string | undefined;
+  readonly later?: boolean;
+}
 
 // What a session can do in a project's chat, each as one call that the chat's log keeps. `add`
 // and `reply` are operations of the server; the others are tools it would have to grow.
@@ -37,23 +47,17 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
   return {
     say: (text: string) => log.put({ kind: "message", by: "session", text }),
     heading: (title: string) => log.put({ ...call, tool: "heading", title }),
-    openPoint: (
-      text: string,
-      choices: readonly string[] = [],
-      recommended?: string,
-      several = false,
-      part?: string,
-      why?: string,
-    ) =>
+    openPoint: (text: string, how: PointNote = {}) =>
       log.put({
         ...call,
         tool: "open-point",
         text,
-        ...(choices.length > 0 ? { choices } : {}),
-        ...(recommended !== undefined ? { recommended } : {}),
-        ...(why !== undefined ? { why } : {}),
-        ...(several ? { several } : {}),
-        ...(part !== undefined ? { part } : {}),
+        ...(how.choices?.length ? { choices: how.choices } : {}),
+        ...(how.recommended !== undefined ? { recommended: how.recommended } : {}),
+        ...(how.why !== undefined ? { why: how.why } : {}),
+        ...(how.several ? { several: true } : {}),
+        ...(how.part !== undefined ? { part: how.part } : {}),
+        ...(how.later ? { later: true } : {}),
       }),
     part: (n: PartNote) =>
       log.put({

@@ -49,7 +49,11 @@ type Call =
       readonly several?: boolean;
       // The part of the project the point belongs to.
       readonly part?: string;
+      // Whether the point waits for its part's plan, and is not asked before.
+      readonly later?: boolean;
     }
+  // The person took up a point that waited for its part's plan.
+  | { readonly tool: "point-now"; readonly point: string }
   // The session settles a point that no record settles, with its reason.
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   // The person's answers to open points, sent together.

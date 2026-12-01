@@ -1,7 +1,7 @@
 import type { Seeder } from "../seed/agent.ts";
-import { heldRecords } from "./held.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
+import { openPoints, waitingPoints } from "./points.ts";
 import { recordsOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
 import type { Found, Verdict } from "./types.ts";
@@ -15,21 +15,8 @@ export async function reviewRoadmap(
   project: string,
 ): Promise<Verdict> {
   const { parts, ofPoint } = standing(log);
-  const held = heldRecords(log.events);
-  const settled = new Set(
-    log.events.flatMap((event) =>
-      event.kind !== "call"
-        ? []
-        : event.tool === "settle-point"
-          ? [event.point]
-          : event.tool === "add" && !held.has(event.record)
-            ? (event.settles ?? [])
-            : [],
-    ),
-  );
-  const open = log.events.flatMap((event) =>
-    event.kind === "call" && event.tool === "open-point" && !settled.has(event.id) ? [event] : [],
-  );
+  const open = openPoints(log.events);
+  const waits = new Set(waitingPoints(log.events).map((point) => point.id));
   const statement = async (record: string, title: string) => {
     const shown = await seeder
       .agent("show", { ref: record, reasoning: false, provenance: false })
@@ -49,7 +36,9 @@ export async function reviewRoadmap(
         records: await Promise.all(
           recordsOf(log, part).map((each) => statement(each.record, each.title)),
         ),
-        points: open.filter((point) => ofPoint.get(point.id) === part.id).map((p) => p.text),
+        points: open
+          .filter((point) => ofPoint.get(point.id) === part.id)
+          .map((point) => ({ text: point.text, waits: waits.has(point.id) })),
       })),
     ),
   );

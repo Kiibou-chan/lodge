@@ -149,34 +149,24 @@ export async function seedShelfChat(s: Seeder): Promise<ChatLog> {
   });
   tools.propose("roadmap", "", "The list comes first, since it is what a member opens.", "");
   tools.todo("Ask the committee for the list of members' email addresses");
-  tools.openPoint(
-    "What happens to a listing once its packets are gone?",
-    ["It disappears", "It stays, marked as gone"],
-    "It stays, marked as gone",
-    false,
-    list.id,
-  );
-  tools.openPoint(
-    "May people who are not members look at the listings?",
-    ["Yes", "No"],
-    undefined,
-    false,
-    list.id,
-  );
-  tools.openPoint(
-    "What may a member do with a listing of their own?",
-    ["Change it", "Withdraw it", "Mark packets as given"],
-    undefined,
-    true,
-    list.id,
-  );
-  tools.openPoint(
-    "How does a member learn that someone asked for their seeds?",
-    ["By email", "On the site only"],
-    undefined,
-    false,
-    asking.id,
-  );
+  tools.openPoint("What happens to a listing once its packets are gone?", {
+    choices: ["It disappears", "It stays, marked as gone"],
+    recommended: "It stays, marked as gone",
+    part: list.id,
+  });
+  tools.openPoint("May people who are not members look at the listings?", {
+    choices: ["Yes", "No"],
+    part: list.id,
+  });
+  tools.openPoint("What may a member do with a listing of their own?", {
+    choices: ["Change it", "Withdraw it", "Mark packets as given"],
+    several: true,
+    part: list.id,
+  });
+  tools.openPoint("How does a member learn that someone asked for their seeds?", {
+    choices: ["By email", "On the site only"],
+    part: asking.id,
+  });
   log.backdate(null);
   for (const event of log.events) if (event.id !== unseen?.id) log.seen.add(event.id);
   return log;

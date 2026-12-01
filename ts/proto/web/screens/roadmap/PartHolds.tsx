@@ -1,6 +1,7 @@
 import { ArrowRightLeft } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { Link } from "wouter-preact";
+import { Button } from "../../parts/Button.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { chatPath } from "../../parts/taskPaths.ts";
 import type { Point, Recorded } from "../chat/view.ts";
@@ -16,6 +17,8 @@ export interface Placing {
   readonly busy: boolean;
   // Puts a record or an open point into a part, or out of every part.
   readonly place: (item: string, part: string | null) => void;
+  // Takes up a point that waits for its part's plan, so that the chat asks it now.
+  readonly takeUp: (point: string) => void;
 }
 interface Props {
   readonly project: string;
@@ -97,16 +100,24 @@ export function PartHolds({ project, records, points, part, placing }: Props) {
                 <span>
                   {point.text}
                   {point.answer !== null && <span class="meta"> · Answered, not recorded yet</span>}
+                  {point.waits && <span class="meta"> · Asked when this part is planned</span>}
                 </span>
+                {point.waits && (
+                  <Button disabled={placing.busy} onClick={() => placing.takeUp(point.id)}>
+                    Ask now
+                  </Button>
+                )}
                 <MoveTo item={point.id} about={point.text} part={part} placing={placing} />
               </li>
             ))}
           </ul>
-          <Link class="meta" href={chatPath(project)}>
-            {points.length === 1
-              ? "Answer this point in the chat"
-              : "Answer these points in the chat"}
-          </Link>
+          {points.some((point) => !point.waits) && (
+            <Link class="meta" href={chatPath(project)}>
+              {points.filter((point) => !point.waits).length === 1
+                ? "Answer the open point in the chat"
+                : "Answer the open points in the chat"}
+            </Link>
+          )}
         </Section>
       )}
     </>

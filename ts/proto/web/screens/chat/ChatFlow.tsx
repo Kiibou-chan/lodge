@@ -1,4 +1,4 @@
-import { Milestone } from "lucide-preact";
+import { ArrowUp, Check, Milestone } from "lucide-preact";
 import { Fragment } from "preact";
 import { Link } from "wouter-preact";
 import { markSeen } from "../../api/chat.ts";
@@ -15,7 +15,7 @@ import { OwnEntry } from "./OwnEntry.tsx";
 import { PointsForm } from "./PointsForm.tsx";
 import { RecordLine } from "./RecordLine.tsx";
 import { useSeen } from "./useSeen.ts";
-import type { ChatView } from "./view.ts";
+import type { ChatView, Proposed } from "./view.ts";
 
 interface Props {
   readonly chat: ChatView;
@@ -32,7 +32,12 @@ interface Props {
 // end and follows what arrives while it shows it.
 export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }: Props) {
   const { project, items } = chat;
-  const open = chat.points.filter((point) => point.state === "open");
+  const open = chat.points.filter((point) => point.state === "open" && !point.waits);
+  // A proposal that waits further up, where later items hide it.
+  const asked = items.findLast(
+    (item): item is Proposed => item.kind === "action" && item.state === "asks",
+  );
+  const above = asked && items.at(-1) !== asked ? asked : null;
   const back = (item: { id: string; rewindable: boolean }) =>
     item.rewindable ? () => onRewind(item.id) : undefined;
   const { box, content } = useFollowEnd<HTMLDivElement, HTMLOListElement>();
@@ -84,7 +89,13 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                       {item.answers.map((answer) => (
                         <div key={answer.question}>
                           <dt class="answer-question">{answer.question}</dt>
-                          <dd class="answer-text">{answer.text}</dd>
+                          {answer.picks.map((pick) => (
+                            <dd key={pick} class="answer-pick">
+                              <Check size={13} aria-label="Chosen" />
+                              {pick}
+                            </dd>
+                          ))}
+                          {answer.own !== "" && <dd class="answer-text">{answer.own}</dd>}
                         </div>
                       ))}
                     </dl>
@@ -127,8 +138,10 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                         <Link id={each.id} class="record-line part-line" href={boardPath(project)}>
                           <Milestone size={14} aria-hidden="true" />
                           <span class="part-number">{place.get(each.id)}</span>
-                          <span class="part-line-name">{each.name}</span>
-                          <span class="meta">{each.text}</span>
+                          <span class="part-line-what">
+                            <span class="part-line-name">{each.name}</span>{" "}
+                            <span class="meta">{each.text}</span>
+                          </span>
                           {each.mock && <span class="tag">Needs a mock</span>}
                         </Link>
                         <PartNotes notes={each.notes} />
@@ -160,6 +173,13 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
         {chat.state === "working" && (
           <li>
             <Working text={chat.status} />
+          </li>
+        )}
+        {above && chat.state !== "working" && (
+          <li>
+            <a class="waits-above" href={`#${above.id}`} data-tone="start">
+              <ArrowUp size={14} aria-hidden="true" />“{above.title}” · Waiting for your answer
+            </a>
           </li>
         )}
         {open.length > 0 && (

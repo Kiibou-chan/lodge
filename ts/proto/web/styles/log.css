@@ -78,6 +78,20 @@
 .answer-text {
   white-space: pre-line;
 }
+.answer-pick {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+.answer-pick svg {
+  flex: none;
+  align-self: center;
+  color: var(--ink-soft);
+}
+.answer-pick + .answer-text {
+  padding-left: 1.2rem;
+  color: var(--ink-soft);
+}
 .entry-author {
   max-width: min(80%, 38rem);
   padding: 0.45rem 0.9rem;

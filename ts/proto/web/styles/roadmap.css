@@ -242,14 +242,16 @@
   flex: 1 1 14rem;
 }
 .part-line {
-  flex-wrap: wrap;
   text-decoration: none;
+}
+.part-line-what {
+  flex: 1;
+  min-width: 0;
 }
 .part-line-name {
   color: var(--ink);
 }
 .part-line .meta {
-  flex: 1 1 14rem;
   white-space: normal;
 }
 .part-note {

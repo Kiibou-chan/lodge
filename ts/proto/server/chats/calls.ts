@@ -3,7 +3,7 @@ import type { TurnChecks } from "./checks.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
 import { reviewRoadmap, sentBack } from "./review.ts";
-import { sessionCall } from "./session.ts";
+import { sessionCall, unplacedPoints } from "./session.ts";
 import { standing } from "./standing.ts";
 import { sessionTools } from "./tools.ts";
 import type { chatTurns } from "./turns.ts";
@@ -73,10 +73,12 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
       try {
         if (tool === "say") return await say(log, seeder, body);
         const waits = standing(log).parts.some((part) => part.state === "proposed");
+        const roadmapAsked = tool === "propose" && body["operation"] === "roadmap";
+        // A roadmap that is refused anyway is not checked first.
+        const unplaced = roadmapAsked ? unplacedPoints(log) : null;
+        if (unplaced !== null) return { error: unplaced };
         const checked =
-          judge && waits && tool === "propose" && body["operation"] === "roadmap"
-            ? await proposing(log, seeder, judge)
-            : { findings: [] };
+          judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };
         if ("error" in checked) return checked;
         const tools = sessionTools(seeder, log, checks.on);
         const result = (await sessionCall(tools, log, body, checked.findings)) as {
@@ -93,7 +95,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
             why: textOf(body, "why"),
             asked: log.events.flatMap((event) =>
               event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
-                ? [event.text]
+                ? [{ text: event.text, choices: event.choices ?? [] }]
                 : [],
             ),
           });
@@ -105,6 +107,8 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
             recommended: body["recommended"] as string | undefined,
             why: body["why"] as string | undefined,
             several: body["several"] === true,
+            later: body["later"] === true,
+            parts: standing(log).parts.map((part) => part.name),
           });
         return result;
       } catch (error) {

@@ -15,7 +15,7 @@ export const answerOf = (draft: PointDraft) =>
   [...draft.picks, draft.own.trim()].filter((line) => line !== "").join("\n");
 
 // The draft an answer came from, for an answer handed back by going back in the chat.
-export function draftOf(point: Point | undefined, answer: string): PointDraft {
+export function draftOf(point: Pick<Point, "choices"> | undefined, answer: string): PointDraft {
   const lines = answer.split("\n");
   const picks = lines.filter((line) => point?.choices.includes(line));
   return { picks, own: lines.filter((line) => !picks.includes(line)).join("\n") };
