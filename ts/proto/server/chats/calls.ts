@@ -1,0 +1,136 @@
+import type { Seeder } from "../seed/agent.ts";
+import type { TurnChecks } from "./checks.ts";
+import type { Judge } from "./judge.ts";
+import type { ChatLog } from "./log.ts";
+import { reviewRoadmap, sentBack } from "./review.ts";
+import { sessionCall } from "./session.ts";
+import { standing } from "./standing.ts";
+import { sessionTools } from "./tools.ts";
+import type { chatTurns } from "./turns.ts";
+import type { Verdict } from "./types.ts";
+
+const SECOND_LOOK =
+  "Not taken yet. The page shows every record, part, point, and proposal of this turn as a line, with its text. Strike from your reply every sentence that says what those lines say, including why the parts are in their order where the proposal says it. Then send say again: with what is left, or with an empty text where nothing is left.";
+const NOT_TAKEN = "Not taken yet.";
+
+type Body = Record<string, unknown>;
+interface Deps {
+  readonly seeders: ReadonlyMap<string, Seeder>;
+  readonly label: (project: string) => string | undefined;
+  readonly turns: ReturnType<typeof chatTurns>;
+  readonly checks: TurnChecks;
+  // Checks a roadmap before a real session's proposal of it reaches the person.
+  readonly judge?: Judge | undefined;
+}
+const textOf = (body: Body, name: string) => (typeof body[name] === "string" ? body[name] : "");
+
+// The calls of a real session in a project's chat, with the checks around them: a roadmap is
+// checked before it is proposed, records and open points beside the turn, and the reply last.
+export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
+  const roadmap = async (log: ChatLog, seeder: Seeder, check: Judge): Promise<Verdict> => {
+    turns.note(log.project, "Checking the roadmap");
+    return reviewRoadmap(check, seeder, log, label(log.project) ?? log.project).finally(() =>
+      turns.note(log.project, "Working"),
+    );
+  };
+  // A turn's reply waits for its checks. It is sent back once: for what the page shows already,
+  // for what the checks found, or for both.
+  const say = async (log: ChatLog, seeder: Seeder, body: Body) => {
+    const text = textOf(body, "text");
+    const look = text.trim() !== "" && turns.sendsBack(log) ? SECOND_LOOK : null;
+    turns.note(log.project, "Checking the records and the reply");
+    const found = turns.first(log.project, "checks") ? await checks.look(log, seeder, text) : null;
+    turns.note(log.project, "Working");
+    if (look !== null || found !== null)
+      return { error: [look ?? NOT_TAKEN, found].filter(Boolean).join("\n\n") };
+    const keep = await checks.close(log, seeder, text);
+    // The checks take a while, and the turn may have been stopped or rewound in them.
+    if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
+    const result = await sessionCall(sessionTools(seeder, log), log, body);
+    keep();
+    turns.replied(log.project);
+    return result;
+  };
+  // The findings a roadmap proposal carries on its parts; an error where it is sent back first.
+  const proposing = async (log: ChatLog, seeder: Seeder, check: Judge) => {
+    const verdict = await roadmap(log, seeder, check);
+    if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
+    log.put({ kind: "call", by: "session", tool: "check", of: "roadmap", about: "", ...verdict });
+    if (verdict.outcome === "found" && turns.first(log.project, "roadmap"))
+      return { error: sentBack(log, verdict.findings) };
+    return {
+      findings: verdict.findings.flatMap(({ part, text }) => (part ? [{ part, text }] : [])),
+    };
+  };
+  return {
+    // One call. A refusal is its answer, not a failure of the request, so that the session can
+    // read it.
+    async call(log: ChatLog, body: Body): Promise<unknown> {
+      const seeder = seeders.get(log.project);
+      const refusal = seeder ? turns.refusal(log.project) : "this project is read only here";
+      if (!seeder || refusal !== null) return { error: refusal };
+      const { tool } = body;
+      try {
+        if (tool === "say") return await say(log, seeder, body);
+        const waits = standing(log).parts.some((part) => part.state === "proposed");
+        const checked =
+          judge && waits && tool === "propose" && body["operation"] === "roadmap"
+            ? await proposing(log, seeder, judge)
+            : { findings: [] };
+        if ("error" in checked) return checked;
+        const tools = sessionTools(seeder, log, checks.on);
+        const result = (await sessionCall(tools, log, body, checked.findings)) as {
+          record?: string;
+          point?: string;
+        };
+        const quote = textOf(body, "quote");
+        if (result.record !== undefined && quote !== "") {
+          const settles = new Set(body["settles"] as string[] | undefined);
+          checks.record(log, result.record, {
+            quote,
+            title: textOf(body, "title"),
+            text: textOf(body, "text"),
+            why: textOf(body, "why"),
+            asked: log.events.flatMap((event) =>
+              event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
+                ? [event.text]
+                : [],
+            ),
+          });
+        }
+        if (tool === "open-point" && result.point !== undefined)
+          checks.point(log, result.point, {
+            text: textOf(body, "text"),
+            choices: (body["choices"] as string[] | undefined) ?? [],
+            recommended: body["recommended"] as string | undefined,
+            why: body["why"] as string | undefined,
+            several: body["several"] === true,
+          });
+        return result;
+      } catch (error) {
+        return { error: error instanceof Error ? error.message : String(error) };
+      }
+    },
+    // Ends the checks of a turn that ended without its reply.
+    async ended(log: ChatLog) {
+      const seeder = seeders.get(log.project);
+      if (seeder) (await checks.close(log, seeder, null))();
+    },
+    // Runs a check once more at the person's asking: of a record, or of the roadmap proposal
+    // that waits for her.
+    async again(log: ChatLog, of: unknown, about: string) {
+      const seeder = seeders.get(log.project);
+      if (!seeder)
+        throw new Error(
+          "This prototype cannot check this project. Create a new project to have checks.",
+        );
+      if (of === "record") return checks.again(log, seeder, about);
+      if (!judge)
+        throw new Error(
+          "Nothing was checked: no check is set up. Start the prototype with a real session to turn checks on.",
+        );
+      const verdict = await reviewRoadmap(judge, seeder, log, label(log.project) ?? log.project);
+      log.put({ kind: "call", by: "person", tool: "check", of: "roadmap", about, ...verdict });
+    },
+  };
+}

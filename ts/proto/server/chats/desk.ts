@@ -3,23 +3,20 @@
 // real records and tasks.
 import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
+import { sessionCalls } from "./calls.ts";
+import type { Checkers } from "./checkers.ts";
+import { turnChecks } from "./checks.ts";
 import { historyOf } from "./history.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
-import { reviewRoadmap, sentBack } from "./review.ts";
 import { rewind } from "./rewind.ts";
 import { planned, recordsOf, roadmapAct } from "./roadmap.ts";
-import { sessionCall } from "./session.ts";
-import { sessionTools } from "./tools.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
 import type { Answer, Chat, ChatEvent } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
 
 const AGENT = "claude-code";
-// What a session is told once when it replies in a turn that made calls.
-const SECOND_LOOK =
-  "Not taken yet. The page shows every record, part, point, and proposal of this turn as a line, with its text. Strike from your reply every sentence that says what those lines say, including why the parts are in their order where the proposal says it. Then send say again: with what is left, or with an empty text where nothing is left.";
 // How long the desk waits after a change before it writes a chat to its file.
 const SAVE_MS = 800;
 // The local date, as a new project's default name carries it.
@@ -43,6 +40,8 @@ interface Deps {
   readonly runTurn?: RunTurn | undefined;
   // Checks a roadmap before a real session's proposal of it reaches the person.
   readonly judge?: Judge | undefined;
+  // Check what a session writes in a turn; without them nothing of it is checked.
+  readonly checkers?: Checkers | undefined;
 }
 type Proposal = Extract<ChatEvent, { tool: "propose" }>;
 const calls = <T extends string>(log: ChatLog, tool: T) =>
@@ -62,7 +61,9 @@ const unanswered = (log: ChatLog) => {
 
 export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const logs = new Map(initial.map((log) => [log.project, log]));
-  const turns = chatTurns(deps);
+  const checks = turnChecks(deps.checkers);
+  const turns = chatTurns({ ...deps, ended: (log) => session.ended(log) });
+  const session = sessionCalls({ ...deps, turns, checks });
   // The projects made here, whose chats are kept between runs.
   const made = new Set<string>();
   const saves = new Map<string, ReturnType<typeof setTimeout>>();
@@ -242,36 +243,6 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     touched(name);
     return { project: name };
   };
-  // What the check finds in the roadmap a call proposes; nothing for any other call.
-  const checked = async (log: ChatLog, seeder: Seeder, body: Record<string, unknown>) => {
-    if (!deps.judge || body["tool"] !== "propose" || body["operation"] !== "roadmap") return [];
-    turns.note(log.project, "Checking the roadmap");
-    const label = deps.label(log.project) ?? log.project;
-    return reviewRoadmap(deps.judge, seeder, log, label).finally(() =>
-      turns.note(log.project, "Working"),
-    );
-  };
-  // A call by a real session. A refusal is its answer, not a failure of the request, so that the
-  // session can read it.
-  const sessionCalls = async (log: ChatLog, body: Record<string, unknown>) => {
-    const seeder = deps.seeders.get(log.project);
-    const refusal = seeder ? turns.refusal(log.project) : "this project is read only here";
-    if (!seeder || refusal !== null) return { error: refusal };
-    const reply = body["tool"] === "say" && String(body["text"] ?? "").trim() !== "";
-    if (reply && turns.sendsBack(log)) return { error: SECOND_LOOK };
-    try {
-      const findings = await checked(log, seeder, body);
-      // The check takes a while, and the turn may have been stopped or rewound in it.
-      if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
-      if (findings.length > 0 && turns.first(log.project, "roadmap"))
-        return { error: sentBack(log, findings) };
-      const result = await sessionCall(sessionTools(seeder, log), log, body, findings);
-      if (body["tool"] === "say") turns.replied(log.project);
-      return result;
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
-    }
-  };
   // Notes in a chat what the person did, beside it, to a record the chat added or in a thread
   // on one, so that the chat's list holds everything a session reading it back has to know.
   const witness = (operation: string, body: Record<string, unknown>, result: unknown) => {
@@ -298,6 +269,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   // the label it had then.
   const goBack = async (log: ChatLog, to: string) => {
     turns.halt(log);
+    checks.drop(log.project);
     const mark = log.marks.get(to);
     const written = await rewind(log, to, { ...deps, witness });
     const name = mark ? await move(log, mark.project) : log.project;
@@ -331,8 +303,11 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       case "chat-respond":
         return respond(log, body["answers"] as Answer[]);
       case "chat-call":
-        return sessionCalls(log, body);
+        return session.call(log, body);
+      case "chat-recheck":
+        return session.again(log, body["of"], body["about"] as string).then(() => ({}));
       case "chat-stop":
+        checks.drop(log.project);
         if (turns.halt(log)) log.put({ kind: "call", by: "person", tool: "stop" });
         return Promise.resolve({});
       case "chat-origin":

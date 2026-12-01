@@ -11,6 +11,16 @@ export type Proposable = "project-rename" | "task-new" | "roadmap";
 // Whether a part is on the list, parked for later, or not done at all.
 export type PartStanding = "on" | "later" | "dropped";
 // One thing a check found about a part of a proposed roadmap, as a sentence.
+// One thing a check found, as a sentence; on a roadmap, about one part.
+interface Found {
+  readonly text: string;
+  readonly part?: string;
+}
+// How a check ended. failed: it could not be run or its answer could not be read.
+export interface Verdict {
+  readonly outcome: "clean" | "found" | "failed";
+  readonly findings: readonly Found[];
+}
 interface Finding {
   readonly part: string;
   readonly text: string;
@@ -28,6 +38,8 @@ type Call =
       readonly text: string;
       readonly choices?: readonly string[];
       readonly recommended?: string;
+      // Why the session would take it.
+      readonly why?: string;
       // Whether more than one choice may be taken.
       readonly several?: boolean;
       // The part of the project the point belongs to.
@@ -108,6 +120,14 @@ type Call =
   | { readonly tool: "reopen"; readonly proposal: string; readonly parts: readonly string[] }
   // The person undid an earlier call; `with` names the calls that did it.
   | { readonly tool: "undo"; readonly of: string; readonly with: readonly string[] }
+  // A check ran. `about` is the record, the open point, or the roadmap proposal it looked at;
+  // empty for a reply, and for a roadmap that was not proposed yet.
+  | ({
+      readonly tool: "check";
+      readonly of: "record" | "point" | "reply" | "roadmap";
+      readonly about: string;
+      readonly quote?: string;
+    } & Verdict)
   | { readonly tool: "stop" }
   | { readonly tool: "confirm"; readonly record: string }
   | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }
@@ -146,6 +166,9 @@ export const rewindChat = (project: string, to: string) =>
 export const stopTurn = (project: string) => call("chat-stop", { project });
 export const answerProposal = (project: string, item: string, accept: boolean) =>
   call("chat-act", { project, item, accept });
+// Runs the check of a record or of a waiting roadmap proposal once more.
+export const checkAgain = (project: string, of: "record" | "roadmap", about: string) =>
+  call("chat-recheck", { project, of, about });
 export const markSeen = (project: string, items: readonly string[]) =>
   call("chat-seen", { project, items });
 // The records a task rests on, where the project chat made it or the roadmap did, with the part

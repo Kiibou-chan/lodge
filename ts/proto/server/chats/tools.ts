@@ -31,7 +31,8 @@ export interface PartNote {
 
 // What a session can do in a project's chat, each as one call that the chat's log keeps. `add`
 // and `reply` are operations of the server; the others are tools it would have to grow.
-export function sessionTools(s: Seeder, log: ChatLog) {
+// `hold` leaves a record in the person's words unconfirmed, for a check to confirm it.
+export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
   const call = { kind: "call", by: "session" } as const;
   return {
     say: (text: string) => log.put({ kind: "message", by: "session", text }),
@@ -42,6 +43,7 @@ export function sessionTools(s: Seeder, log: ChatLog) {
       recommended?: string,
       several = false,
       part?: string,
+      why?: string,
     ) =>
       log.put({
         ...call,
@@ -49,6 +51,7 @@ export function sessionTools(s: Seeder, log: ChatLog) {
         text,
         ...(choices.length > 0 ? { choices } : {}),
         ...(recommended !== undefined ? { recommended } : {}),
+        ...(why !== undefined ? { why } : {}),
         ...(several ? { several } : {}),
         ...(part !== undefined ? { part } : {}),
       }),
@@ -114,7 +117,7 @@ export function sessionTools(s: Seeder, log: ChatLog) {
         entry(id, name, n.title, n.text, n.replaces ? { base: await s.base(id) } : {}),
         ...(first && !n.replaces ? [area(name, title, intro, [id])] : []),
       );
-      if (n.quote) await s.confirm(record, n.quote);
+      if (n.quote && !hold) await s.confirm(record, n.quote);
       log.put({
         ...call,
         tool: "add",

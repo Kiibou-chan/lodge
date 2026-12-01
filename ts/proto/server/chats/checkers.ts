@@ -1,0 +1,96 @@
+import { type Ask, findingsIn, JSON_ONLY, sentence } from "./asking.ts";
+import type { Verdict } from "./types.ts";
+
+const ANSWER = (finding: string) =>
+  `${JSON_ONLY}: {"findings": [{"finding": "${finding}"}]}.
+An empty list means nothing is wrong. Report only what you are sure of, and nothing about wording or style.`;
+const TO_AUTHOR =
+  'A finding is one or two plain sentences in British English, said to the author as "you": what you wrote, and what the assistant made of it. No names of fields, no letters of the questions.';
+const FRAME =
+  "An assistant talks with the author of a software project and writes down what is settled.";
+
+// A record the session wrote as the person's own, with what it rests on.
+export interface RecordAsked {
+  // Her words, as the session copied them.
+  readonly quote: string;
+  readonly title: string;
+  readonly text: string;
+  readonly why?: string;
+  // The open points the record settles, as they were put to her.
+  readonly asked: readonly string[];
+}
+export interface PointAsked {
+  readonly text: string;
+  readonly choices: readonly string[];
+  readonly recommended?: string | undefined;
+  readonly why?: string | undefined;
+  readonly several: boolean;
+}
+export interface ReplyAsked {
+  // What the person wrote since the session's last reply.
+  readonly said: readonly string[];
+  readonly reply: string;
+  // The records the turn added and the open points it opened, each as a line.
+  readonly made: readonly string[];
+}
+
+const list = (lines: readonly string[]) => lines.map((line) => `- ${line}`).join("\n");
+const aboutRecord = (r: RecordAsked) => `${FRAME}
+It wrote the record below and marked it as the author's own words restated, so that it counts as confirmed by the author without asking.
+
+${r.asked.length > 0 ? `What the assistant had asked:\n${list(r.asked)}\n\n` : ""}The author's words: "${r.quote}"
+
+The record:
+Title: ${r.title}
+Statement: ${r.text}${r.why === undefined ? "" : `\nReasoning: ${r.why}`}
+
+Questions:
+A: Does the title or the statement say something the author's words do not say, or say it more firmly? A question, a "maybe", an "ideally", or an "or" of hers that the record turns into a settled fact counts. Taking one of the assistant's offered answers word for word is a clear answer.
+${r.why === undefined ? "" : 'B: Does the reasoning only say that the author chose it, without a reason? "No reason was given" is fine, and so is a reason the author gave.\n'}
+${TO_AUTHOR}
+${ANSWER("<the finding>")}`;
+const aboutPoint = (p: PointAsked) => `${FRAME}
+It puts the open point below to the author, who answers by taking ${p.several ? "any of the choices" : "one choice"}, by writing her own words, or both.
+
+The point: ${p.text}
+${p.choices.length > 0 ? `Choices:\n${list(p.choices)}` : "No choices are offered."}${p.recommended === undefined ? "" : `\nRecommended: ${p.recommended}${p.why === undefined ? "" : `, because: ${p.why}`}`}
+
+Questions:
+A: Does the point ask more than one thing, so that one answer cannot settle it?
+${p.several || p.choices.length === 0 ? "" : "B: Can two of the choices be true together, so that taking one is the wrong form of answer?\n"}
+${TO_AUTHOR.replace("what you wrote, and what the assistant made of it", "what is wrong with the point as it is put to you")}
+${ANSWER("<the finding>")}`;
+const aboutReply = (r: ReplyAsked) => `${FRAME}
+Below is what the author wrote, and what the assistant did and replied in answer.
+
+The author wrote:
+${list(r.said)}
+
+The assistant wrote down and asked:
+${r.made.length > 0 ? list(r.made) : "- nothing"}
+
+The assistant's reply: ${r.reply.trim() === "" ? "(none)" : r.reply}
+
+Question: Which questions did the author put to the assistant that nothing above answers: not the reply, not something written down, and not a new question that takes it up? Count only real questions of hers, short asides in brackets included. An answer of hers that ends in a question mark because she is unsure is not a question to the assistant.
+
+${ANSWER("<her question, word for word>")}`;
+
+async function verdictOf(ask: Ask, prompt: string): Promise<Verdict> {
+  const found = await ask(prompt)
+    .then(findingsIn)
+    .catch(() => null);
+  if (found === null) return { outcome: "failed", findings: [] };
+  const findings = found.flatMap((each) => {
+    const text = sentence(each);
+    return text === "" ? [] : [{ text }];
+  });
+  return { outcome: findings.length > 0 ? "found" : "clean", findings };
+}
+
+// The checks of what a session writes in a turn, each one question to a model.
+export const checkers = (ask: Ask) => ({
+  record: (asked: RecordAsked) => verdictOf(ask, aboutRecord(asked)),
+  point: (asked: PointAsked) => verdictOf(ask, aboutPoint(asked)),
+  reply: (asked: ReplyAsked) => verdictOf(ask, aboutReply(asked)),
+});
+export type Checkers = ReturnType<typeof checkers>;

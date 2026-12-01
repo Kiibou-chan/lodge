@@ -442,7 +442,7 @@ The first version, built from the sketch she called "a good start".
 - **A check of the roadmap before she sees the proposal** (her: "Might a light per item judge/review be worth it?"; `server/chats/judge.ts`, `review.ts`): for each part the proposal asks the go for, a model with no tool reads the part's line beside the statements of its records and its open points, and answers whether a record belongs to another part and whether the line claims something nothing backs; one more call reads the whole roadmap for a part placed before one it needs, and for a part too large for one plan.
   What it finds goes to the session first, once, as a refusal of the proposal; the session takes its parts back with `withdraw-parts`, names them again, and proposes again.
   What the check still finds then is kept with the proposal and shown under the part in the chat, and on the part's row in Overview until she answers.
-  A check that fails or cannot be read finds nothing, and no finding blocks her answer.
+  A check that fails or cannot be read is kept as failed, shown as "Check failed", and can be run again while the proposal waits; no finding blocks her answer.
 - **Which model checks** was measured on a made-up roadmap of six parts with four planted faults, two runs for each model: Haiku and Sonnet both caught all four, Haiku added four false findings in twelve per-part calls and Sonnet none, and neither called the too-large part too large unless it saw the whole roadmap.
   So both shapes of question run on Sonnet.
   One roadmap and faults the agent wrote itself: a small sample.
@@ -453,7 +453,7 @@ The first version, built from the sketch she called "a good start".
   The session does it with the same three calls; each change shows as a quiet line in the chat, and going back takes it back like any other entry.
 - **A waiting roadmap proposal stands for the parts as they are when she answers**: a change to a proposed part and a further part the session names both join it, so nothing is proposed twice.
   Before, a part named after the proposal was left out of it, and the session could not change a proposed part at all while the proposal waited.
-  A change to a part removes what the check found about it; nothing is checked again.
+  A change to a part removes what the check found about it; the waiting proposal then says how many changes its parts took since the check, and "Check again" runs it once more.
 
 Real turn for the revision, on the made-up tool shed: asked, while the proposal waited, to rename the third part, do the opening days second, and add a part for the damage ledger, the session made one `part-edit`, one `part-move`, one record, and one `part`, and ended the turn without a reply and without a second proposal.
 
@@ -566,12 +566,45 @@ What lodge proper lacks for this, read from `ts/src` on 2026-12-01:
 
 Wording that is the agent's guess: "checks" for the gate, and "main branch".
 
+## Checks of what a session writes: what is there
+
+The author, 2026-12-01, after a real chat of hers was read back: "I'm also wondering if more things could benefit from an automatic review step", and on the roadmap's check: "is that working well and is the interaction and logging there good?".
+What the reading found: a record marked as her own words said more than she had said and was confirmed in her name at once, and the roadmap's check left no trace of what it found.
+
+- **A record in her words is no longer confirmed at once.**
+  A model with no tool reads the record against the quote and the open points it settles (`server/chats/checkers.ts`).
+  It asks whether the record says more than her words, or says it more firmly, and whether the reasoning only says that she chose it.
+  Clean: the record is confirmed with her words, and the page shows nothing new.
+  Not clean: the record stays "Not confirmed" with the finding under it, and the open point it would settle stays open until she confirms the record.
+- **An open point is checked** for asking two things at once, and for choices that can be true together.
+  A recommendation needs a reason (`why`), which the form shows under the choices; without one the call is refused, with no model involved.
+- **The reply is checked against her questions**: one she asked that neither the reply, nor a record, nor a new open point takes up is listed under the reply as "Not answered".
+  The check runs only where she wrote a question mark.
+- **One send-back for each turn.**
+  The checks run beside the session's calls and nothing waits for them (`server/chats/checks.ts`).
+  The reply waits: its first `say` comes back once with everything the checks found, together with the second look at the reply that was there before.
+  What still stands after the session's second `say` is kept in the chat's list as a `check` call and shown to her.
+  A turn that ends without a reply closes its checks the same way.
+- **The roadmap's check is kept**: each run is a `check` call with what it found, shown as one line before the proposal ("Roadmap check · 2 times · 2 findings, then nothing found") that unfolds to each run.
+  The Log has the same line in the session's turn, and parts a session named and took back in a turn no longer count there.
+- **A check that could not run says so**: "Check failed", with "Check again" on a record and on a waiting roadmap.
+- **The Log** lists a check of a record or an open point that found something, and a turn that left a question without an answer.
+- **Who answers the checks**: the model beside a real session (`LODGE_PROTO_SESSION=claude`), or any command given as `LODGE_PROTO_ASK`, which takes the question as its last argument and prints the answer; without either nothing is checked and records in her words are confirmed at once, as before.
+
+Not built: a record whose check failed is checked again against its statement only, without its reasoning; a point's and a reply's check cannot be run again; the Log gives a check's count and not its findings; nothing is checked when she changes a record herself.
+The agent's choices, not hers: that a failed check leaves a record unconfirmed, that a changed proposal is not checked again by itself, that the roadmap's check still holds the proposal up while the others do not, and that a finding is worded to her as "you".
+
+Checked on a scratch server with a stand-in command for the model: a turn with one clean record, one record that overstated a question, an open point with overlapping choices, and an unanswered question came back once with three findings and kept three `check` calls; a record's failed check, a roadmap sent back once, a changed proposal, "Check again" for both, and her confirming the held record, which settled its point.
+Not checked: a turn of a real session under the new instructions, the real model's findings and how often they are wrong, and the two other looks.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-01 14:45, after a real chat of hers was read back: "I'm also wondering if more things could benefit from an automatic review step."
+  Records in her words, open points, and the reply are checked now, and every run of the roadmap's check is kept.
 - 2026-11-30 12:04, on the three looks (PROTO-2): "Console, but I like the option generally to be able to change the look/theme".
   Console is the default; the look and scheme switch stays as part of the product, no longer a prototype control.
   Where the switch lives is open: it floats at the top right for now.

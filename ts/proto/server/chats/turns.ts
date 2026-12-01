@@ -24,6 +24,8 @@ interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
   // Starts a real session for a turn; without it the session's turn is made up.
   readonly runTurn?: RunTurn | undefined;
+  // Told that a real session's turn has ended, before the chat says how.
+  readonly ended?: (log: ChatLog) => Promise<void>;
 }
 
 // The session's turns in the project chats: which one runs, and how one starts and ends.
@@ -61,6 +63,7 @@ export function chatTurns(deps: Deps) {
     // A turn that was stopped or rewound away is no longer the one that runs.
     if (real.get(log.project) !== turn) return;
     real.delete(log.project);
+    await deps.ended?.(log);
     working.delete(log.project);
     if (failed !== null)
       says(log, `The session did not reply: ${failed}\nSend your message again.`);
@@ -132,7 +135,10 @@ export function chatTurns(deps: Deps) {
       if (spoke.has(project)) return "your reply ended this turn; wait for the next one";
       return null;
     },
-    replied: (project: string) => void spoke.add(project),
+    replied(project: string) {
+      spoke.add(project);
+      sent.delete(project);
+    },
     // Whether a real session's reply is sent back once before it is taken: true the first time
     // in a turn that made calls of its own, whose lines the page shows already.
     sendsBack(log: ChatLog): boolean {

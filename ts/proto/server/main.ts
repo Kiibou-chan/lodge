@@ -1,6 +1,8 @@
 import index from "../web/index.html";
+import { askClaude, askCommand } from "./chats/asking.ts";
+import { checkers } from "./chats/checkers.ts";
 import { chatDesk } from "./chats/desk.ts";
-import { askClaude, roadmapJudge } from "./chats/judge.ts";
+import { roadmapJudge } from "./chats/judge.ts";
 import { chatKeep } from "./chats/keep.ts";
 import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
@@ -20,6 +22,13 @@ const marks = markDesk();
 const seeded = await seed(world);
 const samples = sampleDesk(seeded.tasks);
 const sessions = sessionDesk(seeded.sessions);
+// Who answers the checks: the model beside a real session, or a command given in its place.
+const standIn = process.env["LODGE_PROTO_ASK"];
+const checkAsk = standIn
+  ? askCommand(standIn.split(" "))
+  : process.env["LODGE_PROTO_SESSION"] === "claude"
+    ? askClaude
+    : null;
 const chats = chatDesk(
   {
     seeders: seeded.seeders,
@@ -30,9 +39,8 @@ const chats = chatDesk(
     keep: chatKeep(),
     person: (operation, body) => ask(operation, body).catch(() => null),
     // A real session answers in the chats only where the prototype is started to.
-    ...(process.env["LODGE_PROTO_SESSION"] === "claude"
-      ? { runTurn, judge: roadmapJudge(askClaude) }
-      : {}),
+    ...(process.env["LODGE_PROTO_SESSION"] === "claude" ? { runTurn } : {}),
+    ...(checkAsk ? { judge: roadmapJudge(checkAsk), checkers: checkers(checkAsk) } : {}),
   },
   initialChats(seeded.sessions, seeded.shelf),
 );

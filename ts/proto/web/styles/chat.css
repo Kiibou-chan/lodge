@@ -489,3 +489,45 @@
     display: none;
   }
 }
+.check-line {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.check-line[data-tone] {
+  padding: 0.3rem 0.6rem;
+  border-left: 3px solid var(--tone);
+}
+.check-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.check-head svg {
+  flex: none;
+  color: var(--tone, var(--ink-soft));
+}
+summary.check-head {
+  cursor: pointer;
+}
+.check-runs {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.2rem 0 0.2rem 1.4rem;
+  color: var(--ink);
+}
+.record-lines .part-note,
+.points-form .part-note {
+  padding-left: 1.6rem;
+}
+.record-lines .part-note {
+  font-size: var(--text-small);
+}
+.record-lines .check-again {
+  justify-self: start;
+  align-self: flex-start;
+  margin-left: 1.6rem;
+  font-size: var(--text-small);
+}

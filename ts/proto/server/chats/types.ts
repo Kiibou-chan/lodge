@@ -15,6 +15,19 @@ export interface Finding {
   readonly part: string;
   readonly text: string;
 }
+// What a check looked at: a record against the person's words, an open point, the session's
+// reply against the person's questions, or a proposed roadmap.
+type Checked = "record" | "point" | "reply" | "roadmap";
+// One thing a check found, as a sentence; on a roadmap, about one part.
+export interface Found {
+  readonly text: string;
+  readonly part?: string;
+}
+// How a check ended. failed: it could not be run or its answer could not be read.
+export interface Verdict {
+  readonly outcome: "clean" | "found" | "failed";
+  readonly findings: readonly Found[];
+}
 export interface Answer {
   readonly point: string;
   readonly text: string;
@@ -30,6 +43,8 @@ type Call =
       readonly choices?: readonly string[];
       // The choice the session would take.
       readonly recommended?: string;
+      // Why the session would take it.
+      readonly why?: string;
       // Whether more than one choice may be taken.
       readonly several?: boolean;
       // The part of the project the point belongs to.
@@ -115,6 +130,16 @@ type Call =
   | { readonly tool: "reopen"; readonly proposal: string; readonly parts: readonly string[] }
   // The person undid an earlier call; `with` names the calls that did it.
   | { readonly tool: "undo"; readonly of: string; readonly with: readonly string[] }
+  // A check ran. `about` is the record, the open point, or the roadmap proposal it looked at;
+  // empty for a reply, and for a roadmap that was not proposed yet. A check of a record or a
+  // point is kept only where it did not come out clean.
+  | ({
+      readonly tool: "check";
+      readonly of: Checked;
+      readonly about: string;
+      // The person's words a record was checked against.
+      readonly quote?: string;
+    } & Verdict)
   | { readonly tool: "stop" }
   // What was done to a record of this chat or in a thread on one, beside the chat.
   | { readonly tool: "confirm"; readonly record: string }

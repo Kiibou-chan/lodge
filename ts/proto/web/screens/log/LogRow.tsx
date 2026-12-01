@@ -7,6 +7,7 @@ import {
   CircleCheck,
   CircleSlash,
   Clock,
+  ListChecks,
   ListPlus,
   type LucideIcon,
   MessageCircle,
@@ -21,6 +22,7 @@ import {
 } from "lucide-preact";
 import { type LogAction, type LogEntry, type LogRef, undoEntry } from "../../api/log.ts";
 import { Age } from "../../parts/Age.tsx";
+import { checkedSummary, RoadmapChecks } from "../../parts/check/RoadmapChecks.tsx";
 import { WordDiff } from "../../parts/check/WordDiff.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
@@ -46,6 +48,7 @@ const ICONS: Readonly<Record<Exclude<LogAction, "turn">, LucideIcon>> = {
   tick: SquareCheck,
   stop: Square,
   undo: Undo2,
+  check: ListChecks,
 };
 
 interface Props {
@@ -104,7 +107,13 @@ function Side({ project, label, of }: SideProps) {
 }
 // What the thing was before and is now, under the entry's line.
 function Detail({ project, entry }: Pick<Props, "project" | "entry">) {
-  const { before, now } = entry;
+  const { before, now, runs } = entry;
+  if (runs)
+    return runs.every((run) => run.outcome === "clean") ? null : (
+      <div class="log-detail log-checks">
+        <RoadmapChecks runs={runs} />
+      </div>
+    );
   if (before === undefined && now === undefined) return null;
   const sides = (
     <>
@@ -133,6 +142,7 @@ export function LogRow({ project, entry, onChanged, reversed }: Props) {
       <span>{entry.verb}</span>
       {entry.about && <LogChip project={project} of={entry.about} />}
       {entry.tail && <span>{entry.tail}</span>}
+      {entry.runs && <span class="meta">· {checkedSummary(entry.runs)}</span>}
     </>
   );
   return (

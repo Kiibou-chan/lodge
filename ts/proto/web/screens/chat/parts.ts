@@ -115,6 +115,14 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
             ),
           });
         break;
+      // A check the person asked for replaces what the proposal's own check found.
+      case "check":
+        if (event.of !== "roadmap" || event.about === "") break;
+        for (const part of proposed())
+          change(part, {
+            notes: event.findings.flatMap((each) => (each.part === part ? [each.text] : [])),
+          });
+        break;
       case "answer":
         // The go is for the parts as they are proposed when it is given.
         if (!open.delete(event.proposal)) break;

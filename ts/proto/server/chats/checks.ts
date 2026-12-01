@@ -1,0 +1,179 @@
+import type { Seeder } from "../seed/agent.ts";
+import type { Checkers, PointAsked, RecordAsked } from "./checkers.ts";
+import type { ChatLog } from "./log.ts";
+import type { ChatEvent, Verdict } from "./types.ts";
+
+type Events = readonly ChatEvent[];
+// One check of the running turn: what it looks at, and its verdict once it has one.
+interface Run {
+  readonly of: "record" | "point" | "reply";
+  // The record, the open point, or for a reply the text that was checked.
+  readonly about: string;
+  readonly title: string;
+  readonly quote?: string;
+  readonly verdict: Promise<Verdict>;
+  // Whether a record that came out clean has been confirmed with the person's words.
+  confirmed?: boolean;
+}
+// A check whose finding stands: the session has not answered it by changing what it wrote.
+interface Standing extends Omit<Run, "verdict" | "confirmed"> {
+  readonly found: Verdict;
+}
+
+const calls = (events: Events) => events.flatMap((event) => (event.kind === "call" ? [event] : []));
+// What the person wrote since the session's last reply, and what the session made since.
+function sinceReply(events: Events) {
+  const points = new Map(
+    calls(events).flatMap((call) => (call.tool === "open-point" ? [[call.id, call.text]] : [])),
+  );
+  const from = events.findLastIndex((event) => event.kind === "message" && event.by === "session");
+  const said: string[] = [];
+  const made: string[] = [];
+  for (const event of events.slice(from + 1)) {
+    if (event.kind === "message") said.push(event.text);
+    else if (event.tool === "respond")
+      for (const answer of event.answers)
+        said.push(`(answering “${points.get(answer.point) ?? ""}”) ${answer.text}`);
+    else if (event.tool === "add") made.push(`Written down: ${event.title}`);
+    else if (event.tool === "open-point") made.push(`Asked: ${event.text}`);
+  }
+  return { said, made };
+}
+// Whether the session took back what a check looked at: a record it replaced, a point it settled.
+const takenBack = (events: Events, run: Run) =>
+  calls(events).some(
+    (call) =>
+      (run.of === "record" && call.tool === "add" && call.replaces === run.about) ||
+      (run.of === "point" && call.tool === "settle-point" && call.point === run.about),
+  );
+
+const NAMES = { record: "Record", point: "Open point", reply: "Your reply" } as const;
+// What a session is told once about the findings of its turn.
+function told(standing: readonly Standing[]): string {
+  return [
+    "Checks of this turn found the following. Each finding is worded to the author.",
+    ...standing.flatMap((each) =>
+      each.found.findings.map((finding) =>
+        each.of === "reply"
+          ? `- ${NAMES.reply}: the author asked “${finding.text}”, and nothing in this turn answers it.`
+          : `- ${NAMES[each.of]} ${each.about} “${each.title}”: ${finding.text}`,
+      ),
+    ),
+    "Fix what you agree with, and leave what you find wrong. A record: replace it, with a quote only where her words say all of it; without a quote it is yours and waits for her to confirm it. An open point: settle-point it with the reason, and open a better one. A question of hers: answer it in your reply, or take it up as an open point. Then send say again. What the checks still find then is shown to the author.",
+  ].join("\n");
+}
+
+// The checks of what a session writes in a turn. They run beside its calls, and its reply waits
+// for them: what they found goes to the session once, and what still stands after that is kept
+// in the chat's list for the person. Without checkers nothing is checked.
+export function turnChecks(checkers: Checkers | undefined) {
+  const running = new Map<string, Run[]>();
+  const runsOf = (project: string) => {
+    const runs = running.get(project) ?? [];
+    running.set(project, runs);
+    return runs;
+  };
+  // Waits for every check, confirms the records that came out clean, and answers what stands.
+  const settled = async (log: ChatLog, seeder: Seeder): Promise<readonly Standing[]> => {
+    const standing: Standing[] = [];
+    for (const run of runsOf(log.project)) {
+      const found = await run.verdict;
+      if (takenBack(log.events, run)) continue;
+      if (found.outcome !== "clean") standing.push({ ...run, found });
+      else if (run.of === "record" && run.quote !== undefined && !run.confirmed) {
+        run.confirmed = true;
+        await seeder.confirm(run.about, run.quote);
+      }
+    }
+    return standing;
+  };
+  // Checks a reply against the person's questions, once for each text.
+  const reply = (log: ChatLog, text: string) => {
+    const runs = runsOf(log.project);
+    const { said, made } = sinceReply(log.events);
+    if (!checkers || runs.some((run) => run.of === "reply" && run.about === text)) return;
+    const earlier = runs.findIndex((run) => run.of === "reply");
+    if (earlier >= 0) runs.splice(earlier, 1);
+    if (said.some((each) => each.includes("?")))
+      runs.push({
+        of: "reply",
+        about: text,
+        title: "",
+        verdict: checkers.reply({ said, made, reply: text }),
+      });
+  };
+  return {
+    on: checkers !== undefined,
+    record(log: ChatLog, record: string, asked: RecordAsked) {
+      if (!checkers) return;
+      runsOf(log.project).push({
+        of: "record",
+        about: record,
+        title: asked.title,
+        quote: asked.quote,
+        verdict: checkers.record(asked),
+      });
+    },
+    point(log: ChatLog, point: string, asked: PointAsked) {
+      if (!checkers) return;
+      runsOf(log.project).push({
+        of: "point",
+        about: point,
+        title: asked.text,
+        verdict: checkers.point(asked),
+      });
+    },
+    // What the session is told before its reply is taken; null where the checks found nothing.
+    async look(log: ChatLog, seeder: Seeder, text: string): Promise<string | null> {
+      reply(log, text);
+      const found = (await settled(log, seeder)).filter((each) => each.found.outcome === "found");
+      return found.length > 0 ? told(found) : null;
+    },
+    // Ends the turn's checks: what still stands is kept in the chat's list, a reply's last.
+    async close(log: ChatLog, seeder: Seeder, text: string | null) {
+      if (text !== null) reply(log, text);
+      const standing = await settled(log, seeder);
+      running.delete(log.project);
+      return () => {
+        for (const { of, about, quote, found } of standing)
+          log.put({
+            kind: "call",
+            by: "session",
+            tool: "check",
+            of,
+            about: of === "reply" ? "" : about,
+            ...(quote !== undefined ? { quote } : {}),
+            ...found,
+          });
+      };
+    },
+    // Forgets the checks of a turn that was stopped or rewound away.
+    drop: (project: string) => void running.delete(project),
+    // Checks a record against the person's words once more, at her asking, and confirms it where
+    // it comes out clean.
+    async again(log: ChatLog, seeder: Seeder, record: string) {
+      const last = calls(log.events).findLast(
+        (call) => call.tool === "check" && call.of === "record" && call.about === record,
+      );
+      if (!checkers || last?.tool !== "check" || last.quote === undefined) return;
+      const shown = await seeder.agent("show", {
+        ref: record,
+        reasoning: false,
+        provenance: false,
+      });
+      const { title, statement } = shown["level1"] as { title: string; statement: string };
+      const found = await checkers.record({ quote: last.quote, title, text: statement, asked: [] });
+      if (found.outcome === "clean") await seeder.confirm(record, last.quote);
+      log.put({
+        kind: "call",
+        by: "person",
+        tool: "check",
+        of: "record",
+        about: record,
+        quote: last.quote,
+        ...found,
+      });
+    },
+  };
+}
+export type TurnChecks = ReturnType<typeof turnChecks>;

@@ -19,7 +19,7 @@ const slug = (title: string) =>
 
 // One call of a real session in a project's chat, as it arrives over the wire: checks the
 // arguments, runs the tool, and answers with what it made. `findings` is what a check of the
-// roadmap found, kept with the roadmap proposal this call makes.
+// roadmap found about its parts, kept with the roadmap proposal this call makes.
 export async function sessionCall(
   tools: Tools,
   log: ChatLog,
@@ -116,6 +116,8 @@ export async function sessionCall(
       const recommended = body["recommended"];
       if (recommended !== undefined && !choices.includes(recommended as string))
         throw new Error('"recommended" must be one of "choices", word for word');
+      if (recommended !== undefined && typeof body["why"] !== "string")
+        throw new Error('a recommendation needs "why": one short reason the author can weigh');
       return {
         point: tools.openPoint(
           text("text"),
@@ -123,6 +125,7 @@ export async function sessionCall(
           recommended as string | undefined,
           body["several"] === true,
           part(),
+          recommended === undefined ? undefined : text("why"),
         ).id,
       };
     }

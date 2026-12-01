@@ -1,3 +1,4 @@
+import type { Verdict } from "./chat.ts";
 import { call } from "./client.ts";
 
 // Whether an entry can be undone, why it cannot, or when it was.
@@ -28,6 +29,7 @@ export type LogAction =
   | "tick"
   | "stop"
   | "undo"
+  | "check"
   | "turn";
 // One thing that was done to a project, as its log lists it.
 export interface LogEntry {
@@ -45,6 +47,8 @@ export interface LogEntry {
   readonly now?: LogRef | string;
   // Whether before and now are two wordings of one text, to be shown by their difference.
   readonly reworded?: boolean;
+  // The runs of a roadmap's check that the line stands for, in order.
+  readonly runs?: readonly Verdict[];
   // Absent for an entry of a kind that has no undo.
   readonly undo?: UndoState;
   // The single changes of a session's turn.

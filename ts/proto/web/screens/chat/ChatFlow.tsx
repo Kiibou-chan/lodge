@@ -10,6 +10,7 @@ import { stamp } from "../../parts/stamp.ts";
 import { boardPath } from "../../parts/taskPaths.ts";
 import { ActionLine } from "./ActionLine.tsx";
 import { blocksOf } from "./blocks.ts";
+import { RoadmapCheckedLine, UnansweredLine } from "./CheckLine.tsx";
 import { OwnEntry } from "./OwnEntry.tsx";
 import { PointsForm } from "./PointsForm.tsx";
 import { RecordLine } from "./RecordLine.tsx";
@@ -104,7 +105,9 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                     {item.items.map((each) => (
                       <RecordLine
                         key={each.id}
+                        project={project}
                         item={each}
+                        onChanged={onChanged}
                         shown={records.get(each.record)}
                         picked={picked === each.id}
                         onPick={() => onPick(each.id)}
@@ -132,6 +135,18 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
                       </Fragment>
                     ))}
                   </div>
+                </li>
+              );
+            case "checked":
+              return (
+                <li key={item.id}>
+                  <RoadmapCheckedLine project={project} item={item} onChanged={onChanged} />
+                </li>
+              );
+            case "unanswered":
+              return (
+                <li key={item.id}>
+                  <UnansweredLine item={item} />
                 </li>
               );
             default:

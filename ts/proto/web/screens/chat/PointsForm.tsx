@@ -3,6 +3,7 @@ import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
+import { PartNotes } from "../../parts/PartNotes.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { answerOf, NO_DRAFT, POINT_DRAFTS, type PointDrafts, toggled } from "./pointDrafts.ts";
 import type { Point } from "./view.ts";
@@ -94,6 +95,12 @@ export function PointsForm({ project, points, parts, onChanged }: Props) {
                     {point.several && <span class="meta">Take any that apply</span>}
                   </div>
                 )}
+                {point.recommended !== null && point.why !== null && (
+                  <p class="meta">
+                    Why “{point.recommended}”: {point.why}
+                  </p>
+                )}
+                <PartNotes notes={point.notes} />
                 <input
                   type="text"
                   value={draft.own}

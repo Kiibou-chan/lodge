@@ -1,7 +1,8 @@
 import { Zap } from "lucide-preact";
 import { Link } from "wouter-preact";
-import { answerProposal } from "../../api/chat.ts";
+import { answerProposal, checkAgain } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
+import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
@@ -34,6 +35,11 @@ export function ActionLine({ project, item, onChanged }: Props) {
       await answerProposal(project, item.id, accept);
       onChanged();
     });
+  const check = () =>
+    action.run(async () => {
+      await checkAgain(project, "roadmap", item.id);
+      onChanged();
+    });
   if (item.state !== "asks")
     return (
       <p class="action-line" id={item.id}>
@@ -60,8 +66,19 @@ export function ActionLine({ project, item, onChanged }: Props) {
         <strong>{item.title}</strong>
         <p>{item.text}</p>
         <p class="meta">{EFFECT[item.operation]}</p>
+        {item.changed > 0 && (
+          <p class="meta">
+            <span class="tag">Changed since the check</span> {count(item.changed, "change")} to its
+            parts
+          </p>
+        )}
       </div>
       <span class="button-row">
+        {item.changed > 0 && (
+          <Button disabled={action.pending} onClick={() => void check()}>
+            Check again
+          </Button>
+        )}
         <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
           {ACCEPT[item.operation]}
         </Button>

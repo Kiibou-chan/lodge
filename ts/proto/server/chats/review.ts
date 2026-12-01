@@ -1,9 +1,10 @@
 import type { Seeder } from "../seed/agent.ts";
+import { heldRecords } from "./held.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
 import { recordsOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
-import type { Finding } from "./types.ts";
+import type { Found, Verdict } from "./types.ts";
 
 // What a check finds about the roadmap a session is about to propose: the parts on the list and
 // the ones it asks the go for, each with the statements of its records and its open points.
@@ -12,15 +13,16 @@ export async function reviewRoadmap(
   seeder: Seeder,
   log: ChatLog,
   project: string,
-): Promise<readonly Finding[]> {
+): Promise<Verdict> {
   const { parts, ofPoint } = standing(log);
+  const held = heldRecords(log.events);
   const settled = new Set(
     log.events.flatMap((event) =>
       event.kind !== "call"
         ? []
         : event.tool === "settle-point"
           ? [event.point]
-          : event.tool === "add"
+          : event.tool === "add" && !held.has(event.record)
             ? (event.settles ?? [])
             : [],
     ),
@@ -35,7 +37,7 @@ export async function reviewRoadmap(
     return (shown?.["level1"] as { statement?: string } | undefined)?.statement ?? title;
   };
   const listed = parts.filter((part) => part.state === "on" || part.state === "proposed");
-  if (!listed.some((part) => part.state === "proposed")) return [];
+  if (!listed.some((part) => part.state === "proposed")) return { outcome: "clean", findings: [] };
   return judge(
     project,
     await Promise.all(
@@ -54,11 +56,13 @@ export async function reviewRoadmap(
 }
 
 // What a session is told once when the check found something in the roadmap it proposes.
-export function sentBack(log: ChatLog, findings: readonly Finding[]): string {
+export function sentBack(log: ChatLog, findings: readonly Found[]): string {
   const names = new Map(standing(log).parts.map((part) => [part.id, part.name]));
   return [
     "Not proposed yet. A check of the roadmap found:",
-    ...findings.map((each) => `- ${each.part} "${names.get(each.part) ?? ""}": ${each.text}`),
+    ...findings.map(
+      (each) => `- ${each.part ?? ""} "${names.get(each.part ?? "") ?? ""}": ${each.text}`,
+    ),
     "Fix what you agree with, and leave what you find wrong. Change a part in place with part-edit, part-move, and place; or call withdraw-parts, which takes back every part you named, and name them again. Then propose the roadmap again. What the check still finds then is shown to the author on the part.",
   ].join("\n");
 }

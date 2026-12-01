@@ -1,5 +1,7 @@
-import type { Chat, ChatEvent, Proposable } from "../../api/chat.ts";
+import type { Chat, ChatEvent, Proposable, Verdict } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
+import { type CheckRun, checksOf } from "./checks.ts";
+import { noticeOf } from "./notices.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
 
 interface Placed {
@@ -26,6 +28,10 @@ export interface Point {
   readonly text: string;
   readonly choices: readonly string[];
   readonly recommended: string | null;
+  // Why the session would take it.
+  readonly why: string | null;
+  // What a check found about the point as it is put.
+  readonly notes: readonly string[];
   readonly several: boolean;
   // open: waits for the person; answered: she answered and no record holds it yet.
   readonly state: "open" | "answered" | "settled";
@@ -51,6 +57,11 @@ export type Recorded = Placed & {
   readonly seen: boolean;
   // Whether a later record of the chat replaced this one.
   readonly replaced: boolean;
+  // How the check against her words ended, where it did not come out clean and she has not
+  // confirmed the record since.
+  readonly check: Verdict | null;
+  // Whether the record would settle an open point once it stands.
+  readonly settles: boolean;
 };
 // An operation with an effect, which the session proposes and the person answers.
 export type Proposed = Placed & {
@@ -60,6 +71,21 @@ export type Proposed = Placed & {
   readonly text: string;
   readonly state: "asks" | "done" | "declined";
   readonly made: string | null;
+  // How many changes its parts took since the roadmap was last checked.
+  readonly changed: number;
+};
+// The runs of the roadmap's check before and after a proposal, as one line.
+export type RoadmapChecked = Placed & {
+  readonly kind: "checked";
+  readonly proposal: string;
+  readonly runs: readonly CheckRun[];
+  // Whether the proposal still waits, so that the check can be run again.
+  readonly waits: boolean;
+};
+// Questions of the person that a turn of the session left without an answer.
+export type Unanswered = Placed & {
+  readonly kind: "unanswered";
+  readonly questions: readonly string[];
 };
 // A part of the project, where the session named it.
 export type Named = Placed & {
@@ -70,7 +96,16 @@ export type Named = Placed & {
   // What a check found about it when the session proposed it.
   readonly notes: readonly string[];
 };
-type ChatItem = Topic | Said | Answered | Noticed | Recorded | Proposed | Named;
+type ChatItem =
+  | Topic
+  | Said
+  | Answered
+  | Noticed
+  | Recorded
+  | Proposed
+  | Named
+  | RoadmapChecked
+  | Unanswered;
 
 // A chat as its page draws it.
 export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
@@ -80,58 +115,6 @@ export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
 }
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
-// What a quiet line says about a call made beside the conversation, given the title of the
-// record, the text of the point, or the name of the part it concerns, and for records and points
-// that were moved the name of the part they went to.
-function noticeOf(call: Call, title: string, to = ""): string | null {
-  const who = call.by === "person" ? "You" : "The session";
-  switch (call.tool) {
-    case "stop":
-      return "You stopped the reply.";
-    case "confirm":
-      return `You confirmed “${title}”.`;
-    case "ask":
-      return `You opened a thread on “${title}”.`;
-    case "reply":
-      return call.by === "person"
-        ? `You replied in a thread on “${title}”.`
-        : `The session replied in a thread on “${title}”.`;
-    case "close":
-      return `You resolved a thread on “${title}”.`;
-    case "settle-point":
-      return `Settled without a record: “${title}”. ${call.reason}`;
-    case "part":
-      return `You added the part “${call.name}” to the roadmap.`;
-    case "part-move":
-      return `${who} moved the part “${title}” on the roadmap.`;
-    case "part-edit":
-      return `${who} edited the part “${title}”.`;
-    case "place":
-      return call.part === null
-        ? `${who} removed ${title} from its part.`
-        : `${who} moved ${title} to the part “${to}”.`;
-    case "part-set":
-      return {
-        on: `You put the part “${title}” back on the list.`,
-        later: `You moved the part “${title}” to later.`,
-        dropped: `You dropped the part “${title}”.`,
-      }[call.state];
-    case "part-plan":
-      return `You created a plan for the part “${title}”.`;
-    case "todo":
-      return call.by === "person"
-        ? `You added the to-do “${call.text}”.`
-        : `The session added the to-do “${call.text}”.`;
-    case "reopen":
-      return "You undid accepting the roadmap.";
-    case "todo-done":
-      return call.done
-        ? `You marked the to-do “${title}” as done.`
-        : `You reopened the to-do “${title}”.`;
-    default:
-      return null;
-  }
-}
 
 // Draws a chat from its list of messages and calls, and from nothing else.
 export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
@@ -155,6 +138,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     if (event.tool === "reopen") answers.delete(event.proposal);
   }
   const roadmap = roadmapOf(events);
+  const checks = checksOf(events);
   const names = new Map(roadmap.parts.map((part) => [part.id, part.name]));
   const todos = new Map(roadmap.todos.map((todo) => [todo.id, todo.text]));
   // How a line names records and points that were moved: the one by its title, several by number.
@@ -194,6 +178,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           text: event.text,
           choices: event.choices ?? [],
           recommended: event.recommended ?? null,
+          why: event.why ?? null,
+          notes: checks.ofPoint.get(id) ?? [],
           several: event.several === true,
           state: "open",
           answer: null,
@@ -217,8 +203,10 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           settle(answer.point, { state: "answered", answer: answer.text });
         break;
       case "add":
-        for (const point of event.settles ?? [])
-          settle(point, { state: "settled", settledAt: id, record: true });
+        // A record that waits for her after its check settles nothing yet.
+        if (!checks.ofRecord.has(event.record))
+          for (const point of event.settles ?? [])
+            settle(point, { state: "settled", settledAt: id, record: true });
         items.push({
           kind: "record",
           id,
@@ -230,10 +218,22 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           basis: event.basis,
           seen: shown.has(id),
           replaced: replaced.has(event.record),
+          check: checks.ofRecord.get(event.record) ?? null,
+          settles: (event.settles ?? []).length > 0,
         });
         break;
       case "propose": {
         const answer = answers.get(id);
+        const runs = checks.ofProposal.get(id) ?? [];
+        if (runs.length > 0)
+          items.push({
+            kind: "checked",
+            id: `checked-${id}`,
+            at,
+            proposal: id,
+            runs,
+            waits: !answer,
+          });
         items.push({
           kind: "action",
           id,
@@ -247,10 +247,20 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           text: event.text,
           state: answer ? (answer.accept ? "done" : "declined") : "asks",
           made: answer?.made ?? null,
+          changed: answer ? 0 : (checks.changed.get(id) ?? 0),
         });
         break;
       }
       case "answer":
+        break;
+      case "check":
+        if (event.of === "reply" && event.outcome === "found")
+          items.push({
+            kind: "unanswered",
+            id,
+            at,
+            questions: event.findings.map((each) => each.text),
+          });
         break;
       default: {
         if (event.tool === "part" && event.by === "session") {
