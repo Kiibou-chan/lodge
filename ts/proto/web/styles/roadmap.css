@@ -110,9 +110,9 @@
   align-items: center;
   gap: 0.4rem 0.75rem;
 }
-.part-refs {
+.part-refs,
+.part-points {
   display: grid;
-  justify-items: start;
   gap: 0.25rem;
   padding-top: 0.25rem;
 }
@@ -120,38 +120,40 @@
   max-width: none;
   white-space: normal;
 }
-.part-points {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.25rem 0 0.25rem 1rem;
-  list-style: disc;
+.hold {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
 }
-.part-refs li,
-.part-points li > span {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.6rem;
+.part-points .hold::before {
+  content: "•";
+  color: var(--ink-soft);
 }
-.part-points li {
-  display: list-item;
+.part-points .hold > span {
+  flex: 1;
 }
 .move-to {
-  padding: 0.05rem 0.3rem;
-  font: inherit;
-  font-size: var(--text-small);
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  padding: 0.2rem;
   color: var(--ink-soft);
-  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius);
 }
 .move-to:hover,
-.move-to:focus-visible {
+.move-to:focus-within {
   color: var(--ink);
   border-color: var(--line);
 }
-.part-points .move-to {
-  margin-left: 0.6rem;
+.move-to select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  font: inherit;
+  opacity: 0;
+  cursor: pointer;
 }
 .apart {
   padding: 0 0 0.5rem;

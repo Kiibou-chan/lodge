@@ -75,9 +75,10 @@
   grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: 0.6rem;
-  margin: var(--gap);
+  margin: var(--pad);
   margin-bottom: 0;
-  max-width: 64rem;
+  /* As wide as the roadmap under it, which keeps its padding inside the same 64rem. */
+  max-width: 62.5rem;
   padding: 0.55rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--line);

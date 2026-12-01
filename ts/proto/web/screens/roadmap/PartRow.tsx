@@ -1,13 +1,11 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical } from "lucide-preact";
 import { useState } from "preact/hooks";
-import { Link } from "wouter-preact";
 import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { sentence } from "../../parts/sentence.ts";
-import { chatPath } from "../../parts/taskPaths.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
 import { stepOf, type Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
@@ -132,14 +130,10 @@ export function PartRow(props: Props) {
             </p>
           )}
           {group ? (
-            <PlanCard project={project} group={group} views={views} />
-          ) : part.state === "proposed" ? (
-            <p class="meta">
-              The session proposed this part. It joins the roadmap once you answer the proposal.{" "}
-              <Link href={chatPath(project)}>Open the chat</Link>
-            </p>
+            <PlanCard project={project} group={group} views={views} title="Plan" />
           ) : (
-            part.state === "on" && (
+            part.state === "on" &&
+            !editing && (
               <p class="part-plan">
                 <Button variant="primary" disabled={acts.busy} onClick={acts.plan}>
                   Plan this part

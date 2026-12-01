@@ -13,22 +13,28 @@ interface Props {
   readonly project: string;
   readonly group: TaskGroup;
   readonly views: Views;
+  // Stands for the plan's own title where the place around the card names the plan already.
+  readonly title?: string;
 }
 interface LineProps {
   readonly project: string;
   readonly task: Task;
   readonly views: Views;
+  // Stands in the step's place; the line then shows neither the step nor the task's title.
+  readonly title?: string | undefined;
 }
 // One task: its step, its title, who has it, and what needs a look.
-function TaskLine({ project, task, views }: LineProps) {
+function TaskLine({ project, task, views, title }: LineProps) {
   const since = views.get(task.id)?.workflow?.position.since;
   return (
     <div class="task-line" data-kind={task.kind}>
-      <span class="step-chip" data-done={task.state === "done" ? "" : undefined}>
-        {sentence(stepOf(task, views))}
-      </span>
+      {title === undefined && (
+        <span class="step-chip" data-done={task.state === "done" ? "" : undefined}>
+          {sentence(stepOf(task, views))}
+        </span>
+      )}
       <Link href={taskPath(project, task.id)} class="card-title">
-        {task.title}
+        {title ?? task.title}
       </Link>
       <span class="meta">
         {task.assignee ?? "Not assigned"}
@@ -64,13 +70,13 @@ function Progress({ project, group, views }: Props) {
   );
 }
 // One plan with its child tasks under it, or one task with no plan.
-export function PlanCard({ project, group, views }: Props) {
+export function PlanCard({ project, group, views, title }: Props) {
   const waits = [group.task, ...group.children].some(
     (task) => marksOf(project, views.get(task.id), items.value).waits > 0,
   );
   return (
     <article class="plan-card" data-waits={waits ? "" : undefined}>
-      <TaskLine project={project} task={group.task} views={views} />
+      <TaskLine project={project} task={group.task} views={views} title={title} />
       {group.children.length > 0 && (
         <>
           <Progress project={project} group={group} views={views} />

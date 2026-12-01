@@ -466,22 +466,21 @@ First real turn, on a made-up tool library: four records, four parts in an order
 Not in lodge, beyond the calls themselves: a plan knows nothing of a part, and lodge has one list of steps for every plan, so the plan of a part without a face still starts at the mock step and cannot leave it.
 The agent's choices, not hers: that "Plan this part" is her button and not the session's proposal, that a part the session names is not on the roadmap before her go while one she adds is, that the session changes a part on the roadmap without asking first, as it adds a record, and that a part added to a waiting proposal is not checked.
 
-### Visual review of the roadmap in Overview: found, not fixed
+### Visual review of the roadmap in Overview
 
-The agent's own look at the rendered page (2026-11-30), wide and at phone width, on the made-up seed project.
-Nothing of it is applied.
+The agent's own look at the rendered page, wide and at phone width, on the made-up seed project.
+What it found is fixed:
 
-- **The "Move to part…" menus are too heavy.**
-  One native menu stands beside every record and every open point, each at another place across the row, and at phone width each takes a line of its own, which doubles the list.
-  Meant fix: an icon at the right edge of each line that opens the same menu, in one column.
-- **A record's chip wraps to two lines** in an unfolded part although the row has room, because the chip shares its line with the menu.
-- **A part's plan card repeats the part's name** right under the row that carries it, and the step chip stands in both.
-  Meant fix: the card in a part's row is titled "Plan".
-- **"The session proposed this part. It joins the roadmap once you answer the proposal."** stands in every proposed part, small and faint, under a banner that says the same once for all; its link "Open the chat" is not underlined.
-  Meant fix: drop the line, keep the banner.
-- **Two primary buttons** stand in a row while a part is edited: "Save the changes" and "Plan this part".
-- **The right edges do not line up** on a wide window: the chat card ends further right than the view switch and the parts below it.
-- Not looked at yet: the view "By attention" beside the roadmap, the folded groups "Later", "Dropped", and "No part" when open, the to-dos, and a check's finding on a row at phone width.
+- **Moving a record or an open point to another part** is one icon at the right edge of its line, in one column, and the icon opens the menu of parts.
+  A native menu stood beside every line before, each at another place across the row, and took a line of its own at phone width.
+  A record's chip has its line to itself now and no longer wraps while the row has room.
+- **A part's plan card is titled "Plan"** and shows who has the plan and how long it has been at its step.
+  The part's name and the step stand once, in the row above it.
+- **A proposed part says nothing about being proposed** beyond its chip; the banner above the list says once that the parts wait for an answer, and links to the chat.
+- **One primary button at a time**: "Plan this part" is away while the part is edited.
+- **The chat card is as wide as the roadmap** under it, so their edges line up on a wide window.
+
+Not looked at yet: the view "By attention" beside the roadmap, the folded groups "Later", "Dropped", and "No part" when open, the to-dos, and a check's finding on a row at phone width.
 
 ## Not there yet
 

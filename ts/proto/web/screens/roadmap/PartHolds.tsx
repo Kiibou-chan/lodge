@@ -1,3 +1,4 @@
+import { ArrowRightLeft } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { Link } from "wouter-preact";
 import { Ref } from "../../parts/Ref.tsx";
@@ -48,24 +49,26 @@ function MoveTo({
   const targets = placing.targets.filter((each) => each.id !== part);
   if (targets.length === 0 && part === null) return null;
   return (
-    <select
-      class="move-to"
-      aria-label={`Move to part: “${about}”`}
-      disabled={placing.busy}
-      value=""
-      onChange={(event) => {
-        const to = event.currentTarget.value;
-        if (to !== "") placing.place(item, to === NONE ? null : to);
-      }}
-    >
-      <option value="">Move to part…</option>
-      {targets.map((each) => (
-        <option key={each.id} value={each.id}>
-          {each.name}
-        </option>
-      ))}
-      {part !== null && <option value={NONE}>No part</option>}
-    </select>
+    <label class="move-to" title="Move to part">
+      <ArrowRightLeft size={14} aria-hidden="true" />
+      <select
+        aria-label={`Move to part: “${about}”`}
+        disabled={placing.busy}
+        value=""
+        onChange={(event) => {
+          const to = event.currentTarget.value;
+          if (to !== "") placing.place(item, to === NONE ? null : to);
+        }}
+      >
+        <option value="">Move to part…</option>
+        {targets.map((each) => (
+          <option key={each.id} value={each.id}>
+            {each.name}
+          </option>
+        ))}
+        {part !== null && <option value={NONE}>No part</option>}
+      </select>
+    </label>
   );
 }
 
@@ -78,7 +81,7 @@ export function PartHolds({ project, records, points, part, placing }: Props) {
         <Section title={`Recorded · ${records.length}`}>
           <ul class="part-refs">
             {records.map((each) => (
-              <li key={each.id}>
+              <li key={each.id} class="hold">
                 <Ref project={project} id={each.record} title={each.title} />
                 <MoveTo item={each.record} about={each.title} part={part} placing={placing} />
               </li>
@@ -90,7 +93,7 @@ export function PartHolds({ project, records, points, part, placing }: Props) {
         <Section title={`Open points · ${points.length}`}>
           <ul class="part-points">
             {points.map((point) => (
-              <li key={point.id}>
+              <li key={point.id} class="hold">
                 <span>
                   {point.text}
                   {point.answer !== null && <span class="meta"> · Answered, not recorded yet</span>}
