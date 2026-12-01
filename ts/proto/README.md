@@ -646,6 +646,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-01 16:32, on a roadmap proposed while a point of one of its parts was open: "a roadmap should not be shown as suggested while parts of it need more information (as that might change what the roadmap is)."
+  Not built, at her "Not now": a roadmap proposal is still refused only where a point left for later belongs to no part, and an open point that is asked now does not stop it.
 - 2026-12-01 16:26, on a turn that still runs: "it's a bit confusing when something is shown and I try to interact with it but the turn is not yet over so something new comes along and the ui shifts."
   Asked which of three ways (TURN-1), she took: live but read-only until the turn ends.
 - 2026-12-01 16:22, on a record held although it said what she had chosen: "see the automatic check there, why was that decided that way? I explicitly answered that above"
