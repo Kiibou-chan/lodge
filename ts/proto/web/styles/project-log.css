@@ -4,6 +4,12 @@
   flex-direction: column;
   height: 100%;
 }
+.log-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  padding: var(--pad);
+}
 .project-log {
   flex: 1;
   min-height: 0;

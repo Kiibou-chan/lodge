@@ -14,6 +14,8 @@ interface Props {
   readonly project: string;
   readonly entry: LogEntry;
   readonly onChanged: () => void;
+  // Whether a turn's changes are listed newest first, as the log around it is.
+  readonly reversed?: boolean;
 }
 // What can be done about an entry: undo it, or read why not, or when it was undone.
 function UndoCell({ project, entry, onChanged }: Props) {
@@ -50,7 +52,7 @@ function UndoCell({ project, entry, onChanged }: Props) {
 }
 
 // An entry's line; one about a record or a plan leads there.
-function What({ project, entry }: Omit<Props, "onChanged">) {
+function What({ project, entry }: Pick<Props, "project" | "entry">) {
   const href = entry.record
     ? recordPath(project, entry.record)
     : entry.task
@@ -60,7 +62,7 @@ function What({ project, entry }: Omit<Props, "onChanged">) {
 }
 
 // One entry of a project's log. A session's turn unfolds to its single changes.
-export function LogRow({ project, entry, onChanged }: Props) {
+export function LogRow({ project, entry, onChanged, reversed }: Props) {
   const [open, setOpen] = useRemembered(`log/turn/${entry.id}`, false);
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
@@ -85,7 +87,7 @@ export function LogRow({ project, entry, onChanged }: Props) {
       </div>
       {entry.changes && open && (
         <ol class="log-changes">
-          {entry.changes.map((change) => (
+          {(reversed ? entry.changes.toReversed() : entry.changes).map((change) => (
             <LogRow key={change.id} project={project} entry={change} onChanged={onChanged} />
           ))}
         </ol>

@@ -174,7 +174,7 @@ function lines(events: Events) {
   return made;
 }
 
-// A project's log: everything done to it, newest first. What a session changed in one turn is
+// A project's log: everything done to it, in the order it was done. What a session changed in one turn is
 // one entry that holds its single changes. What an undo wrote is part of the undo's entry. A
 // project the prototype cannot write to offers no undo.
 export function historyOf(events: Events, writable: boolean): readonly LogEntry[] {
@@ -203,7 +203,7 @@ export function historyOf(events: Events, writable: boolean): readonly LogEntry[
               at: last.at,
               by: "session",
               text: `Made ${turn.length} changes`,
-              changes: turn.toReversed(),
+              changes: turn,
             },
       );
     turn = [];
@@ -222,6 +222,6 @@ export function historyOf(events: Events, writable: boolean): readonly LogEntry[
   endTurn();
   return entries
     .map((entry, index) => ({ entry, index }))
-    .sort((a, b) => Date.parse(b.entry.at) - Date.parse(a.entry.at) || b.index - a.index)
+    .sort((a, b) => Date.parse(a.entry.at) - Date.parse(b.entry.at) || a.index - b.index)
     .map(({ entry }) => entry);
 }

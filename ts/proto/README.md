@@ -503,8 +503,11 @@ What is there:
 
 - **A place called Log**, after Records in the rail, for one project at a time.
   Its place in the navigation is the agent's guess.
-- **One line for each thing done**, newest first: its age, who did it, what it was, and at the end of the line an Undo button, when it was undone, or why it cannot be undone.
+- **One line for each thing done**: its age, who did it, what it was, and at the end of the line an Undo button, when it was undone, or why it cannot be undone.
   A line about a record or a plan leads there.
+- **Oldest first, opened at its end**, after her "flip it, I think that would be more intuitive" (2026-12-01 14:30); the sketches had newest first.
+  On her "maybe the log should also just have ordering and filtering anyways?": a switch for the order, a filter by who did it, and one for what can still be undone.
+  Which filters are worth having is the agent's guess.
 - **A session's turn is one line** that unfolds to its single changes, each with its own undo.
   There is no undo for a whole turn.
 - **Undo works for** adding, editing, moving, parking, and dropping a part, moving records and open points between parts, ticking a to-do, a record, accepting the roadmap, and renaming the project.

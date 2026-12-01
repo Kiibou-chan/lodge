@@ -1,8 +1,9 @@
+import { useEffect, useRef } from "preact/hooks";
 import { Redirect, useLocation } from "wouter-preact";
-import { readLog } from "../../api/log.ts";
+import { type LogEntry, readLog } from "../../api/log.ts";
 import { listProjects } from "../../api/records.ts";
 import { Failure } from "../../parts/Failure.tsx";
-import { Memory } from "../../parts/Memory.tsx";
+import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { logPath } from "../../parts/taskPaths.ts";
 import { useLastProject } from "../../parts/useLastProject.ts";
@@ -10,8 +11,58 @@ import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { LogRow } from "./LogRow.tsx";
 
+const ORDERS = [
+  { id: "oldest", title: "Oldest first" },
+  { id: "newest", title: "Newest first" },
+] as const;
+const BY = [
+  { id: "all", title: "All" },
+  { id: "person", title: "You" },
+  { id: "session", title: "Session" },
+] as const;
+type Order = (typeof ORDERS)[number]["id"];
+type By = (typeof BY)[number]["id"];
+const undoable = (entry: LogEntry): boolean =>
+  entry.undo?.state === "open" || (entry.changes ?? []).some(undoable);
+
+interface ChoiceProps<T extends string> {
+  readonly legend: string;
+  readonly options: readonly { readonly id: T; readonly title: string }[];
+  readonly chosen: T;
+  readonly onChoose: (id: T) => void;
+}
+function Choice<T extends string>({ legend, options, chosen, onChoose }: ChoiceProps<T>) {
+  return (
+    <fieldset class="chips">
+      <legend>{legend}</legend>
+      {options.map((each) => (
+        <button
+          key={each.id}
+          type="button"
+          class={chosen === each.id ? "on" : undefined}
+          aria-pressed={chosen === each.id}
+          onClick={() => onChoose(each.id)}
+        >
+          {each.title}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
 function Entries({ project }: { readonly project: string }) {
   const loaded = useLoad(() => readLog(project), [project], "The log did not load");
+  const [order, setOrder] = useRemembered<Order>("log/order", "oldest");
+  const [by, setBy] = useRemembered<By>("log/by", "all");
+  const [open, setOpen] = useRemembered("log/undoable", false);
+  const box = useRef<HTMLDivElement>(null);
+  const shown = (loaded.data ?? []).filter(
+    (entry) => (by === "all" || entry.by === by) && (!open || undoable(entry)),
+  );
+  // Oldest first reads like the chat, so it opens at its end.
+  useEffect(() => {
+    if (order === "oldest" && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [order, shown.length]);
   if (loaded.error) return <Failure of={loaded} page />;
   if (!loaded.data) return null;
   if (loaded.data.length === 0)
@@ -22,15 +73,41 @@ function Entries({ project }: { readonly project: string }) {
       </p>
     );
   return (
-    <ol class="project-log">
-      {loaded.data.map((entry) => (
-        <LogRow key={entry.id} project={project} entry={entry} onChanged={loaded.reload} />
-      ))}
-    </ol>
+    <>
+      <div class="log-tools">
+        <Choice legend="Order" options={ORDERS} chosen={order} onChoose={setOrder} />
+        <Choice legend="By" options={BY} chosen={by} onChoose={setBy} />
+        <fieldset class="chips">
+          <legend>Show</legend>
+          <button
+            type="button"
+            class={open ? "on" : undefined}
+            aria-pressed={open}
+            onClick={() => setOpen(!open)}
+          >
+            Can be undone
+          </button>
+        </fieldset>
+      </div>
+      <div class="project-log" ref={box}>
+        {shown.length === 0 && <p class="empty">No entry matches. Change what is shown.</p>}
+        <ol>
+          {(order === "oldest" ? shown : shown.toReversed()).map((entry) => (
+            <LogRow
+              key={entry.id}
+              project={project}
+              entry={entry}
+              reversed={order === "newest"}
+              onChanged={loaded.reload}
+            />
+          ))}
+        </ol>
+      </div>
+    </>
   );
 }
 
-// Everything done to a project, newest first, each entry with its undo.
+// Everything done to a project, each entry with its undo.
 export function LogScreen({ project }: { readonly project: string | undefined }) {
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);

@@ -20,6 +20,6 @@ export interface LogEntry {
   readonly changes?: readonly LogEntry[];
 }
 
-// Everything done to a project, newest first.
+// Everything done to a project, in the order it was done.
 export const readLog = (project: string) => call<readonly LogEntry[]>("chat-log", { project });
 export const undoEntry = (project: string, entry: string) => call("chat-undo", { project, entry });
