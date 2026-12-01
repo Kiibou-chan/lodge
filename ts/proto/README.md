@@ -473,14 +473,26 @@ What it found is fixed:
 
 - **Moving a record or an open point to another part** is one icon at the right edge of its line, in one column, and the icon opens the menu of parts.
   A native menu stood beside every line before, each at another place across the row, and took a line of its own at phone width.
-  A record's chip has its line to itself now and no longer wraps while the row has room.
 - **A part's plan card is titled "Plan"** and shows who has the plan and how long it has been at its step.
   The part's name and the step stand once, in the row above it.
 - **A proposed part says nothing about being proposed** beyond its chip; the banner above the list says once that the parts wait for an answer, and links to the chat.
 - **One primary button at a time**: "Plan this part" is away while the part is edited.
 - **The chat card is as wide as the roadmap** under it, so their edges line up on a wide window.
 
-Not looked at yet: the view "By attention" beside the roadmap, the folded groups "Later", "Dropped", and "No part" when open, the to-dos, and a check's finding on a row at phone width.
+A second look (2026-12-01) at the rest of the place found the following, none of it fixed:
+
+- **A record's chip still wraps although the row has room**, once its title is longer than about forty characters: the chip keeps a width limit of its own.
+  It shows in the group "No part" and in any part with a long record title.
+- **A dropped part reads like a part to come.**
+  Its chip says "Not planned", and with nothing recorded its body says "Records and open points appear here once the chat adds them for this part."
+  A part under "Later" carries the chip "Not planned" too.
+- **A part under "Later" cannot be dropped from there, and a dropped part cannot be moved to later**: each offers only "Put back on the list".
+- **The group "No part" has no inset**: its records start at the group's left edge, while a part's records stand indented under the part's name.
+- **The to-dos are set small and faint**, smaller than every line above them, with a small box to tick.
+- **In "By attention" the group headings run across the whole window** on a wide window, their count at the far right, while the cards under them end at the roadmap's width.
+- **"Automatic check" heads every finding**, so a part with two findings carries the label twice.
+
+Looked at and left as it is: the folded groups' headings with their counts, a ticked to-do, a to-do's part as a chip, a check's findings on a row at phone width, and "By attention" for a project with a roadmap.
 
 ## Not there yet
 
