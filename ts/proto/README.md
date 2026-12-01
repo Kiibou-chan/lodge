@@ -513,4 +513,6 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-11-30 15:14, on Settings with its areas as chips: "the area selection in settings needs to work differently, chips are not the right way to do that."
   The areas are a list at the left of Settings now, each with a line on what it holds.
 - 2026-12-01 13:45, on the to-dos under the roadmap: "it's not clear how the todos there work or how one would want to interact with them."
-  Nothing changed yet; what a to-do is for is open.
+  The agent's proposal: a to-do is only something the person does outside lodge, on a part, ticked with a line on what came of it, which the session turns into a record.
+  Her answer (13:50): "I would rather have to get there during working and not synthetically".
+  The to-dos stay as they are, undesigned, until work on a real project brings up a case.
