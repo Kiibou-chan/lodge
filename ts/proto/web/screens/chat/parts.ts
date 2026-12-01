@@ -121,6 +121,10 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
         asked.set(event.proposal, proposed());
         if (event.accept) for (const part of proposed()) change(part, { state: "on" });
         break;
+      case "reopen":
+        for (const part of event.parts) change(part, { state: "proposed" });
+        open.add(event.proposal);
+        break;
       case "add": {
         records.add(event.record);
         const part = event.part ?? (event.replaces && ofRecord.get(event.replaces));

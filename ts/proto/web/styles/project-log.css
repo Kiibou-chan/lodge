@@ -1,0 +1,65 @@
+/* A project's log: everything done to it, one line each, with its undo at the end of the line. */
+.log-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.project-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  max-width: 64rem;
+  padding: 0 var(--gap) var(--gap);
+}
+.log-row {
+  display: grid;
+  grid-template-columns: 3.5rem 4rem minmax(0, 1fr) minmax(0, auto);
+  align-items: baseline;
+  gap: 0.15rem 0.75rem;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid var(--line);
+}
+.log-row[data-by="person"] {
+  border-left-color: var(--accent);
+}
+.log-entry[data-undone] > .log-row > :is(a, span:not(.meta, .log-undo)) {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+.log-undo {
+  max-width: 26rem;
+  text-align: right;
+}
+.log-undo .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.log-turn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  justify-self: start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.log-changes {
+  margin-left: 1.25rem;
+}
+@media (max-width: 760px) {
+  .log-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+  .log-row > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .log-undo {
+    text-align: left;
+  }
+}

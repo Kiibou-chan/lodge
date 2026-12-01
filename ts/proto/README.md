@@ -493,11 +493,30 @@ A second look (2026-12-01) at the rest of the place found more, fixed too:
 Looked at and left as it is: the folded groups' headings with their counts, a ticked to-do, a to-do's part as a chip, a check's findings on a row at phone width, and "By attention" for a project with a roadmap.
 Not looked at: the to-dos at phone width.
 
-## A log with undo: designed in sketches, not built
+## A log with undo
 
 Her question (2026-12-01): "Should there be a general log for all actions with the option to revert things?"
-Seven sketches in the session followed, none of them in the prototype.
-Nothing of it is in lodge proper either; her ruling on scope: "changes to lodge proper are not outside the scope of this".
+Seven sketches in the session followed, and on her "build it" the part that the chat's list of calls can carry was built.
+Nothing of it is in lodge proper; her ruling on scope: "changes to lodge proper are not outside the scope of this".
+
+What is there:
+
+- **A place called Log**, after Records in the rail, for one project at a time.
+  Its place in the navigation is the agent's guess.
+- **One line for each thing done**, newest first: its age, who did it, what it was, and at the end of the line an Undo button, when it was undone, or why it cannot be undone.
+  A line about a record or a plan leads there.
+- **A session's turn is one line** that unfolds to its single changes, each with its own undo.
+  There is no undo for a whole turn.
+- **Undo works for** adding, editing, moving, parking, and dropping a part, moving records and open points between parts, ticking a to-do, a record, accepting the roadmap, and renaming the project.
+  It writes ordinary calls that put back what was there, and one call that names them, so a session reads an undo as it reads any other change (`server/chats/undo.ts`, `server/chats/history.ts`).
+- **Undoing a record** writes a new record titled "Undone: …" that replaces it and retires its entry, in the session's role and confirmed as the person.
+  The new record shows in the chat and in the record's part like any other; whether it should is open.
+- **Undoing the roadmap's acceptance** puts its parts back to proposed, and the proposal waits again.
+- **Refusals** follow the table below, plus three the prototype adds: a plan cannot be dropped, a record that replaced an earlier one cannot be undone, and an added part cannot be undone once it was changed.
+- **An undo cannot be undone.**
+
+Not built: merges, work that is not merged, the queue, the two dialogues that ask first, and the "narrows" and "confirms" halves of the record rule, which the chat's calls do not carry.
+Checked on the rendered page at 1280 wide and at phone width, on a scratch server; not checked: the Undo button at phone width, and the look in the two other looks.
 
 What the sketches settled on:
 

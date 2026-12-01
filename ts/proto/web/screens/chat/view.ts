@@ -122,6 +122,8 @@ function noticeOf(call: Call, title: string, to = ""): string | null {
       return call.by === "person"
         ? `You added the to-do “${call.text}”.`
         : `The session added the to-do “${call.text}”.`;
+    case "reopen":
+      return "You undid accepting the roadmap.";
     case "todo-done":
       return call.done
         ? `You marked the to-do “${title}” as done.`
@@ -150,6 +152,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       if (event.replaces) replaced.add(event.replaces);
     }
     if (event.tool === "answer") answers.set(event.proposal, event);
+    if (event.tool === "reopen") answers.delete(event.proposal);
   }
   const roadmap = roadmapOf(events);
   const names = new Map(roadmap.parts.map((part) => [part.id, part.name]));

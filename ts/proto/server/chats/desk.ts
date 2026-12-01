@@ -3,6 +3,7 @@
 // real records and tasks.
 import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
+import { historyOf } from "./history.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
@@ -13,6 +14,7 @@ import { sessionCall } from "./session.ts";
 import { sessionTools } from "./tools.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
 import type { Answer, Chat, ChatEvent } from "./types.ts";
+import { takeBack, undos, wayBack } from "./undo.ts";
 
 const AGENT = "claude-code";
 // What a session is told once when it replies in a turn that made calls.
@@ -49,7 +51,12 @@ const calls = <T extends string>(log: ChatLog, tool: T) =>
       event.kind === "call" && event.tool === tool,
   );
 const unanswered = (log: ChatLog) => {
-  const answered = new Set(calls(log, "answer").map((answer) => answer.proposal));
+  const answered = new Set<string>();
+  for (const event of log.events) {
+    if (event.kind !== "call") continue;
+    if (event.tool === "answer") answered.add(event.proposal);
+    if (event.tool === "reopen") answered.delete(event.proposal);
+  }
   return calls(log, "propose").filter((proposal) => !answered.has(proposal.id));
 };
 
@@ -186,10 +193,39 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const answer = async (log: ChatLog, id: string, accept: boolean) => {
     const proposal = unanswered(log).find((each) => each.id === id);
     if (!proposal) return {};
+    const before =
+      accept && proposal.operation === "project-rename" ? deps.label(log.project) : undefined;
     const result = accept ? await carryOut(log, proposal) : null;
     // A rename moves the chat to the project's new name.
     const now = logOf(log.project);
-    now.put({ kind: "call", by: "person", tool: "answer", proposal: id, accept, made: result });
+    now.put({
+      kind: "call",
+      by: "person",
+      tool: "answer",
+      proposal: id,
+      accept,
+      made: result,
+      ...(before !== undefined ? { before } : {}),
+    });
+    touched(now.project);
+    return {};
+  };
+  // Undoes one entry of a project's log, and notes the undo with the calls that did it.
+  const undo = async (log: ChatLog, id: string) => {
+    const target = log.events.find((event) => event.id === id);
+    const way = target ? wayBack(log.events, target) : { kind: "none" as const };
+    if (way.kind === "refused") throw new Error(way.why);
+    if (way.kind === "none" || undos(log.events).of.has(id))
+      throw new Error("This entry can no longer be undone. Reload the page.");
+    const seeder = deps.seeders.get(log.project);
+    if (!seeder) throw new Error("This prototype cannot change this project. Use a new project.");
+    const made: string[] = [];
+    if (way.kind === "calls") for (const call of way.calls) made.push(log.put(call).id);
+    if (way.kind === "record") made.push((await takeBack(seeder, log, way.record)).id);
+    if (way.kind === "rename")
+      deps.rename(await move(log, freeName(way.label, log.project)), way.label);
+    const now = logOf(log.project);
+    now.put({ kind: "call", by: "person", tool: "undo", of: id, with: made });
     touched(now.project);
     return {};
   };
@@ -305,6 +341,10 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         return goBack(log, body["to"] as string);
       case "chat-act":
         return answer(log, body["item"] as string, body["accept"] === true);
+      case "chat-log":
+        return Promise.resolve(historyOf(log.events, deps.seeders.has(log.project)));
+      case "chat-undo":
+        return undo(log, body["entry"] as string);
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);
         return Promise.resolve({});

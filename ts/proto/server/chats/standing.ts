@@ -16,7 +16,7 @@ export interface Standing {
 
 // The roadmap as the chat's list of calls gives it. The page reads the same from the same list
 // (web/screens/chat/parts.ts).
-export function standing(log: ChatLog): Standing {
+export function standing(log: Pick<ChatLog, "events">): Standing {
   const parts = new Map<string, StandingPart>();
   let order: string[] = [];
   const ofRecord = new Map<string, string>();
@@ -75,6 +75,10 @@ export function standing(log: ChatLog): Standing {
       case "answer":
         if (asked.delete(event.proposal) && event.accept)
           for (const id of proposed()) set(id, "on");
+        break;
+      case "reopen":
+        for (const id of event.parts) set(id, "proposed");
+        asked.set(event.proposal, []);
         break;
       // A record that corrects an earlier one stays in the earlier one's part.
       case "add": {

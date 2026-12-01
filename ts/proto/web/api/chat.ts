@@ -66,6 +66,8 @@ type Call =
       readonly accept: boolean;
       // The ID of what the operation made, for a plan its task.
       readonly made: string | null;
+      // What the project was called before a rename.
+      readonly before?: string;
     }
   // One part of the project, as the roadmap lists it: named by the session in the chat, or by
   // the person on the roadmap. The event's ID names the part from then on.
@@ -101,6 +103,11 @@ type Call =
   // Something to do that is no part and no plan; the event's ID names it.
   | { readonly tool: "todo"; readonly text: string; readonly part?: string }
   | { readonly tool: "todo-done"; readonly todo: string; readonly done: boolean }
+  // The person took back her go for a roadmap: these parts are proposed again, and the
+  // proposal waits again.
+  | { readonly tool: "reopen"; readonly proposal: string; readonly parts: readonly string[] }
+  // The person undid an earlier call; `with` names the calls that did it.
+  | { readonly tool: "undo"; readonly of: string; readonly with: readonly string[] }
   | { readonly tool: "stop" }
   | { readonly tool: "confirm"; readonly record: string }
   | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }
