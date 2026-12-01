@@ -29,6 +29,13 @@ export function standingOf(item: Recorded, shown: Shown | undefined): Standing {
       icon: CircleSlash,
       tone: undefined,
     };
+  if (item.running)
+    return {
+      title: "The session is still working and may change this record.",
+      note: "Not final yet",
+      icon: CircleDashed,
+      tone: undefined,
+    };
   if (shown && openThreads(shown) > 0)
     return {
       title: "Has an open thread",

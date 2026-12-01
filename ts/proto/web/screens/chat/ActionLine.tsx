@@ -79,20 +79,23 @@ export function ActionLine({ project, item, onChanged }: Props) {
             parts
           </p>
         )}
+        {item.running && <p class="meta">Answer after the session has finished.</p>}
       </div>
-      <span class="button-row">
-        {item.changed > 0 && (
-          <Button disabled={action.pending} onClick={() => void check()}>
-            Check again
+      {!item.running && (
+        <span class="button-row">
+          {item.changed > 0 && (
+            <Button disabled={action.pending} onClick={() => void check()}>
+              Check again
+            </Button>
+          )}
+          <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
+            {ACCEPT[item.operation]}
           </Button>
-        )}
-        <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
-          {ACCEPT[item.operation]}
-        </Button>
-        <Button disabled={action.pending} onClick={() => void answer(false)}>
-          Not now
-        </Button>
-      </span>
+          <Button disabled={action.pending} onClick={() => void answer(false)}>
+            Not now
+          </Button>
+        </span>
+      )}
       <Failure of={action} />
     </div>
   );

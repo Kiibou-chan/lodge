@@ -37,7 +37,7 @@ export function RecordDetail({ project, item, shown, onChanged }: Props) {
       {level3.quote && !same(level3.quote.text, record.statement) && (
         <blockquote class="detail-quote">{level3.quote.text}</blockquote>
       )}
-      {shown.confirmable && (
+      {shown.confirmable && !item.running && (
         <div class="button-row detail-moves">
           <Button
             disabled={action.pending}

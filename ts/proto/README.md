@@ -625,12 +625,18 @@ What the reading found: the session had marked a record as its own wherever her 
   The check had objected to the reasoning, which repeated the reason shown under the recommended choice she took.
   The record check now gets each point's recommendation and its reason, and says whether a finding is about the statement or the reasoning (`server/chats/checkers.ts`).
   A record with findings about its reasoning only is confirmed, the session is told once, and nothing is shown to her (`server/chats/checks.ts`).
+- **What a running turn writes is shown, and cannot be acted on until the turn ends**, after her "it's a bit confusing when something is shown and I try to interact with it but the turn is not yet over so something new comes along and the ui shifts".
+  She chose this over showing nothing until the end, and over the page as it was with nothing moving above her cursor.
+  While the session works, a record of its turn says "Not final yet" and cannot be confirmed, a proposal shows without its buttons, and the open points show as their questions only, headed "Open points so far" (`web/screens/chat/PointsSoFar.tsx`).
+  The form, the buttons, and "Confirm" appear when the turn has ended.
 - **From her visual review of the same chat**: an answer shows the choices she took with a tick and her own words set apart; a record replaced before she wrote again leaves no line; a proposal that waits further up is pointed at from the chat's end; an answered rename says the name; the header says once what waits; a part's line keeps its row with a long name; runs of the roadmap's check that ended the same are said once, and a run she started says so.
 
 Not built: nothing stops a session from marking a record from an answer as its own, the instructions alone ask for it; a waiting point cannot be sent back to waiting once it is asked; a point without a part that waits before the roadmap shows in the outline only.
 The agent's choices, not hers: that a waiting point enters the form when the plan is created and not earlier, that it holds up neither the roadmap nor other parts, and that a point that waits needs a part once the project has parts.
 
 Checked on a scratch server with a stand-in command for the model: a record from an answer of a choice and a note was confirmed; a waiting point stayed out of the form, refused a roadmap while it had no part, showed at its part, and entered the form by "Ask now" and by the part's plan; her chat's copy at desk and phone width; a point with "Both" or with a choice naming two others was refused, and the same point with `several` showed in the form with "Take any that apply"; a record with a finding about its reasoning only was sent back once, confirmed, and left no check in the chat.
+The page of a running turn was looked at with the chat's state set to working in the browser, since the scratch server runs no session: no form, no buttons, and both back once the state was idle.
+Not built: the server still takes an answer or a confirmation sent while a turn runs, and the roadmap's page is unchanged.
 Checked with the real model on two made-up records: one whose reasoning repeats the recommendation's reason came out clean, and one that gave an invented reason as hers came out as a finding about the reasoning.
 Not checked: a turn of a real session under the new instructions, and whether the real model's check tells a point that can wait from one that cannot.
 
@@ -640,6 +646,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-01 16:26, on a turn that still runs: "it's a bit confusing when something is shown and I try to interact with it but the turn is not yet over so something new comes along and the ui shifts."
+  Asked which of three ways (TURN-1), she took: live but read-only until the turn ends.
 - 2026-12-01 16:22, on a record held although it said what she had chosen: "see the automatic check there, why was that decided that way? I explicitly answered that above"
   The check had judged the session's reasoning, not her answer; such a finding no longer holds a record.
 - 2026-12-01 16:17, on two open points with "Both" as a third answer: "both of these could be multiple choice instead of three answers"

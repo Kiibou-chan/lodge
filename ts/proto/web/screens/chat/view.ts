@@ -72,6 +72,8 @@ export type Recorded = Placed & {
   readonly check: Verdict | null;
   // Whether the record would settle an open point once it stands.
   readonly settles: boolean;
+  // Whether the turn that wrote it still runs, so that the session may yet change it.
+  readonly running: boolean;
 };
 // An operation with an effect, which the session proposes and the person answers.
 export type Proposed = Placed & {
@@ -87,6 +89,8 @@ export type Proposed = Placed & {
   readonly waiting: number;
   // How many changes its parts took since the roadmap was last checked.
   readonly changed: number;
+  // Whether the turn that proposed it still runs.
+  readonly running: boolean;
 };
 // The runs of the roadmap's check before and after a proposal, as one line.
 export type RoadmapChecked = Placed & {
@@ -255,6 +259,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           replaced: replaced.has(event.record),
           check: checks.ofRecord.get(event.record) ?? null,
           settles: (event.settles ?? []).length > 0,
+          running: false,
         });
         break;
       }
@@ -286,6 +291,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           value: event.value,
           waiting: 0,
           changed: answer ? 0 : (checks.changed.get(id) ?? 0),
+          running: false,
         });
         break;
       }
@@ -337,9 +343,13 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   const waiting = listed.filter((point) => point.waits).length;
   return {
     ...chat,
-    items: items.map((item) =>
-      item.kind === "action" && item.operation === "roadmap" ? { ...item, waiting } : item,
-    ),
+    items: items.map((item, at) => {
+      if (item.kind !== "action" && item.kind !== "record") return item;
+      const running = chat.state === "working" && at >= lastOwn;
+      return item.kind === "action" && item.operation === "roadmap"
+        ? { ...item, running, waiting }
+        : { ...item, running };
+    }),
     points: listed,
     roadmap,
   };

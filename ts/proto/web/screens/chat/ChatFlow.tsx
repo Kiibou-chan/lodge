@@ -13,6 +13,7 @@ import { blocksOf } from "./blocks.ts";
 import { RoadmapCheckedLine, UnansweredLine } from "./CheckLine.tsx";
 import { OwnEntry } from "./OwnEntry.tsx";
 import { PointsForm } from "./PointsForm.tsx";
+import { PointsSoFar } from "./PointsSoFar.tsx";
 import { RecordLine } from "./RecordLine.tsx";
 import { useSeen } from "./useSeen.ts";
 import type { ChatView, Proposed } from "./view.ts";
@@ -170,6 +171,11 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
               );
           }
         })}
+        {chat.state === "working" && open.length > 0 && (
+          <li>
+            <PointsSoFar points={open} />
+          </li>
+        )}
         {chat.state === "working" && (
           <li>
             <Working text={chat.status} />
@@ -182,7 +188,7 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
             </a>
           </li>
         )}
-        {open.length > 0 && (
+        {open.length > 0 && chat.state !== "working" && (
           <li>
             <PointsForm
               project={project}
