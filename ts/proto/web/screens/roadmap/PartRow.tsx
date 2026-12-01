@@ -42,10 +42,12 @@ interface Props {
   readonly placing: Placing;
 }
 
-// How far a part is: waiting for the go, without a plan, or at its plan's step.
+// How far a part is: waiting for the go, without a plan, or at its plan's step. Nothing for a
+// part without a plan that is not on the list, since its group says where it stands.
 function standingOf({ part, group, views }: Pick<Props, "part" | "group" | "views">) {
   if (part.state === "proposed") return { text: "Proposed", done: false, tone: "start" };
-  if (!group) return { text: "Not planned", done: true, tone: undefined };
+  if (!group)
+    return part.state === "on" ? { text: "Not planned", done: true, tone: undefined } : null;
   const step = stepOf(group.task, views);
   return { text: sentence(step), done: group.task.state === "done", tone: undefined };
 }
@@ -102,13 +104,15 @@ export function PartRow(props: Props) {
             .filter(Boolean)
             .join(" · ")}
         </span>
-        <span
-          class="step-chip"
-          data-done={standing.done ? "" : undefined}
-          data-tone={standing.tone}
-        >
-          {standing.text}
-        </span>
+        {standing && (
+          <span
+            class="step-chip"
+            data-done={standing.done ? "" : undefined}
+            data-tone={standing.tone}
+          >
+            {standing.text}
+          </span>
+        )}
       </div>
       {open && (
         <div class="part-body">
@@ -124,7 +128,7 @@ export function PartRow(props: Props) {
             part.text !== "" && <p>{part.text}</p>
           )}
           <PartNotes notes={checked} />
-          {bare && (
+          {bare && listed && (
             <p class="meta">
               Records and open points appear here once the chat adds them for this part.
             </p>
@@ -180,18 +184,19 @@ export function PartRow(props: Props) {
                 Edit this part
               </Button>
             )}
-            {listed ? (
-              <>
-                <Button variant="quiet" disabled={acts.busy} onClick={() => acts.set("later")}>
-                  Move to later
-                </Button>
-                <Button variant="quiet" disabled={acts.busy} onClick={() => acts.set("dropped")}>
-                  Drop this part
-                </Button>
-              </>
-            ) : (
+            {!listed && (
               <Button disabled={acts.busy} onClick={() => acts.set("on")}>
                 Put back on the list
+              </Button>
+            )}
+            {part.state !== "later" && (
+              <Button variant="quiet" disabled={acts.busy} onClick={() => acts.set("later")}>
+                Move to later
+              </Button>
+            )}
+            {part.state !== "dropped" && (
+              <Button variant="quiet" disabled={acts.busy} onClick={() => acts.set("dropped")}>
+                Drop this part
               </Button>
             )}
           </div>

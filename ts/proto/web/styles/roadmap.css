@@ -116,6 +116,9 @@
   gap: 0.25rem;
   padding-top: 0.25rem;
 }
+.part-refs .ref {
+  max-width: 100%;
+}
 .part-refs .ref-text {
   max-width: none;
   white-space: normal;
@@ -155,8 +158,10 @@
   opacity: 0;
   cursor: pointer;
 }
+/* Under the group's title, past its chevron. */
 .apart {
-  padding: 0 0 0.5rem;
+  padding: 0 0 0.5rem 1.35rem;
+  border-top: 0;
 }
 .part-acts {
   padding-top: 0.5rem;
@@ -189,7 +194,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-.part-form label:not(.check) {
+.part-form label:not(.tick) {
   display: grid;
   gap: 0.2rem;
 }
@@ -203,7 +208,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-.check {
+.tick {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
@@ -224,7 +229,7 @@
   align-items: baseline;
   gap: 0.6rem;
 }
-.todos li[data-done] .check {
+.todos li[data-done] .tick {
   color: var(--ink-soft);
   text-decoration: line-through;
 }
@@ -248,10 +253,8 @@
   white-space: normal;
 }
 .part-note {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.5rem;
-  align-items: baseline;
+  display: grid;
+  gap: 0.15rem;
   padding: 0.15rem 0.5rem 0.3rem 2.9rem;
   border-left: 2px solid var(--tone);
 }

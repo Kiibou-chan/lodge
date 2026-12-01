@@ -7,6 +7,9 @@
   overflow-y: auto;
   padding-bottom: var(--gap);
 }
+.overview > .group {
+  max-width: 64rem;
+}
 .step-filter {
   padding: var(--pad);
 }

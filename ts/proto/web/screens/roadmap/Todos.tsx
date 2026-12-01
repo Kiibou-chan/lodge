@@ -25,7 +25,7 @@ export function Todos({ todos, parts, busy, onAdd, onDone }: Props) {
       <ul>
         {sorted.map((todo) => (
           <li key={todo.id} data-done={todo.done ? "" : undefined}>
-            <label class="check">
+            <label class="tick">
               <input
                 type="checkbox"
                 checked={todo.done}

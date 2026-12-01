@@ -479,20 +479,19 @@ What it found is fixed:
 - **One primary button at a time**: "Plan this part" is away while the part is edited.
 - **The chat card is as wide as the roadmap** under it, so their edges line up on a wide window.
 
-A second look (2026-12-01) at the rest of the place found the following, none of it fixed:
+A second look (2026-12-01) at the rest of the place found more, fixed too:
 
-- **A record's chip still wraps although the row has room**, once its title is longer than about forty characters: the chip keeps a width limit of its own.
-  It shows in the group "No part" and in any part with a long record title.
-- **A dropped part reads like a part to come.**
-  Its chip says "Not planned", and with nothing recorded its body says "Records and open points appear here once the chat adds them for this part."
-  A part under "Later" carries the chip "Not planned" too.
-- **A part under "Later" cannot be dropped from there, and a dropped part cannot be moved to later**: each offers only "Put back on the list".
-- **The group "No part" has no inset**: its records start at the group's left edge, while a part's records stand indented under the part's name.
-- **The to-dos are set small and faint**, smaller than every line above them, with a small box to tick.
-- **In "By attention" the group headings run across the whole window** on a wide window, their count at the far right, while the cards under them end at the roadmap's width.
-- **"Automatic check" heads every finding**, so a part with two findings carries the label twice.
+- **A record's chip takes the width of its line** and wraps only where the line ends; it kept a width limit of its own before, so a long title wrapped early.
+- **A part under "Later" or "Dropped" shows no step** while it has no plan, and says nothing about records to come; its group says where it stands.
+- **A part under "Later" can be dropped from there, and a dropped part can be moved to later**, each beside "Put back on the list".
+- **The group "No part" is inset** under its title.
+- **The to-dos and the tick box of a part's form are set in the page's size.**
+  They shared a class name with the writing check's line and took its small, faint type.
+- **In "By attention" the group headings end where the cards end** on a wide window.
+- **"Automatic check" heads a part's findings once**, with one line for each finding.
 
 Looked at and left as it is: the folded groups' headings with their counts, a ticked to-do, a to-do's part as a chip, a check's findings on a row at phone width, and "By attention" for a project with a roadmap.
+Not looked at: the to-dos at phone width.
 
 ## Not there yet
 

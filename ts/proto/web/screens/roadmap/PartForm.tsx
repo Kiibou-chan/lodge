@@ -39,7 +39,7 @@ export function PartForm({ initial, submit, busy, onSubmit, onClose }: Props) {
         <span class="label">What it is, in one line</span>
         <input value={text} onInput={(event) => setText(event.currentTarget.value)} />
       </label>
-      <label class="check">
+      <label class="tick">
         <input
           type="checkbox"
           checked={mock}
