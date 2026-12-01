@@ -18,7 +18,13 @@ interface Run {
 // A check whose finding stands: the session has not answered it by changing what it wrote.
 interface Standing extends Omit<Run, "verdict" | "confirmed"> {
   readonly found: Verdict;
+  // Whether the finding is shown to the person; one about a record's reasoning alone is not.
+  readonly holds: boolean;
 }
+// Whether a verdict keeps a record from being confirmed: its reasoning is the session's text, so
+// a finding about that alone does not.
+const holds = (found: Verdict) =>
+  found.outcome === "failed" || found.findings.some((each) => each.reasoning !== true);
 
 const calls = (events: Events) => events.flatMap((event) => (event.kind === "call" ? [event] : []));
 // What the person wrote since the session's last reply, and what the session made since.
@@ -59,7 +65,7 @@ function told(standing: readonly Standing[]): string {
           : `- ${NAMES[each.of]} ${each.about} “${each.title}”: ${finding.text}`,
       ),
     ),
-    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote, and put what you added as an open-point with your recommendation. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later. A question of hers: answer it in your reply, or take it up as an open point. Then send say again. What the checks still find then is shown to the author.",
+    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote, and put what you added as an open-point with your recommendation; where only its reasoning is found wrong, replace it with the same text and a corrected why. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later. A question of hers: answer it in your reply, or take it up as an open point. Then send say again. What the checks still find then is shown to the author.",
   ].join("\n");
 }
 
@@ -79,8 +85,8 @@ export function turnChecks(checkers: Checkers | undefined) {
     for (const run of runsOf(log.project)) {
       const found = await run.verdict;
       if (takenBack(log.events, run)) continue;
-      if (found.outcome !== "clean") standing.push({ ...run, found });
-      else if (run.of === "record" && run.quote !== undefined && !run.confirmed) {
+      if (found.outcome !== "clean") standing.push({ ...run, found, holds: holds(found) });
+      if (!holds(found) && run.of === "record" && run.quote !== undefined && !run.confirmed) {
         run.confirmed = true;
         await seeder.confirm(run.about, run.quote);
       }
@@ -135,7 +141,7 @@ export function turnChecks(checkers: Checkers | undefined) {
       const standing = await settled(log, seeder);
       running.delete(log.project);
       return () => {
-        for (const { of, about, quote, found } of standing)
+        for (const { of, about, quote, found } of standing.filter((each) => each.holds))
           log.put({
             kind: "call",
             by: "session",
@@ -163,7 +169,7 @@ export function turnChecks(checkers: Checkers | undefined) {
       });
       const { title, statement } = shown["level1"] as { title: string; statement: string };
       const found = await checkers.record({ quote: last.quote, title, text: statement, asked: [] });
-      if (found.outcome === "clean") await seeder.confirm(record, last.quote);
+      if (!holds(found)) await seeder.confirm(record, last.quote);
       log.put({
         kind: "call",
         by: "person",
@@ -171,7 +177,7 @@ export function turnChecks(checkers: Checkers | undefined) {
         of: "record",
         about: record,
         quote: last.quote,
-        ...found,
+        ...(holds(found) ? found : { outcome: "clean" as const, findings: [] }),
       });
     },
   };

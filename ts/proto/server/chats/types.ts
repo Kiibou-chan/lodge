@@ -21,6 +21,8 @@ type Checked = "record" | "point" | "reply" | "roadmap";
 // One thing a check found, as a sentence; on a roadmap, about one part.
 export interface Found {
   readonly text: string;
+  // On a record: about its reasoning alone, which is the session's text and not her words.
+  readonly reasoning?: true;
   readonly part?: string;
 }
 // How a check ended. failed: it could not be run or its answer could not be read.

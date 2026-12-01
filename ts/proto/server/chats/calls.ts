@@ -95,7 +95,14 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
             why: textOf(body, "why"),
             asked: log.events.flatMap((event) =>
               event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
-                ? [{ text: event.text, choices: event.choices ?? [] }]
+                ? [
+                    {
+                      text: event.text,
+                      choices: event.choices ?? [],
+                      recommended: event.recommended,
+                      why: event.why,
+                    },
+                  ]
                 : [],
             ),
           });

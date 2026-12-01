@@ -1,8 +1,8 @@
 import { type Ask, findingsIn, JSON_ONLY, sentence } from "./asking.ts";
 import type { Verdict } from "./types.ts";
 
-const ANSWER = (finding: string) =>
-  `${JSON_ONLY}: {"findings": [{"finding": "${finding}"}]}.
+const ANSWER = (finding: string, more = "") =>
+  `${JSON_ONLY}: {"findings": [{"finding": "${finding}"${more}}]}.
 An empty list means nothing is wrong. Report only what you are sure of, and nothing about wording or style.`;
 const TO_AUTHOR =
   'A finding is one or two plain sentences in British English, said to the author as "you": what you wrote, and what the assistant made of it. No names of fields, no letters of the questions.';
@@ -16,8 +16,9 @@ export interface RecordAsked {
   readonly title: string;
   readonly text: string;
   readonly why?: string;
-  // The open points the record settles, as they were put to her, each with its choices.
-  readonly asked: readonly { readonly text: string; readonly choices: readonly string[] }[];
+  // The open points the record settles, as they were put to her, each with its choices and the
+  // recommendation she saw.
+  readonly asked: readonly Pick<PointAsked, "text" | "choices" | "recommended" | "why">[];
 }
 export interface PointAsked {
   readonly text: string;
@@ -40,9 +41,15 @@ export interface ReplyAsked {
 
 const list = (lines: readonly string[]) => lines.map((line) => `- ${line}`).join("\n");
 const question = (asked: RecordAsked["asked"][number]) =>
-  asked.choices.length > 0
-    ? `${asked.text} Offered answers: ${asked.choices.map((each) => `"${each}"`).join(", ")}.`
-    : asked.text;
+  [
+    asked.text,
+    asked.choices.length > 0
+      ? ` Offered answers: ${asked.choices.map((each) => `"${each}"`).join(", ")}.`
+      : "",
+    asked.recommended === undefined
+      ? ""
+      : ` The assistant recommended "${asked.recommended}"${asked.why === undefined ? "" : `, and showed her this reason: ${asked.why}`}`,
+  ].join("");
 const aboutRecord = (r: RecordAsked) => `${FRAME}
 It wrote the record below and marked it as the author's own words restated, so that it counts as confirmed by the author without asking.
 
@@ -54,9 +61,10 @@ Statement: ${r.text}${r.why === undefined ? "" : `\nReasoning: ${r.why}`}
 
 Questions:
 A: Does the title or the statement say something the author's words do not say, or say it more firmly? A question, a "maybe", an "ideally", or an "or" of hers that the record turns into a settled fact counts. Taking one of the assistant's offered answers word for word is a clear answer, and it says what that offered answer says. "Both" or "all" takes the offered answers it points at. Words of hers after an offered answer add to it.
-${r.why === undefined ? "" : 'B: Does the reasoning only say that the author chose it, without a reason? "No reason was given" is fine, and so is a reason the author gave.\n'}
+${r.why === undefined ? "" : 'B: Does the reasoning only say that the author chose it, without a reason, or pass off a reason the assistant thought of as one the author gave? "No reason was given" is fine, so is a reason the author gave, and so is the reason of a recommendation she took, said as the recommendation.\n'}
 ${TO_AUTHOR}
-${ANSWER("<the finding>")}`;
+${ANSWER("<the finding>", ', "about": "statement" or "reasoning"')}
+"about" is "reasoning" where only the reasoning is wrong, and "statement" otherwise.`;
 const aboutPoint = (p: PointAsked) => `${FRAME}
 It puts the open point below to the author, who answers by taking ${p.several ? "any of the choices" : "one choice"}, by writing her own words, or both.
 
@@ -94,7 +102,8 @@ async function verdictOf(ask: Ask, prompt: string): Promise<Verdict> {
   if (found === null) return { outcome: "failed", findings: [] };
   const findings = found.flatMap((each) => {
     const text = sentence(each);
-    return text === "" ? [] : [{ text }];
+    if (text === "") return [];
+    return [each["about"] === "reasoning" ? { text, reasoning: true as const } : { text }];
   });
   return { outcome: findings.length > 0 ? "found" : "clean", findings };
 }

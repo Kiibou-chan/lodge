@@ -58,6 +58,8 @@ Writing, all through `chat-call` with a `"tool"`:
   A record from an answer takes the whole answer as its `quote` and names the point in `settles`; the check reads the quote beside the point and its choices.
   Where you would add to what the author said, such as a product, a format, or a number, keep the record to their words and put the addition as an `open-point` with your recommendation: "The list is kept in a file" from "a file on the laptop", and the point "Which file format?".
   `why` gives a reason the chat holds, or says that none was given; it never only says that the author chose it.
+  Where they took the choice you recommended, `why` may give your reason, said as the recommendation's and not as theirs.
+  A check finding about `why` alone does not keep the record from being confirmed.
   Without `quote` the record is yours: a conclusion you draw that no question to the author fits, shown as not confirmed. It is the rare case.
   `settles` is the list of the open points this record settles, by their IDs.
   `part` is the ID of the part of the project the record belongs to, once the project has parts.

@@ -621,12 +621,17 @@ What the reading found: the session had marked a record as its own wherever her 
 - **A choice that joins others is refused** (`server/chats/choices.ts`), after her "both of these could be multiple choice instead of three answers" on two points that offered two answers and "Both" as a third.
   A point could take several choices already; the session had not used it.
   "Both", "All of them", and a choice that names two of the others are refused with the advice to give `several`, and the check of an open point reads such a choice as a sign that the choices hold together.
+- **A finding about a record's reasoning alone does not hold the record**, after her "why was that decided that way? I explicitly answered that above" on a record that said what her chosen answer said and stayed unconfirmed.
+  The check had objected to the reasoning, which repeated the reason shown under the recommended choice she took.
+  The record check now gets each point's recommendation and its reason, and says whether a finding is about the statement or the reasoning (`server/chats/checkers.ts`).
+  A record with findings about its reasoning only is confirmed, the session is told once, and nothing is shown to her (`server/chats/checks.ts`).
 - **From her visual review of the same chat**: an answer shows the choices she took with a tick and her own words set apart; a record replaced before she wrote again leaves no line; a proposal that waits further up is pointed at from the chat's end; an answered rename says the name; the header says once what waits; a part's line keeps its row with a long name; runs of the roadmap's check that ended the same are said once, and a run she started says so.
 
 Not built: nothing stops a session from marking a record from an answer as its own, the instructions alone ask for it; a waiting point cannot be sent back to waiting once it is asked; a point without a part that waits before the roadmap shows in the outline only.
 The agent's choices, not hers: that a waiting point enters the form when the plan is created and not earlier, that it holds up neither the roadmap nor other parts, and that a point that waits needs a part once the project has parts.
 
-Checked on a scratch server with a stand-in command for the model: a record from an answer of a choice and a note was confirmed; a waiting point stayed out of the form, refused a roadmap while it had no part, showed at its part, and entered the form by "Ask now" and by the part's plan; her chat's copy at desk and phone width; a point with "Both" or with a choice naming two others was refused, and the same point with `several` showed in the form with "Take any that apply".
+Checked on a scratch server with a stand-in command for the model: a record from an answer of a choice and a note was confirmed; a waiting point stayed out of the form, refused a roadmap while it had no part, showed at its part, and entered the form by "Ask now" and by the part's plan; her chat's copy at desk and phone width; a point with "Both" or with a choice naming two others was refused, and the same point with `several` showed in the form with "Take any that apply"; a record with a finding about its reasoning only was sent back once, confirmed, and left no check in the chat.
+Checked with the real model on two made-up records: one whose reasoning repeats the recommendation's reason came out clean, and one that gave an invented reason as hers came out as a finding about the reasoning.
 Not checked: a turn of a real session under the new instructions, and whether the real model's check tells a point that can wait from one that cannot.
 
 ## Not there yet
@@ -635,6 +640,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-01 16:22, on a record held although it said what she had chosen: "see the automatic check there, why was that decided that way? I explicitly answered that above"
+  The check had judged the session's reasoning, not her answer; such a finding no longer holds a record.
 - 2026-12-01 16:17, on two open points with "Both" as a third answer: "both of these could be multiple choice instead of three answers"
   A choice that joins others is refused, so the session gives a point that takes several.
 - 2026-12-01 16:01, on what a session adds to her words: "would it make sense to mark something as confirmed "a database" with an open question "which"? not everything might have to be settled right there and then."
