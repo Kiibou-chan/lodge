@@ -512,3 +512,5 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
   It sits at the right edge of the list head now and says "New session".
 - 2026-11-30 15:14, on Settings with its areas as chips: "the area selection in settings needs to work differently, chips are not the right way to do that."
   The areas are a list at the left of Settings now, each with a line on what it holds.
+- 2026-12-01 13:45, on the to-dos under the roadmap: "it's not clear how the todos there work or how one would want to interact with them."
+  Nothing changed yet; what a to-do is for is open.
