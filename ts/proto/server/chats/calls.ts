@@ -125,6 +125,11 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
           "This prototype cannot check this project. Create a new project to have checks.",
         );
       if (of === "record") return checks.again(log, seeder, about);
+      const waits = log.events.some(
+        (event) => event.kind === "call" && event.tool === "propose" && event.id === about,
+      );
+      if (of !== "roadmap" || !waits || standing(log).asked.length === 0)
+        throw new Error("Nothing waits to be checked here. Reload the page.");
       if (!judge)
         throw new Error(
           "Nothing was checked: no check is set up. Start the prototype with a real session to turn checks on.",
