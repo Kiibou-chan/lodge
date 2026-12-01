@@ -65,7 +65,7 @@ ${p.choices.length > 0 ? `Choices:\n${list(p.choices)}` : "No choices are offere
 
 Questions:
 A: Does the point ask more than one thing, so that one answer cannot settle it?
-${p.several || p.choices.length === 0 ? "" : "B: Can two of the choices be true together, so that taking one is the wrong form of answer?\n"}${
+${p.several || p.choices.length === 0 ? "" : 'B: Can two of the choices be true together, so that taking one is the wrong form of answer? A choice that joins others, such as "Both", shows that they can.\n'}${
   p.later
     ? `C: The assistant leaves this point for later, when one part of the project is planned. The project is done in parts${p.parts.length > 0 ? `: ${p.parts.map((each) => `"${each}"`).join(", ")}` : ""}. Would one of the answers add a part, take one away, or change their order? Then the point cannot wait.\n`
     : ""

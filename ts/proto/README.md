@@ -618,12 +618,15 @@ What the reading found: the session had marked a record as its own wherever her 
   It enters the form when she creates the part's plan or presses "Ask now" (`server/chats/points.ts`); no session turn is needed for that.
   A roadmap is not proposed while a waiting point belongs to no part, and its proposal says how many points wait.
   A plan's page lists the open points of its part.
+- **A choice that joins others is refused** (`server/chats/choices.ts`), after her "both of these could be multiple choice instead of three answers" on two points that offered two answers and "Both" as a third.
+  A point could take several choices already; the session had not used it.
+  "Both", "All of them", and a choice that names two of the others are refused with the advice to give `several`, and the check of an open point reads such a choice as a sign that the choices hold together.
 - **From her visual review of the same chat**: an answer shows the choices she took with a tick and her own words set apart; a record replaced before she wrote again leaves no line; a proposal that waits further up is pointed at from the chat's end; an answered rename says the name; the header says once what waits; a part's line keeps its row with a long name; runs of the roadmap's check that ended the same are said once, and a run she started says so.
 
 Not built: nothing stops a session from marking a record from an answer as its own, the instructions alone ask for it; a waiting point cannot be sent back to waiting once it is asked; a point without a part that waits before the roadmap shows in the outline only.
 The agent's choices, not hers: that a waiting point enters the form when the plan is created and not earlier, that it holds up neither the roadmap nor other parts, and that a point that waits needs a part once the project has parts.
 
-Checked on a scratch server with a stand-in command for the model: a record from an answer of a choice and a note was confirmed; a waiting point stayed out of the form, refused a roadmap while it had no part, showed at its part, and entered the form by "Ask now" and by the part's plan; her chat's copy at desk and phone width.
+Checked on a scratch server with a stand-in command for the model: a record from an answer of a choice and a note was confirmed; a waiting point stayed out of the form, refused a roadmap while it had no part, showed at its part, and entered the form by "Ask now" and by the part's plan; her chat's copy at desk and phone width; a point with "Both" or with a choice naming two others was refused, and the same point with `several` showed in the form with "Take any that apply".
 Not checked: a turn of a real session under the new instructions, and whether the real model's check tells a point that can wait from one that cannot.
 
 ## Not there yet
@@ -632,6 +635,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-01 16:17, on two open points with "Both" as a third answer: "both of these could be multiple choice instead of three answers"
+  A choice that joins others is refused, so the session gives a point that takes several.
 - 2026-12-01 16:01, on what a session adds to her words: "would it make sense to mark something as confirmed "a database" with an open question "which"? not everything might have to be settled right there and then."
   A record keeps to her words, and the rest is an open point that can wait for its part's plan.
 - 2026-12-01 15:56, on a real chat under the new checks: "how come some of the points are now unconfirmed and some are confirmed?"

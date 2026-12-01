@@ -68,6 +68,7 @@ Writing, all through `chat-call` with a `"tool"`:
   `choices` is a list of two to four short answers where you see them, and `text` then does not list them again; `recommended` repeats the one you would take, word for word.
   `why` is one short reason for the recommendation that the author can weigh; a recommendation without it is refused.
   `several: true` lets the author take more than one choice; leave it out where the choices exclude each other.
+  Where two choices can hold together, give `several: true` and no choice that joins them: a choice such as "Both", "All of them", or one that names two others is refused.
   `part` is the ID of the part the point belongs to.
   `later: true` leaves the point for when its part is planned: the page keeps it at its part, out of the form, and puts it into the form when the author starts that part's plan or takes it up.
   A point may wait when every one of its answers leaves the project's parts and their order the same, such as which database a part uses; a point whose answer could add a part, take one away, or change the order is asked now.

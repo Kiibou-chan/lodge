@@ -1,3 +1,4 @@
+import { combining } from "./choices.ts";
 import type { ChatLog } from "./log.ts";
 import { waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
@@ -129,6 +130,11 @@ export async function sessionCall(
         throw new Error('"recommended" must be one of "choices", word for word');
       if (recommended !== undefined && typeof body["why"] !== "string")
         throw new Error('a recommendation needs "why": one short reason the author can weigh');
+      const both = combining(choices);
+      if (both !== undefined)
+        throw new Error(
+          `the choice "${both}" takes other choices together: leave it out and give "several": true, so that the author takes each one that applies`,
+        );
       const later = body["later"] === true;
       // Once the project has parts, a point that waits says which part's plan it waits for.
       if (later && part() === undefined && standing(log).parts.length > 0)
