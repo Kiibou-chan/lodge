@@ -17,6 +17,11 @@
   max-width: 64rem;
   padding: 0 var(--gap) var(--gap);
 }
+.project-log .empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
 .log-row {
   display: grid;
   grid-template-columns: 3.5rem 4rem minmax(0, 1fr) minmax(0, auto);

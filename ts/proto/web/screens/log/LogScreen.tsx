@@ -2,6 +2,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { Redirect, useLocation } from "wouter-preact";
 import { type LogEntry, readLog } from "../../api/log.ts";
 import { listProjects } from "../../api/records.ts";
+import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
@@ -76,7 +77,7 @@ function Entries({ project }: { readonly project: string }) {
     <>
       <div class="log-tools">
         <Choice legend="Order" options={ORDERS} chosen={order} onChoose={setOrder} />
-        <Choice legend="By" options={BY} chosen={by} onChoose={setBy} />
+        <Choice legend="Done by" options={BY} chosen={by} onChoose={setBy} />
         <fieldset class="chips">
           <legend>Show</legend>
           <button
@@ -90,7 +91,19 @@ function Entries({ project }: { readonly project: string }) {
         </fieldset>
       </div>
       <div class="project-log" ref={box}>
-        {shown.length === 0 && <p class="empty">No entry matches. Change what is shown.</p>}
+        {shown.length === 0 && (
+          <div class="empty">
+            <p>No entries match these filters.</p>
+            <Button
+              onClick={() => {
+                setBy("all");
+                setOpen(false);
+              }}
+            >
+              Show all entries
+            </Button>
+          </div>
+        )}
         <ol>
           {(order === "oldest" ? shown : shown.toReversed()).map((entry) => (
             <LogRow
