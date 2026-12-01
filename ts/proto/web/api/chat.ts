@@ -129,6 +129,8 @@ type Call =
       readonly quote?: string;
     } & Verdict)
   | { readonly tool: "stop" }
+  // The person gave the project another name, outside the chat.
+  | { readonly tool: "rename"; readonly name: string; readonly before: string }
   | { readonly tool: "confirm"; readonly record: string }
   | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }
   | { readonly tool: "reply"; readonly ref: string; readonly thread: string; readonly text: string }
@@ -163,6 +165,9 @@ export const rewindChat = (project: string, to: string) =>
     project,
     to,
   });
+// Gives a project another name; answers with the name its addresses use afterwards.
+export const renameProject = (project: string, name: string) =>
+  call<{ project: string }>("chat-rename", { project, name });
 export const stopTurn = (project: string) => call("chat-stop", { project });
 export const answerProposal = (project: string, item: string, accept: boolean) =>
   call("chat-act", { project, item, accept });

@@ -211,6 +211,19 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     touched(now.project);
     return {};
   };
+  // Gives a project the name the person typed, and notes it in the chat. Answers with the name
+  // its addresses use afterwards.
+  const rename = async (log: ChatLog, label: string) => {
+    const before = deps.label(log.project) ?? log.project;
+    if (label === "" || label === before) return { project: log.project };
+    if (turns.status(log.project))
+      throw new Error("The session is replying. Rename the project when it has finished.");
+    const name = await move(log, freeName(label, log.project)).catch(() => log.project);
+    deps.rename(name, label);
+    logOf(name).put({ kind: "call", by: "person", tool: "rename", name: label, before });
+    touched(name);
+    return { project: name };
+  };
   // Undoes one entry of a project's log, and notes the undo with the calls that did it.
   const undo = async (log: ChatLog, id: string) => {
     const target = log.events.find((event) => event.id === id);
@@ -306,6 +319,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         return session.call(log, body);
       case "chat-recheck":
         return session.again(log, body["of"], body["about"] as string).then(() => ({}));
+      case "chat-rename":
+        return rename(log, (body["name"] as string).trim());
       case "chat-stop":
         checks.drop(log.project);
         if (turns.halt(log)) log.put({ kind: "call", by: "person", tool: "stop" });

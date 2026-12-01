@@ -288,6 +288,13 @@ export function lines(events: readonly ChatEvent[]) {
         return { action: "thread", verb: "Replied in a thread on", about: record(call.ref) };
       case "close":
         return { action: "thread", verb: "Resolved a thread on", about: record(call.ref) };
+      case "rename":
+        return {
+          action: "change",
+          verb: "Renamed the project",
+          before: call.before,
+          now: call.name,
+        };
       case "stop":
         return { action: "stop", verb: "Stopped the session’s reply" };
       case "undo": {

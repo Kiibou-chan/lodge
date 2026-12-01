@@ -9,6 +9,8 @@ export function noticeOf(call: Call, title: string, to = ""): string | null {
   switch (call.tool) {
     case "stop":
       return "You stopped the reply.";
+    case "rename":
+      return `You renamed the project from “${call.before}” to “${call.name}”.`;
     case "confirm":
       return `You confirmed “${title}”.`;
     case "ask":

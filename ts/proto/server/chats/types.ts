@@ -141,6 +141,8 @@ type Call =
       readonly quote?: string;
     } & Verdict)
   | { readonly tool: "stop" }
+  // The person gave the project another name, outside the chat.
+  | { readonly tool: "rename"; readonly name: string; readonly before: string }
   // What was done to a record of this chat or in a thread on one, beside the chat.
   | { readonly tool: "confirm"; readonly record: string }
   | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }

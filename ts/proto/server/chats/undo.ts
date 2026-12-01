@@ -63,7 +63,26 @@ export function wayBack(events: Events, target: ChatEvent): Way {
   const calls = (...made: Fresh[]): Way => ({ kind: "calls", calls: made });
   const again = (what: string) => refused(`${what} again later. Undo that change first.`);
 
+  // Whether the project was given another name after the target.
+  const renamed = () =>
+    later.some(
+      (event) =>
+        event.tool === "rename" ||
+        (event.tool === "answer" &&
+          event.accept &&
+          events.some(
+            (each) =>
+              each.id === event.proposal &&
+              each.kind === "call" &&
+              each.tool === "propose" &&
+              each.operation === "project-rename",
+          )),
+    );
+  const RENAMED = again("The project was renamed");
+
   switch (target.tool) {
+    case "rename":
+      return renamed() ? RENAMED : { kind: "rename", label: target.before };
     case "part": {
       const id = target.id;
       if (!now.parts.some((part) => part.id === id)) return { kind: "none" };
@@ -171,21 +190,7 @@ export function wayBack(events: Events, target: ChatEvent): Way {
       if (proposal.operation === "task-new") return refused(NO_PLANS);
       if (proposal.operation === "project-rename") {
         if (target.before === undefined) return { kind: "none" };
-        const renamed = later.some(
-          (event) =>
-            event.tool === "answer" &&
-            event.accept &&
-            events.some(
-              (each) =>
-                each.id === event.proposal &&
-                each.kind === "call" &&
-                each.tool === "propose" &&
-                each.operation === "project-rename",
-            ),
-        );
-        return renamed
-          ? again("The project was renamed")
-          : { kind: "rename", label: target.before };
+        return renamed() ? RENAMED : { kind: "rename", label: target.before };
       }
       const planned = events.find(
         (event): event is Extract<Call, { tool: "part-plan" }> =>

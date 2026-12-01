@@ -404,6 +404,8 @@ From her first real chat (2026-11-30): "some of the questions should be settled 
 - **A rename gives the project its new name as its address** (her, 2026-11-30: "I don't like it that the address is the first temporary one").
   lodge's server has no rename, since a project's name is its key, so the prototype makes the project anew under the new name and moves its rows over; the earlier name still leads to it.
   Going back to before a rename gives the project its earlier name, label, and address again (her, 2026-11-30: "so a rename can't be rewound currently?").
+- **She can rename a project herself**, in Settings under Project (her, 2026-12-01: "Can I also manually change the project name?").
+  It is the same move as an accepted rename, noted in the chat as a call of hers (`rename`), listed in the Log, and undone there; it is refused while the session replies.
 - **From the chat to the plan** (her, 2026-11-30: "it's not entirely clear from the chat action what clicking the button would do", and "having to first figure out where to navigate and finding a quite bare page without a lot of context is not great").
   A proposal's line says what accepting does; once accepted it carries a button that opens the plan (her answer to HAND-1: "stay in the chat but have some obvious button where the plan accept action was to open the planning page").
   The plan's page says that it came from the project chat, links back, and lists what the chat had settled (`web/screens/tasks/FromChat.tsx`).
@@ -603,6 +605,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-01 15:43, on the project's name, which only a session's proposal could change: "Can I also manually change the project name?"
 - 2026-12-01 14:45, after a real chat of hers was read back: "I'm also wondering if more things could benefit from an automatic review step."
   Records in her words, open points, and the reply are checked now, and every run of the roadmap's check is kept.
 - 2026-11-30 12:04, on the three looks (PROTO-2): "Console, but I like the option generally to be able to change the look/theme".

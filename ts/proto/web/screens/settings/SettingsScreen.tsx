@@ -1,11 +1,19 @@
 import { SpellCheck, Tag, Workflow } from "lucide-preact";
 import { Link } from "wouter-preact";
+import { labelOf } from "../../state/marks.ts";
 import { useScope } from "../../state/scope.ts";
 import { RulesScreen } from "../rules/RulesScreen.tsx";
 import { MarkEditor } from "./MarkEditor.tsx";
+import { NameEditor } from "./NameEditor.tsx";
 
 const TABS = [
-  { id: "project", label: "Project", what: "The project's symbol", path: "/settings", icon: Tag },
+  {
+    id: "project",
+    label: "Project",
+    what: "The project's name and symbol",
+    path: "/settings",
+    icon: Tag,
+  },
   {
     id: "rules",
     label: "Writing rules",
@@ -28,9 +36,14 @@ function ProjectSettings() {
   return (
     <div class="settings-body">
       {scope ? (
-        <MarkEditor project={scope} />
+        <>
+          <NameEditor key={`${scope}/${labelOf(scope)}`} project={scope} />
+          <MarkEditor project={scope} />
+        </>
       ) : (
-        <p class="empty">Open a project to set its symbol.</p>
+        <p class="empty">
+          The name and symbol of a project appear here. Open a project to set them.
+        </p>
       )}
       <p class="meta">Passkeys, agent tokens, and machines are not in this prototype.</p>
     </div>
@@ -49,7 +62,7 @@ interface Props {
   // The writing rule a finding linked to.
   readonly rule?: string | undefined;
 }
-// What is set up once and opened rarely: the project's mark, the writing rules, and the workflow.
+// What is set up once and opened rarely: the project's name and mark, the writing rules, and the workflow.
 export function SettingsScreen({ tab, rule }: Props) {
   return (
     <section class="screen settings">

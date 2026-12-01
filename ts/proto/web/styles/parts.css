@@ -174,9 +174,31 @@ dt {
 }
 .settings-body {
   display: grid;
+  align-content: start;
   gap: var(--gap);
   padding: var(--pad);
   max-width: 44rem;
+}
+.name-editor {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.name-editor input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5em 0.65em;
+}
+.name-editor p {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 .mark-editor {
   display: grid;
