@@ -10,9 +10,10 @@ import { SessionRedirect } from "./screens/sessions/SessionRedirect.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
 import { loadMarks } from "./state/marks.ts";
+import { renewed } from "./state/oldAddress.ts";
 import { loadPerson } from "./state/person.ts";
 import { lastPlace, notePlace } from "./state/places.ts";
-import { ALL } from "./state/scope.ts";
+import { ALL, baseOf, scopeIn } from "./state/scope.ts";
 import { startPolling } from "./state/waiting.ts";
 
 export function App() {
@@ -21,21 +22,40 @@ export function App() {
     void loadMarks();
     return startPolling();
   }, []);
-  // Every address starts with the scope: all projects, or one project's name.
+  // An address inside one project starts with `/projects/<name>`; any other shows all projects.
   const [path] = useLocation();
   const first = path.split("/")[1] ?? "";
-  const scoped = first !== "" && !PLACES.some((place) => place.path === `/${first}`);
+  const scope = scopeIn(path);
+  const placed = first === "projects" ? scope !== null : PLACES.some((p) => p.path === `/${first}`);
   useEffect(() => {
-    if (scoped && path.split("/").length > 2) notePlace(first, path);
-  }, [scoped, first, path]);
+    if (placed) notePlace(scope ?? ALL, path);
+  }, [placed, scope, path]);
   // The bare address opens where she was last.
-  if (first === "") return <Redirect to={lastPlace() ?? `/${ALL}/waiting`} replace />;
-  if (!scoped) return <Redirect to={`/${ALL}${path}`} replace />;
+  if (first === "") return <Redirect to={lastPlace() ?? "/waiting"} replace />;
+  if (first === "projects" && scope === null) return <Redirect to="/waiting" replace />;
+  if (!placed) return <Redirect to={renewed(path)} replace />;
   return (
-    <Router base={`/${first}`}>
+    // A change of scope draws every place anew, since each link is written for the scope it is in.
+    <Router base={baseOf(scope)} key={scope ?? ALL}>
       <Frame>
         <Switch>
           <Route path="/waiting/:key?">{(params) => <WaitingScreen selected={params.key} />}</Route>
+          {scope !== null && (
+            <>
+              <Route path="/chat">
+                <ChatPlace project={scope} />
+              </Route>
+              <Route path="/records/:id?">
+                {(params) => <RecordsScreen project={scope} id={params.id} />}
+              </Route>
+              <Route path="/board/:task?">
+                {(params) => <BoardScreen project={scope} task={params.task} />}
+              </Route>
+              <Route path="/log">
+                <LogScreen project={scope} />
+              </Route>
+            </>
+          )}
           <Route path="/chat/:project?">{(params) => <ChatPlace project={params.project} />}</Route>
           <Route path="/records/:project?/:id?">
             {(params) => <RecordsScreen project={params.project} id={params.id} />}

@@ -28,7 +28,8 @@ export function Markdown({ text, project }: Props) {
       ? text
       : text.replace(IDS, (id) => {
           const title = (titleOf(project, id) ?? id).replace(/[[\]]/gu, "");
-          return `[${title}](${base}${pathOf(project, id)})`;
+          const path = pathOf(project, id);
+          return `[${title}](${path.startsWith("~") ? path.slice(1) : `${base}${path}`})`;
         });
   const html = DOMPurify.sanitize(marked.parse(linked, { async: false }));
   return <div class="markdown" dangerouslySetInnerHTML={{ __html: html }} />;

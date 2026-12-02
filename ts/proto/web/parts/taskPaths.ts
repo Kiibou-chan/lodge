@@ -1,5 +1,8 @@
-export const boardPath = (project: string) => `/board/${encodeURIComponent(project)}`;
-export const taskPath = (project: string, task: string) => `${boardPath(project)}/${task}`;
-export const logPath = (project: string) => `/log/${encodeURIComponent(project)}`;
+import { projectPath } from "../state/scope.ts";
+
+export const boardPath = (project: string) => projectPath("board", project);
+export const taskPath = (project: string, task: string) =>
+  projectPath("board", project, `/${task}`);
+export const logPath = (project: string) => projectPath("log", project);
 // The project's chat, which belongs to the project and no task; it has a place of its own.
-export const chatPath = (project: string) => `/chat/${encodeURIComponent(project)}`;
+export const chatPath = (project: string) => projectPath("chat", project);

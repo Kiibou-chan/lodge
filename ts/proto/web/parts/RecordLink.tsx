@@ -1,8 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { Link } from "wouter-preact";
+import { projectPath } from "../state/scope.ts";
 
 export const recordPath = (project: string, id?: string) =>
-  `/records/${encodeURIComponent(project)}${id ? `/${id}` : ""}`;
+  projectPath("records", project, id ? `/${id}` : "");
 
 interface Props {
   readonly project: string;

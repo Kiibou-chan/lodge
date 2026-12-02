@@ -2,9 +2,9 @@ import { Plus } from "lucide-preact";
 import { navigate } from "wouter-preact/use-browser-location";
 import { newProject } from "../api/chat.ts";
 import { Failure } from "../parts/Failure.tsx";
-import { chatPath } from "../parts/taskPaths.ts";
 import { useAction } from "../parts/useAction.ts";
 import { loadMarks } from "../state/marks.ts";
+import { baseOf } from "../state/scope.ts";
 
 // Makes a blank project under a dated name and opens its chat, where its work begins.
 interface Props {
@@ -27,7 +27,7 @@ export function NewProject({ labelled, onMade }: Props) {
             const project = await newProject();
             await loadMarks();
             onMade?.();
-            navigate(`/${project}${chatPath(project)}`);
+            navigate(`${baseOf(project)}/chat`);
           })
         }
       >

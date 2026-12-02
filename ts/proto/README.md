@@ -216,13 +216,14 @@ What is built:
   The project open before the current one is preselected, so P and Enter go back and forth between two; arrows move, Enter opens, Escape closes.
   From the eighth choice on the list says how many more there are, and typing finds them; at phone width the dialogue fills the screen.
 - **The choice narrows every place**: the waiting list and its count, Records, Overview, and Rules (the rules for every project and the project's own), and Records and Overview lose their project chips.
-  The address starts with it (`/all/waiting`, `/kiln/board`), so a narrowed view can be linked and reloaded.
+  An address inside one project starts with `/projects/<name>` and names the project once (`/projects/kiln/board`, `/projects/kiln/records/d-...`); across all projects it starts with the place, and the project follows where a place shows one (`/waiting`, `/chat/kiln`), so a narrowed view can be linked and reloaded.
+  A project can so have any name, a place's included (`web/state/scope.ts`).
+  An address of the earlier form, which started with `all` or the project's name and named the project twice, leads to the new one (`web/state/oldAddress.ts`).
 - **A project's mark** is its first two letters on a colour derived from its name, until it is set under Settings to one of sixteen icons and one of seven colours; a picture is offered there and inactive.
   Rows and items carry the mark and the name while all projects show, and neither inside one project.
 - The mark is a setting the server does not have, so the prototype's server keeps it in memory (`server/marks.ts`); the projects last open are kept by the browser.
 
 Not built: the overview page of one project, a picture as a mark, and marks on the records and task lists.
-A record's or task's address still names its project a second time (`/kiln/records/kiln/d-...`).
 
 ## Every place stays as it was left: what is there
 
@@ -653,6 +654,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 09:02, on a chat's address that named the project twice: "why is the chat url built the way it is?", and then "would it make sense to start with a `projects` part in the url?"
+  Built at her "fix the addresses".
 - 2026-12-01 16:32, on a roadmap proposed while a point of one of its parts was open: "a roadmap should not be shown as suggested while parts of it need more information (as that might change what the roadmap is)."
   Left at her "Not now" that day, and built on 2026-12-02 at her "Implement those points first".
 - 2026-12-01 16:26, on a turn that still runs: "it's a bit confusing when something is shown and I try to interact with it but the turn is not yet over so something new comes along and the ui shifts."

@@ -12,7 +12,7 @@ export function Rail() {
   const scope = useScope();
   const waiting = items.value.filter((item) => scope === null || item.project === scope).length;
   // Each place keeps the address it was left at, so that coming back shows what was open there.
-  const left = (place: string) => `place/${scope ?? ALL}${place}`;
+  const left = (place: string) => `left/${scope ?? ALL}${place}`;
   useEffect(() => {
     const place = PLACES.find((each) => location.startsWith(each.path));
     if (place) remember(left(place.path), location);

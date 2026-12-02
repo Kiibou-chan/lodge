@@ -7,7 +7,7 @@ import { useLoad } from "../parts/useLoad.ts";
 import { labelOf } from "../state/marks.ts";
 import { lastPlaceIn } from "../state/places.ts";
 import { noteOpened, recentScopes } from "../state/recent.ts";
-import { ALL, useScope } from "../state/scope.ts";
+import { ALL, baseOf, useScope } from "../state/scope.ts";
 import { items } from "../state/waiting.ts";
 import { NewProject } from "./NewProject.tsx";
 import { type ProjectChoice, ProjectDialog } from "./ProjectDialog.tsx";
@@ -79,7 +79,7 @@ export function ProjectSwitch() {
           onClose={() => setOpen(false)}
           onOpen={(value) => {
             setOpen(false);
-            navigate(lastPlaceIn(value) ?? `/${value}/${place}`);
+            navigate(lastPlaceIn(value) ?? `${baseOf(value === ALL ? null : value)}/${place}`);
           }}
         />
       )}
