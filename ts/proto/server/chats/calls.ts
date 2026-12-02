@@ -1,5 +1,6 @@
 import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
+import { restsOn } from "./answered.ts";
 import type { TurnChecks } from "./checks.ts";
 import { standingEntries, statementOf } from "./entries.ts";
 import type { Judge } from "./judge.ts";
@@ -145,28 +146,33 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
     const quote = textOf(body, "quote");
     if (result.record !== undefined && quote !== "") {
       const settles = new Set(body["settles"] as string[] | undefined);
-      checks.record(log, result.record, {
-        quote,
-        title: textOf(body, "title"),
-        text: withEarlier(
-          withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
-          tool === "add" && body["extends"] != null,
-          statementOf(log.events, body["extends"]),
-        ),
-        why: textOf(body, "why"),
-        asked: log.events.flatMap((event) =>
-          event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
-            ? [
-                {
-                  text: event.text,
-                  choices: event.choices ?? [],
-                  recommended: event.recommended,
-                  why: event.why,
-                },
-              ]
-            : [],
-        ),
-      });
+      checks.record(
+        log,
+        result.record,
+        {
+          quote,
+          title: textOf(body, "title"),
+          text: withEarlier(
+            withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
+            tool === "add" && body["extends"] != null,
+            statementOf(log.events, body["extends"]),
+          ),
+          why: textOf(body, "why"),
+          asked: log.events.flatMap((event) =>
+            event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
+              ? [
+                  {
+                    text: event.text,
+                    choices: event.choices ?? [],
+                    recommended: event.recommended,
+                    why: event.why,
+                  },
+                ]
+              : [],
+          ),
+        },
+        restsOn(log.events, [...settles], quote).words,
+      );
     }
     if (result.record !== undefined && quote === "")
       checks.assumed(log, result.record, {

@@ -1,4 +1,5 @@
 import type { Seeder } from "../seed/agent.ts";
+import { restsOn } from "./answered.ts";
 import type {
   AssumedAsked,
   Checkers,
@@ -24,6 +25,8 @@ interface Run {
   readonly about: string;
   readonly title: string;
   readonly quote?: string;
+  // The words her confirmation carries once the check finds nothing.
+  readonly words?: string;
   readonly verdict: Promise<Verdict>;
   // Whether a record that came out clean has been confirmed with the person's words.
   confirmed?: boolean;
@@ -109,9 +112,10 @@ export function turnChecks(checkers: Checkers | undefined) {
       if (found.outcome !== "clean")
         standing.push({ ...run, found, holds: run.of !== "entries" && holds(found) });
       const words = run.of === "record" || run.of === "merged";
-      if (!holds(found) && words && run.quote !== undefined && !run.confirmed) {
+      const said = run.words ?? run.quote;
+      if (!holds(found) && words && said !== undefined && !run.confirmed) {
         run.confirmed = true;
-        await seeder.confirm(run.about, run.quote);
+        await seeder.confirm(run.about, said);
       }
     }
     return standing;
@@ -133,13 +137,14 @@ export function turnChecks(checkers: Checkers | undefined) {
   };
   return {
     on: checkers !== undefined,
-    record(log: ChatLog, record: string, asked: RecordAsked) {
+    record(log: ChatLog, record: string, asked: RecordAsked, words: string) {
       if (!checkers) return;
       runsOf(log.project).push({
         of: "record",
         about: record,
         title: asked.title,
         quote: asked.quote,
+        words,
         verdict: checkers.record(asked),
       });
     },
@@ -229,7 +234,9 @@ export function turnChecks(checkers: Checkers | undefined) {
       const added = calls(log.events).find((call) => call.tool === "add" && call.record === record);
       const text = withEntries(statement, added?.tool === "add" ? added.entries : undefined);
       const found = await checkers.record({ quote: last.quote, title, text, asked: [] });
-      if (!holds(found)) await seeder.confirm(record, last.quote);
+      const settles = added?.tool === "add" ? (added.settles ?? []) : [];
+      if (!holds(found))
+        await seeder.confirm(record, restsOn(log.events, settles, last.quote).words);
       log.put({
         kind: "call",
         by: "person",

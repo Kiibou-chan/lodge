@@ -559,7 +559,12 @@ The first version, built from the sketch she called "a good start".
 - **A record from an answer of hers is called "From your answer"**, where it said "In your words".
   The session words every title and statement, and it words the offered choices too: in her chat 11 of 12 records were marked as her words, and 7 of her 9 answers were clicked choices.
   The opened record shows what was asked, her answer, and how she gave it: "An offered choice you took", "Your own words", or both; a record from a message says "From your message", and a merged one "From your earlier answers".
-  Not there: lodge still holds such a record as confirmed by the author once the check finds nothing, although she confirmed nothing. Open.
+- **Answering confirms, and lodge keeps as her words only what she typed.**
+  A record from an answer still stands confirmed once its check finds nothing.
+  The decision's quote holds what she typed and nothing else: an offered choice is the session's wording, so that she took it is one sentence of the session's own in the decision's reasoning ("Asked “…”, the author took the offered choice “…”.").
+  Her confirmation carries what she typed, or "Confirmed by answering in the project chat." where she only took choices.
+  A record from a message keeps the message as her words, and a merged one keeps what she typed for the entries it folds in.
+  Not there: records made before this keep their old quotes, and lodge has no kind of confirmation that says "by answer", so the phrase stands in the field for her words.
 - **A row beside the chat opens under itself.**
   A record with several entries used to open under the first of its rows, wherever she clicked, with all of its rows marked as open; now only the row she clicked is open.
   A row is an entry, so it opens the entry: its statement, the decision it comes from with the entries that decision also made, her words, and the threads; the decision's line in the chat still opens the whole decision with all its entries.
@@ -864,6 +869,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-02 18:42, asked how a record with a clean check should stand (CONF-1): "I do want to be able to confirm things just through answering questions. But the confirmed record should not overstate that and importantly not put provenance to me when the words did not come from me."
 - 2026-12-02 18:36: "check what gets recorded as "in my words" and "written by agent", currently almost every recorded piece of text is written by the agent, and it does not read that way on the records."
   Asked how such a record is named (WORDS-1), she took "From your answer", with what was asked and how she answered in the opened record.
 - 2026-12-02 18:33, on the list beside the chat: "it does not always make sense which entry opens when I open a specific one, like the three under "ways into the tool" right now.", and at 18:35, on the record that then opened under the row: "But why does the entry "comand line tool" have "cli" "mcp" and "web view" under it. I would not expect that to be that way."

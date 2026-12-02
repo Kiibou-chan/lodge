@@ -13,8 +13,14 @@ export interface Note {
   readonly title: string;
   readonly text: string;
   readonly why: string;
-  // Her words the record rests on; without them the session concluded it.
+  // What she typed that the record rests on, which lodge keeps as her words.
   readonly quote?: string;
+  // Whether the record rests on an answer or a message of hers; without it the session concluded
+  // it. `words` is what her confirmation carries, and `account` the session's own sentence on the
+  // offered choices she took.
+  readonly said?: boolean;
+  readonly words?: string;
+  readonly account?: string;
   // The entries of a decision about things that stand side by side; without them the record
   // has one entry, with the record's title and text.
   readonly entries?: readonly EntryNote[];
@@ -172,14 +178,14 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
             ...(n.quote ? { quote: { text: n.quote, where: "project chat", when } } : {}),
           },
           n.text,
-          n.why,
+          n.account ? `${n.why} ${n.account}` : n.why,
         ),
         ...entries.map((each) =>
           entry(each.id, name, each.title, each.text, each.base ? { base: each.base } : {}),
         ),
         ...(first && created.length > 0 ? [area(name, title, intro, created)] : []),
       );
-      if (n.quote && !hold) await s.confirm(record, n.quote);
+      if (n.said && n.words && !hold) await s.confirm(record, n.words);
       const [only] = entries;
       log.put({
         ...call,
@@ -204,7 +210,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
             }
           : {}),
         area: title,
-        basis: n.quote ? "said" : "inferred",
+        basis: n.said ? "said" : "inferred",
         ...(n.follows ? { follows: n.follows } : {}),
       });
       return { record, entries: entries.length > 1 ? entries.map((each) => each.id) : [] };

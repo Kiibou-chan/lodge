@@ -1,4 +1,5 @@
 import type { Followed } from "../preferences/types.ts";
+import { restsOn, wordsOf } from "./answered.ts";
 import { combining } from "./choices.ts";
 import { type Held, heldOf, standingHeld, standingRecords } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
@@ -282,6 +283,10 @@ export async function sessionCall(
       const area = replaced?.area ?? from?.area ?? text("area");
       const intro = typeof body["area_intro"] === "string" ? body["area_intro"] : `About: ${area}.`;
       const quote = body["quote"];
+      const rests =
+        typeof quote === "string" && quote !== ""
+          ? restsOn(log.events, texts("settles"), quote)
+          : undefined;
       const entries = entriesIn(body["entries"], (id) => partOf(log, id).id, replaced);
       if (entries && entries.length > 1 && part() !== undefined)
         throw new Error('a record with several entries takes no "part": give each entry its own');
@@ -291,7 +296,9 @@ export async function sessionCall(
         title: text("title"),
         text: text("text"),
         why: text("why"),
-        ...(typeof quote === "string" && quote !== "" ? { quote } : {}),
+        ...(rests?.typed ? { quote: rests.typed } : {}),
+        ...(rests ? { said: true, words: rests.words } : {}),
+        ...(rests?.account ? { account: rests.account } : {}),
         ...(entries ? { entries } : {}),
         ...(replaced
           ? { replaces: { record: replaced.record, entries: heldOf(replaced).map((h) => h.entry) } }
@@ -305,7 +312,7 @@ export async function sessionCall(
       return made.entries.length > 0 ? made : { record: made.record };
     }
     // One entry takes in further ones, which are retired. Nothing new is said, so the record
-    // rests on her words where every record behind the entries does.
+    // rests on her answers where every record behind the entries does.
     case "merge": {
       const standingNow = standingHeld(log.events);
       const held = (key: string) => standingNow.find((each) => each.key === record(key)) as Held;
@@ -316,21 +323,25 @@ export async function sessionCall(
           'merge folds other entries into "into": name at least one in "entries", and not "into" itself',
         );
       const behind = [...new Set([into, ...folded].map((each) => each.record))];
-      const quotes = await Promise.all(behind.map(tools.quoteOf));
-      const from = standingRecords(log.events).find((each) => each.record === into.record);
+      const typed = (await Promise.all(behind.map(tools.quoteOf))).flatMap((each) => each ?? []);
+      const records = standingRecords(log.events);
+      const from = records.find((each) => each.record === into.record);
       const area = from?.area ?? "";
-      const said = quotes.every((each) => each !== undefined);
+      const said = behind.every(
+        (id) => records.find((each) => each.record === id)?.basis === "said",
+      );
       const made = await tools.add({
         area: [slug(area), area, `About: ${area}.`],
         title: text("title"),
         text: text("text"),
         why: text("why"),
-        ...(said ? { quote: quotes.join("\n") } : {}),
+        ...(typed.length > 0 ? { quote: typed.join("\n") } : {}),
+        ...(said ? { said: true, words: wordsOf(typed) } : {}),
         extends: into,
         merges: folded,
         follows,
       });
-      return { record: made.record, ...(said ? { quote: quotes.join("\n") } : {}) };
+      return { record: made.record, ...(said ? { quote: wordsOf(typed) } : {}) };
     }
     case "reply": {
       const thread = text("thread");
