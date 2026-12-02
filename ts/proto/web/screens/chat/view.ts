@@ -91,6 +91,9 @@ export type Proposed = Placed & {
   readonly changed: number;
   // Whether the turn that proposed it still runs.
   readonly running: boolean;
+  // Whether a roadmap waits for open points that are asked now: an answer could change its parts.
+  // The server reads the same from the same list (server/chats/points.ts).
+  readonly blocked: boolean;
 };
 // The runs of the roadmap's check before and after a proposal, as one line.
 export type RoadmapChecked = Placed & {
@@ -292,6 +295,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           waiting: 0,
           changed: answer ? 0 : (checks.changed.get(id) ?? 0),
           running: false,
+          blocked: false,
         });
         break;
       }
@@ -341,13 +345,14 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     waits: point.waits && point.state === "open" && !planned.has(point.part ?? ""),
   }));
   const waiting = listed.filter((point) => point.waits).length;
+  const blocked = listed.some((point) => point.state !== "settled" && !point.waits);
   return {
     ...chat,
     items: items.map((item, at) => {
       if (item.kind !== "action" && item.kind !== "record") return item;
       const running = chat.state === "working" && at >= lastOwn;
       return item.kind === "action" && item.operation === "roadmap"
-        ? { ...item, running, waiting }
+        ? { ...item, running, waiting, blocked: blocked && item.state === "asks" }
         : { ...item, running };
     }),
     points: listed,

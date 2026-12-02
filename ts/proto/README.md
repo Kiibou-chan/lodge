@@ -629,6 +629,11 @@ What the reading found: the session had marked a record as its own wherever her 
   She chose this over showing nothing until the end, and over the page as it was with nothing moving above her cursor.
   While the session works, a record of its turn says "Not final yet" and cannot be confirmed, a proposal shows without its buttons, and the open points show as their questions only, headed "Open points so far" (`web/screens/chat/PointsSoFar.tsx`).
   The form, the buttons, and "Confirm" appear when the turn has ended.
+  The server refuses the same while a turn runs: an answer to open points, an answer to a proposal, and the confirmation of a record the turn wrote (`server/chats/guard.ts`).
+- **A roadmap waits for the open points.**
+  A roadmap proposal is refused while a point that is asked now is open, a point whose record is held included, since its answer could change the parts (`askedNow` in `server/chats/points.ts`).
+  A proposal that waits when such a point comes up shows without its buttons and says "Answer the open points first: the answers may change the parts.", and the server refuses its acceptance.
+  A point that waits for its part's plan holds nothing back.
 - **From her visual review of the same chat**: an answer shows the choices she took with a tick and her own words set apart; a record replaced before she wrote again leaves no line; a proposal that waits further up is pointed at from the chat's end; an answered rename says the name; the header says once what waits; a part's line keeps its row with a long name; runs of the roadmap's check that ended the same are said once, and a run she started says so.
 
 Not built: nothing stops a session from marking a record from an answer as its own, the instructions alone ask for it; a waiting point cannot be sent back to waiting once it is asked; a point without a part that waits before the roadmap shows in the outline only.
@@ -636,9 +641,11 @@ The agent's choices, not hers: that a waiting point enters the form when the pla
 
 Checked on a scratch server with a stand-in command for the model: a record from an answer of a choice and a note was confirmed; a waiting point stayed out of the form, refused a roadmap while it had no part, showed at its part, and entered the form by "Ask now" and by the part's plan; her chat's copy at desk and phone width; a point with "Both" or with a choice naming two others was refused, and the same point with `several` showed in the form with "Take any that apply"; a record with a finding about its reasoning only was sent back once, confirmed, and left no check in the chat.
 The page of a running turn was looked at with the chat's state set to working in the browser, since the scratch server runs no session: no form, no buttons, and both back once the state was idle.
-Not built: the server still takes an answer or a confirmation sent while a turn runs, and the roadmap's page is unchanged.
+Checked on a scratch server by calls: an answer and a proposal's answer were refused while a turn ran, a roadmap proposal was refused while a point was open and taken once it was settled, and a point opened after it took the proposal's buttons and had its acceptance refused.
+Checked with a real session on a made-up project, two turns: its first reply offered a third choice that joined two others, the point's check found it, and the session put the point again as one that takes several; an answer sent while the second turn ran was refused; with a point still open, the session proposed no roadmap.
 Checked with the real model on two made-up records: one whose reasoning repeats the recommendation's reason came out clean, and one that gave an invented reason as hers came out as a finding about the reasoning.
-Not checked: a turn of a real session under the new instructions, and whether the real model's check tells a point that can wait from one that cannot.
+Not checked: a real session's roadmap proposal being refused for an open point, and whether the real model's check tells a point that can wait from one that cannot.
+Not built: the roadmap's page in Overview is unchanged for a running turn, and a choice that joins others in words the rule does not know, such as "On both, with the same list", is left to the point's check.
 
 ## Not there yet
 
@@ -647,7 +654,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 ## The author's reactions
 
 - 2026-12-01 16:32, on a roadmap proposed while a point of one of its parts was open: "a roadmap should not be shown as suggested while parts of it need more information (as that might change what the roadmap is)."
-  Not built, at her "Not now": a roadmap proposal is still refused only where a point left for later belongs to no part, and an open point that is asked now does not stop it.
+  Left at her "Not now" that day, and built on 2026-12-02 at her "Implement those points first".
 - 2026-12-01 16:26, on a turn that still runs: "it's a bit confusing when something is shown and I try to interact with it but the turn is not yet over so something new comes along and the ui shifts."
   Asked which of three ways (TURN-1), she took: live but read-only until the turn ends.
 - 2026-12-01 16:22, on a record held although it said what she had chosen: "see the automatic check there, why was that decided that way? I explicitly answered that above"

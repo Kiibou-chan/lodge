@@ -1,0 +1,48 @@
+import { askedNow } from "./points.ts";
+import type { ChatEvent } from "./types.ts";
+
+type Events = readonly ChatEvent[];
+const WORKING = "The session is still working.";
+
+// The records the running turn has written so far: those added since the person last wrote or
+// answered. The session may yet replace one. The page reads the same from the same list
+// (web/screens/chat/view.ts).
+function ofTurn(events: Events): ReadonlySet<string> {
+  const own = events.findLastIndex(
+    (event) => event.by === "person" && (event.kind === "message" || event.tool === "respond"),
+  );
+  return new Set(
+    events
+      .slice(own + 1)
+      .flatMap((event) => (event.kind === "call" && event.tool === "add" ? [event.record] : [])),
+  );
+}
+
+// Why the person cannot do this in a chat yet, as the page shows it; null where she can. What a
+// running turn wrote is not final, and a roadmap is not set up while an answer could change it.
+export function notYet(
+  events: Events,
+  working: boolean,
+  operation: string,
+  body: Readonly<Record<string, unknown>>,
+): string | null {
+  if (working && operation === "chat-respond")
+    return `${WORKING} Answer the open points when it has finished.`;
+  if (working && operation === "chat-act")
+    return `${WORKING} Answer the proposal when it has finished.`;
+  if (working && operation === "confirm") {
+    const written = ofTurn(events);
+    if ((body["ids"] as readonly string[]).some((id) => written.has(id)))
+      return `${WORKING} Confirm the record when it has finished.`;
+  }
+  const roadmap = events.some(
+    (event) =>
+      event.kind === "call" &&
+      event.tool === "propose" &&
+      event.id === body["item"] &&
+      event.operation === "roadmap",
+  );
+  if (operation === "chat-act" && body["accept"] === true && roadmap && askedNow(events).length > 0)
+    return "Answer the open points first: the answers may change the parts.";
+  return null;
+}

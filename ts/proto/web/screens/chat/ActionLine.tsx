@@ -80,8 +80,11 @@ export function ActionLine({ project, item, onChanged }: Props) {
           </p>
         )}
         {item.running && <p class="meta">Answer after the session has finished.</p>}
+        {item.blocked && !item.running && (
+          <p class="meta">Answer the open points first: the answers may change the parts.</p>
+        )}
       </div>
-      {!item.running && (
+      {!item.running && !item.blocked && (
         <span class="button-row">
           {item.changed > 0 && (
             <Button disabled={action.pending} onClick={() => void check()}>

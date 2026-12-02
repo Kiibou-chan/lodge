@@ -1,6 +1,6 @@
 import { combining } from "./choices.ts";
 import type { ChatLog } from "./log.ts";
-import { waitingPoints } from "./points.ts";
+import { askedNow, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
 import type { sessionTools } from "./tools.ts";
@@ -19,9 +19,14 @@ const slug = (title: string) =>
     .replace(/[^a-z0-9]+/gu, "-")
     .replace(/^-|-$/gu, "");
 
-// Why a roadmap cannot be proposed yet where a point that waits belongs to no part; null where
-// every waiting point has its part.
-export function unplacedPoints(log: ChatLog): string | null {
+// Why a roadmap cannot be proposed yet: a point that is asked now is not settled, so its answer
+// could still change the parts, or a point that waits belongs to no part. Null where neither holds.
+export function roadmapTooEarly(log: ChatLog): string | null {
+  const open = askedNow(log.events);
+  if (open.length > 0) {
+    const one = open.length === 1;
+    return `${open.map((each) => each.id).join(", ")} ${one ? "is" : "are"} asked now and not settled, and ${one ? "its answer" : "their answers"} could change the parts: propose the roadmap in a turn after ${one ? "it is" : "they are"} settled, and end this turn without it`;
+  }
   const { ofPoint } = standing(log);
   const apart = waitingPoints(log.events).filter((each) => !ofPoint.has(each.id));
   if (apart.length === 0) return null;
@@ -166,8 +171,8 @@ export async function sessionCall(
         );
       if (operation === "roadmap" && !standing(log).parts.some((e) => e.state === "proposed"))
         throw new Error("no part waits to be proposed: name the parts with part first");
-      const unplaced = operation === "roadmap" ? unplacedPoints(log) : null;
-      if (unplaced !== null) throw new Error(unplaced);
+      const early = operation === "roadmap" ? roadmapTooEarly(log) : null;
+      if (early !== null) throw new Error(early);
       const made = tools.propose(
         operation as Proposable,
         operation === "roadmap" ? "" : text("title"),

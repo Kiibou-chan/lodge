@@ -6,6 +6,7 @@ import type { Seeder } from "../seed/agent.ts";
 import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
+import { notYet } from "./guard.ts";
 import { historyOf } from "./history.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
@@ -362,7 +363,15 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
             ? view(log)
             : { ...view(log), movedFrom: body["project"] as string },
         );
+      const why = notYet(log.events, turns.status(log.project) !== undefined, operation, body);
+      if (why !== null) return Promise.reject(new Error(why));
       return act(log, operation, body)?.finally(() => touched(log.project));
+    },
+    // Why the person cannot do this to a record of a chat yet; null where she can.
+    notYet(operation: string, body: Record<string, unknown>): string | null {
+      const log = logs.get(body["project"] as string);
+      if (!log) return null;
+      return notYet(log.events, turns.status(log.project) !== undefined, operation, body);
     },
     witness,
     touched,

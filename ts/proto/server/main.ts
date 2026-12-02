@@ -91,6 +91,8 @@ async function api(operation: string, sent: Record<string, unknown>): Promise<Re
     return Response.json({
       result: await runAsSession(ask, body["project"] as string, body["session"] as string),
     });
+  const why = chats.notYet(operation, body);
+  if (why !== null) throw new Error(why);
   const response = (await world.asPerson(operation, body)) as Response;
   if (response.ok) chats.touched(body["project"] as string);
   if (response.ok && WITNESSED.has(operation))

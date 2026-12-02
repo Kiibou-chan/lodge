@@ -3,7 +3,7 @@ import type { TurnChecks } from "./checks.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
 import { reviewRoadmap, sentBack } from "./review.ts";
-import { sessionCall, unplacedPoints } from "./session.ts";
+import { roadmapTooEarly, sessionCall } from "./session.ts";
 import { standing } from "./standing.ts";
 import { sessionTools } from "./tools.ts";
 import type { chatTurns } from "./turns.ts";
@@ -75,8 +75,8 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
         const waits = standing(log).parts.some((part) => part.state === "proposed");
         const roadmapAsked = tool === "propose" && body["operation"] === "roadmap";
         // A roadmap that is refused anyway is not checked first.
-        const unplaced = roadmapAsked ? unplacedPoints(log) : null;
-        if (unplaced !== null) return { error: unplaced };
+        const early = roadmapAsked ? roadmapTooEarly(log) : null;
+        if (early !== null) return { error: early };
         const checked =
           judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };
         if ("error" in checked) return checked;

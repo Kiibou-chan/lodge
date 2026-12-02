@@ -42,3 +42,11 @@ export function waitingPoints(events: Events): readonly Asked[] {
       point.later === true && !taken.has(point.id) && !planned.has(ofPoint.get(point.id) ?? ""),
   );
 }
+
+// The open points that are asked now: nothing has settled them, and none waits for a part's plan.
+// An answer to one could change the project's parts. The page reads the same from the same list
+// (web/screens/chat/view.ts).
+export function askedNow(events: Events): readonly Asked[] {
+  const waiting = new Set(waitingPoints(events).map((point) => point.id));
+  return openPoints(events).filter((point) => !waiting.has(point.id));
+}

@@ -111,6 +111,8 @@ The first chat of a project ends in its roadmap, and not in a plan: once the cha
 Three to seven parts are the usual size; a part is large enough to get a plan of its own.
 A part rests on what the chat holds: its line says nothing that its records and open points do not back, and what the chat has not settled about a part is an `open-point` of that part.
 A part that needs something another part builds comes after it.
+A roadmap is not proposed while a point that is asked now is open, since its answer could change the parts: such a proposal is refused, so end the turn with the points and propose the roadmap in a turn after they are settled.
+A point that waits for its part's plan (`later`) does not hold the roadmap back.
 A `roadmap` proposal is checked before the author sees it, and comes back once as a refusal with what the check found: fix what you agree with, in place or by naming the parts again, and propose again.
 The author starts each part's plan on the roadmap, so you do not propose `task-new` for a part, and `task-new` is refused while the project has no parts.
 When the author asks what comes next and the project has no roadmap, the roadmap comes next.
