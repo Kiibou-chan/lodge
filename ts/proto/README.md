@@ -379,6 +379,13 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
 - **Its instructions** are [SESSION-CHAT.md](SESSION-CHAT.md), in place of a system prompt; its only tools are the chat's own calls, which a small tool server ([toolServer.ts](server/chats/toolServer.ts)) lists and passes on; it has no shell, and it runs outside the repository.
 - **A turn's input** is everything she said and did since the session's last turn; what arrives while a turn runs starts the next one.
 - **`chat-call`** is how the session makes its calls (`server/chats/session.ts`); a refusal comes back as an answer it can read.
+- **The tool server** speaks only the part of the Model Context Protocol that listing and calling tools needs, written by hand: the official library brings a web framework and about fifteen more packages for four kinds of message.
+- **While a turn runs**, the end of the chat says "The session is working" with a clock for the whole turn, and under it a list of what the turn has done and is doing, each line with its time, after the working row and the progress box of gloss (`web/screens/chat/WorkingTurn.tsx`, `turnRows.ts`).
+  Calls of one kind in a row are one line with a count.
+  A line's time runs from the end of the line before it, so it holds the thinking that led to its calls, and the times add up to the turn's.
+  Between two calls the server sees nothing, and the line says "Thinking".
+  The server keeps the steps only while the turn runs (`server/chats/progress.ts`); the list goes when the turn ends.
+  Not built: a progress bar, since a session here has no task list, and what the session thinks between its calls.
 - **`replace`** was added after the first real turns: asked to correct a record, the session could only add a second one, and said so.
 
 First real turns, on a made-up seed swap and a made-up word counter: the session added one record per thing said, kept its list of open points up to date every turn, asked one question back each turn, proposed a rename when asked for a name, and set no heading at all.
@@ -712,6 +719,12 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 12:18, on how much the turn indicator shows, after I had described gloss as a label and a clock only: "as in gloss", then, of the choice with the step list: "that would be C I think", "or close to it"
+- 2026-12-02 12:16, on the session's tools: "and real tools means an mcp server right?"
+- 2026-12-02 12:15: "And we should think about what other tools the session gets", "like web search or similar"
+- 2026-12-02 12:14, on finding out why a stopped turn lost a record: "I don't think we have to look at that if it's trying to find out about problems the new tooling should fix anyways."
+- 2026-12-02, on a turn that waited in a loop of shell commands: "Why was it even running any shell commands?"
+- 2026-12-02, on a long turn: "look at gloss, that has a per turn indicator of what the agent is currently doing and how long the turn has been going for. With turns becoming longer that would be good to have."
 - 2026-12-02 11:55, on "Answer after the session has finished.": "turn not session"
 - 2026-12-02 11:52, on the icon for what a preference shaped: "this should be small and not clutter or get in the way"
 - 2026-12-02 11:51, on showing that a preference applied: "I think what I would do is have some small icon or indicator at each item/message this applied to and interacting with that would open a menu that offers to show this information."

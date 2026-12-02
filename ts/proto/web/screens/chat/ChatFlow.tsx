@@ -3,7 +3,7 @@ import { Fragment } from "preact";
 import { Link } from "wouter-preact";
 import { markSeen } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
-import { Entry, Notice, Working } from "../../parts/chat/Entry.tsx";
+import { Entry, Notice } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { stamp } from "../../parts/stamp.ts";
@@ -19,6 +19,7 @@ import { PointsSoFar } from "./PointsSoFar.tsx";
 import { RecordLine } from "./RecordLine.tsx";
 import { useSeen } from "./useSeen.ts";
 import type { ChatView, Proposed } from "./view.ts";
+import { WorkingTurn } from "./WorkingTurn.tsx";
 
 interface Props {
   readonly chat: ChatView;
@@ -224,7 +225,7 @@ export function ChatFlow(props: Props) {
         )}
         {chat.state === "working" && (
           <li>
-            <Working text={chat.status} />
+            <WorkingTurn chat={chat} />
           </li>
         )}
         {above && chat.state !== "working" && (

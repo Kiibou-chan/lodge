@@ -15,6 +15,7 @@ import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
 import { offerAct } from "./offers.ts";
+import { named } from "./progress.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
@@ -123,7 +124,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       // The person's events the chat can go back to.
       rewindable: [...log.marks.keys()],
       ...(status !== undefined
-        ? { state: "working", status }
+        ? { state: "working", status, turn: turns.progress(log.project) }
         : waits > 0
           ? {
               state: "asks",
@@ -350,7 +351,9 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         });
       }
       case "chat-call":
-        return session.call(log, body);
+        return turns.step(log.project, String(body["tool"]), named(body), () =>
+          session.call(log, body),
+        );
       case "chat-recheck":
         return session.again(log, body["of"], body["about"] as string).then(() => ({}));
       case "chat-rename":
@@ -405,6 +408,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     },
     witness,
     touched,
+    step: turns.step,
     nameOf,
     // Brings back the chats kept from earlier runs, each with its project as it stood.
     async resume() {

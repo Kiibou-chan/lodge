@@ -1,4 +1,5 @@
 import type { Followed } from "../preferences/types.ts";
+import type { Progress } from "./progress.ts";
 
 // A project's chat as a session would read it back: what was said, and each call to lodge that
 // the person or the session made in it. The page draws from this list alone. The server keeps no
@@ -211,6 +212,8 @@ export interface Chat {
   // asks: a proposal waits for her; working: a turn runs; idle: waits for her next message.
   readonly state: "asks" | "working" | "idle";
   readonly status: string;
+  // The turn that runs, where one does.
+  readonly turn?: Progress | undefined;
   readonly events: readonly ChatEvent[];
   // The events she had on her screen.
   readonly seen: readonly string[];

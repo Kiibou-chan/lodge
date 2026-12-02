@@ -23,12 +23,14 @@ const answered = (text: string, isError: boolean) => ({
   isError,
 });
 
+// What marks a read as the session's, since the page reads through the same operations.
+const BY_SESSION = { by: "session" };
 // One call, as the server answers it. A refusal is an answer the session reads, not a failure.
 async function call(name: string, sent: Readonly<Record<string, unknown>>) {
   const tool = SESSION_TOOLS.find((each) => each.name === name);
   if (!tool) return answered(`no tool "${name}"`, true);
   const [operation, body] = tool.reads
-    ? [name, { ...sent, ...tool.reads, project }]
+    ? [name, { ...sent, ...tool.reads, ...BY_SESSION, project }]
     : ["chat-call", { ...sent, tool: name, project }];
   const response = await fetch(`${origin}/api/v1/${operation}`, {
     method: "POST",

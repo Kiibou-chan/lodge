@@ -177,6 +177,14 @@ export type ChatEvent = Placed &
     | ({ readonly kind: "call" } & Call)
   );
 
+// One call of the session in the turn that runs; one still running has no `to`.
+export interface TurnStep {
+  readonly kind: string;
+  readonly target?: string;
+  readonly from: string;
+  readonly to?: string;
+  readonly refused?: true;
+}
 // A project's chat as a session would read it back: its messages and calls in order. The
 // prototype's server makes the session's side up.
 export interface Chat {
@@ -184,6 +192,8 @@ export interface Chat {
   readonly agent: string;
   readonly state: "asks" | "working" | "idle";
   readonly status: string;
+  // The turn that runs, where one does: when it started, and its calls so far.
+  readonly turn?: { readonly since: string; readonly steps: readonly TurnStep[] };
   readonly events: readonly ChatEvent[];
   // The events the person had on her screen.
   readonly seen: readonly string[];

@@ -1,3 +1,4 @@
+import { elapsed } from "../elapsed.ts";
 import { Markdown } from "../Markdown.tsx";
 import { stamp } from "../stamp.ts";
 
@@ -22,16 +23,28 @@ export function Entry({ project, by, text, at }: Props) {
   );
 }
 
-// The line that stands at the end of a conversation while the session's turn runs.
-export function Working({ text }: { readonly text: string }) {
+// The line that stands at the end of a conversation while the session's turn runs, with how
+// long the turn has run where `since` and `now` say so.
+export function Working({
+  text,
+  since,
+  now,
+}: {
+  readonly text: string;
+  readonly since?: string | undefined;
+  readonly now?: number;
+}) {
   return (
-    <div class="entry working" role="status">
-      {text}
+    <div class="entry working">
+      <span role="status">{text}</span>
       <span class="working-dots" aria-hidden="true">
         <i />
         <i />
         <i />
       </span>
+      {since !== undefined && now !== undefined && (
+        <span class="working-time">{elapsed(now - Date.parse(since))}</span>
+      )}
     </div>
   );
 }

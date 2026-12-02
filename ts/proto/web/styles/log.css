@@ -141,6 +141,38 @@
     animation-delay: 0.4s;
   }
 }
+.working-time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.turn-steps {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.turn-step {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+}
+.turn-step[data-now="true"] {
+  color: var(--ink);
+}
+.turn-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.turn-time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
 .session-state {
   display: inline-flex;
   align-items: center;

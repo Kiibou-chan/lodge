@@ -96,7 +96,15 @@ async function ask(operation: string, body: Record<string, unknown>): Promise<un
   return answer.result;
 }
 
-async function api(operation: string, sent: Record<string, unknown>): Promise<Response> {
+// A read of a session is a step of its turn; the mark that says whose it is goes no further.
+function api(operation: string, { by, ...sent }: Record<string, unknown>): Promise<Response> {
+  if (by !== "session") return answer(operation, sent);
+  return chats.step(chats.nameOf(String(sent["project"])), operation, "", () =>
+    answer(operation, sent),
+  );
+}
+
+async function answer(operation: string, sent: Record<string, unknown>): Promise<Response> {
   // A page or a session may still call a renamed project by its earlier name; only the chat's
   // own read is told so.
   const renamed = typeof sent["project"] === "string" && operation !== "chat-read";
