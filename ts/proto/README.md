@@ -608,10 +608,9 @@ What the reading found: the session had marked a record as its own wherever her 
 - **An answer is read with its point.**
   A choice she took says what the choice says, "Both" takes the choices it points at, and her added words count too.
   A record from an answer quotes the whole answer, and the check reads the quote beside the point and its choices (`server/chats/checkers.ts`).
-- **A record that would say more than she did is split**: the record keeps to her words, and what the session would add becomes an open point with its recommendation.
+- **A record that would say more than she did is split**: the record keeps to her words, and what the session would add is a point of hers or a record of the session's own, by who settles it (see "Who settles what" below).
   Her words: "would it make sense to mark something as confirmed "a database" with an open question "which"? not everything might have to be settled right there and then."
   The session's instructions say so, and so does the send-back of the record check.
-  A record of the session's own is left for a conclusion that no question fits.
 - **An open point can wait** (`later`), after her "there should be a rule for what becomes and open question and what should be settled now. That depends on the point of the step in the project I guess?".
   The rule: a point may wait when every one of its answers leaves the project's parts and their order the same; otherwise it is asked now.
   The check of an open point tests a waiting point against that.
@@ -641,7 +640,18 @@ What the reading found: the session had marked a record as its own wherever her 
   The point stays in the form with "In discussion", the outline says the same, and the chat has a quiet line where it began.
   The reply's check counts a wish to discuss as a question that only a reply which talks about it answers.
   Checked with a real session on a made-up project: an answer "let us discuss this" beside a clear one gave a record for the clear one, `discuss`, and three paragraphs ending in one question; a follow-up question of hers was answered in prose with no call; her stated decision then gave the record with her words and settled the point.
-  Not built: who settles what (STYLE-1) is open, and nothing ends a discussion she simply leaves.
+  Not built: nothing ends a discussion she simply leaves.
+- **Who settles what** (`SESSION-CHAT.md`, "Who settles what"), her answer to STYLE-1.
+  What a person who uses the project would notice is hers: the session asks it as an open point whose choices each carry one line on what taking it means for the project (`means`), and recommends none.
+  The form shows that line under the choice, under "Under each choice: what it means for the project.".
+  A point takes `means` or a recommendation, never both, and the point's check asks whether a recommended point is one she decides and whether a `means` line argues for its choice (`server/chats/checkers.ts`).
+  What only changes how the project is built is the session's: it records it without asking, and the chat lists such records apart, under "Assumed" (`web/screens/chat/blocks.ts`).
+  Each has "Ask me instead" (`web/screens/chat/AssumedLine.tsx`): the record is taken back, the chat says so in a quiet line, and the session's next turn asks it as an open point with `means` and no recommendation (`server/chats/instead.ts`).
+  The button is gone once she confirms the record, and the server refuses the click while a turn runs.
+  A small detail she answers in a moment may still be asked with a recommendation, and a build choice with weight that can wait for its part's plan is a waiting point with one.
+  Checked with a real session on a made-up project, five turns: seven points on what the tool does came with `means` and no recommendation; told that storage did not matter to the author, the session recorded a storage choice of its own, which showed under "Assumed"; "Ask me instead" took it back and the next turn asked it with three choices and their consequences.
+  Looked at on the page at desk width, and the form at phone width.
+  Not built: no check reads a record of the session's own, so nothing but the instructions keeps it from concluding what she would notice; the session cannot take such a record back itself; a made-up session only takes the record back and asks nothing; working preferences that are said once and kept, per person and per project, and the session offering one; the "Assumed" line with its button was not looked at at phone width.
 - **The roadmap stands beside the chat while it forms** (`web/screens/chat/RoadmapCard.tsx`).
   From the first part the session names, a card at the top of the right panel lists the parts in order as they stand now, each with its line, "Needs a mock", what a check found, and how many of its points are open or asked when the part is planned.
   It says "Draft" until the session proposes the roadmap and "Proposed" after; then it holds the session's sentence, "Set up the roadmap", "Not now", and "Check again" where the parts changed since the check, or the reason the buttons are held back.
@@ -669,6 +679,9 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
+  Built as the default; preferences that change it are not built.
+- 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
 - 2026-12-02 09:19, on a chat that sat between guiding and asking: "it sometimes felt like the chat wanted to reach a conclusion quickly even when I said lets discuss no discussion followed and it was just one more question or even simply a non confirmed/open point", and "many questions can be very fine, especially if they concern details that can be answered quickly/easily."
   The instructions had forbidden a question in a reply and made every question an open point; a discussion is now a thing a session can do.
 - 2026-12-02 09:09, on the roadmap proposal as a line in the chat: "when the conversation goes on the proposal becomes outdated and scrolls up. It seems too important/central for this chat to be something that just scrolls away."

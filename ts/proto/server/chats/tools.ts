@@ -34,6 +34,8 @@ export interface PointNote {
   readonly choices?: readonly string[];
   readonly recommended?: string | undefined;
   readonly why?: string | undefined;
+  // What taking each choice means for the project, in the order of the choices.
+  readonly means?: readonly string[];
   readonly several?: boolean;
   readonly part?: string | undefined;
   readonly later?: boolean;
@@ -55,6 +57,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         ...(how.choices?.length ? { choices: how.choices } : {}),
         ...(how.recommended !== undefined ? { recommended: how.recommended } : {}),
         ...(how.why !== undefined ? { why: how.why } : {}),
+        ...(how.means?.length ? { means: how.means } : {}),
         ...(how.several ? { several: true } : {}),
         ...(how.part !== undefined ? { part: how.part } : {}),
         ...(how.later ? { later: true } : {}),

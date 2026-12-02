@@ -1,4 +1,5 @@
 import type { Seeder } from "../seed/agent.ts";
+import { startsTurn } from "./instead.ts";
 import type { ChatLog, TurnMark } from "./log.ts";
 import type { Turn } from "./runner.ts";
 import { sessionTools } from "./tools.ts";
@@ -70,11 +71,7 @@ export function chatTurns(deps: Deps) {
     // A turn that ended without its reply would leave the chat silent.
     else if (!spoke.has(log.project))
       says(log, "The session stopped without replying.\nSend your message again.");
-    const waits = log.events
-      .slice(log.turns.at(-1)?.upTo)
-      .some(
-        (event) => event.by === "person" && (event.kind === "message" || event.tool === "respond"),
-      );
+    const waits = log.events.slice(log.turns.at(-1)?.upTo).some(startsTurn);
     if (waits) void realTurn(log, run);
   };
   // The session's made-up turn: it works for a moment, answers, and adds the first sentence of

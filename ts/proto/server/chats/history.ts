@@ -1,3 +1,4 @@
+import { startsTurn } from "./instead.ts";
 import { type Line, type LogAction, type LogRef, lines, plural } from "./logLines.ts";
 import type { ChatEvent } from "./types.ts";
 import { undos, wayBack } from "./undo.ts";
@@ -61,7 +62,14 @@ function tally(changes: readonly LogEntry[]): string {
 // project the prototype cannot write to offers no undo.
 export function historyOf(events: Events, writable: boolean): readonly LogEntry[] {
   const made = lines(events);
-  const { of, written } = undos(events);
+  const { of, written: undone } = undos(events);
+  // The record that takes another one back for a question is part of the entry that asked for it.
+  const written = new Set([
+    ...undone,
+    ...events.flatMap((event) =>
+      event.kind === "call" && event.tool === "ask-instead" ? [event.with] : [],
+    ),
+  ]);
   const undoOf = (event: Call): Pick<LogEntry, "undo"> => {
     const undone = of.get(event.id);
     if (undone) return { undo: { state: "done", at: undone.at } };
@@ -93,7 +101,7 @@ export function historyOf(events: Events, writable: boolean): readonly LogEntry[
   };
   for (const event of events) {
     // What the person writes ends the session's turn before it.
-    if (event.by === "person" && (event.kind === "message" || event.tool === "respond")) endTurn();
+    if (startsTurn(event)) endTurn();
     const said = made.get(event.id);
     if (event.kind !== "call" || !said || written.has(event.id) || NOT_LOGGED.includes(event.tool))
       continue;

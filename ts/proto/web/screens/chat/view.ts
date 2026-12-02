@@ -36,6 +36,9 @@ export interface Point {
   readonly recommended: string | null;
   // Why the session would take it.
   readonly why: string | null;
+  // What taking each choice means for the project, in the order of the choices; empty where the
+  // session did not say.
+  readonly means: readonly string[];
   // What a check found about the point as it is put.
   readonly notes: readonly string[];
   readonly several: boolean;
@@ -69,6 +72,8 @@ export type Recorded = Placed & {
   readonly seen: boolean;
   // Whether a later record of the chat replaced this one.
   readonly replaced: boolean;
+  // Whether she took it back to decide it herself, so that the session asks it instead.
+  readonly asked: boolean;
   // How the check against her words ended, where it did not come out clean and she has not
   // confirmed the record since.
   readonly check: Verdict | null;
@@ -151,8 +156,15 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   const titles = new Map<string, string>();
   const replaced = new Set<string>();
   const answers = new Map<string, Extract<Call, { tool: "answer" }>>();
+  // The records she took back to decide them herself, and the records that took them back.
+  const asked = new Set<string>();
+  const takings = new Set<string>();
   for (const event of events) {
     if (event.kind !== "call") continue;
+    if (event.tool === "ask-instead") {
+      asked.add(event.record);
+      takings.add(event.with);
+    }
     if (event.tool === "add") {
       titles.set(event.record, event.title);
       if (event.replaces) replaced.add(event.replaces);
@@ -182,7 +194,11 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   let lastOwn = -1;
   for (const event of events) {
     const { id, at } = event;
-    if (event.by === "person" && (event.kind === "message" || event.tool === "respond"))
+    // The server reads a turn's start the same way (server/chats/instead.ts).
+    if (
+      event.by === "person" &&
+      (event.kind === "message" || event.tool === "respond" || event.tool === "ask-instead")
+    )
       lastOwn = items.length;
     if (event.kind === "message") {
       items.push({
@@ -206,6 +222,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           choices: event.choices ?? [],
           recommended: event.recommended ?? null,
           why: event.why ?? null,
+          means: event.means ?? [],
           notes: checks.ofPoint.get(id) ?? [],
           several: event.several === true,
           discussed: false,
@@ -243,6 +260,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           settle(answer.point, { state: "answered", answer: answer.text, discussed: false });
         break;
       case "add": {
+        // The record that takes one back for a question leaves no line of its own.
+        if (takings.has(id)) break;
         // A record replaced before she wrote anything again was never hers to read.
         const earlier = items.findLastIndex(
           (item) => item.kind === "record" && item.record === event.replaces,
@@ -263,6 +282,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           basis: event.basis,
           seen: shown.has(id),
           replaced: replaced.has(event.record),
+          asked: asked.has(event.record),
           check: checks.ofRecord.get(event.record) ?? null,
           settles: (event.settles ?? []).length > 0,
           running: false,

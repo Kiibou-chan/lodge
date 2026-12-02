@@ -211,8 +211,16 @@ export function wayBack(events: Events, target: ChatEvent): Way {
   }
 }
 
-// What the person's confirmation of a taking back carries as her words.
-const BY_UNDO = "Undone in the project's log.";
+// How a taking back is worded: the title of the record that does it, and what the person's
+// confirmation of it carries as her words.
+interface Wording {
+  readonly title: (title: string) => string;
+  readonly why: string;
+}
+const UNDONE: Wording = {
+  title: (title) => `Undone: ${title}`,
+  why: "Undone in the project's log.",
+};
 
 // Takes a record back: writes a decision that replaces it and retires the entry it made, confirms
 // it as the person, whose click asked for it, and notes it in the chat. Answers with the chat's
@@ -221,8 +229,9 @@ export async function takeBack(
   seeder: Seeder,
   log: ChatLog,
   record: Extract<Call, { tool: "add" }>,
+  wording: Wording = UNDONE,
 ) {
-  const title = `Undone: ${record.title}`;
+  const title = wording.title(record.title);
   const made = await seeder.add(
     decision(
       {
@@ -231,10 +240,10 @@ export async function takeBack(
         replaces: [record.record],
       },
       `“${record.title}” no longer applies. No record replaces it.`,
-      BY_UNDO,
+      wording.why,
     ),
   );
-  await seeder.confirm(made, BY_UNDO);
+  await seeder.confirm(made, wording.why);
   return log.put({
     kind: "call",
     by: "person",

@@ -171,6 +171,7 @@
   border-radius: 999px;
   font: inherit;
   color: inherit;
+  background: none;
 }
 .point-choices kbd {
   color: var(--ink-soft);
@@ -181,6 +182,18 @@
 .point-choices button[aria-pressed="true"] {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.point-choices[data-means] {
+  flex-direction: column;
+  align-items: stretch;
+}
+.point-choices[data-means] button {
+  align-items: baseline;
+  border-radius: 0.5rem;
+  text-align: left;
+}
+.point-choices[data-means] .choice-words {
+  display: grid;
 }
 .points-form input {
   width: 100%;
@@ -547,6 +560,22 @@ summary.check-head {
   justify-self: start;
   align-self: flex-start;
   margin-left: 1.6rem;
+  font-size: var(--text-small);
+}
+.assumed-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 0.5rem;
+}
+.assumed-line > :not(.record-line, button) {
+  grid-column: 1 / -1;
+}
+.assumed-line > button:not(.record-line) {
+  font-size: var(--text-small);
+}
+.assumed-hint {
+  padding: 0.15rem 0.5rem;
   font-size: var(--text-small);
 }
 .roadmap-card {

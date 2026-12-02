@@ -8,6 +8,7 @@ import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
 import { notYet } from "./guard.ts";
 import { historyOf } from "./history.ts";
+import { askInstead } from "./instead.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
@@ -322,6 +323,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         );
       case "chat-respond":
         return respond(log, body["answers"] as Answer[]);
+      case "chat-ask-instead": {
+        const seeder = deps.seeders.get(log.project);
+        if (!seeder)
+          throw new Error("This prototype cannot change this project. Use a new project.");
+        // A made-up session has nothing to ask with, so only the record is taken back.
+        return askInstead(seeder, log, body["record"]).then((asked) => {
+          if (deps.runTurn) return hears(log, asked, "");
+          log.put(asked);
+          return {};
+        });
+      }
       case "chat-call":
         return session.call(log, body);
       case "chat-recheck":

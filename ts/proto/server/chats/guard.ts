@@ -1,3 +1,4 @@
+import { startsTurn } from "./instead.ts";
 import { askedNow } from "./points.ts";
 import type { ChatEvent } from "./types.ts";
 
@@ -8,9 +9,7 @@ const WORKING = "The session is still working.";
 // answered. The session may yet replace one. The page reads the same from the same list
 // (web/screens/chat/view.ts).
 function ofTurn(events: Events): ReadonlySet<string> {
-  const own = events.findLastIndex(
-    (event) => event.by === "person" && (event.kind === "message" || event.tool === "respond"),
-  );
+  const own = events.findLastIndex(startsTurn);
   return new Set(
     events
       .slice(own + 1)
@@ -30,6 +29,8 @@ export function notYet(
     return `${WORKING} Answer the open points when it has finished.`;
   if (working && operation === "chat-act")
     return `${WORKING} Answer the proposal when it has finished.`;
+  if (working && operation === "chat-ask-instead")
+    return `${WORKING} Press “Ask me instead” again when it has finished.`;
   if (working && operation === "confirm") {
     const written = ofTurn(events);
     if ((body["ids"] as readonly string[]).some((id) => written.has(id)))

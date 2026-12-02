@@ -15,6 +15,7 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   "open-point": "no",
   "settle-point": "no",
   discuss: "no",
+  "ask-instead": "no",
   respond: "no",
   stop: "no",
   "point-now": "no",

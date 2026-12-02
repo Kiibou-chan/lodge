@@ -67,10 +67,14 @@ export function PointsForm({ project, points, parts, onChanged }: Props) {
                     <span class="tag">{parts.get(point.part)}</span>
                   )}
                 </p>
+                {point.means.length > 0 && (
+                  <p class="meta">Under each choice: what it means for the project.</p>
+                )}
                 {point.choices.length > 0 && (
                   // biome-ignore lint/a11y/useSemanticElements: a fieldset would need a legend twice.
                   <div
                     class="point-choices"
+                    data-means={point.means.length > 0 || undefined}
                     role="group"
                     aria-label={`Choices for: ${point.text}`}
                     onKeyDown={(event) => {
@@ -89,7 +93,12 @@ export function PointsForm({ project, points, parts, onChanged }: Props) {
                         onClick={() => set(toggled(point, draft, choice))}
                       >
                         <kbd>{index + 1}</kbd>
-                        {choice}
+                        <span class="choice-words">
+                          {choice}
+                          {point.means[index] !== undefined && (
+                            <span class="meta">{point.means[index]}</span>
+                          )}
+                        </span>
                         {choice === point.recommended && <span class="meta">Recommended</span>}
                       </button>
                     ))}

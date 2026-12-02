@@ -295,6 +295,12 @@ export function lines(events: readonly ChatEvent[]) {
           before: call.before,
           now: call.name,
         };
+      case "ask-instead":
+        return {
+          action: "remove",
+          verb: "Took back, to be asked instead:",
+          about: record(call.record),
+        };
       case "point-now":
         return {
           action: "restore",

@@ -38,6 +38,8 @@ type Call =
       readonly text: string;
       readonly choices?: readonly string[];
       readonly recommended?: string;
+      // What taking each choice means for the project, one line for each, in their order.
+      readonly means?: readonly string[];
       // Why the session would take it.
       readonly why?: string;
       // Whether more than one choice may be taken.
@@ -50,6 +52,8 @@ type Call =
   // The person took up a point that waited for its part's plan.
   | { readonly tool: "point-now"; readonly point: string }
   | { readonly tool: "discuss"; readonly point: string }
+  // The person wants to decide what the session concluded in a record; `with` took it back.
+  | { readonly tool: "ask-instead"; readonly record: string; readonly with: string }
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   | { readonly tool: "respond"; readonly answers: readonly Answer[] }
   | {
@@ -190,6 +194,9 @@ export const chatOrigin = (project: string, task: string) =>
     // The open points the plan has to settle.
     readonly points: readonly string[];
   } | null>("chat-origin", { project, task });
+// Takes back a record the session concluded, and has the session ask it as an open point.
+export const askInstead = (project: string, record: string) =>
+  call("chat-ask-instead", { project, record });
 // Takes up a point that waited for its part's plan, so that the chat asks it now.
 export const takeUpPoint = (project: string, point: string) =>
   call("chat-point-now", { project, point });

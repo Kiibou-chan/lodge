@@ -45,6 +45,8 @@ type Call =
       readonly choices?: readonly string[];
       // The choice the session would take.
       readonly recommended?: string;
+      // What taking each choice means for the project, one line for each, in their order.
+      readonly means?: readonly string[];
       // Why the session would take it.
       readonly why?: string;
       // Whether more than one choice may be taken.
@@ -59,6 +61,9 @@ type Call =
   // The session talks an open point through with the person: what she answered to it so far is
   // no decision.
   | { readonly tool: "discuss"; readonly point: string }
+  // The person wants to decide what the session concluded in a record: the record is taken back
+  // by the record `with` names, and the session asks it as an open point.
+  | { readonly tool: "ask-instead"; readonly record: string; readonly with: string }
   // The session settles a point that no record settles, with its reason.
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   // The person's answers to open points, sent together.

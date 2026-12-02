@@ -25,6 +25,8 @@ export interface PointAsked {
   readonly choices: readonly string[];
   readonly recommended?: string | undefined;
   readonly why?: string | undefined;
+  // What taking each choice means for the project, in the order of the choices.
+  readonly means: readonly string[];
   readonly several: boolean;
   // Whether the session leaves the point for when its part is planned.
   readonly later: boolean;
@@ -69,7 +71,7 @@ const aboutPoint = (p: PointAsked) => `${FRAME}
 It puts the open point below to the author, who answers by taking ${p.several ? "any of the choices" : "one choice"}, by writing her own words, or both.
 
 The point: ${p.text}
-${p.choices.length > 0 ? `Choices:\n${list(p.choices)}` : "No choices are offered."}${p.recommended === undefined ? "" : `\nRecommended: ${p.recommended}${p.why === undefined ? "" : `, because: ${p.why}`}`}
+${p.choices.length > 0 ? `Choices:\n${list(p.choices.map((each, at) => (p.means[at] === undefined ? each : `${each} (what the assistant says it means: ${p.means[at]})`)))}` : "No choices are offered."}${p.recommended === undefined ? "" : `\nRecommended: ${p.recommended}${p.why === undefined ? "" : `, because: ${p.why}`}`}
 
 Questions:
 A: Does the point ask more than one thing, so that one answer cannot settle it?
@@ -77,6 +79,14 @@ ${p.several || p.choices.length === 0 ? "" : 'B: Can two of the choices be true 
   p.later
     ? `C: The assistant leaves this point for later, when one part of the project is planned. The project is done in parts${p.parts.length > 0 ? `: ${p.parts.map((each) => `"${each}"`).join(", ")}` : ""}. Would one of the answers add a part, take one away, or change their order? Then the point cannot wait.\n`
     : ""
+}${
+  p.recommended === undefined || p.later
+    ? ""
+    : "D: The assistant recommends an answer. Would a person who uses the finished project notice which answer was taken, in what the project does, shows, keeps, or asks of them? Then the choice is the author's, and the assistant was to say what each answer means and recommend none. A small detail that is answered in a moment, such as a default value, a wording, or a unit, may carry a recommendation, and so may a choice that only changes how the project is built.\n"
+}${
+  p.means.length === 0
+    ? ""
+    : "E: Does what the assistant says a choice means argue for or against that choice, instead of saying what follows from it?\n"
 }
 ${TO_AUTHOR.replace("what you wrote, and what the assistant made of it", "what is wrong with the point as it is put to you")}
 ${ANSWER("<the finding>")}`;

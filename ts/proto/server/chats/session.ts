@@ -135,6 +135,13 @@ export async function sessionCall(
         throw new Error('"recommended" must be one of "choices", word for word');
       if (recommended !== undefined && typeof body["why"] !== "string")
         throw new Error('a recommendation needs "why": one short reason the author can weigh');
+      const means = texts("means");
+      if (means.length > 0 && means.length !== choices.length)
+        throw new Error('"means" gives one line for each of "choices", in their order');
+      if (means.length > 0 && recommended !== undefined)
+        throw new Error(
+          'a point that says what each choice means is the author\'s to decide: leave out "recommended" and "why"',
+        );
       const both = combining(choices);
       if (both !== undefined)
         throw new Error(
@@ -149,6 +156,7 @@ export async function sessionCall(
           choices,
           recommended: recommended as string | undefined,
           why: recommended === undefined ? undefined : text("why"),
+          means,
           several: body["several"] === true,
           part: part(),
           later,

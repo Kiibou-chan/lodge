@@ -9,6 +9,7 @@ import { PartNotes } from "../../parts/PartNotes.tsx";
 import { stamp } from "../../parts/stamp.ts";
 import { boardPath } from "../../parts/taskPaths.ts";
 import { ActionLine } from "./ActionLine.tsx";
+import { AssumedLine } from "./AssumedLine.tsx";
 import { blocksOf } from "./blocks.ts";
 import { RoadmapCheckedLine, UnansweredLine } from "./CheckLine.tsx";
 import { OwnEntry } from "./OwnEntry.tsx";
@@ -129,6 +130,40 @@ export function ChatFlow(props: Props) {
                         onPick={() => onPick(each.id)}
                         watch={each.seen ? null : watch}
                       />
+                    ))}
+                  </div>
+                </li>
+              );
+            case "assumed":
+              return (
+                <li key={item.id} class="record-lines">
+                  <span class="label">Assumed</span>
+                  <div>
+                    <p class="meta assumed-hint">
+                      The session assumed these, as they change only how the project is built.
+                    </p>
+                    {item.items.map((each) => (
+                      <AssumedLine
+                        key={each.id}
+                        project={project}
+                        record={each.record}
+                        open={
+                          chat.state !== "working" &&
+                          !each.replaced &&
+                          records.get(each.record)?.confirmable === true
+                        }
+                        onChanged={onChanged}
+                      >
+                        <RecordLine
+                          project={project}
+                          item={each}
+                          onChanged={onChanged}
+                          shown={records.get(each.record)}
+                          picked={picked === each.id}
+                          onPick={() => onPick(each.id)}
+                          watch={each.seen ? null : watch}
+                        />
+                      </AssumedLine>
                     ))}
                   </div>
                 </li>

@@ -113,6 +113,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
             choices: (body["choices"] as string[] | undefined) ?? [],
             recommended: body["recommended"] as string | undefined,
             why: body["why"] as string | undefined,
+            means: (body["means"] as string[] | undefined) ?? [],
             several: body["several"] === true,
             later: body["later"] === true,
             parts: standing(log).parts.map((part) => part.name),
