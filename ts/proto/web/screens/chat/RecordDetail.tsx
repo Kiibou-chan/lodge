@@ -14,6 +14,17 @@ const CONFIRMED = "Confirmed beside the project chat.";
 // Whether two lines say the same but for the closing mark.
 const same = (a: string, b: string) => a.replace(/[.!?]+$/u, "") === b.replace(/[.!?]+$/u, "");
 
+// How she gave an answer a record rests on: the session words the offered choices, so one she only
+// took is not her wording.
+const howAnswered = ({ picks, own }: Recorded["rests"][number]) =>
+  own === ""
+    ? picks.length === 1
+      ? "An offered choice you took"
+      : "Offered choices you took"
+    : picks.length === 0
+      ? "Your own words"
+      : "Offered choices you took, with your own words";
+
 interface Props {
   readonly project: string;
   readonly item: Recorded;
@@ -57,8 +68,20 @@ export function RecordDetail({ project, item, shown, entry: from, parts, onChang
       ) : (
         !same(record.statement, record.title) && <p>{record.statement}</p>
       )}
-      {level3.quote && !same(level3.quote.text, record.statement) && (
-        <blockquote class="detail-quote">{level3.quote.text}</blockquote>
+      {item.rests.map((each) => (
+        <div key={each.question} class="detail-rests">
+          <p class="meta">{each.question}</p>
+          <blockquote class="detail-quote">
+            {[...each.picks, each.own].filter(Boolean).join("\n")}
+          </blockquote>
+          <p class="meta">{howAnswered(each)}</p>
+        </div>
+      ))}
+      {item.rests.length === 0 && level3.quote && (
+        <div class="detail-rests">
+          <blockquote class="detail-quote">{level3.quote.text}</blockquote>
+          <p class="meta">{item.merged ? "From your earlier answers" : "From your message"}</p>
+        </div>
       )}
       {several && !one && (
         <section class="detail-entries">

@@ -114,6 +114,11 @@ export type Recorded = Placed & {
   readonly noticed: readonly string[];
   // Whether the record would settle an open point once it stands.
   readonly settles: boolean;
+  // The answers of hers it rests on: each with what was asked, the offered choices she took,
+  // and what she wrote herself.
+  readonly rests: readonly { question: string; picks: readonly string[]; own: string }[];
+  // Whether it folds earlier entries into one, and so rests on what those rested on.
+  readonly merged: boolean;
   // Whether the turn that wrote it still runs, so that the session may yet change it.
   readonly running: boolean;
 };
@@ -345,6 +350,13 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           noticed: checks.ofAssumed.get(event.record) ?? [],
           follows: event.follows ?? null,
           settles: (event.settles ?? []).length > 0,
+          rests: (event.settles ?? []).flatMap((point) => {
+            const asked = points.get(point);
+            return asked?.answer == null
+              ? []
+              : [{ question: asked.text, ...draftOf(asked, asked.answer) }];
+          }),
+          merged: (event.merges ?? []).length > 0,
           running: false,
         });
         break;

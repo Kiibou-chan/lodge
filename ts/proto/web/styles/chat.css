@@ -364,7 +364,12 @@
   justify-content: space-between;
   gap: 0.2rem 0.6rem;
 }
+.detail-rests {
+  display: grid;
+  gap: 0.15rem;
+}
 .detail-quote {
+  white-space: pre-line;
   padding-left: 0.6rem;
   border-left: 2px solid var(--accent);
   color: var(--ink-soft);

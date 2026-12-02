@@ -556,6 +556,10 @@ The first version, built from the sketch she called "a good start".
   A check that found something, failed, or ran more than once keeps its own line, which unfolds to what each run found.
   What she decides about a part (later, dropped, a plan) still leaves a line.
   Not there: what a part's line said when it was proposed, once it was changed; and parts a turn names without proposing the roadmap show on the card only.
+- **A record from an answer of hers is called "From your answer"**, where it said "In your words".
+  The session words every title and statement, and it words the offered choices too: in her chat 11 of 12 records were marked as her words, and 7 of her 9 answers were clicked choices.
+  The opened record shows what was asked, her answer, and how she gave it: "An offered choice you took", "Your own words", or both; a record from a message says "From your message", and a merged one "From your earlier answers".
+  Not there: lodge still holds such a record as confirmed by the author once the check finds nothing, although she confirmed nothing. Open.
 - **A row beside the chat opens under itself.**
   A record with several entries used to open under the first of its rows, wherever she clicked, with all of its rows marked as open; now only the row she clicked is open.
   A row is an entry, so it opens the entry: its statement, the decision it comes from with the entries that decision also made, her words, and the threads; the decision's line in the chat still opens the whole decision with all its entries.
@@ -860,6 +864,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-02 18:36: "check what gets recorded as "in my words" and "written by agent", currently almost every recorded piece of text is written by the agent, and it does not read that way on the records."
+  Asked how such a record is named (WORDS-1), she took "From your answer", with what was asked and how she answered in the opened record.
 - 2026-12-02 18:33, on the list beside the chat: "it does not always make sense which entry opens when I open a specific one, like the three under "ways into the tool" right now.", and at 18:35, on the record that then opened under the row: "But why does the entry "comand line tool" have "cli" "mcp" and "web view" under it. I would not expect that to be that way."
 - 2026-12-02 18:25, on the roadmap's parts in the chat (ROADIN-1), after a mock of three ways: "A", one line, with the go and the changes on the card only.
 - 2026-12-02 18:19: "revert was not able to take back a plan", and at 18:21: "I reverted the chat to the first message to try out the changes.. but the first plan that was started (and was stuck, but that's for later) was not reverted as well"

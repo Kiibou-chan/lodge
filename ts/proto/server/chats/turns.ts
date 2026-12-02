@@ -14,7 +14,7 @@ const TITLE_LENGTH = 70;
 const FROM_CHAT = [
   "chat",
   "From the chat",
-  "What the project chat wrote down in your words.",
+  "What the project chat wrote down from your answers.",
 ] as const;
 const firstSentence = (text: string) =>
   (text.split(/(?<=[.!?])\s+/u)[0] ?? text).replaceAll("\n", " ").trim();

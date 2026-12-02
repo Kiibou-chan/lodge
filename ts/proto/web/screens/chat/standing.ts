@@ -18,7 +18,7 @@ interface Standing {
 const openThreads = (shown: Shown) =>
   shown.threads.filter((thread) => thread.state === "open").length;
 
-// How far a record the chat wrote down stands: her own words stand at once, what the session
+// How far a record the chat wrote down stands: what rests on an answer of hers stands at once, what the session
 // concluded stays unconfirmed until she confirms it, and an open thread outranks both.
 // A record that a later one replaced no longer stands at all.
 export function standingOf(item: Recorded, shown: Shown | undefined): Standing {
@@ -54,7 +54,7 @@ export function standingOf(item: Recorded, shown: Shown | undefined): Standing {
     return {
       title:
         item.basis === "said"
-          ? "Written from your words. The check found something, so it is not confirmed."
+          ? "Written from your answer. The check found something, so it is not confirmed."
           : "Concluded by the session, not confirmed",
       // What the session concluded stands under "Assumed", which says as much.
       note: item.basis === "said" ? "Not confirmed" : undefined,
@@ -62,7 +62,7 @@ export function standingOf(item: Recorded, shown: Shown | undefined): Standing {
       tone: "question",
     };
   return {
-    title: item.basis === "said" ? "In your words" : "Written by the session, confirmed",
+    title: item.basis === "said" ? "From your answer" : "Written by the session, confirmed",
     note: undefined,
     icon: CircleCheck,
     tone: "confirm",
