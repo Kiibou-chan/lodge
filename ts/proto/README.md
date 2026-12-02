@@ -392,6 +392,11 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
   First real turn, on a made-up folder with a short script: asked what the project has so far, the session listed the folder, read its three files, and answered from them.
   Found in self review: inside a repository a link that pointed outside the folder was listed and searched; links are left out now.
   Not built: a folder for the made-up projects, which have nothing on disk, and making a repository in a new folder.
+- **One group of open points a turn**: a session asks either one point that may need talking through, alone, or two to four quick points on one matter and one level, in the order of what others rest on, then what shapes the project, then detail (`SESSION-CHAT.md`, "Pacing the points").
+  It writes only the group it asks, nothing ahead, and opens no new group while a point of the last one is open.
+  The page is unchanged: this is a rule for the session, and no check enforces it.
+  One run on a made-up project, five turns: the turns opened one point, one point, two points on one matter, none while one of the two was still open, and then the roadmap.
+  Seen in that run and open: the session went to the roadmap after four points, and since nothing it means to ask is written down, nothing shows whether it stopped too early.
 - **While a turn runs**, the end of the chat says "The session is working" with a clock for the whole turn, and under it a list of what the turn has done and is doing, each line with its time, after the working row and the progress box of gloss (`web/screens/chat/WorkingTurn.tsx`, `turnRows.ts`).
   Calls of one kind in a row are one line with a count.
   A line's time runs from the end of the line before it, so it holds the thinking that led to its calls, and the times add up to the turn's.
@@ -731,6 +736,9 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 13:57, on whether a session notes every point it sees up front or only the group it asks now: "Only the current group"
+- 2026-12-02 13:54, on how many open points the form shows at once: "I think it's less the amount and more the level and how much discussion each could bring? Some might make sense to group together, some might not."
+- 2026-12-02 13:53, on the open points of a turn: "And they should be ordered and asked in a sensible and meaningful order"
 - 2026-12-02 13:36, on where a new project's folder comes from, of lodge making one, her choosing one, or lodge making one that she can change: "C"
 - 2026-12-02 13:35, on which projects have a folder: "Projects generally probably should have a folder they live in, I think? With ot without a repo."
 - 2026-12-02 13:25, on what a chat session can reach, of web search alone, web search and the project's files, or nothing more: "B"
