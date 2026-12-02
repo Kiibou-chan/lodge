@@ -1,8 +1,7 @@
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
-import { count } from "../../parts/count.ts";
-import { type CheckRun, checksOf } from "./checks.ts";
+import { CHANGES, type CheckRun, checksOf } from "./checks.ts";
 import { extendedIn, heldOf } from "./entries.ts";
-import { noticeOf, passingPlaces } from "./notices.ts";
+import { noticeOf } from "./notices.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
 import { draftOf } from "./pointDrafts.ts";
 
@@ -134,6 +133,11 @@ export type Proposed = Placed & {
   readonly waiting: number;
   // How many changes its parts took since the roadmap was last checked.
   readonly changed: number;
+  // On a roadmap: how many parts it asks for, how many changes they took since it was proposed,
+  // and whether its one check found nothing, which the line then says itself.
+  readonly parts: number;
+  readonly since: number;
+  readonly clean: boolean;
   // Whether the turn that proposed it still runs.
   readonly running: boolean;
   // Whether a roadmap waits for open points that are asked now: an answer could change its parts.
@@ -153,15 +157,6 @@ export type Unanswered = Placed & {
   readonly kind: "unanswered";
   readonly questions: readonly string[];
 };
-// A part of the project, where the session named it.
-export type Named = Placed & {
-  readonly kind: "part";
-  readonly name: string;
-  readonly text: string;
-  readonly mock: boolean;
-  // What a check found about it when the session proposed it.
-  readonly notes: readonly string[];
-};
 type ChatItem =
   | Topic
   | Said
@@ -170,7 +165,6 @@ type ChatItem =
   | LookedUp
   | Recorded
   | Proposed
-  | Named
   | RoadmapChecked
   | Unanswered;
 
@@ -237,23 +231,9 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   const checks = checksOf(events);
   const names = new Map(roadmap.parts.map((part) => [part.id, part.name]));
   const todos = new Map(roadmap.todos.map((todo) => [todo.id, todo.text]));
-  // How a line names records and points that were moved: the one by its title, several by number.
-  const placed = (ids: readonly string[]) => {
-    const [first] = ids;
-    if (ids.length === 1)
-      return `“${titles.get(first ?? "") ?? points.get(first ?? "")?.text ?? ""}”`;
-    const records = ids.filter((id) => titles.has(id)).length;
-    return [
-      records > 0 && count(records, "entry", "entries"),
-      ids.length > records && count(ids.length - records, "open point"),
-    ]
-      .filter(Boolean)
-      .join(" and ");
-  };
   const items: ChatItem[] = [];
   // Where the items stood when the person last wrote or answered.
   let lastOwn = -1;
-  const passing = passingPlaces(events);
   for (const event of events) {
     const { id, at } = event;
     // The server reads a turn's start the same way (server/chats/instead.ts).
@@ -372,7 +352,15 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       case "propose": {
         const answer = answers.get(id);
         const runs = checks.ofProposal.get(id) ?? [];
-        if (runs.length > 0)
+        const clean = runs.length === 1 && runs[0]?.outcome === "clean";
+        const since = events
+          .slice(events.indexOf(event) + 1)
+          .filter(
+            (later) =>
+              later.kind === "call" &&
+              (CHANGES.includes(later.tool) || (later.tool === "add" && later.part)),
+          ).length;
+        if (runs.length > 0 && !clean)
           items.push({
             kind: "checked",
             id: `checked-${id}`,
@@ -386,11 +374,10 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           id,
           at,
           operation: event.operation,
-          // The page names a roadmap proposal itself, by what it holds.
-          title:
-            event.operation === "roadmap"
-              ? `A roadmap of ${count(roadmap.asked.get(id)?.length ?? 0, "part")}`
-              : event.title,
+          title: event.operation === "roadmap" ? "Roadmap" : event.title,
+          parts: roadmap.asked.get(id)?.length ?? 0,
+          since: event.operation === "roadmap" ? since : 0,
+          clean,
           text: event.text,
           state: answer
             ? answer.accept
@@ -422,15 +409,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           });
         break;
       default: {
-        if (event.tool === "part" && event.by === "session") {
-          // A part the session took back to name it again leaves no line.
-          const part = roadmap.parts.find((each) => each.id === id);
-          if (part) {
-            const { name, text, mock, notes } = part;
-            items.push({ kind: "part", id, at, name, text, mock, notes });
-          }
-          break;
-        }
+        // The roadmap stands beside the chat: a part and a change to one leave no line here.
+        if (CHANGES.includes(event.tool)) break;
         if (event.tool === "settle-point") settle(event.point, { state: "settled" });
         if (event.tool === "discuss")
           settle(event.point, { state: "open", answer: null, discussed: true });
@@ -440,16 +420,10 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
             ? points.get(event.point)?.text
             : event.tool === "todo-done"
               ? todos.get(event.todo)
-              : event.tool === "place"
-                ? placed(event.items)
-                : event.tool === "share"
-                  ? placed([event.record])
-                  : "part" in event
-                    ? names.get(event.part ?? "")
-                    : titles.get(record);
-        const to =
-          event.tool === "place" || event.tool === "share" ? names.get(event.part ?? "") : "";
-        const text = passing.has(id) ? null : noticeOf(event, about ?? "", to);
+              : "part" in event
+                ? names.get(event.part ?? "")
+                : titles.get(record);
+        const text = noticeOf(event, about ?? "");
         if (text) items.push({ kind: "notice", id, at, text });
       }
     }

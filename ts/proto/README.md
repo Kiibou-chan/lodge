@@ -551,6 +551,11 @@ The first version, built from the sketch she called "a good start".
 - **A chat's file is written beside itself and moved into place**, so that a restart never reads half a file.
   A hot reload had read one mid-write, failed, and left the running prototype without its chats until it was started again; the file was whole.
 - **A rewind of the chat takes the sessions with it** that were started on tasks made since.
+- **A proposed roadmap is one line in the chat**: "Roadmap · 4 parts · Waiting for your answer · Check found nothing", with "Show the roadmap".
+  The block with a line for each part is gone, and so are the lines for each change to a part ("The session moved the part …"): the roadmap stands beside the chat as it is now, and the line counts the changes since the proposal.
+  A check that found something, failed, or ran more than once keeps its own line, which unfolds to what each run found.
+  What she decides about a part (later, dropped, a plan) still leaves a line.
+  Not there: what a part's line said when it was proposed, once it was changed; and parts a turn names without proposing the roadmap show on the card only.
 - **The Specification tab of Records reads as a page.**
   Each entry shows its title, its statement, the parts of the project it belongs to, and how far it stands: confirmed, waiting, or "Assumed by the session"; an entry that grew from several records says "From 2 decisions".
   "Group by" switches between the areas of the specification and the roadmap's parts, each with its line; an entry of two parts stands under both, and what is in no part comes last.
@@ -851,6 +856,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-02 18:25, on the roadmap's parts in the chat (ROADIN-1), after a mock of three ways: "A", one line, with the go and the changes on the card only.
 - 2026-12-02 18:19: "revert was not able to take back a plan", and at 18:21: "I reverted the chat to the first message to try out the changes.. but the first plan that was started (and was stuck, but that's for later) was not reverted as well"
   A rewind put the project's tasks back and left the session that was started on one; it now drops the sessions on tasks the project no longer has.
   Not tried in a real run, and why the plan was stuck is open.

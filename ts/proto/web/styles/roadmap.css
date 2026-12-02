@@ -241,19 +241,6 @@
 .todo-form input {
   flex: 1 1 14rem;
 }
-.part-line {
-  text-decoration: none;
-}
-.part-line-what {
-  flex: 1;
-  min-width: 0;
-}
-.part-line-name {
-  color: var(--ink);
-}
-.part-line .meta {
-  white-space: normal;
-}
 .part-note {
   display: grid;
   gap: 0.15rem;

@@ -2,6 +2,7 @@ import { Zap } from "lucide-preact";
 import { Link } from "wouter-preact";
 import { answerProposal } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
+import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
@@ -13,6 +14,8 @@ const OUTCOME = {
   declined: "Not done",
   withdrawn: "Withdrawn by the session",
 } as const;
+// How a roadmap's proposal ended: her answer is to the roadmap, not to something being done.
+const ROADMAP = { ...OUTCOME, done: "Accepted", declined: "Declined" } as const;
 
 interface Props {
   readonly project: string;
@@ -39,7 +42,16 @@ export function ActionLine({ project, item, onChanged, onRoadmap }: Props) {
         <Zap size={14} aria-hidden="true" />
         <span>
           {operation === "project-rename" ? `Rename the project to “${item.value}”` : item.title}{" "}
-          <span class="meta">· {OUTCOME[item.state]}</span>
+          <span class="meta">
+            {[
+              ...(operation === "roadmap" ? [count(item.parts, "part")] : []),
+              (operation === "roadmap" ? ROADMAP : OUTCOME)[item.state],
+              ...(item.clean ? ["Check found nothing"] : []),
+              ...(item.since > 0 ? [`${count(item.since, "change")} since the proposal`] : []),
+            ]
+              .map((each) => `· ${each}`)
+              .join(" ")}
+          </span>
         </span>
         {item.state === "asks" && <Button onClick={onRoadmap}>Show the roadmap</Button>}
         {item.made && (

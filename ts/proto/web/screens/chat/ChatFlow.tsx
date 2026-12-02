@@ -1,15 +1,12 @@
-import { ArrowUp, Check, Milestone } from "lucide-preact";
+import { ArrowUp, Check } from "lucide-preact";
 import { Fragment } from "preact";
 import { useMemo } from "preact/hooks";
-import { Link } from "wouter-preact";
 import { markSeen } from "../../api/chat.ts";
 import type { Traced } from "../../api/debug.ts";
 import type { Shown } from "../../api/records.ts";
 import { Entry, Notice } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
-import { PartNotes } from "../../parts/PartNotes.tsx";
 import { stamp } from "../../parts/stamp.ts";
-import { boardPath } from "../../parts/taskPaths.ts";
 import { ActionLine } from "./ActionLine.tsx";
 import { AssumedLine } from "./AssumedLine.tsx";
 import { blocksOf } from "./blocks.ts";
@@ -57,14 +54,6 @@ export function ChatFlow(props: Props) {
     item.rewindable ? () => onRewind(item.id) : undefined;
   const { box, content } = useFollowEnd<HTMLDivElement, HTMLOListElement>();
   const watch = useSeen((ids) => void markSeen(project, ids));
-  // A part's number on the roadmap as it is now; none for a part that is not on the list.
-  const place = new Map(
-    chat.roadmap.parts
-      .filter((part) => part.state === "on" || part.state === "proposed")
-      .map((part, at) => [part.id, at + 1]),
-  );
-  const inOrder = <T extends { readonly id: string }>(parts: readonly T[]) =>
-    [...parts].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity));
   const blocks = blocksOf(items);
   const places = useMemo(
     () =>
@@ -179,28 +168,6 @@ export function ChatFlow(props: Props) {
                     watch={each.seen ? null : watch}
                   />
                 </AssumedLine>
-              ))}
-            </div>
-          </li>
-        );
-      case "parts":
-        return (
-          <li key={item.id} class="record-lines">
-            <span class="label">Parts</span>
-            <div>
-              {inOrder(item.items).map((each) => (
-                <Fragment key={each.id}>
-                  <Link id={each.id} class="record-line part-line" href={boardPath(project)}>
-                    <Milestone size={14} aria-hidden="true" />
-                    <span class="part-number">{place.get(each.id)}</span>
-                    <span class="part-line-what">
-                      <span class="part-line-name">{each.name}</span>{" "}
-                      <span class="meta">{each.text}</span>
-                    </span>
-                    {each.mock && <span class="tag">Needs a mock</span>}
-                  </Link>
-                  <PartNotes notes={each.notes} />
-                </Fragment>
               ))}
             </div>
           </li>

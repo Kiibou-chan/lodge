@@ -2,40 +2,10 @@ import type { ChatEvent } from "../../api/chat.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
 
-// The calls of a session that took records and open points out of their part only on their way
-// into another: each of them is in a part again before anyone else acts. Such a call gets no line.
-export function passingPlaces(events: readonly ChatEvent[]): ReadonlySet<string> {
-  const passing = new Set<string>();
-  // The items each such call still has outside every part.
-  const out = new Map<string, Set<string>>();
-  for (const event of events) {
-    if (event.by !== "session") {
-      out.clear();
-      continue;
-    }
-    if (event.kind !== "call") continue;
-    const taken =
-      event.tool === "part"
-        ? [...(event.records ?? []), ...(event.points ?? [])]
-        : event.tool === "place" && event.part !== null
-          ? event.items
-          : [];
-    for (const [call, items] of out) {
-      for (const item of taken) items.delete(item);
-      if (items.size === 0) {
-        passing.add(call);
-        out.delete(call);
-      }
-    }
-    if (event.tool === "place" && event.part === null) out.set(event.id, new Set(event.items));
-  }
-  return passing;
-}
 // What a quiet line says about a call made beside the conversation, given the title of the
-// record, the text of the point, or the name of the part it concerns, and for records and points
-// that were moved the name of the part they went to.
-export function noticeOf(call: Call, title: string, to = ""): string | null {
-  const who = call.by === "person" ? "You" : "The session";
+// record, the text of the point, or the name of the part it concerns. A change to the roadmap's
+// parts has none: the roadmap stands beside the chat.
+export function noticeOf(call: Call, title: string): string | null {
   switch (call.tool) {
     case "stop":
       return "You stopped the reply.";
@@ -60,18 +30,6 @@ export function noticeOf(call: Call, title: string, to = ""): string | null {
       return `In discussion: “${title}”`;
     case "settle-point":
       return `Settled without a record: “${title}”. ${call.reason}`;
-    case "part":
-      return `You added the part “${call.name}” to the roadmap.`;
-    case "part-move":
-      return `${who} moved the part “${title}” on the roadmap.`;
-    case "part-edit":
-      return `${who} edited the part “${title}”.`;
-    case "place":
-      return call.part === null
-        ? `${who} removed ${title} from its part.`
-        : `${who} moved ${title} to the part “${to}”.`;
-    case "share":
-      return `${who} put ${title} into the part “${to}” as well.`;
     case "part-set":
       return {
         on: `You put the part “${title}” back on the list.`,

@@ -23,8 +23,9 @@ interface Checks {
   // How many changes each waiting roadmap proposal took since its last check.
   readonly changed: ReadonlyMap<string, number>;
 }
-// The calls that change what a waiting roadmap proposal asks the go for.
-const CHANGES: readonly string[] = [
+// The calls that change the roadmap's parts, and with them what a waiting proposal asks the go
+// for.
+export const CHANGES: readonly string[] = [
   "place",
   "share",
   "part-edit",
