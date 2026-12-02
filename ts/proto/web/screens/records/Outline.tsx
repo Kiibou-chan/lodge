@@ -1,52 +1,97 @@
-import type { Area } from "../../api/records.ts";
+import type { Area, Summary } from "../../api/records.ts";
+import type { GroupBy } from "../../parts/GroupSwitch.tsx";
 import { ListGroup } from "../../parts/group/ListGroup.tsx";
 import { useGroups } from "../../parts/group/useGroups.ts";
+import { EntryRow } from "./EntryRow.tsx";
 import { awaiting } from "./periods.ts";
-import { RecordRow } from "./RecordRow.tsx";
+import type { Placings } from "./placing.ts";
 
 interface Props {
   readonly project: string;
   readonly areas: readonly Area[];
   readonly openId: string | null;
+  // What the project's chat knows about the entries, and what the outline is grouped by.
+  readonly placings: Placings;
+  readonly by: GroupBy;
 }
-// A specification with more entries than this opens with its areas folded.
+interface Group {
+  readonly name: string;
+  readonly title: string;
+  readonly intro: string;
+  readonly rows: readonly { readonly entry: Summary; readonly depth: number }[];
+}
+// A specification with more entries than this opens with its groups folded.
 const FOLD_ABOVE = 40;
 
-// The specification: each area with its entries, an entry indented under the one it rests on. An
-// area's heading says how many entries it has and how many of them await the person; the area of
-// the open record is unfolded.
-export function Outline({ project, areas, openId }: Props) {
+// The areas as groups, or the roadmap's parts with what belongs to each and, last, what belongs
+// to none. An entry of two parts stands under both.
+function groupsOf(areas: readonly Area[], { parts, of }: Placings, by: GroupBy): readonly Group[] {
+  if (by === "area")
+    return areas.map(({ name, title, intro, placed }) => ({ name, title, intro, rows: placed }));
+  const entries = areas.flatMap((area) => area.placed.map(({ entry }) => ({ entry, depth: 0 })));
+  const inPart = (part: string) =>
+    entries.filter(({ entry }) => of.get(entry.id)?.parts.includes(part));
+  return [
+    ...parts.map((part) => ({
+      name: `part/${part.id}`,
+      title: part.name,
+      intro: part.text,
+      rows: inPart(part.id),
+    })),
+    {
+      name: "part/none",
+      title: "No part",
+      intro: "These entries are not in the roadmap yet.",
+      rows: entries.filter(({ entry }) => (of.get(entry.id)?.parts.length ?? 0) === 0),
+    },
+  ].filter((group) => group.rows.length > 0);
+}
+
+// The specification as a page to read: each group with its entries, an entry with its statement
+// and indented under the one it rests on. A group's heading says how many entries it has and how
+// many of them await the person; the group of the open record is unfolded.
+export function Outline({ project, areas, openId, placings, by }: Props) {
   const view = useGroups(`specification/${project}`);
   if (areas.length === 0)
     return (
       <p class="empty">No specification entries yet. They appear when a decision creates one.</p>
     );
-  const long = areas.reduce((sum, area) => sum + area.placed.length, 0) > FOLD_ABOVE;
+  const names = new Map(placings.parts.map((part) => [part.id, part.name]));
+  const groups = groupsOf(areas, placings, by);
+  const long = groups.reduce((sum, group) => sum + group.rows.length, 0) > FOLD_ABOVE;
   return (
     <>
-      {areas.map((area) => {
-        const foldedAtFirst = long && !area.placed.some(({ entry }) => entry.id === openId);
-        const waits = awaiting(area.placed.map(({ entry }) => entry)).length;
+      {groups.map((group) => {
+        const foldedAtFirst = long && !group.rows.some(({ entry }) => entry.id === openId);
+        const waits = awaiting(group.rows.map(({ entry }) => entry)).length;
         return (
           <ListGroup
-            key={area.name}
-            title={area.title}
-            facts={`${area.placed.length}${waits > 0 ? ` · ${waits} waiting for you` : ""}`}
-            folded={view.folded(area.name, foldedAtFirst)}
-            onFold={() => view.toggleFold(area.name, foldedAtFirst)}
+            key={group.name}
+            title={group.title}
+            facts={`${group.rows.length}${waits > 0 ? ` · ${waits} waiting for you` : ""}`}
+            folded={view.folded(group.name, foldedAtFirst)}
+            onFold={() => view.toggleFold(group.name, foldedAtFirst)}
           >
-            <p class="meta">{area.intro}</p>
+            <p class="meta">{group.intro}</p>
             <ol class="rows">
-              {area.placed.map(({ entry, depth }) => (
-                <RecordRow
-                  key={entry.id}
-                  project={project}
-                  record={entry}
-                  active={entry.id === openId}
-                  depth={depth}
-                  brief
-                />
-              ))}
+              {group.rows.map(({ entry, depth }) => {
+                const placing = placings.of.get(entry.id);
+                return (
+                  <EntryRow
+                    key={entry.id}
+                    project={project}
+                    entry={entry}
+                    active={entry.id === openId}
+                    depth={depth}
+                    placing={placing}
+                    parts={
+                      by === "part"
+                        ? []
+                        : (placing?.parts ?? []).flatMap((part) => names.get(part) ?? [])
+                    }
+                  />
+                );
+              })}
             </ol>
           </ListGroup>
         );

@@ -539,6 +539,13 @@ The first version, built from the sketch she called "a good start".
   A check finding is never answered by making a record vaguer.
   Real turn on a copy of her chat: of two things said about standing entries, the session extended one ("MCP server") and made a new entry for the other ("Web view shows codes without an answer") by naming it a different thing.
   Not there: the Records screen and the overview still list entries flat, and existing entries are not merged by themselves.
+- **The Specification tab of Records reads as a page.**
+  Each entry shows its title, its statement, the parts of the project it belongs to, and how far it stands: confirmed, waiting, or "Assumed by the session"; an entry that grew from several records says "From 2 decisions".
+  "Group by" switches between the areas of the specification and the roadmap's parts, each with its line; an entry of two parts stands under both, and what is in no part comes last.
+  Parts, the assumed mark, and the count come from the project's chat, so a project without a chat shows areas and statements only.
+  The switch is the one beside the chat, where it now reads "Group by: Part, Area" too.
+  Mocked in the conversation first, with her project as it would read under the new entry rules; her answer to the three ways it could be structured: "A".
+  Not there: an area is not split when it grows large, and the list beside the chat still counts records above rows that are entries.
 - **A reply beside a refused call is not taken.**
   A session sometimes sends its reply in the same message as other calls, and the model makes all calls of a message before it reads an answer.
   Where one of them was refused, such as a roadmap that its check sent back, the reply used to end the turn: the session's fixes were refused after it and the chat stayed silent with a draft roadmap.

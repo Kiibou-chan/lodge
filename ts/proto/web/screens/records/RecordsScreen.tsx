@@ -1,6 +1,8 @@
 import { Redirect, useLocation } from "wouter-preact";
+import { readChat } from "../../api/chat.ts";
 import { listProjects, readOutline, readTimeline, searchRecords } from "../../api/records.ts";
 import { failureText } from "../../parts/Failure.tsx";
+import { type GroupBy, GroupSwitch } from "../../parts/GroupSwitch.tsx";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
@@ -10,6 +12,7 @@ import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { DecisionGroups } from "./DecisionGroups.tsx";
 import { Outline } from "./Outline.tsx";
+import { placingsOf } from "./placing.ts";
 import { RecordList } from "./RecordList.tsx";
 import { RecordPage } from "./RecordPage.tsx";
 
@@ -29,6 +32,13 @@ export function RecordsScreen({ project, id }: Props) {
   const [query, setQuery] = useRemembered(`records/query/${name}`, "");
   const wanted = query.trim();
   const outline = useLoad(() => (name ? readOutline(name) : Promise.resolve([])), [name]);
+  // A project made in a chat has parts; one that was not has no chat to read.
+  const chat = useLoad(
+    () => (name ? readChat(name).catch(() => null) : Promise.resolve(null)),
+    [name],
+  );
+  const placings = placingsOf(chat.data ?? null);
+  const [by, setBy] = useRemembered<GroupBy>("records/by", "area");
   const timeline = useLoad(() => (name ? readTimeline(name) : Promise.resolve(null)), [name]);
   const found = useLoad(
     () => (name && wanted ? searchRecords(name, wanted) : Promise.resolve([])),
@@ -80,6 +90,9 @@ export function RecordsScreen({ project, id }: Props) {
             ))}
           </div>
         )}
+        {!wanted && tab === "Specification" && placings.parts.length > 0 && (
+          <GroupSwitch by={by} onBy={setBy} />
+        )}
       </div>
       {wanted
         ? (found.data || found.error) && (
@@ -91,7 +104,15 @@ export function RecordsScreen({ project, id }: Props) {
             />
           )
         : tab === "Specification"
-          ? outline.data && <Outline project={project} areas={outline.data} openId={openId} />
+          ? outline.data && (
+              <Outline
+                project={project}
+                areas={outline.data}
+                openId={openId}
+                placings={placings}
+                by={placings.parts.length > 0 ? by : "area"}
+              />
+            )
           : timeline.data && (
               <DecisionGroups
                 project={project}

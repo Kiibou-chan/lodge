@@ -95,3 +95,24 @@
   display: grid;
   gap: 0.3rem;
 }
+
+/* A specification entry in the outline: a mark, what it says, and the parts it belongs to. */
+.entry-row {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+}
+.entry-row > svg {
+  margin-top: 0.2em;
+  color: var(--tone);
+}
+.entry-text {
+  display: grid;
+  gap: 0.15rem;
+}
+.entry-title {
+  font-weight: 600;
+}
+.entry-statement {
+  color: var(--ink-soft);
+}

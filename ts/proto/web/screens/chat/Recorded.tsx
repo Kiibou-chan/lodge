@@ -1,6 +1,7 @@
 import { Zap } from "lucide-preact";
 import type { Shown } from "../../api/records.ts";
 import { count } from "../../parts/count.ts";
+import { type GroupBy, GroupSwitch } from "../../parts/GroupSwitch.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { RecordDetail } from "./RecordDetail.tsx";
 import { standingOf } from "./standing.ts";
@@ -36,7 +37,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
   const inPart = (row: Held, part: string) => row.part === part || row.also.includes(part);
   const parts = chat.roadmap.parts.filter((part) => held.some((row) => inPart(row, part.id)));
   const names = new Map(chat.roadmap.parts.map((part) => [part.id, part.name]));
-  const [by, setBy] = useRemembered<"part" | "area">("recorded/by", "part");
+  const [by, setBy] = useRemembered<GroupBy>("recorded/by", "part");
   // By part once the project has parts; what belongs to no part comes last.
   const groups: readonly { title: string; rows: readonly Held[] }[] =
     by === "part" && parts.length > 0
@@ -112,22 +113,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
               .filter(Boolean)
               .join(" · ")}
       </p>
-      {parts.length > 0 && (
-        <fieldset class="segments recorded-by">
-          <legend class="label">Group</legend>
-          {(["part", "area"] as const).map((each) => (
-            <button
-              key={each}
-              type="button"
-              class={by === each ? "on" : undefined}
-              aria-pressed={by === each}
-              onClick={() => setBy(each)}
-            >
-              {each === "part" ? "By part" : "By area"}
-            </button>
-          ))}
-        </fieldset>
-      )}
+      {parts.length > 0 && <GroupSwitch by={by} onBy={setBy} class="recorded-by" />}
       {groups.map((group) => (
         <section key={group.title}>
           <h3>
