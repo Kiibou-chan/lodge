@@ -1,11 +1,11 @@
-import { confirmRecord, type Shown } from "../../api/records.ts";
+import type { Shown } from "../../api/records.ts";
 import { Button } from "../../parts/Button.tsx";
+import { NO_PART } from "../../parts/byPart.ts";
 import { listed } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { Threads } from "../../parts/Threads.tsx";
-import { useAction } from "../../parts/useAction.ts";
-import { answered } from "../../state/waiting.ts";
+import { useConfirm } from "../../parts/useConfirm.ts";
 import { standingOf } from "./standing.ts";
 import type { Recorded } from "./view.ts";
 
@@ -42,9 +42,9 @@ export function RecordDetail({ project, item, shown, entry: from, parts, onChang
   const several = item.entries.length > 1;
   const one = several ? item.entries.find((each) => each.key === from) : undefined;
   const others = item.entries.filter((each) => each !== one).map((each) => each.title);
-  const action = useAction("The record was not changed");
   const standing = standingOf(item, shown);
   const { level1: record, level3, threads } = shown;
+  const { action, confirm } = useConfirm(project, record.id, onChanged);
   return (
     <div class="record-detail">
       <p class="detail-head">
@@ -94,7 +94,7 @@ export function RecordDetail({ project, item, shown, entry: from, parts, onChang
                 <p class="meta">
                   {[entry.part, ...entry.also]
                     .flatMap((part) => parts.get(part ?? "") ?? [])
-                    .join(", ") || "No part"}
+                    .join(", ") || NO_PART}
                 </p>
               </li>
             ))}
@@ -105,12 +105,7 @@ export function RecordDetail({ project, item, shown, entry: from, parts, onChang
         <div class="button-row detail-moves">
           <Button
             disabled={action.pending}
-            onClick={() =>
-              void action.run(async () => {
-                await answered(confirmRecord(project, record.id, CONFIRMED));
-                onChanged();
-              })
-            }
+            onClick={() => void action.run(() => confirm(CONFIRMED))}
           >
             {several ? `Confirm all ${item.entries.length} entries` : "Confirm"}
           </Button>

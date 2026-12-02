@@ -1,4 +1,4 @@
-import { confirmRecord, type Shown } from "../../api/records.ts";
+import type { Shown } from "../../api/records.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { RecordLink } from "../../parts/RecordLink.tsx";
@@ -6,8 +6,7 @@ import { Linked } from "../../parts/Ref.tsx";
 import { sentence } from "../../parts/sentence.ts";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { Threads } from "../../parts/Threads.tsx";
-import { useAction } from "../../parts/useAction.ts";
-import { answered } from "../../state/waiting.ts";
+import { useConfirm } from "../../parts/useConfirm.ts";
 import { openFlags } from "./flags.ts";
 import { Provenance } from "./Provenance.tsx";
 
@@ -20,9 +19,9 @@ interface Props {
 // What a record has under its statement: what it still asks, the confirmation, why (one step
 // away), where it comes from, and its threads.
 export function RecordLevels({ project, shown, onChanged: changed }: Props) {
-  const confirming = useAction("The record was not confirmed");
   const { level1: record, level2, level3, changing, threads, confirmable } = shown;
   const id = record.id;
+  const { action: confirming, confirm } = useConfirm(project, id, changed);
   const open = openFlags(record);
   const settled = record.flags.filter((flag) => !open.includes(flag));
   return (
@@ -49,10 +48,7 @@ export function RecordLevels({ project, shown, onChanged: changed }: Props) {
             submit="Confirm"
             primary
             action={confirming}
-            onSubmit={async (words) => {
-              await answered(confirmRecord(project, id, words));
-              changed();
-            }}
+            onSubmit={confirm}
           />
           <Failure of={confirming} />
         </Fold>

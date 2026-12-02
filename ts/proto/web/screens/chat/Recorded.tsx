@@ -1,6 +1,7 @@
 import { Zap } from "lucide-preact";
 import { useState } from "preact/hooks";
 import type { Shown } from "../../api/records.ts";
+import { byPart, NO_PART } from "../../parts/byPart.ts";
 import { count } from "../../parts/count.ts";
 import { type GroupBy, GroupSwitch } from "../../parts/GroupSwitch.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
@@ -35,20 +36,17 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
     .filter((item) => item.kind === "action")
     .filter((item) => item.operation !== "roadmap" || item.state !== "asks");
   const held = heldRows(cards);
-  const inPart = (row: Held, part: string) => row.part === part || row.also.includes(part);
-  const parts = chat.roadmap.parts.filter((part) => held.some((row) => inPart(row, part.id)));
+  const inParts = byPart(chat.roadmap.parts, held, (row) => [
+    ...(row.part === null ? [] : [row.part]),
+    ...row.also,
+  ]);
+  const grouped = inParts.some((group) => group.part !== null);
   const names = new Map(chat.roadmap.parts.map((part) => [part.id, part.name]));
   const [by, setBy] = useRemembered<GroupBy>("recorded/by", "part");
   // By part once the project has parts; what belongs to no part comes last.
   const groups: readonly { title: string; rows: readonly Held[] }[] =
-    by === "part" && parts.length > 0
-      ? [
-          ...parts.map((part) => ({
-            title: part.name,
-            rows: held.filter((row) => inPart(row, part.id)),
-          })),
-          { title: "No part", rows: held.filter((row) => row.part === null) },
-        ].filter((group) => group.rows.length > 0)
+    by === "part" && grouped
+      ? inParts.map(({ part, rows }) => ({ title: part?.name ?? NO_PART, rows }))
       : [...new Set(cards.map((card) => card.area))].map((area) => ({
           title: area,
           rows: held.filter((row) => row.card.area === area),
@@ -59,10 +57,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
   const first = new Map<string, Held>();
   for (const each of groups.flatMap((group) => group.rows))
     if (!first.has(each.card.id)) first.set(each.card.id, each);
-  const open = cards.filter((card) => {
-    const shown = records.get(card.record);
-    return shown?.confirmable === true;
-  }).length;
+  const open = held.filter((row) => records.get(row.card.record)?.confirmable === true).length;
   const unseen = cards.filter((card) => !card.seen).length;
   const row = (group: string, held: Held) => {
     const { card } = held;
@@ -123,7 +118,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
               .filter(Boolean)
               .join(" · ")}
       </p>
-      {parts.length > 0 && <GroupSwitch by={by} onBy={setBy} class="recorded-by" />}
+      {grouped && <GroupSwitch by={by} onBy={setBy} class="recorded-by" />}
       {groups.map((group) => (
         <section key={group.title}>
           <h3>
