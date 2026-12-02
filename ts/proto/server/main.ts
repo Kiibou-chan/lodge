@@ -19,7 +19,8 @@ const port = Number(process.env["PORT"] ?? 4600);
 const origin = `http://localhost:${port}`;
 const world = await openWorld(origin, "mira");
 const marks = markDesk();
-const seeded = await seed(world);
+const keep = chatKeep();
+const seeded = await seed(world, new Set((await keep.all()).map((kept) => kept.project)));
 const samples = sampleDesk(seeded.tasks);
 const sessions = sessionDesk(seeded.sessions);
 // Who answers the checks: the model beside a real session, or a command given in its place.
@@ -36,7 +37,7 @@ const chats = chatDesk(
     rename: marks.rename,
     label: marks.label,
     rows: world.rows,
-    keep: chatKeep(),
+    keep,
     person: (operation, body) => ask(operation, body).catch(() => null),
     // A real session answers in the chats only where the prototype is started to.
     ...(process.env["LODGE_PROTO_SESSION"] === "claude" ? { runTurn } : {}),

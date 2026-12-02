@@ -31,10 +31,18 @@ export interface Seeded {
   // The chat of the project that is a day into its first talk.
   readonly shelf: ChatLog;
 }
-// The local date a day ago, as a new project's default name carries it.
-const yesterday = () => new Date(Date.now() - 86_400_000).toLocaleDateString("sv");
+// A new project's default name with the local date of some days ago.
+const dated = (daysAgo: number) =>
+  `new-${new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString("sv")}`;
+// The latest dated name from a day ago backwards that no kept chat has.
+function freeDated(taken: ReadonlySet<string>): string {
+  let daysAgo = 1;
+  while (taken.has(dated(daysAgo))) daysAgo += 1;
+  return dated(daysAgo);
+}
 
-export async function seed(w: World): Promise<Seeded> {
+// `taken` holds the names of the projects kept from earlier runs, which the made-up ones leave free.
+export async function seed(w: World, taken: ReadonlySet<string>): Promise<Seeded> {
   const kiln = await seedProject(w, "kiln");
   const { closing } = await seedKilnRecords(kiln);
   const { form, price, remind, store, booking } = await seedKilnTasks(kiln);
@@ -42,7 +50,7 @@ export async function seed(w: World): Promise<Seeded> {
   const writing = await seedKilnWriting(kiln, closing);
   const tidepool = await seedProject(w, "tidepool");
   const exported = await seedTidepool(tidepool);
-  const fresh = await seedProject(w, `new-${yesterday()}`);
+  const fresh = await seedProject(w, freeDated(taken));
   const shelf = await seedShelfChat(fresh);
   console.log(await importLodge(w, "lodge"));
   return {
