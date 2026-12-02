@@ -29,3 +29,14 @@ export const heldOf = (add: Added): readonly Held[] =>
           ...(add.part !== undefined ? { part: add.part } : {}),
         },
       ];
+
+// What later records took over, by what held it before: a record that extends an entry holds it
+// from then on.
+export const extendedIn = (events: readonly ChatEvent[]): ReadonlySet<string> =>
+  new Set(
+    events.flatMap((event) =>
+      event.kind === "call" && event.tool === "add" && event.extends !== undefined
+        ? [event.extends]
+        : [],
+    ),
+  );

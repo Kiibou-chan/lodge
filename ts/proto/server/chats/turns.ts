@@ -50,8 +50,8 @@ export function chatTurns(deps: Deps) {
   };
   const madeUp = new Map<string, ReturnType<typeof setTimeout>>();
   const real = new Map<string, Turn>();
-  // The chats whose running turn has given its reply, and whether that reply had a text.
-  const spoke = new Map<string, boolean>();
+  // The chats whose running turn has given its reply.
+  const spoke = new Set<string>();
   // The running turn's calls by the model's message they came in, and the messages a call of
   // which was refused.
   const messages = new Map<string, Map<string, string>>();
@@ -170,16 +170,14 @@ export function chatTurns(deps: Deps) {
       return made !== undefined || turn !== undefined;
     },
     // Why a real session may not make a call now, or null where it may: a turn's reply ends it.
-    // A reply with a text is still taken after an empty one, which said nothing yet.
-    refusal(project: string, reply = ""): string | null {
+    refusal(project: string): string | null {
       if (!deps.runTurn) return null;
       if (!real.has(project)) return "no turn of yours runs in this chat";
-      if (spoke.get(project) === false && reply.trim() !== "") return null;
       if (spoke.has(project)) return "your reply ended this turn; wait for the next one";
       return null;
     },
-    replied(project: string, text: string) {
-      spoke.set(project, text.trim() !== "");
+    replied(project: string) {
+      spoke.add(project);
     },
     // Notes that a call was refused, and says whether one was in the model's message that this
     // call came in: the model made both before it read the refusal.

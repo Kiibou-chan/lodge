@@ -1,7 +1,7 @@
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
 import { type CheckRun, checksOf } from "./checks.ts";
-import { heldOf } from "./entries.ts";
+import { extendedIn, heldOf } from "./entries.ts";
 import { noticeOf, passingPlaces } from "./notices.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
 import { draftOf } from "./pointDrafts.ts";
@@ -205,6 +205,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   };
   const titles = new Map<string, string>();
   const replaced = new Set<string>();
+  const extended = extendedIn(events);
   const answers = new Map<string, Extract<Call, { tool: "answer" }>>();
   // The records she took back to decide them herself, and the records that took them back.
   const asked = new Set<string>();
@@ -344,17 +345,21 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           at,
           record: event.record,
           title: event.title,
-          entries: heldOf(event).map(({ key, title }) => ({
-            key,
-            title,
-            text: event.entries?.find((each) => each.id === key)?.text ?? null,
-            part: roadmap.ofRecord.get(key) ?? null,
-            also: roadmap.alsoOf.get(key) ?? [],
-          })),
+          // What a later record took over shows there.
+          entries: heldOf(event)
+            .filter(({ key }) => !extended.has(key))
+            .map(({ key, title }) => ({
+              key,
+              title,
+              text: event.entries?.find((each) => each.id === key)?.text ?? event.text ?? null,
+              part: roadmap.ofRecord.get(key) ?? null,
+              also: roadmap.alsoOf.get(key) ?? [],
+            })),
           area: event.area,
           basis: event.basis,
           seen: shown.has(id),
-          replaced: replaced.has(event.record),
+          replaced:
+            replaced.has(event.record) || heldOf(event).every(({ key }) => extended.has(key)),
           asked: asked.has(event.record),
           check: checks.ofRecord.get(event.record) ?? null,
           noticed: checks.ofAssumed.get(event.record) ?? [],

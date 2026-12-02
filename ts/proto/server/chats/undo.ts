@@ -177,6 +177,18 @@ export function wayBack(events: Events, target: ChatEvent): Way {
         return refused(
           `This record replaced “${earlier.title}”. This prototype cannot bring an earlier record back yet.`,
         );
+      if (target.extends !== undefined)
+        return refused(
+          "This record took over an entry of an earlier record. This prototype cannot bring the earlier wording back yet.",
+        );
+      const keys = new Set(heldOf(target).map((held) => held.key));
+      const built = later.find(
+        (event) => event.tool === "add" && event.extends !== undefined && keys.has(event.extends),
+      );
+      if (built?.tool === "add")
+        return refused(
+          `A later record, “${built.title}”, builds on this one. Undo that record first.`,
+        );
       const next = later.find((event) => event.tool === "add" && event.replaces === target.record);
       if (next?.tool === "add")
         return refused(

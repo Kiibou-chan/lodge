@@ -525,12 +525,25 @@ The first version, built from the sketch she called "a good start".
   The check of each part also asks whether its line talks about another part, a record, or the roadmap.
   Real turn, on a made-up choir's list of sheet music offered three ways: the session named a part for each way, shared the one record that names all three among them, and the check found nothing on its first run.
   Not there: a control of hers to share a record, and a share in the log with undo; "Move to part" moves the record and "No part" takes it out of all of them.
+- **An entry is read on its own.**
+  A decision is cut into entries only where its pieces could go to different parts or change independently; choices that describe one thing together stay one entry.
+  An entry's title names its subject, and its text is a whole statement for somebody who has not read the chat.
+  The rule that every `several` answer becomes one entry for each choice is gone: in her chat it had made entries such as "Question text", which say nothing without the decision above them.
+- **A later answer extends the entry it is about**, with `add` and `extends`, where it used to make a second entry beside it ("Web view" and "Web view is read-only").
+  The new decision edits the entry, the earlier decision stays in force, the entry stays in its part, and the check reads only what is new against the quote.
+  The chat and the list beside it show the entry once, under the later record.
+  An `add` whose title contains a standing entry's whole title is refused once and has the session choose: `extends`, or `extends: null` for a different thing.
+  Undo of a record that extended an entry, or that a later record builds on, is refused, as for a record that replaced one.
+- **Nothing a session writes down as brought up ends up nowhere.**
+  What follows from other answers is said by a record of that turn or goes on the list; what an agent can do through one way into the project, and how something gets into it, are listed.
+  A check finding is never answered by making a record vaguer.
+  Real turn on a copy of her chat: of two things said about standing entries, the session extended one ("MCP server") and made a new entry for the other ("Web view shows codes without an answer") by naming it a different thing.
+  Not there: the Records screen and the overview still list entries flat, and existing entries are not merged by themselves.
 - **A reply beside a refused call is not taken.**
   A session sometimes sends its reply in the same message as other calls, and the model makes all calls of a message before it reads an answer.
   Where one of them was refused, such as a roadmap that its check sent back, the reply used to end the turn: the session's fixes were refused after it and the chat stayed silent with a draft roadmap.
   The server now knows which calls came in one message, from the call IDs the command line passes on and from the turn's output, and refuses such a reply with the instruction to read the refusal first.
   The instructions ask for the reply in a message of its own.
-- **A reply with a text is still taken after an empty one** in the same turn, since the empty one said nothing yet.
   Seen in 6 of 64 turns of her chats and the scratch chats: calls refused after the reply, in 2 of them because the reply went out beside a refused call.
   Checked with two scratch chats run to their roadmaps, 12 turns: no reply went out beside another call any more, so the refusal itself was not met there.
 
@@ -819,6 +832,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-02 18:00, on her chat's entries, after the agent named three problems (entries too small to stand alone, one thing spread over decisions in the order of asking, gaps that vanish as "follows"): "A" to cutting only where pieces go to different parts or change independently, "And yes, all three problems you mention".
+- 2026-12-02 18:01: "The records should be easy to follow and informative enough on their own. Too small entries don't make sense and the over view should give them some structure of their own to understand."
 - 2026-12-02 17:30, after that: "Should record be more data-structure like?"
   Asked whether she meant one decision that creates several entries, with parts holding entries: "Yes that's what I meant".
   On what a part lists (ENTRY-1) she took the entry, and added that the decision's title as a topic "is still better for that case if it comes up later"; on when a decision gets several entries (ENTRY-2) she took things that stand side by side.

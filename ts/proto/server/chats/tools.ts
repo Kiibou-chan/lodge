@@ -20,6 +20,8 @@ export interface Note {
   readonly entries?: readonly EntryNote[];
   // The earlier record this one replaces, with its entries.
   readonly replaces?: { readonly record: string; readonly entries: readonly string[] };
+  // What the record takes over from an earlier one that stays in force, and the entry it is.
+  readonly extends?: { readonly key: string; readonly entry: string };
   // The open points the record settles.
   readonly settles?: readonly string[];
   // The part of the project the record belongs to.
@@ -122,11 +124,12 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         ...(findings.length > 0 ? { findings } : {}),
       }),
     // Adds a decision with the entries it creates. Where it replaces an earlier record it edits
-    // the entries it corrects and retires the ones it leaves out. Confirms it with her words
-    // where it has them.
+    // the entries it corrects and retires the ones it leaves out; where it extends an entry it
+    // edits that one, and the earlier record stays in force. Confirms it with her words where it
+    // has them.
     async add(n: Note) {
       const [name, title, intro] = n.area;
-      const old = n.replaces?.entries ?? [];
+      const old = n.replaces?.entries ?? (n.extends ? [n.extends.entry] : []);
       const given = n.entries ?? [
         { ...(old[0] !== undefined ? { id: old[0] } : {}), title: n.title, text: n.text },
       ];
@@ -174,6 +177,8 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         record,
         entry: only?.id ?? "",
         ...(n.replaces ? { replaces: n.replaces.record } : {}),
+        ...(n.extends ? { extends: n.extends.key } : {}),
+        ...(entries.length === 1 ? { text: only?.text ?? n.text } : {}),
         ...(n.settles?.length ? { settles: n.settles } : {}),
         ...(n.part !== undefined && entries.length === 1 ? { part: n.part } : {}),
         title: n.title,

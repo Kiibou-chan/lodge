@@ -29,6 +29,11 @@ const ENTRIES: Property = {
     additionalProperties: false,
   },
 };
+const EXTENDS: Property = {
+  type: ["string", "null"],
+  description:
+    "What holds the standing entry this record says more about. A further property or ability of the same thing is more about it. Null only where the record is about a different thing.",
+};
 const PREFERENCE: Property = {
   type: ["string", "null"],
   description: "The ID of the working preference that shaped this call, or null where none did.",
@@ -112,6 +117,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       settles: TEXTS,
       part: TEXT,
       entries: ENTRIES,
+      extends: EXTENDS,
       preference: PREFERENCE,
     },
   ),

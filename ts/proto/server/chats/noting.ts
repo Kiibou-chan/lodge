@@ -69,3 +69,24 @@ export const withEntries = (
   entries.length < 2
     ? text
     : `${text}\nIts entries, each a part of the specification:\n${entries.map((each) => `- ${each.title}: ${each.text}`).join("\n")}`;
+
+// A record's statement as a check reads it where the record takes over an earlier entry: what
+// that entry said is settled, so only what is new is read against the quote.
+export const withEarlier = (text: string, extended: boolean, before: string | undefined) =>
+  extended
+    ? `${text}\nThis record rewrites an entry that an earlier record made${before === undefined ? "" : `, which said: “${before}”`}. What the earlier entry said is settled: read only what this record adds to it against the quote.`
+    : text;
+
+const words = (title: string) => new Set(title.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+// The entry among these whose whole title a new record's title contains, which is how a second
+// entry about the same thing usually shows: "Web view is read-only" beside "Web view".
+export function sameSubject<T extends { readonly title: string }>(
+  title: string,
+  held: readonly T[],
+): T | undefined {
+  const given = words(title);
+  return held.find((each) => {
+    const theirs = [...words(each.title)];
+    return theirs.length > 0 && theirs.every((word) => given.has(word));
+  });
+}

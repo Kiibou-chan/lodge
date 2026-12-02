@@ -102,6 +102,11 @@ type Call =
       readonly entry: string;
       // The earlier record of this chat that this one replaces.
       readonly replaces?: string;
+      // What this record takes over from an earlier one that stays in force: a record with one
+      // entry, or one entry of a record with several. The entry reads as this record says it.
+      readonly extends?: string;
+      // The statement of a record with one entry.
+      readonly text?: string;
       // The open points this record settles.
       readonly settles?: readonly string[];
       // The part of the project the record belongs to.

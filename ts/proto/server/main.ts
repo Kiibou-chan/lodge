@@ -89,6 +89,10 @@ Call \`to-ask\` in every turn before \`say\`, and fill \`raised\` before \`matte
 Go through them one answer at a time, and write one line for each thing an answer brings up that nothing settles yet: what it adds that nobody has asked about, what it makes necessary, and what it leaves unsaid.
 A choice or a sentence the author added herself always brings something up: she named a thing the project now has, and what that thing does is not settled.
 Each line ends with where it went: "listed", or "not listed" with the reason, such as that it is yours to settle or that a record settles it.
+Nothing a line names may end up nowhere.
+What is yours to settle you settle in this turn, with a record of your own.
+What follows from other answers is not settled by following: either a record of this turn says it, which the line then names, or it is listed.
+What an agent can do through one way into the project, and how something gets into the project that the author said it keeps, are matters she would notice, so they are listed.
 In the first turn \`raised\` holds what her opening message leaves open.
 It is empty only where you went through every answer and none brought anything up.
 

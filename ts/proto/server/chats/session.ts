@@ -1,8 +1,8 @@
 import type { Followed } from "../preferences/types.ts";
 import { combining } from "./choices.ts";
-import { heldOf, standingRecords } from "./entries.ts";
+import { heldOf, standingHeld, standingRecords } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
-import { entriesIn } from "./noting.ts";
+import { entriesIn, sameSubject } from "./noting.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
@@ -68,9 +68,8 @@ export async function sessionCall(
   // What a part holds of this chat's records, or a refusal: the ID of a record with one entry,
   // or of one entry of a record with several.
   const record = (id: string) => {
-    const standing = standingRecords(log.events);
-    if (standing.some((each) => heldOf(each).some((held) => held.key === id))) return id;
-    const whole = standing.find((each) => each.record === id);
+    if (standingHeld(log.events).some((held) => held.key === id)) return id;
+    const whole = standingRecords(log.events).find((each) => each.record === id);
     if (whole)
       throw new Error(
         `record ${id} has several entries, and a part holds each on its own: name ${heldOf(whole)
@@ -263,7 +262,24 @@ export async function sessionCall(
       if (tool === "replace" && (earlier?.kind !== "call" || earlier.tool !== "add"))
         throw new Error(`no record ${String(body["record"])} of this chat`);
       const replaced = earlier?.kind === "call" && earlier.tool === "add" ? earlier : null;
-      const area = replaced?.area ?? text("area");
+      // What an add takes over from an earlier record, which stays in force.
+      const taken =
+        tool === "add" && body["extends"] != null
+          ? standingHeld(log.events).find((held) => held.key === record(text("extends")))
+          : undefined;
+      const from =
+        taken && standingRecords(log.events).find((each) => each.record === taken.record);
+      const twin =
+        tool === "add" && body["extends"] === undefined && body["entries"] === undefined
+          ? sameSubject(text("title"), standingHeld(log.events))
+          : undefined;
+      if (twin)
+        throw new Error(
+          `an entry “${twin.title}” (${twin.key}) stands already, and this title names the same subject. Where this record says more about that thing, send it with "extends": "${twin.key}" and with "title" and "text" as the whole entry reads from now on. A further property or ability of the same thing is more about it. Only where it is about a different thing, send it again with "extends": null.`,
+        );
+      if (taken && body["entries"] !== undefined)
+        throw new Error('a record that "extends" an entry has one entry: leave "entries" out');
+      const area = replaced?.area ?? from?.area ?? text("area");
       const intro = typeof body["area_intro"] === "string" ? body["area_intro"] : `About: ${area}.`;
       const quote = body["quote"];
       const entries = entriesIn(body["entries"], (id) => partOf(log, id).id, replaced);
@@ -280,6 +296,7 @@ export async function sessionCall(
         ...(replaced
           ? { replaces: { record: replaced.record, entries: heldOf(replaced).map((h) => h.entry) } }
           : {}),
+        ...(taken ? { extends: { key: taken.key, entry: taken.entry } } : {}),
         settles: texts("settles").map(point),
         ...(part() !== undefined ? { part: part() as string } : {}),
         ...(entries?.length === 1 && only?.part !== undefined ? { part: only.part } : {}),

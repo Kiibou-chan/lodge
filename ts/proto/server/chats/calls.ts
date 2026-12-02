@@ -1,9 +1,10 @@
 import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import type { TurnChecks } from "./checks.ts";
+import { statementOf } from "./entries.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
-import { type EntryNote, withEntries } from "./noting.ts";
+import { type EntryNote, withEarlier, withEntries } from "./noting.ts";
 import { reviewRoadmap, sentBack } from "./review.ts";
 import { roadmapTooEarly, sessionCall } from "./session.ts";
 import { standing } from "./standing.ts";
@@ -84,11 +85,10 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
       return { error: [look ?? NOT_TAKEN, found].filter(Boolean).join("\n\n") };
     const keep = await checks.close(log, seeder, text);
     // The checks take a while, and the turn may have been stopped or rewound in them.
-    const late = turns.refusal(log.project, text);
-    if (late !== null) return { error: late };
+    if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
     const result = await sessionCall(sessionTools(seeder, log), log, body, [], followed(log, body));
     keep();
-    turns.replied(log.project, text);
+    turns.replied(log.project);
     return result;
   };
   // The findings a roadmap proposal carries on its parts; an error where it is sent back first,
@@ -129,7 +129,11 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
       checks.record(log, result.record, {
         quote,
         title: textOf(body, "title"),
-        text: withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
+        text: withEarlier(
+          withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
+          tool === "add" && body["extends"] != null,
+          statementOf(log.events, body["extends"]),
+        ),
         why: textOf(body, "why"),
         asked: log.events.flatMap((event) =>
           event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
@@ -173,9 +177,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
     async call(log: ChatLog, body: Body): Promise<unknown> {
       const seeder = seeders.get(log.project);
       const reply = body["tool"] === "say";
-      const refusal = seeder
-        ? turns.refusal(log.project, reply ? textOf(body, "text") : "")
-        : "this project is read only here";
+      const refusal = seeder ? turns.refusal(log.project) : "this project is read only here";
       if (!seeder || refusal !== null) return { error: refusal };
       const answer = await (reply ? say(log, seeder, body) : make(log, seeder, body)).catch(
         (error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }),
