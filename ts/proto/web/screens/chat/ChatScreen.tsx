@@ -20,6 +20,7 @@ import { draftOf, POINT_DRAFTS, type PointDrafts } from "./pointDrafts.ts";
 import { Recorded } from "./Recorded.tsx";
 import { ROADMAP_CARD, RoadmapCard } from "./RoadmapCard.tsx";
 import { viewOf } from "./view.ts";
+import { WorkingTurn } from "./WorkingTurn.tsx";
 
 const POLL_MS = 2000;
 type Sheet = "outline" | "recorded";
@@ -164,6 +165,7 @@ export function ChatScreen({ project, chooser }: Props) {
           onChanged={changed}
           pinned={{ open: roadmapOpen, onOpen: setRoadmapOpen }}
         />
+        {chat.state === "working" && <WorkingTurn chat={chat} />}
         <ChatField
           who={agentName(chat.agent)}
           working={chat.state === "working"}

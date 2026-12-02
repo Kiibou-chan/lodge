@@ -8,8 +8,9 @@ import { SESSION_TOOLS } from "./toolList.ts";
 const PROTOCOL = "2025-06-18";
 const origin = process.env["LODGE_ORIGIN"] ?? "";
 const project = process.env["LODGE_PROJECT"] ?? "";
-// The tools of this turn: those that read the project's folder only where the project has one.
-const tools = SESSION_TOOLS.filter((each) => !each.files || process.env["LODGE_FILES"] === "1");
+// The tools of this turn: those that need something only where the turn has it.
+const has = { folder: process.env["LODGE_FILES"] === "1", list: process.env["LODGE_LIST"] === "1" };
+const tools = SESSION_TOOLS.filter((each) => !each.where || has[each.where]);
 
 interface Message {
   readonly id?: string | number;

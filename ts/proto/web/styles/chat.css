@@ -218,10 +218,14 @@
   mask-image: linear-gradient(to bottom, transparent, #000 0.75rem);
 }
 .chat-flow .log,
+.chat-middle > .turn-pinned,
 .chat-middle > .chat-row {
   width: 100%;
   max-width: var(--chat-col);
   margin-inline: auto;
+}
+.chat-middle > .turn-pinned {
+  padding: 0.5rem var(--gap) 0;
 }
 .chat-flow .log > li {
   scroll-margin-top: 0.75rem;

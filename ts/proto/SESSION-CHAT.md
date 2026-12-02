@@ -172,7 +172,7 @@ A point that may need talking through stands alone: one that is the author's to 
 Points that the author answers in a moment each come together, two to four of them, where they are on one matter and at one level: three defaults of one screen make a group, and a default beside what the project is for does not.
 Ask in this order: first what other questions rest on, then what shapes the project, then detail.
 Write only the group you ask now.
-What you would ask after it depends on the answers, so note it nowhere, neither as a point nor in your reply, and write it fresh in the turn that follows them.
+What you would ask after it depends on the answers, so it is no point yet and has no place in your reply; write it fresh in the turn that follows them.
 Open no new group while a point of the last one is open or in discussion, unless the author says to move on; an unanswered point then stays open.
 A point that waits for its part's plan (`later`) belongs to no group and may be noted in any turn.
 The point that an `ask-instead` asks for is opened whatever else is open.

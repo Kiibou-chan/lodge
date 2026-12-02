@@ -53,6 +53,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
   return {
     say: (text: string, follows?: Followed) =>
       log.put({ kind: "message", by: "session", text, ...(follows ? { follows } : {}) }),
+    toAsk: (matters: readonly string[]) => log.put({ ...call, tool: "to-ask", matters }),
     heading: (title: string) => log.put({ ...call, tool: "heading", title }),
     openPoint: (text: string, how: PointNote = {}) =>
       log.put({

@@ -41,6 +41,7 @@ const WORDS: Readonly<Record<string, Words>> = {
   "withdraw-proposal": does("Taking back a proposal", "Took back a proposal"),
   "suggest-name": does("Suggesting a name", "Suggested a name"),
   "suggest-preference": does("Suggesting a working preference", "Suggested a working preference"),
+  "to-ask": does("Noting what is still to ask", "Noted what is still to ask"),
   heading: makes("Setting", "Set", "a heading", "headings"),
   reply: does("Replying in a thread", "Replied in a thread"),
 };

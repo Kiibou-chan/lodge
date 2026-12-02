@@ -20,7 +20,6 @@ import { PointsSoFar } from "./PointsSoFar.tsx";
 import { RecordLine } from "./RecordLine.tsx";
 import { useSeen } from "./useSeen.ts";
 import type { ChatView, Proposed } from "./view.ts";
-import { WorkingTurn } from "./WorkingTurn.tsx";
 
 interface Props {
   readonly chat: ChatView;
@@ -228,11 +227,6 @@ export function ChatFlow(props: Props) {
         {chat.state === "working" && open.length > 0 && (
           <li>
             <PointsSoFar points={open} />
-          </li>
-        )}
-        {chat.state === "working" && (
-          <li>
-            <WorkingTurn chat={chat} />
           </li>
         )}
         {above && chat.state !== "working" && (

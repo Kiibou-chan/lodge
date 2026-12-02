@@ -2,6 +2,7 @@ import { readPreferences } from "../../api/preferences.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { usePolled } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
+import { OptionSwitches } from "./OptionSwitches.tsx";
 import { PreferenceList } from "./PreferenceList.tsx";
 
 const POLL_MS = 2000;
@@ -49,6 +50,7 @@ export function PreferenceSettings() {
         other={scope ?? undefined}
         onChanged={loaded.reload}
       />
+      <OptionSwitches />
     </div>
   );
 }

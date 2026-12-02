@@ -172,6 +172,9 @@ dt {
   align-items: center;
   gap: 0.35em;
 }
+.option-what {
+  display: block;
+}
 .settings-body {
   display: grid;
   align-content: start;

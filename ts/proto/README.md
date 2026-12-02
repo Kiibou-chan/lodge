@@ -397,6 +397,13 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
   The page is unchanged: this is a rule for the session, and no check enforces it.
   One run on a made-up project, five turns: the turns opened one point, one point, two points on one matter, none while one of the two was still open, and then the roadmap.
   Seen in that run and open: the session went to the roadmap after four points, and since nothing it means to ask is written down, nothing shows whether it stopped too early.
+- **A session's list of what is still to ask**: beside the group it asks, a session writes down each matter the project still needs settled, one line each with no choices, and rewrites the list every turn (`to-ask`, section "Your list of what is still to ask" in `server/main.ts`).
+  The chat does not show the list as points; the step list names the step.
+  It is on for all projects and can be switched off in Settings under "Working preferences" (`server/options/`, `web/screens/settings/OptionSwitches.tsx`); the switch is kept in the cache folder.
+  Tested before it was built, in a copy outside the repository: eight made-up chats, two projects, a script answering each point with its first choice. Without the list the sessions asked 4, 4, 4, and 5 points before the roadmap; with it 6, 7, 7, and 8, and never proposed the roadmap with a matter left.
+  Seen in the test and open: the list is written in the first turn and mostly worked off top to bottom, with one or two matters added later, so it anchors the session.
+  Not enforced: the roadmap is not refused while the list holds a matter; the instruction alone held in four of four runs.
+- **The working row stands above the chat's field**: while a turn runs, "The session is working", its clock, and the turn's steps are pinned above the field and stay as the chat scrolls; the steps have no outline (`web/screens/chat/WorkingTurn.tsx`).
 - **While a turn runs**, the end of the chat says "The session is working" with a clock for the whole turn, and under it a list of what the turn has done and is doing, each line with its time, after the working row and the progress box of gloss (`web/screens/chat/WorkingTurn.tsx`, `turnRows.ts`).
   Calls of one kind in a row are one line with a count.
   A line's time runs from the end of the line before it, so it holds the thinking that led to its calls, and the times add up to the turn's.
@@ -736,6 +743,10 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 14:23, on the mock of the working row above the field: "I think the mock works."
+- 2026-12-02 14:23, on the list of what is still to ask: "Could the list maybe be turned off in the settings with it being on for now?"
+- 2026-12-02 14:13, on where the working row stands: "What the agent is doing should float at the bottom of the chat above the input and not have an outline."
+- 2026-12-02 14:03, on building the list: "can you test that first before building it into lodge?"
 - 2026-12-02 13:57, on whether a session notes every point it sees up front or only the group it asks now: "Only the current group"
 - 2026-12-02 13:54, on how many open points the form shows at once: "I think it's less the amount and more the level and how much discussion each could bring? Some might make sense to group together, some might not."
 - 2026-12-02 13:53, on the open points of a turn: "And they should be ordered and asked in a sensible and meaningful order"

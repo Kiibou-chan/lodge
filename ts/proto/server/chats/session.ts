@@ -125,6 +125,8 @@ export async function sessionCall(
       return typeof body["text"] === "string" && body["text"].trim() === ""
         ? {}
         : { id: tools.say(text("text"), follows).id };
+    case "to-ask":
+      return { id: tools.toAsk(texts("matters")).id };
     case "heading":
       return { id: tools.heading(text("title")).id };
     case "open-point": {

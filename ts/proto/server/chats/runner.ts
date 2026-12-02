@@ -9,13 +9,18 @@ const ORIGIN = `http://localhost:${PORT}`;
 const TOOL_SERVER = new URL("./toolServer.ts", import.meta.url).pathname;
 const instructions = () => Bun.file(INSTRUCTIONS).text();
 // The one tool server a turn's command line starts, and the project its calls are about.
-const toolServers = (project: string, files: boolean) =>
+const toolServers = (project: string, files: boolean, list: boolean) =>
   JSON.stringify({
     mcpServers: {
       lodge: {
         command: process.execPath,
         args: [TOOL_SERVER],
-        env: { LODGE_ORIGIN: ORIGIN, LODGE_PROJECT: project, LODGE_FILES: files ? "1" : "0" },
+        env: {
+          LODGE_ORIGIN: ORIGIN,
+          LODGE_PROJECT: project,
+          LODGE_FILES: files ? "1" : "0",
+          LODGE_LIST: list ? "1" : "0",
+        },
       },
     },
   });
@@ -83,13 +88,14 @@ export interface Turn {
 // under changed instructions continues none: the session's own earlier turns would pull it back
 // to what the instructions said then, so it reads the chat's list anew.
 // `more` is what the instructions end with for this project: the author's working preferences,
-// and how to read its folder where it has one (`files`). A turn after a change to it reads the
+// how to read its folder where it has one (`files`), and how to keep the list of what is
+// still to ask where that is switched on (`list`). A turn after a change to it reads the
 // chat anew like one under changed instructions.
 export async function runTurn(
   project: string,
   input: readonly ChatEvent[],
   from: { readonly conversation: string; readonly rules?: string } | null,
-  { more, files }: { readonly more: string; readonly files: boolean },
+  { more, files, list }: { readonly more: string; readonly files: boolean; readonly list: boolean },
   heard: (use: Use) => void = () => undefined,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
@@ -112,7 +118,7 @@ export async function runTurn(
       "--tools",
       BUILT_IN.join(","),
       "--mcp-config",
-      toolServers(project, files),
+      toolServers(project, files, list),
       "--allowedTools",
       ["mcp__lodge", ...BUILT_IN].join(" "),
       "--output-format",

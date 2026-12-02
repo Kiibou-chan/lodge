@@ -12,6 +12,7 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   propose: "partly",
   answer: "partly",
   heading: "no",
+  "to-ask": "no",
   "look-up": "no",
   "open-point": "no",
   "settle-point": "no",

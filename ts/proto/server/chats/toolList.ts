@@ -12,8 +12,9 @@ export interface SessionTool {
   };
   // A tool that reads is an operation of its own, with what its body always carries.
   readonly reads?: Readonly<Record<string, unknown>>;
-  // A tool that reads the project's folder, which a session has where the project has one.
-  readonly files?: true;
+  // What a session needs to have the tool: a folder of the project, which the tool reads, or
+  // the list of what is still to ask, where the author has it switched on.
+  readonly where?: "folder" | "list";
 }
 
 const TEXT: Property = { type: "string" };
@@ -69,7 +70,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       { under: TEXT },
       {},
     ),
-    files: true,
+    where: "folder",
   },
   {
     ...tool(
@@ -79,7 +80,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       { from: { type: "integer", minimum: 1 } },
       {},
     ),
-    files: true,
+    where: "folder",
   },
   {
     ...tool(
@@ -89,7 +90,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       { under: TEXT },
       {},
     ),
-    files: true,
+    where: "folder",
   },
   tool("say", "Your reply. Ends the turn.", { text: TEXT }, { preference: PREFERENCE }),
   tool(
@@ -158,6 +159,10 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
   tool("suggest-preference", "Suggests a working preference for the author to keep.", {
     text: TEXT,
   }),
+  {
+    ...tool("to-ask", "Keeps your list of what is still to ask.", { matters: TEXTS }),
+    where: "list",
+  },
   tool("heading", "Heads the stretch of the chat that follows it.", { title: TEXT }),
   tool("reply", "Answers in a thread on a record of this chat.", { thread: TEXT, text: TEXT }),
 ];
