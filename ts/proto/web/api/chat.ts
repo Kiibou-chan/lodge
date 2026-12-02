@@ -49,6 +49,7 @@ type Call =
     }
   // The person took up a point that waited for its part's plan.
   | { readonly tool: "point-now"; readonly point: string }
+  | { readonly tool: "discuss"; readonly point: string }
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   | { readonly tool: "respond"; readonly answers: readonly Answer[] }
   | {

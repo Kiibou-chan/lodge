@@ -39,6 +39,8 @@ export interface Point {
   // What a check found about the point as it is put.
   readonly notes: readonly string[];
   readonly several: boolean;
+  // Whether the session talks it through with her: what she said about it so far is no decision.
+  readonly discussed: boolean;
   // open: waits for the person; answered: she answered and no record holds it yet.
   readonly state: "open" | "answered" | "settled";
   readonly answer: string | null;
@@ -206,6 +208,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           why: event.why ?? null,
           notes: checks.ofPoint.get(id) ?? [],
           several: event.several === true,
+          discussed: false,
           state: "open",
           answer: null,
           settledAt: null,
@@ -237,7 +240,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           rewindable: back.has(id),
         });
         for (const answer of event.answers)
-          settle(answer.point, { state: "answered", answer: answer.text });
+          settle(answer.point, { state: "answered", answer: answer.text, discussed: false });
         break;
       case "add": {
         // A record replaced before she wrote anything again was never hers to read.
@@ -321,9 +324,11 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           break;
         }
         if (event.tool === "settle-point") settle(event.point, { state: "settled", settledAt: id });
+        if (event.tool === "discuss")
+          settle(event.point, { state: "open", answer: null, discussed: true });
         const record = "record" in event ? event.record : "ref" in event ? event.ref : "";
         const about =
-          event.tool === "settle-point"
+          event.tool === "settle-point" || event.tool === "discuss"
             ? points.get(event.point)?.text
             : event.tool === "todo-done"
               ? todos.get(event.todo)

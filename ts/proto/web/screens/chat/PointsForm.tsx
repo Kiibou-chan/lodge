@@ -62,6 +62,7 @@ export function PointsForm({ project, points, parts, onChanged }: Props) {
               <div class="point-body">
                 <p class="point-question">
                   {point.text}
+                  {point.discussed && <span class="tag">In discussion</span>}
                   {point.part !== null && parts.has(point.part) && (
                     <span class="tag">{parts.get(point.part)}</span>
                   )}

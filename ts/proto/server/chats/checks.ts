@@ -65,7 +65,7 @@ function told(standing: readonly Standing[]): string {
           : `- ${NAMES[each.of]} ${each.about} “${each.title}”: ${finding.text}`,
       ),
     ),
-    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote, and put what you added as an open-point with your recommendation; where only its reasoning is found wrong, replace it with the same text and a corrected why. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later. A question of hers: answer it in your reply, or take it up as an open point. Then send say again. What the checks still find then is shown to the author.",
+    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote, and put what you added as an open-point with your recommendation; where only its reasoning is found wrong, replace it with the same text and a corrected why. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later. A question of hers: answer it in your reply, or take it up as an open point; where she wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point. Then send say again. What the checks still find then is shown to the author.",
   ].join("\n");
 }
 

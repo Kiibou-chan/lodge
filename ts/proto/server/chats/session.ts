@@ -1,6 +1,6 @@
 import { combining } from "./choices.ts";
 import type { ChatLog } from "./log.ts";
-import { askedNow, waitingPoints } from "./points.ts";
+import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
 import type { sessionTools } from "./tools.ts";
@@ -154,6 +154,12 @@ export async function sessionCall(
           later,
         }).id,
       };
+    }
+    case "discuss": {
+      const asked = point(text("point"));
+      if (!openPoints(log.events).some((each) => each.id === asked))
+        throw new Error(`${asked} is settled: talk about it in your reply, without discuss`);
+      return { id: tools.discuss(asked).id };
     }
     case "settle-point":
       return { id: tools.settlePoint(point(text("point")), text("reason")).id };

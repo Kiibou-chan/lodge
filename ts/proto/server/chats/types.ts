@@ -56,6 +56,9 @@ type Call =
     }
   // The person took up a point that waited for its part's plan.
   | { readonly tool: "point-now"; readonly point: string }
+  // The session talks an open point through with the person: what she answered to it so far is
+  // no decision.
+  | { readonly tool: "discuss"; readonly point: string }
   // The session settles a point that no record settles, with its reason.
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   // The person's answers to open points, sent together.

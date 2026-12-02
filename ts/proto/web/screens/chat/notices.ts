@@ -21,6 +21,8 @@ export function noticeOf(call: Call, title: string, to = ""): string | null {
         : `The session replied in a thread on “${title}”.`;
     case "close":
       return `You resolved a thread on “${title}”.`;
+    case "discuss":
+      return `In discussion: “${title}”`;
     case "settle-point":
       return `Settled without a record: “${title}”. ${call.reason}`;
     case "part":

@@ -91,7 +91,7 @@ ${r.made.length > 0 ? list(r.made) : "- nothing"}
 
 The assistant's reply: ${r.reply.trim() === "" ? "(none)" : r.reply}
 
-Question: Which questions did the author put to the assistant that nothing above answers: not the reply, not something written down, and not a new question that takes it up? Count only real questions of hers, short asides in brackets included. An answer of hers that ends in a question mark because she is unsure is not a question to the assistant.
+Question: Which questions did the author put to the assistant that nothing above answers: not the reply, not something written down, and not a new question that takes it up? Count only real questions of hers, short asides in brackets included. An answer of hers that ends in a question mark because she is unsure is not a question to the assistant. A wish of hers to discuss or talk something through counts as a question: only a reply that talks about it answers it, and a new question or something written down does not.
 
 ${ANSWER("<her question, word for word>")}`;
 

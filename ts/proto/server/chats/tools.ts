@@ -71,6 +71,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
       }),
     todo: (text: string, part?: string) =>
       log.put({ ...call, tool: "todo", text, ...(part !== undefined ? { part } : {}) }),
+    discuss: (point: string) => log.put({ ...call, tool: "discuss", point }),
     settlePoint: (point: string, reason: string) =>
       log.put({ ...call, tool: "settle-point", point, reason }),
     editPart: (part: string, how: { name?: string; text?: string; mock?: boolean }) =>

@@ -635,6 +635,13 @@ What the reading found: the session had marked a record as its own wherever her 
   A roadmap proposal is refused while a point that is asked now is open, a point whose record is held included, since its answer could change the parts (`askedNow` in `server/chats/points.ts`).
   A proposal that waits when such a point comes up shows without its buttons and says "Answer the open points first: the answers may change the parts.", and the server refuses its acceptance.
   A point that waits for its part's plan holds nothing back.
+- **A point can be talked through** (`SESSION-CHAT.md`, "Talking a point through").
+  Where she wants to discuss, asks what the session thinks, or answers unclearly, the session writes no record and opens no new point: it calls `discuss` on the point and replies in prose with what the matter turns on and what each way means for the project.
+  Such a reply may end with one question, the only place where a reply asks, and the discussion lasts until she says what she decides.
+  The point stays in the form with "In discussion", the outline says the same, and the chat has a quiet line where it began.
+  The reply's check counts a wish to discuss as a question that only a reply which talks about it answers.
+  Checked with a real session on a made-up project: an answer "let us discuss this" beside a clear one gave a record for the clear one, `discuss`, and three paragraphs ending in one question; a follow-up question of hers was answered in prose with no call; her stated decision then gave the record with her words and settled the point.
+  Not built: who settles what (STYLE-1) is open, and nothing ends a discussion she simply leaves.
 - **The roadmap stands beside the chat while it forms** (`web/screens/chat/RoadmapCard.tsx`).
   From the first part the session names, a card at the top of the right panel lists the parts in order as they stand now, each with its line, "Needs a mock", what a check found, and how many of its points are open or asked when the part is planned.
   It says "Draft" until the session proposes the roadmap and "Proposed" after; then it holds the session's sentence, "Set up the roadmap", "Not now", and "Check again" where the parts changed since the check, or the reason the buttons are held back.
@@ -662,6 +669,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 09:19, on a chat that sat between guiding and asking: "it sometimes felt like the chat wanted to reach a conclusion quickly even when I said lets discuss no discussion followed and it was just one more question or even simply a non confirmed/open point", and "many questions can be very fine, especially if they concern details that can be answered quickly/easily."
+  The instructions had forbidden a question in a reply and made every question an open point; a discussion is now a thing a session can do.
 - 2026-12-02 09:09, on the roadmap proposal as a line in the chat: "when the conversation goes on the proposal becomes outdated and scrolls up. It seems too important/central for this chat to be something that just scrolls away."
   Asked where it should stand (HOME-1), she took the right panel, and added: "Should it be C if the right bar is collapsed because of a small window? Possibly collapsible too there?", which is the pinned card.
 - 2026-12-02 09:02, on a chat's address that named the project twice: "why is the chat url built the way it is?", and then "would it make sense to start with a `projects` part in the url?"

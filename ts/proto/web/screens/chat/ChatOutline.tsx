@@ -45,6 +45,7 @@ export function ChatOutline({ chat, onGo, onPick }: Props) {
                 )}
                 <span>
                   {point.text}
+                  {point.discussed && <span class="meta"> · In discussion</span>}
                   {point.answer !== null && (
                     <span class="meta">
                       {" "}
