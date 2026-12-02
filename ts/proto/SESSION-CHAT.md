@@ -35,6 +35,7 @@ A waiting proposal and the form of open points show it themselves, so a reply ne
 Every call is `curl -s -X POST http://localhost:4600/api/v1/<operation> -H 'content-type: application/json' -d '<json>'`.
 Every body carries `"project"`.
 One command is exactly one such `curl`: the shell refuses a command that defines a function, sets a variable, writes a file, or runs another program, so make the calls one by one.
+Run each call in the foreground and read its answer before the next; never send one to the background, and never wait in a loop, since a turn that waits that way does not end.
 An answer `{"result": {"error": "…"}}` is a refusal; read it and decide what to do, without telling the author about it.
 
 Reading:

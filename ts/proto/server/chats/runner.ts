@@ -58,7 +58,14 @@ export async function runTurn(
       "--session-id",
       conversation,
     ],
-    { cwd: tmpdir(), stdin: "ignore", stdout: "ignore", stderr: "pipe" },
+    {
+      cwd: tmpdir(),
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "pipe",
+      // A call sent to the background leaves the session waiting for it in a loop that may never end.
+      env: { ...Bun.env, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" },
+    },
   );
   return {
     conversation,
