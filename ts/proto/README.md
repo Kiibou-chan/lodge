@@ -539,6 +539,18 @@ The first version, built from the sketch she called "a good start".
   A check finding is never answered by making a record vaguer.
   Real turn on a copy of her chat: of two things said about standing entries, the session extended one ("MCP server") and made a new entry for the other ("Web view shows codes without an answer") by naming it a different thing.
   Not there: the Records screen and the overview still list entries flat, and existing entries are not merged by themselves.
+- **Entries that cannot be read alone are found, and entries about one thing can be merged.**
+  Beside the checks of a record, one more reads the entries it wrote: whether each is understood on its own, and whether one is only a property of a thing another entry describes.
+  What it finds goes to the session once, like the other findings, and is never shown to her: it is about how the session cut its record, not about her words.
+  `merge` folds entries into one of them: one decision edits the entry that stays and retires the others, the earlier decisions stay in force, and the merged entry is in every part that held one of them.
+  A merge takes no quote: it rests on the words the earlier records rest on, a check reads it against what the entries said before, and it is confirmed with those words where the check finds nothing.
+  What the check still finds after the session's second try shows under the record.
+  Real turn on a copy of her chat, asked to fold together what describes one thing: four merges took in nine further entries, and the check held one of them for a sentence the earlier entries had not said.
+  In a fresh made-up chat the entry check ran eleven times and found nothing, since the session extended its entries by itself; asked alone about three made-up entries with two faults, it found both.
+  Not there: a "Merge" control of hers, a mark on the page that an entry was merged, undo of a merge, and "Check again" on a merged record.
+- **A chat's file is written beside itself and moved into place**, so that a restart never reads half a file.
+  A hot reload had read one mid-write, failed, and left the running prototype without its chats until it was started again; the file was whole.
+- **A rewind of the chat takes the sessions with it** that were started on tasks made since.
 - **The Specification tab of Records reads as a page.**
   Each entry shows its title, its statement, the parts of the project it belongs to, and how far it stands: confirmed, waiting, or "Assumed by the session"; an entry that grew from several records says "From 2 decisions".
   "Group by" switches between the areas of the specification and the roadmap's parts, each with its line; an entry of two parts stands under both, and what is in no part comes last.
@@ -839,6 +851,11 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-02 18:19: "revert was not able to take back a plan", and at 18:21: "I reverted the chat to the first message to try out the changes.. but the first plan that was started (and was stuck, but that's for later) was not reverted as well"
+  A rewind put the project's tasks back and left the session that was started on one; it now drops the sessions on tasks the project no longer has.
+  Not tried in a real run, and why the plan was stuck is open.
+- 2026-12-02, after the Records screen: "Can we do something against too many short entries? Or should we, even?"
+  Asked whether to build a check for entries that cannot stand alone and a merge across decisions (18:14): "build both".
 - 2026-12-02 18:00, on her chat's entries, after the agent named three problems (entries too small to stand alone, one thing spread over decisions in the order of asking, gaps that vanish as "follows"): "A" to cutting only where pieces go to different parts or change independently, "And yes, all three problems you mention".
 - 2026-12-02 18:01: "The records should be easy to follow and informative enough on their own. Too small entries don't make sense and the over view should give them some structure of their own to understand."
 - 2026-12-02 17:30, after that: "Should record be more data-structure like?"

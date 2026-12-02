@@ -183,7 +183,11 @@ export function wayBack(events: Events, target: ChatEvent): Way {
         );
       const keys = new Set(heldOf(target).map((held) => held.key));
       const built = later.find(
-        (event) => event.tool === "add" && event.extends !== undefined && keys.has(event.extends),
+        (event) =>
+          event.tool === "add" &&
+          [event.extends, ...(event.merges ?? [])].some(
+            (key) => key !== undefined && keys.has(key),
+          ),
       );
       if (built?.tool === "add")
         return refused(

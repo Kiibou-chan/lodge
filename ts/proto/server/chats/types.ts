@@ -116,6 +116,9 @@ type Call =
       // What this record takes over from an earlier one that stays in force: a record with one
       // entry, or one entry of a record with several. The entry reads as this record says it.
       readonly extends?: string;
+      // The further entries this record folds into the one it extends, by what held them; they are
+      // retired.
+      readonly merges?: readonly string[];
       // The statement of a record with one entry.
       readonly text?: string;
       // The open points this record settles.

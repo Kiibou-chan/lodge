@@ -45,6 +45,20 @@ export interface AssumedAsked {
   // The author's working preferences in force.
   readonly preferences: readonly string[];
 }
+// The entries a record wrote, beside the ones that stood before it.
+export interface EntriesAsked {
+  readonly written: readonly Stated[];
+  readonly standing: readonly Stated[];
+}
+// One entry that takes the place of several.
+export interface MergedAsked {
+  readonly merged: Stated;
+  readonly earlier: readonly Stated[];
+}
+interface Stated {
+  readonly title: string;
+  readonly text: string;
+}
 export interface ReplyAsked {
   // What the person wrote since the session's last reply.
   readonly said: readonly string[];
@@ -121,6 +135,34 @@ Question: Would a person who uses the finished project notice what this record s
 
 A finding is one plain sentence in British English that says what a person who uses the project would notice, and nothing about who decides. It does not address anyone and names no fields.
 ${ANSWER("<the finding>")}`;
+const stated = (entries: readonly Stated[]) =>
+  list(entries.map((each) => `“${each.title}”: ${each.text}`));
+const KEPT = `${FRAME}
+What is settled is kept as entries of a specification. Each entry is read later on its own, in a list by subject, by somebody who has not read the conversation.`;
+const aboutEntries = (e: EntriesAsked) => `${KEPT}
+
+The ${e.written.length === 1 ? "entry" : "entries"} the assistant just wrote:
+${stated(e.written)}
+${e.standing.length > 0 ? `\nThe entries that stood before:\n${stated(e.standing)}\n` : ""}
+Questions:
+A: Is one of the entries it just wrote not understood on its own: its title does not name what the entry is about, or its statement only makes sense with the conversation or with another entry beside it? A statement that leans on its title for what it speaks of, with a word such as "one", "it", or "this" in the place of the subject, is such a statement.
+B: Is one of the entries it just wrote only a property, a detail, or an ability of a thing that another entry above describes, so that somebody who looks up that thing would miss it there? Things that stand side by side, where each could be built or changed without the other, are separate entries and no finding.
+
+A finding is one plain sentence in British English, said to the assistant as "you", that names each entry by its title in double quotes and says which of the two it is; for B it names the entry the other belongs in.
+${ANSWER("<the finding>")}`;
+const aboutMerged = (m: MergedAsked) => `${KEPT}
+The assistant folded several entries into one, to say the same in one place.
+
+The entries before:
+${stated(m.earlier)}
+
+The one entry now:
+${stated([m.merged])}
+
+Question: Does the one entry say something that none of the entries before says, or leave out something that one of them says? Other words for the same thing are fine.
+
+A finding is one plain sentence in British English that says what was added or what was lost. It does not address anyone and names no fields.
+${ANSWER("<the finding>")}`;
 const aboutReply = (r: ReplyAsked) => `${FRAME}
 Below is what the author wrote, and what the assistant did and replied in answer.
 
@@ -155,5 +197,7 @@ export const checkers = (ask: Ask) => ({
   point: (asked: PointAsked) => verdictOf(ask, aboutPoint(asked)),
   assumed: (asked: AssumedAsked) => verdictOf(ask, aboutAssumed(asked)),
   reply: (asked: ReplyAsked) => verdictOf(ask, aboutReply(asked)),
+  entries: (asked: EntriesAsked) => verdictOf(ask, aboutEntries(asked)),
+  merged: (asked: MergedAsked) => verdictOf(ask, aboutMerged(asked)),
 });
 export type Checkers = ReturnType<typeof checkers>;

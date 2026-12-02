@@ -61,6 +61,13 @@ export function sessionDesk(ids: SampleSessions) {
     return session;
   };
   return {
+    // Forgets the sessions on tasks a project no longer has, as after a rewind of its chat.
+    forget(projects: readonly string[], has: (task: string) => boolean) {
+      sessions = sessions.filter(
+        (session) =>
+          !projects.includes(session.project) || session.task === null || has(session.task.id),
+      );
+    },
     // The desk's answer to an operation on its sessions, or undefined when it has none.
     answer(operation: string, body: Record<string, unknown>): unknown {
       if (operation === "sessions-of")

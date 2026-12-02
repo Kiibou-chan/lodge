@@ -1,7 +1,7 @@
 import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import type { TurnChecks } from "./checks.ts";
-import { statementOf } from "./entries.ts";
+import { standingEntries, statementOf } from "./entries.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
 import { type EntryNote, withEarlier, withEntries } from "./noting.ts";
@@ -119,10 +119,29 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
     if ("error" in checked) return checked;
     const tools = sessionTools(seeder, log, checks.on);
     const follows = followed(log, body);
-    const result = (await sessionCall(tools, log, body, checked.findings, follows)) as {
-      record?: string;
-      point?: string;
-    };
+    const before = standingEntries(log.events);
+    const { quote: rests, ...result } = (await sessionCall(
+      tools,
+      log,
+      body,
+      checked.findings,
+      follows,
+    )) as { record?: string; point?: string; quote?: string };
+    const whole = { title: textOf(body, "title"), text: textOf(body, "text") };
+    if (tool === "merge" && result.record !== undefined) {
+      const folded = new Set([body["into"], ...(body["entries"] as string[])]);
+      const earlier = before.filter((each) => folded.has(each.key));
+      checks.merged(log, result.record, { merged: whole, earlier }, rests);
+      return result;
+    }
+    if (result.record !== undefined)
+      checks.entries(log, result.record, whole.title, {
+        written: (body["entries"] as EntryNote[] | undefined) ?? [whole],
+        // What the record rewrites is not beside it.
+        standing: before.filter(
+          (each) => each.key !== body["extends"] && each.record !== body["record"],
+        ),
+      });
     const quote = textOf(body, "quote");
     if (result.record !== undefined && quote !== "") {
       const settles = new Set(body["settles"] as string[] | undefined);

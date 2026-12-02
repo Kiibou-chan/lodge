@@ -1,5 +1,13 @@
 import type { Seeder } from "../seed/agent.ts";
-import type { AssumedAsked, Checkers, PointAsked, RecordAsked } from "./checkers.ts";
+import type {
+  AssumedAsked,
+  Checkers,
+  EntriesAsked,
+  MergedAsked,
+  PointAsked,
+  RecordAsked,
+} from "./checkers.ts";
+import { standingHeld } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
 import { withEntries } from "./noting.ts";
 import type { ChatEvent, Verdict } from "./types.ts";
@@ -8,8 +16,10 @@ type Events = readonly ChatEvent[];
 // One check of the running turn: what it looks at, and its verdict once it has one.
 interface Run {
   // assumed: a record the session concluded itself, checked for whether it was the session's to
-  // settle.
-  readonly of: "record" | "point" | "reply" | "assumed";
+  // settle. entries: a record's entries, checked for whether each is read on its own, which is
+  // for the session alone. merged: a record that folds entries into one, checked for whether it
+  // says what they said.
+  readonly of: "record" | "point" | "reply" | "assumed" | "entries" | "merged";
   // The record, the open point, or for a reply the text that was checked.
   readonly about: string;
   readonly title: string;
@@ -50,6 +60,7 @@ function sinceReply(events: Events) {
 }
 // Whether the session took back what a check looked at: a record it replaced, a point it settled.
 const takenBack = (events: Events, run: Run) =>
+  (run.of === "entries" && !standingHeld(events).some((held) => held.record === run.about)) ||
   calls(events).some(
     (call) =>
       (run.of !== "point" && call.tool === "add" && call.replaces === run.about) ||
@@ -61,6 +72,8 @@ const NAMES = {
   point: "Open point",
   reply: "Your reply",
   assumed: "Record of your own",
+  entries: "Entries of record",
+  merged: "Merged record",
 } as const;
 // What a session is told once about the findings of its turn.
 function told(standing: readonly Standing[]): string {
@@ -73,7 +86,7 @@ function told(standing: readonly Standing[]): string {
           : `- ${NAMES[each.of]} ${each.about} “${each.title}”: ${finding.text}`,
       ),
     ),
-    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote; what you added is an open-point with means and no recommendation where a person who uses the project would notice it, and a record of your own without a quote where it only changes how the project is built; where only its reasoning is found wrong, replace it with the same text and a corrected why. A record of your own that a person who uses the project would notice: replace it with a record that keeps only what they would not notice, and open an open-point with means and no recommendation for the rest; where nothing is left, leave the record, since the page shows the finding under it and the author can take it back. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later, and one that recommends where the author decides is opened again with means and without recommended. A question of hers: answer it in your reply, or take it up as an open point; where she wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point. Then send say again. What the checks still find then is shown to the author.",
+    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote; what you added is an open-point with means and no recommendation where a person who uses the project would notice it, and a record of your own without a quote where it only changes how the project is built; where only its reasoning is found wrong, replace it with the same text and a corrected why. A record of your own that a person who uses the project would notice: replace it with a record that keeps only what they would not notice, and open an open-point with means and no recommendation for the rest; where nothing is left, leave the record, since the page shows the finding under it and the author can take it back. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later, and one that recommends where the author decides is opened again with means and without recommended. An entry that is not read on its own: replace its record with a title and a text that are, and the same quote. An entry that belongs in another one: fold it in with merge, with the entry it belongs in as into. A merged record that says more or less than the entries before: replace it with a text that says what they said. A question of hers: answer it in your reply, or take it up as an open point; where she wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point. Then send say again. What the checks still find then is shown to the author.",
   ].join("\n");
 }
 
@@ -93,8 +106,10 @@ export function turnChecks(checkers: Checkers | undefined) {
     for (const run of runsOf(log.project)) {
       const found = await run.verdict;
       if (takenBack(log.events, run)) continue;
-      if (found.outcome !== "clean") standing.push({ ...run, found, holds: holds(found) });
-      if (!holds(found) && run.of === "record" && run.quote !== undefined && !run.confirmed) {
+      if (found.outcome !== "clean")
+        standing.push({ ...run, found, holds: run.of !== "entries" && holds(found) });
+      const words = run.of === "record" || run.of === "merged";
+      if (!holds(found) && words && run.quote !== undefined && !run.confirmed) {
         run.confirmed = true;
         await seeder.confirm(run.about, run.quote);
       }
@@ -137,6 +152,25 @@ export function turnChecks(checkers: Checkers | undefined) {
         verdict: checkers.assumed(asked),
       });
     },
+    entries(log: ChatLog, record: string, title: string, asked: EntriesAsked) {
+      if (!checkers) return;
+      runsOf(log.project).push({
+        of: "entries",
+        about: record,
+        title,
+        verdict: checkers.entries(asked),
+      });
+    },
+    merged(log: ChatLog, record: string, asked: MergedAsked, quote: string | undefined) {
+      if (!checkers) return;
+      runsOf(log.project).push({
+        of: "merged",
+        about: record,
+        title: asked.merged.title,
+        ...(quote !== undefined ? { quote } : {}),
+        verdict: checkers.merged(asked),
+      });
+    },
     point(log: ChatLog, point: string, asked: PointAsked) {
       if (!checkers) return;
       runsOf(log.project).push({
@@ -162,16 +196,19 @@ export function turnChecks(checkers: Checkers | undefined) {
         const kept = standing.filter(
           (each) => each.holds && (each.of !== "assumed" || each.found.outcome === "found"),
         );
-        for (const { of, about, quote, found } of kept)
+        for (const { of, about, quote, found } of kept) {
+          // What a merged record lost or added shows under the record.
+          if (of === "entries") continue;
           log.put({
             kind: "call",
             by: "session",
             tool: "check",
-            of,
+            of: of === "merged" ? "record" : of,
             about: of === "reply" ? "" : about,
-            ...(quote !== undefined ? { quote } : {}),
+            ...(quote !== undefined && of !== "merged" ? { quote } : {}),
             ...found,
           });
+        }
       };
     },
     // Forgets the checks of a turn that was stopped or rewound away.

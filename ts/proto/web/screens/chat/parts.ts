@@ -184,6 +184,15 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
           if (part !== undefined) hold(held.key, part);
           for (const each of also) share(held.key, each);
         }
+        // What a record folds in leaves its parts, and the record joins them.
+        for (const folded of event.merges ?? []) {
+          const from = [ofRecord.get(folded) ?? "", ...(alsoOf.get(folded) ?? [])];
+          ofRecord.delete(folded);
+          alsoOf.delete(folded);
+          for (const each of from.filter(Boolean))
+            if (ofRecord.has(event.record)) share(event.record, each);
+            else hold(event.record, each);
+        }
         break;
       case "open-point":
         if (event.part) ofPoint.set(id, event.part);

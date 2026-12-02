@@ -128,6 +128,12 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     { quote: TEXT, settles: TEXTS, entries: ENTRIES, preference: PREFERENCE },
   ),
   tool(
+    "merge",
+    "Folds entries of this chat into one of them, which says from then on what they all said.",
+    { into: TEXT, entries: TEXTS, title: TEXT, text: TEXT, why: TEXT },
+    { preference: PREFERENCE },
+  ),
+  tool(
     "open-point",
     "Notes one thing the chat has to settle.",
     { text: TEXT },

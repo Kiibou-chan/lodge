@@ -22,6 +22,8 @@ export interface Note {
   readonly replaces?: { readonly record: string; readonly entries: readonly string[] };
   // What the record takes over from an earlier one that stays in force, and the entry it is.
   readonly extends?: { readonly key: string; readonly entry: string };
+  // The further entries the record folds into the one it extends, which are retired.
+  readonly merges?: readonly { readonly key: string; readonly entry: string }[];
   // The open points the record settles.
   readonly settles?: readonly string[];
   // The part of the project the record belongs to.
@@ -123,13 +125,21 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         value,
         ...(findings.length > 0 ? { findings } : {}),
       }),
+    // Her words a record of the project rests on; undefined where it has none.
+    async quoteOf(record: string): Promise<string | undefined> {
+      const shown = await s.agent("show", { ref: record, reasoning: false, provenance: true });
+      return (shown["level3"] as { quote?: { text?: string } | null } | null)?.quote?.text;
+    },
     // Adds a decision with the entries it creates. Where it replaces an earlier record it edits
     // the entries it corrects and retires the ones it leaves out; where it extends an entry it
-    // edits that one, and the earlier record stays in force. Confirms it with her words where it
+    // edits that one and retires the entries it folds in, and the earlier record stays in force. Confirms it with her words where it
     // has them.
     async add(n: Note) {
       const [name, title, intro] = n.area;
-      const old = n.replaces?.entries ?? (n.extends ? [n.extends.entry] : []);
+      const old = n.replaces?.entries ?? [
+        ...(n.extends ? [n.extends.entry] : []),
+        ...(n.merges ?? []).map((each) => each.entry),
+      ];
       const given = n.entries ?? [
         { ...(old[0] !== undefined ? { id: old[0] } : {}), title: n.title, text: n.text },
       ];
@@ -178,6 +188,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         entry: only?.id ?? "",
         ...(n.replaces ? { replaces: n.replaces.record } : {}),
         ...(n.extends ? { extends: n.extends.key } : {}),
+        ...(n.merges?.length ? { merges: n.merges.map((each) => each.key) } : {}),
         ...(entries.length === 1 ? { text: only?.text ?? n.text } : {}),
         ...(n.settles?.length ? { settles: n.settles } : {}),
         ...(n.part !== undefined && entries.length === 1 ? { part: n.part } : {}),

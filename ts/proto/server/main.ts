@@ -171,6 +171,14 @@ async function ask(operation: string, body: Record<string, unknown>): Promise<un
   return answer.result;
 }
 
+// A rewind takes the project back, and with it the tasks made since: the sessions that were
+// started on those go too. The rewind may have given the project its earlier name back.
+async function rewound(named: unknown) {
+  const project = chats.nameOf(named as string);
+  const listed = JSON.stringify(await ask("task-list", { project }).catch(() => null));
+  sessions.forget([project, named as string], (task) => listed.includes(`"${task}"`));
+}
+
 // A read of a session is a step of its turn; the mark that says whose it is goes no further.
 function api(operation: string, sent: Record<string, unknown>): Promise<Response> {
   const project = typeof sent["project"] === "string" ? chats.nameOf(sent["project"]) : null;
@@ -202,6 +210,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await debug.answer(operation, body)) ??
     (await folders.answer(operation, body)) ??
     (await chats.answer(operation, body));
+  if (sampled !== undefined && operation === "chat-rewind") await rewound(sent["project"]);
   if (sampled !== undefined) return Response.json({ result: sampled });
   if (operation === "launch-read") return Response.json({ result: await briefFor(body) });
   if (operation === "session-read")

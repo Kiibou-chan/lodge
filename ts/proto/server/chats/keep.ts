@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Rows } from "../rows.ts";
@@ -38,7 +38,10 @@ export function chatKeep(folder = FOLDER) {
       const text = JSON.stringify(chat, pack);
       if (written.get(chat.project) === text) return;
       await mkdir(folder, { recursive: true });
-      await Bun.write(join(folder, `${chat.project}.json`), text);
+      // Written beside the file and moved over it, so that a read never finds half a file.
+      const file = join(folder, `${chat.project}.json`);
+      await Bun.write(`${file}.part`, text);
+      await rename(`${file}.part`, file);
       written.set(chat.project, text);
     },
     async drop(project: string) {

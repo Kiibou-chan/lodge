@@ -40,12 +40,12 @@ export function standingRecords(events: readonly ChatEvent[]): readonly Added[] 
 }
 
 // What later records took over, by what held it before: a record that extends an entry holds it
-// from then on.
+// from then on, and so does a record that folds further entries into it.
 const extendedIn = (events: readonly ChatEvent[]): ReadonlySet<string> =>
   new Set(
     events.flatMap((event) =>
       event.kind === "call" && event.tool === "add" && event.extends !== undefined
-        ? [event.extends]
+        ? [event.extends, ...(event.merges ?? [])]
         : [],
     ),
   );
@@ -56,6 +56,9 @@ export function standingHeld(events: readonly ChatEvent[]): readonly Held[] {
     .flatMap(heldOf)
     .filter((held) => !extended.has(held.key));
 }
+// The entries of a chat that stand, each with what it says.
+export const standingEntries = (events: readonly ChatEvent[]) =>
+  standingHeld(events).map((held) => ({ ...held, text: statementOf(events, held.key) ?? "" }));
 // What an entry of a chat says, by what holds it; undefined where the chat does not keep it.
 export function statementOf(events: readonly ChatEvent[], key: unknown): string | undefined {
   for (const event of events) {

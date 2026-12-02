@@ -1,6 +1,6 @@
 import type { Followed } from "../preferences/types.ts";
 import { combining } from "./choices.ts";
-import { heldOf, standingHeld, standingRecords } from "./entries.ts";
+import { type Held, heldOf, standingHeld, standingRecords } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
 import { entriesIn, sameSubject } from "./noting.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
@@ -303,6 +303,34 @@ export async function sessionCall(
         follows,
       });
       return made.entries.length > 0 ? made : { record: made.record };
+    }
+    // One entry takes in further ones, which are retired. Nothing new is said, so the record
+    // rests on her words where every record behind the entries does.
+    case "merge": {
+      const standingNow = standingHeld(log.events);
+      const held = (key: string) => standingNow.find((each) => each.key === record(key)) as Held;
+      const into = held(text("into"));
+      const folded = [...new Set(texts("entries"))].map(held);
+      if (folded.length === 0 || folded.some((each) => each.key === into.key))
+        throw new Error(
+          'merge folds other entries into "into": name at least one in "entries", and not "into" itself',
+        );
+      const behind = [...new Set([into, ...folded].map((each) => each.record))];
+      const quotes = await Promise.all(behind.map(tools.quoteOf));
+      const from = standingRecords(log.events).find((each) => each.record === into.record);
+      const area = from?.area ?? "";
+      const said = quotes.every((each) => each !== undefined);
+      const made = await tools.add({
+        area: [slug(area), area, `About: ${area}.`],
+        title: text("title"),
+        text: text("text"),
+        why: text("why"),
+        ...(said ? { quote: quotes.join("\n") } : {}),
+        extends: into,
+        merges: folded,
+        follows,
+      });
+      return { record: made.record, ...(said ? { quote: quotes.join("\n") } : {}) };
     }
     case "reply": {
       const thread = text("thread");

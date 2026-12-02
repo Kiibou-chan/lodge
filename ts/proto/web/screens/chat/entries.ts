@@ -31,12 +31,12 @@ export const heldOf = (add: Added): readonly Held[] =>
       ];
 
 // What later records took over, by what held it before: a record that extends an entry holds it
-// from then on.
+// from then on, and so does a record that folds further entries into it.
 export const extendedIn = (events: readonly ChatEvent[]): ReadonlySet<string> =>
   new Set(
     events.flatMap((event) =>
       event.kind === "call" && event.tool === "add" && event.extends !== undefined
-        ? [event.extends]
+        ? [event.extends, ...(event.merges ?? [])]
         : [],
     ),
   );
