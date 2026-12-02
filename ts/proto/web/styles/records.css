@@ -116,3 +116,15 @@
 .entry-statement {
   color: var(--ink-soft);
 }
+
+/* An area's page: its entries one under the other, an open one with its record under it. */
+.area-page .rows {
+  margin-top: 0.8rem;
+}
+.entry-detail {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.2rem 0 0.9rem calc(1.5rem + var(--depth, 0) * 1.1rem);
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--line);
+}

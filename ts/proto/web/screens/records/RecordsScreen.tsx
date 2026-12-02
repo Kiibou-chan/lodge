@@ -1,3 +1,4 @@
+import { useEffect } from "preact/hooks";
 import { Redirect, useLocation } from "wouter-preact";
 import { readChat } from "../../api/chat.ts";
 import { listProjects, readOutline, readTimeline, searchRecords } from "../../api/records.ts";
@@ -10,8 +11,10 @@ import { Split } from "../../parts/Split.tsx";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
+import { AreaList } from "./AreaList.tsx";
+import { AreaPage } from "./AreaPage.tsx";
 import { DecisionGroups } from "./DecisionGroups.tsx";
-import { Outline } from "./Outline.tsx";
+import { groupOf, groupsOf, isGroupKey } from "./groups.ts";
 import { placingsOf } from "./placing.ts";
 import { RecordList } from "./RecordList.tsx";
 import { RecordPage } from "./RecordPage.tsx";
@@ -23,7 +26,8 @@ interface Props {
   readonly project: string | undefined;
   readonly id: string | undefined;
 }
-// A project's records: the specification outline or the decisions, beside the open record.
+// A project's records: the areas of the specification or the decisions, beside the open area or
+// record. An entry of the specification opens on its area's page.
 export function RecordsScreen({ project, id }: Props) {
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);
@@ -45,6 +49,17 @@ export function RecordsScreen({ project, id }: Props) {
     [name, wanted],
     "The search did not run",
   );
+  const grouping = placings.parts.length > 0 ? by : "area";
+  const groups = groupsOf(outline.data ?? [], placings, grouping);
+  // The group she last read, which an entry of two parts opens in.
+  const [last, setLast] = useRemembered(`records/group/${name}`, "");
+  const group =
+    id === undefined
+      ? undefined
+      : (groups.find((each) => each.key === id) ?? groupOf(groups, id, last));
+  useEffect(() => {
+    if (group && group.key !== last) setLast(group.key);
+  });
   const scope = useScope();
   const first = useLastProject("records", project) ?? projects.data?.[0];
   if (scope && project !== scope) return <Redirect to={recordPath(scope)} />;
@@ -104,15 +119,7 @@ export function RecordsScreen({ project, id }: Props) {
             />
           )
         : tab === "Specification"
-          ? outline.data && (
-              <Outline
-                project={project}
-                areas={outline.data}
-                openId={openId}
-                placings={placings}
-                by={placings.parts.length > 0 ? by : "area"}
-              />
-            )
+          ? outline.data && <AreaList project={project} groups={groups} open={group?.key ?? null} />
           : timeline.data && (
               <DecisionGroups
                 project={project}
@@ -126,15 +133,32 @@ export function RecordsScreen({ project, id }: Props) {
   return (
     <Split
       name="records"
-      open={openId !== null}
+      open={openId !== null && (group !== undefined || !isGroupKey(openId))}
       list={list}
       detail={
-        openId ? (
+        group ? (
+          <Memory key={group.key} at={`area/${project}/${group.key}`}>
+            <AreaPage
+              project={project}
+              group={group}
+              openId={openId === group.key ? null : openId}
+              placings={placings}
+              withParts={grouping === "area"}
+              onChanged={reloadLists}
+            />
+          </Memory>
+        ) : openId && !isGroupKey(openId) ? (
           <Memory key={openId} at={`record/${project}/${openId}`}>
             <RecordPage project={project} id={openId} onChanged={reloadLists} />
           </Memory>
         ) : (
-          <p class="empty">Choose a record.</p>
+          <p class="empty">
+            {wanted || tab === "Decisions"
+              ? "Choose a record."
+              : grouping === "part"
+                ? "Choose a part of the roadmap to see its entries."
+                : "Choose an area to see its entries."}
+          </p>
         )
       }
     />

@@ -73,7 +73,10 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 
 ## Step 2: what is there
 
-- Records, per project: the specification outline (areas, and each entry indented under the one it rests on) or the decisions newest first, beside the open record.
+- Records, per project: the areas of the specification or the decisions newest first, beside the open area or record.
+  An area's page shows its entries together, each with its whole statement and indented under the one it rests on; an entry unfolds in place, with what it still asks, the decisions behind it, where it comes from, and its threads (`screens/records/AreaPage.tsx`, `AreaEntry.tsx`, `RecordLevels.tsx`).
+  Grouped by part, the list has the parts of the roadmap and each has the same kind of page.
+  A link to an entry opens its area's page with the entry unfolded; a decision still has a page of its own.
 - Search over a project's records, any status; it replaces the two tabs while there is a query.
 - A row marks what is open on a record: awaiting a person, or an open question, doubt, or concern.
 - A record page in the levels of s-m83kjq: the statement; one step away the reasoning, or for an entry the decisions behind it; a further step away the provenance, which is the quote and every relation as a link.
@@ -259,7 +262,7 @@ What is built:
 - The kind filter is gone, since the groups do its work; J and K move through the rows on the page.
 - Which need a kind belongs to is the prototype's own table (`screens/waiting/needs.ts`); the server does not say whether a session is stopped behind a thread question.
 
-- **Records** has the same groups ("then the same treatment for the records page"): decisions under "Await you", then the ones in effect by when they were made (Today, This week, This month, Earlier), then "No longer in effect", folded at first; a specification's areas fold the same way and say how many entries await her.
+- **Records** has the same groups ("then the same treatment for the records page"): decisions under "Await you", then the ones in effect by when they were made (Today, This week, This month, Earlier), then "No longer in effect", folded at first; a specification's areas are a list of their own, each with how many entries it has and how many wait for her, and no longer fold.
   Search results stay one flat list.
 - The group heading, the fold, and "N more" are one part (`parts/group/`), used by both places.
 
@@ -869,6 +872,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-02 18:48, on the records page: "would it make more sense to just list the areas and have a page for each area that shows the entries there together? Because at least as it currently is each entry is very small and they make sense together".
+  Asked what an entry on that page opens into (AREA-1), with both ways mocked, she took "A, in place".
 - 2026-12-02 18:42, asked how a record with a clean check should stand (CONF-1): "I do want to be able to confirm things just through answering questions. But the confirmed record should not overstate that and importantly not put provenance to me when the words did not come from me."
 - 2026-12-02 18:36: "check what gets recorded as "in my words" and "written by agent", currently almost every recorded piece of text is written by the agent, and it does not read that way on the records."
   Asked how such a record is named (WORDS-1), she took "From your answer", with what was asked and how she answered in the opened record.
