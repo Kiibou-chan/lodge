@@ -1,4 +1,5 @@
 import { Zap } from "lucide-preact";
+import { useState } from "preact/hooks";
 import type { Shown } from "../../api/records.ts";
 import { count } from "../../parts/count.ts";
 import { type GroupBy, GroupSwitch } from "../../parts/GroupSwitch.tsx";
@@ -52,7 +53,9 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
           title: area,
           rows: held.filter((row) => row.card.area === area),
         }));
-  // A record that is open shows once, under the first of its rows.
+  // The row she opened a record from. A record that was opened from the chat shows under the
+  // first of its rows.
+  const [from, setFrom] = useState<{ card: string; row: string } | null>(null);
   const first = new Map<string, Held>();
   for (const each of groups.flatMap((group) => group.rows))
     if (!first.has(each.card.id)) first.set(each.card.id, each);
@@ -67,18 +70,24 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
     const standing = standingOf(card, shown);
     const lead =
       first.get(card.id) === held && groups.find((g) => g.rows.includes(held))?.title === group;
+    const here = `${group}/${held.key}`;
+    const opened =
+      picked === card.id && (from?.card === card.id ? from.row === here : lead === true);
     return (
       <li
         key={held.key}
         id={lead ? `beside-${card.id}` : undefined}
-        data-open={picked === card.id || undefined}
+        data-open={opened || undefined}
       >
         <button
           type="button"
           class="recorded-row"
           data-tone={standing.tone}
-          aria-expanded={picked === card.id}
-          onClick={() => onPick(picked === card.id ? null : card.id)}
+          aria-expanded={opened}
+          onClick={() => {
+            setFrom(opened ? null : { card: card.id, row: here });
+            onPick(opened ? null : card.id);
+          }}
         >
           <standing.icon size={14} aria-label={standing.title} />
           <span>
@@ -87,10 +96,11 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
           </span>
           {!card.seen && <span class="fresh">New</span>}
         </button>
-        {picked === card.id && lead && shown && (
+        {opened && shown && (
           <RecordDetail
             project={chat.project}
             item={card}
+            entry={held.key}
             shown={shown}
             parts={names}
             onChanged={onChanged}
