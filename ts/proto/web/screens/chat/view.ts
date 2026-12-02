@@ -77,6 +77,9 @@ export type Recorded = Placed & {
   // How the check against her words ended, where it did not come out clean and she has not
   // confirmed the record since.
   readonly check: Verdict | null;
+  // What a check found a person who uses the project would notice in it, for a record the
+  // session concluded itself.
+  readonly noticed: readonly string[];
   // Whether the record would settle an open point once it stands.
   readonly settles: boolean;
   // Whether the turn that wrote it still runs, so that the session may yet change it.
@@ -88,7 +91,8 @@ export type Proposed = Placed & {
   readonly operation: Proposable;
   readonly title: string;
   readonly text: string;
-  // withdrawn: the session took it back before she answered.
+  // withdrawn: the session took it back before she answered. declined: she said no, or it is a
+  // rename proposal nobody answered, which can no longer be answered.
   readonly state: "asks" | "done" | "declined" | "withdrawn";
   readonly made: string | null;
   // The new name, for a rename.
@@ -299,6 +303,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           replaced: replaced.has(event.record),
           asked: asked.has(event.record),
           check: checks.ofRecord.get(event.record) ?? null,
+          noticed: checks.ofAssumed.get(event.record) ?? [],
           settles: (event.settles ?? []).length > 0,
           running: false,
         });
@@ -333,7 +338,9 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
               : "declined"
             : retracted.has(id)
               ? "withdrawn"
-              : "asks",
+              : event.operation === "project-rename"
+                ? "declined"
+                : "asks",
           made: answer?.made ?? null,
           value: event.value,
           waiting: 0,

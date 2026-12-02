@@ -1,12 +1,14 @@
 import type { Seeder } from "../seed/agent.ts";
-import type { Checkers, PointAsked, RecordAsked } from "./checkers.ts";
+import type { AssumedAsked, Checkers, PointAsked, RecordAsked } from "./checkers.ts";
 import type { ChatLog } from "./log.ts";
 import type { ChatEvent, Verdict } from "./types.ts";
 
 type Events = readonly ChatEvent[];
 // One check of the running turn: what it looks at, and its verdict once it has one.
 interface Run {
-  readonly of: "record" | "point" | "reply";
+  // assumed: a record the session concluded itself, checked for whether it was the session's to
+  // settle.
+  readonly of: "record" | "point" | "reply" | "assumed";
   // The record, the open point, or for a reply the text that was checked.
   readonly about: string;
   readonly title: string;
@@ -49,11 +51,16 @@ function sinceReply(events: Events) {
 const takenBack = (events: Events, run: Run) =>
   calls(events).some(
     (call) =>
-      (run.of === "record" && call.tool === "add" && call.replaces === run.about) ||
+      (run.of !== "point" && call.tool === "add" && call.replaces === run.about) ||
       (run.of === "point" && call.tool === "settle-point" && call.point === run.about),
   );
 
-const NAMES = { record: "Record", point: "Open point", reply: "Your reply" } as const;
+const NAMES = {
+  record: "Record",
+  point: "Open point",
+  reply: "Your reply",
+  assumed: "Record of your own",
+} as const;
 // What a session is told once about the findings of its turn.
 function told(standing: readonly Standing[]): string {
   return [
@@ -65,7 +72,7 @@ function told(standing: readonly Standing[]): string {
           : `- ${NAMES[each.of]} ${each.about} “${each.title}”: ${finding.text}`,
       ),
     ),
-    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote; what you added is an open-point with means and no recommendation where a person who uses the project would notice it, and a record of your own without a quote where it only changes how the project is built; where only its reasoning is found wrong, replace it with the same text and a corrected why. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later, and one that recommends where the author decides is opened again with means and without recommended. A question of hers: answer it in your reply, or take it up as an open point; where she wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point. Then send say again. What the checks still find then is shown to the author.",
+    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote; what you added is an open-point with means and no recommendation where a person who uses the project would notice it, and a record of your own without a quote where it only changes how the project is built; where only its reasoning is found wrong, replace it with the same text and a corrected why. A record of your own that a person who uses the project would notice: replace it with a record that keeps only what they would not notice, and open an open-point with means and no recommendation for the rest; where nothing is left, leave the record, since the page shows the finding under it and the author can take it back. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later, and one that recommends where the author decides is opened again with means and without recommended. A question of hers: answer it in your reply, or take it up as an open point; where she wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point. Then send say again. What the checks still find then is shown to the author.",
   ].join("\n");
 }
 
@@ -120,6 +127,15 @@ export function turnChecks(checkers: Checkers | undefined) {
         verdict: checkers.record(asked),
       });
     },
+    assumed(log: ChatLog, record: string, asked: AssumedAsked) {
+      if (!checkers) return;
+      runsOf(log.project).push({
+        of: "assumed",
+        about: record,
+        title: asked.title,
+        verdict: checkers.assumed(asked),
+      });
+    },
     point(log: ChatLog, point: string, asked: PointAsked) {
       if (!checkers) return;
       runsOf(log.project).push({
@@ -141,7 +157,11 @@ export function turnChecks(checkers: Checkers | undefined) {
       const standing = await settled(log, seeder);
       running.delete(log.project);
       return () => {
-        for (const { of, about, quote, found } of standing.filter((each) => each.holds))
+        // A check of the session's own record that could not be run says nothing about it.
+        const kept = standing.filter(
+          (each) => each.holds && (each.of !== "assumed" || each.found.outcome === "found"),
+        );
+        for (const { of, about, quote, found } of kept)
           log.put({
             kind: "call",
             by: "session",

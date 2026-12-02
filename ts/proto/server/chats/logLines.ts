@@ -234,7 +234,8 @@ export function lines(events: readonly ChatEvent[]) {
       case "check": {
         const { outcome, findings } = call;
         const verdict = { outcome, findings };
-        if (call.of === "record") return checked(record(call.about), verdict);
+        if (call.of === "record" || call.of === "assumed")
+          return checked(record(call.about), verdict);
         if (call.of === "point") return checked(item(call.about), verdict);
         if (call.of === "reply")
           return {

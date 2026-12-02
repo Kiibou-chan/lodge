@@ -33,6 +33,14 @@ export interface PointAsked {
   // The names of the project's parts so far, in order.
   readonly parts: readonly string[];
 }
+// A record the session concluded itself, as something that only changes how the project is built.
+export interface AssumedAsked {
+  readonly title: string;
+  readonly text: string;
+  readonly why: string;
+  // The titles of the records that stand from the author's own words.
+  readonly settled: readonly string[];
+}
 export interface ReplyAsked {
   // What the person wrote since the session's last reply.
   readonly said: readonly string[];
@@ -75,7 +83,7 @@ ${p.choices.length > 0 ? `Choices:\n${list(p.choices.map((each, at) => (p.means[
 
 Questions:
 A: Does the point ask more than one thing, so that one answer cannot settle it?
-${p.several || p.choices.length === 0 ? "" : 'B: Can two of the choices be true together, so that taking one is the wrong form of answer? A choice that joins others, such as "Both", shows that they can.\n'}${
+${p.several || p.choices.length === 0 ? "" : 'B: Can two of the choices be true together, so that taking one is the wrong form of answer? A choice that joins others, such as "Both", shows that they can. Choices that each go one step further than the one before, such as "Also since when", exclude each other.\n'}${
   p.later
     ? `C: The assistant leaves this point for later, when one part of the project is planned. The project is done in parts${p.parts.length > 0 ? `: ${p.parts.map((each) => `"${each}"`).join(", ")}` : ""}. Would one of the answers add a part, take one away, or change their order? Then the point cannot wait.\n`
     : ""
@@ -86,9 +94,22 @@ ${p.several || p.choices.length === 0 ? "" : 'B: Can two of the choices be true 
 }${
   p.means.length === 0
     ? ""
-    : "E: Does what the assistant says a choice means argue for or against that choice, instead of saying what follows from it?\n"
+    : 'E: Does what the assistant says a choice means argue for or against that choice, instead of saying what follows from it? A line argues when it judges the choice: calls it suitable, enough, simple, safe, or risky, or says whom, what size, or what use it suits, such as "it suits a small group". A line that says what a person gets, has to do, gives up, or can no longer do later does not argue.\n'
 }
 ${TO_AUTHOR.replace("what you wrote, and what the assistant made of it", "what is wrong with the point as it is put to you")}
+${ANSWER("<the finding>")}`;
+const aboutAssumed = (r: AssumedAsked) => `${FRAME}
+The author settles everything a person who uses the finished project would notice. The assistant settles by itself only what changes how the project is built and what no such person would ever notice, such as a file format, a library, a data layout, or a name inside the code.
+It settled the record below by itself, without asking.
+${r.settled.length > 0 ? `\nWhat the author has settled so far:\n${list(r.settled)}\n` : ""}
+The record:
+Title: ${r.title}
+Statement: ${r.text}
+The assistant's reason: ${r.why}
+
+Question: Would a person who uses the finished project notice what this record settles, in what the project does, shows, keeps, asks of them, or leaves out? Where they would notice only a part of it, name that part. What follows already from what the author has settled does not count, and neither does what every way of building it would share.
+
+A finding is one plain sentence in British English that says what a person who uses the project would notice, and nothing about who decides. It does not address anyone and names no fields.
 ${ANSWER("<the finding>")}`;
 const aboutReply = (r: ReplyAsked) => `${FRAME}
 Below is what the author wrote, and what the assistant did and replied in answer.
@@ -122,6 +143,7 @@ async function verdictOf(ask: Ask, prompt: string): Promise<Verdict> {
 export const checkers = (ask: Ask) => ({
   record: (asked: RecordAsked) => verdictOf(ask, aboutRecord(asked)),
   point: (asked: PointAsked) => verdictOf(ask, aboutPoint(asked)),
+  assumed: (asked: AssumedAsked) => verdictOf(ask, aboutAssumed(asked)),
   reply: (asked: ReplyAsked) => verdictOf(ask, aboutReply(asked)),
 });
 export type Checkers = ReturnType<typeof checkers>;

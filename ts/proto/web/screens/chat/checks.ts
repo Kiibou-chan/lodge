@@ -13,6 +13,9 @@ interface Checks {
   // has not confirmed since. Such a record settles no open point yet. The server reads the same
   // from the same list (server/chats/held.ts).
   readonly ofRecord: ReadonlyMap<string, Verdict>;
+  // What a check found a person who uses the project would notice in a record the session
+  // concluded itself.
+  readonly ofAssumed: ReadonlyMap<string, readonly string[]>;
   // What a check found about an open point.
   readonly ofPoint: ReadonlyMap<string, readonly string[]>;
   // The runs of the roadmap's check, by the proposal they led to or looked at.
@@ -26,6 +29,7 @@ const CHANGES: readonly string[] = ["place", "part-edit", "part-move", "part", "
 export function checksOf(events: readonly ChatEvent[]): Checks {
   const ofRecord = new Map<string, Verdict>();
   const ofPoint = new Map<string, readonly string[]>();
+  const ofAssumed = new Map<string, readonly string[]>();
   const ofProposal = new Map<string, CheckRun[]>();
   const changed = new Map<string, number>();
   // The runs before a proposal was made, and the roadmap proposal that waits.
@@ -55,7 +59,12 @@ export function checksOf(events: readonly ChatEvent[]): Checks {
         if (event.of === "record") {
           if (outcome === "clean") ofRecord.delete(event.about);
           else ofRecord.set(event.about, { outcome, findings });
-        } else if (event.of === "point")
+        } else if (event.of === "assumed")
+          ofAssumed.set(
+            event.about,
+            findings.map((each) => each.text),
+          );
+        else if (event.of === "point")
           ofPoint.set(
             event.about,
             findings.map((each) => each.text),
@@ -78,5 +87,5 @@ export function checksOf(events: readonly ChatEvent[]): Checks {
           changed.set(waits, (changed.get(waits) ?? 0) + 1);
     }
   }
-  return { ofRecord, ofPoint, ofProposal, changed };
+  return { ofRecord, ofAssumed, ofPoint, ofProposal, changed };
 }

@@ -572,7 +572,15 @@ summary.check-head {
   grid-column: 1 / -1;
 }
 .assumed-line > button:not(.record-line) {
+  grid-area: 1 / 2;
   font-size: var(--text-small);
+}
+@media (max-width: 760px) {
+  .assumed-line > button:not(.record-line) {
+    grid-area: auto / 1 / auto / -1;
+    justify-self: start;
+    margin: 0.1rem 0 0.5rem 1.6rem;
+  }
 }
 .assumed-hint {
   padding: 0.15rem 0.5rem;

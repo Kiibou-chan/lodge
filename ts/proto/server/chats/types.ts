@@ -17,7 +17,7 @@ export interface Finding {
 }
 // What a check looked at: a record against the person's words, an open point, the session's
 // reply against the person's questions, or a proposed roadmap.
-type Checked = "record" | "point" | "reply" | "roadmap";
+type Checked = "record" | "point" | "reply" | "roadmap" | "assumed";
 // One thing a check found, as a sentence; on a roadmap, about one part.
 export interface Found {
   readonly text: string;

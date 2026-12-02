@@ -21,11 +21,15 @@ interface Props {
 }
 // A record where it came up in the chat, as one line: its title, and a few words only while it
 // does not stand. The record itself opens beside the chat. Under it, what the check against her
-// words found while she has not confirmed the record; a check that failed can be run again.
+// words found while she has not confirmed the record; a check that failed can be run again. Under
+// a record the session concluded itself, what a check found a user of the project would notice.
 export function RecordLine({ project, item, shown, picked, onPick, watch, onChanged }: Props) {
   const action = useAction("The record was not checked");
   const check = item.replaced || !shown?.confirmable ? null : item.check;
   const notes = [
+    ...(item.replaced || !shown?.confirmable
+      ? []
+      : item.noticed.map((each) => `This may be yours to decide. ${each}`)),
     ...(check?.findings.map((finding) => finding.text) ?? []),
     ...(check?.outcome === "failed" ? ["Check failed. The record is not confirmed."] : []),
     ...(check && item.settles ? ["Its open point stays open until you confirm the record."] : []),

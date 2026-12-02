@@ -140,7 +140,7 @@ type Call =
   // empty for a reply, and for a roadmap that was not proposed yet.
   | ({
       readonly tool: "check";
-      readonly of: "record" | "point" | "reply" | "roadmap";
+      readonly of: "record" | "point" | "reply" | "roadmap" | "assumed";
       readonly about: string;
       readonly quote?: string;
     } & Verdict)

@@ -13,6 +13,17 @@ const SECOND_LOOK =
   "Not taken yet. The page shows every record, part, point, and proposal of this turn as a line, with its text. Strike from your reply every sentence that says what those lines say, including why the parts are in their order where the proposal says it. Then send say again: with what is left, or with an empty text where nothing is left.";
 const NOT_TAKEN = "Not taken yet.";
 
+// The titles of the records that stand from the person's own words.
+function saidTitles(log: ChatLog): readonly string[] {
+  const adds = log.events.flatMap((event) =>
+    event.kind === "call" && event.tool === "add" ? [event] : [],
+  );
+  const replaced = new Set(adds.map((add) => add.replaces));
+  return adds
+    .filter((add) => add.by === "session" && add.basis === "said" && !replaced.has(add.record))
+    .map((add) => add.title);
+}
+
 type Body = Record<string, unknown>;
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
@@ -107,6 +118,13 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
             ),
           });
         }
+        if (result.record !== undefined && quote === "")
+          checks.assumed(log, result.record, {
+            title: textOf(body, "title"),
+            text: textOf(body, "text"),
+            why: textOf(body, "why"),
+            settled: saidTitles(log),
+          });
         if (tool === "open-point" && result.point !== undefined)
           checks.point(log, result.point, {
             text: textOf(body, "text"),

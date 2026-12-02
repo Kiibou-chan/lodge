@@ -7,22 +7,12 @@ import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { Proposed } from "./view.ts";
 
-type Inline = Exclude<Proposed["operation"], "roadmap">;
-const ACCEPT: Readonly<Record<Inline, string>> = {
-  "project-rename": "Rename",
-  "task-new": "Create the plan",
-};
 const OUTCOME = {
   asks: "Waiting for your answer",
   done: "Done",
   declined: "Not done",
   withdrawn: "Withdrawn by the session",
 } as const;
-// What pressing the accepting button does, beyond what the session wrote about its proposal.
-const EFFECT: Readonly<Record<Inline, string>> = {
-  "project-rename": "Changes the name and the address.",
-  "task-new": "The plan waits at its first step. Nothing is built before you move it on.",
-};
 
 interface Props {
   readonly project: string;
@@ -33,7 +23,8 @@ interface Props {
 }
 // An action with an effect that the session proposes: it happens on her yes, and not before.
 // Once answered it is a quiet line that says how it ended. A roadmap is a quiet line from the
-// start, since it stands beside the chat as it is now and takes her answer there.
+// start, since it stands beside the chat as it is now and takes her answer there. So is a
+// proposal to rename the project from before names were suggested beside the chat: it never asks.
 export function ActionLine({ project, item, onChanged, onRoadmap }: Props) {
   const action = useAction("The proposal was not answered");
   const answer = (accept: boolean) =>
@@ -42,7 +33,7 @@ export function ActionLine({ project, item, onChanged, onRoadmap }: Props) {
       onChanged();
     });
   const { operation } = item;
-  if (item.state !== "asks" || operation === "roadmap")
+  if (item.state !== "asks" || operation !== "task-new")
     return (
       <p class="action-line" id={item.id}>
         <Zap size={14} aria-hidden="true" />
@@ -69,13 +60,15 @@ export function ActionLine({ project, item, onChanged, onRoadmap }: Props) {
       <div class="action-text">
         <strong>{item.title}</strong>
         <p>{item.text}</p>
-        <p class="meta">{EFFECT[operation]}</p>
+        <p class="meta">
+          The plan waits at its first step. Nothing is built before you move it on.
+        </p>
         {item.running && <p class="meta">Answer after the session has finished.</p>}
       </div>
       {!item.running && (
         <span class="button-row">
           <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
-            {ACCEPT[operation]}
+            Create the plan
           </Button>
           <Button disabled={action.pending} onClick={() => void answer(false)}>
             Not now
