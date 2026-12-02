@@ -126,7 +126,7 @@ export async function sessionCall(
         ? {}
         : { id: tools.say(text("text"), follows).id };
     case "to-ask":
-      return { id: tools.toAsk(texts("matters")).id };
+      return { id: tools.toAsk(texts("matters"), texts("raised")).id };
     case "heading":
       return { id: tools.heading(text("title")).id };
     case "open-point": {

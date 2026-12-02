@@ -44,7 +44,13 @@ export type LookUp = "web-search" | "web-page" | "file-list" | "file" | "file-se
 type Call =
   | { readonly tool: "heading"; readonly title: string }
   // The session's own list of what it still means to ask; the chat does not show it.
-  | { readonly tool: "to-ask"; readonly matters: readonly string[] }
+  // `raised` is what the turn's answers brought up, each with where it went; a list kept before
+  // the session wrote that down has none.
+  | {
+      readonly tool: "to-ask";
+      readonly matters: readonly string[];
+      readonly raised?: readonly string[];
+    }
   // The session looked something up outside the chat: what it searched the web or the project's
   // folder for, the address of the page it read, or the path of the file.
   | { readonly tool: "look-up"; readonly how: LookUp; readonly text: string }

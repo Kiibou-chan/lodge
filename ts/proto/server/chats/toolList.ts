@@ -160,7 +160,11 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     text: TEXT,
   }),
   {
-    ...tool("to-ask", "Keeps your list of what is still to ask.", { matters: TEXTS }),
+    ...tool(
+      "to-ask",
+      "Keeps your list of what is still to ask, with what this turn's answers brought up.",
+      { raised: TEXTS, matters: TEXTS },
+    ),
     where: "list",
   },
   tool("heading", "Heads the stretch of the chat that follows it.", { title: TEXT }),
