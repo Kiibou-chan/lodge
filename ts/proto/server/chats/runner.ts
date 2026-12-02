@@ -5,8 +5,20 @@ const INSTRUCTIONS = new URL("../../SESSION-CHAT.md", import.meta.url);
 const MODEL = "sonnet";
 // The instructions name the prototype's usual address; a run on another port calls its own.
 const PORT = process.env["PORT"] ?? "4600";
-const instructions = async () =>
-  (await Bun.file(INSTRUCTIONS).text()).replaceAll("localhost:4600", `localhost:${PORT}`);
+const ORIGIN = `http://localhost:${PORT}`;
+const TOOL_SERVER = new URL("./toolServer.ts", import.meta.url).pathname;
+const instructions = () => Bun.file(INSTRUCTIONS).text();
+// The one tool server a turn's command line starts, and the project its calls are about.
+const toolServers = (project: string) =>
+  JSON.stringify({
+    mcpServers: {
+      lodge: {
+        command: process.execPath,
+        args: [TOOL_SERVER],
+        env: { LODGE_ORIGIN: ORIGIN, LODGE_PROJECT: project },
+      },
+    },
+  });
 
 export interface Turn {
   readonly conversation: string;
@@ -17,7 +29,8 @@ export interface Turn {
   readonly stop: () => void;
 }
 // Starts one turn of the real session of a project's chat: the Claude command line with the
-// chat's instruction text in place of its system prompt and the shell as its only tool. It runs
+// chat's instruction text in place of its system prompt and the chat's own tools as its only
+// tools: it has no shell and reads no file. It runs
 // outside the repository, so that no project file steers it. Each turn leaves a conversation of
 // its own that continues the one of `from`, so that a rewind can continue an earlier one. A turn
 // under changed instructions continues none: the session's own earlier turns would pull it back
@@ -48,9 +61,11 @@ export async function runTurn(
       "--system-prompt",
       text,
       "--tools",
-      "Bash",
+      "",
+      "--mcp-config",
+      toolServers(project),
       "--allowedTools",
-      "Bash(curl:*)",
+      "mcp__lodge",
       "--setting-sources",
       "local",
       "--strict-mcp-config",
@@ -63,8 +78,6 @@ export async function runTurn(
       stdin: "ignore",
       stdout: "ignore",
       stderr: "pipe",
-      // A call sent to the background leaves the session waiting for it in a loop that may never end.
-      env: { ...Bun.env, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" },
     },
   );
   return {

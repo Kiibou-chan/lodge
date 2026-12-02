@@ -376,7 +376,7 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
 
 - **`bun run proto:session`** (launch entry `lodge-prototype-session`) starts the prototype so that a real session answers in the chats of the made-up and the new projects: the Claude command line on Sonnet, started for each turn, each turn continuing the conversation the turn before it left (`server/chats/runner.ts`).
   Without it the session's turn is made up as before.
-- **Its instructions** are [SESSION-CHAT.md](SESSION-CHAT.md), in place of a system prompt; the shell with `curl` is its only tool, and it runs outside the repository.
+- **Its instructions** are [SESSION-CHAT.md](SESSION-CHAT.md), in place of a system prompt; its only tools are the chat's own calls, which a small tool server ([toolServer.ts](server/chats/toolServer.ts)) lists and passes on; it has no shell, and it runs outside the repository.
 - **A turn's input** is everything she said and did since the session's last turn; what arrives while a turn runs starts the next one.
 - **`chat-call`** is how the session makes its calls (`server/chats/session.ts`); a refusal comes back as an answer it can read.
 - **`replace`** was added after the first real turns: asked to correct a record, the session could only add a second one, and said so.
@@ -438,7 +438,7 @@ The first version, built from the sketch she called "a good start".
 - **Beside the chat, the records group by part**, with a switch to the areas of the specification; an open point in the form carries its part's name.
 - **A reply that retells the turn** (her, 2026-11-30: "that's still duplicate information"): the instructions alone did not stop it, so a session's reply in a turn that made calls is sent back once, with the request to strike what the lines already say; a turn may end with no reply.
 - **A turn that ends without its reply says so in the chat.**
-  The first real turn with these calls tried to make them through a shell function, which the session's shell refuses, and ended silent; the instructions now ask for one call per command.
+  The first real turn with these calls tried to make them through a shell function, which the session's shell refuses, and ended silent, and a later turn sent its calls to the background and waited for them in a loop that never ended; a session now has the calls as tools and no shell.
 
 - **A part rests on what the chat holds** (her, 2026-11-30: "Should every part in the roadmap have some evidence it's based on?"): a part the session names without a record or an open point of the chat is refused, and so is a record or a point that another part holds already.
   A part she adds needs none; its row says "No records or open points".

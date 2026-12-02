@@ -32,20 +32,18 @@ A waiting proposal and the form of open points show it themselves, so a reply ne
 
 ## Calls
 
-Every call is `curl -s -X POST http://localhost:4600/api/v1/<operation> -H 'content-type: application/json' -d '<json>'`.
-Every body carries `"project"`.
-One command is exactly one such `curl`: the shell refuses a command that defines a function, sets a variable, writes a file, or runs another program, so make the calls one by one.
-Run each call in the foreground and read its answer before the next; never send one to the background, and never wait in a loop, since a turn that waits that way does not end.
-An answer `{"result": {"error": "…"}}` is a refusal; read it and decide what to do, without telling the author about it.
+Every call is one of your tools, named as below; you have no other tool, no shell, and no file.
+The project is known to the tools, so no call names it.
+An answer that is an error is a refusal; read it and decide what to do, without telling the author about it.
 
 Reading:
 
 - `chat-read`: the whole chat so far, as the list of messages and calls.
-- `spec` with `"area": null`: the project's specification by area.
-- `search` with `"query"`, `"filters": {"status": "any"}`, `"limit"`: records that match a text.
-- `show` with `"ref"`, `"reasoning": true`, `"provenance": true`: one record with its threads.
+- `spec`: the project's specification by area.
+- `search` with `query`, and optionally `limit`: records that match a text.
+- `show` with `ref`: one record with its threads.
 
-Writing, all through `chat-call` with a `"tool"`:
+Writing:
 
 - `say` with `text`, and optionally `preference`: your reply. Markdown. Ends the turn.
   With an empty `text` it ends the turn without a reply.

@@ -1,0 +1,131 @@
+// The tools a real session has in a project's chat, as the session's command line lists them.
+// What each one is for is said in the session's instructions; a line here is a reminder.
+type Property = Readonly<Record<string, unknown>>;
+export interface SessionTool {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: {
+    readonly type: "object";
+    readonly properties: Readonly<Record<string, Property>>;
+    readonly required: readonly string[];
+    readonly additionalProperties: false;
+  };
+  // A tool that reads is an operation of its own, with what its body always carries.
+  readonly reads?: Readonly<Record<string, unknown>>;
+}
+
+const TEXT: Property = { type: "string" };
+const TEXTS: Property = { type: "array", items: { type: "string" } };
+const FLAG: Property = { type: "boolean" };
+const PREFERENCE: Property = {
+  type: ["string", "null"],
+  description: "The ID of the working preference that shaped this call, or null where none did.",
+};
+
+function tool(
+  name: string,
+  description: string,
+  required: Readonly<Record<string, Property>> = {},
+  optional: Readonly<Record<string, Property>> = {},
+  reads?: Readonly<Record<string, unknown>>,
+): SessionTool {
+  return {
+    name,
+    description,
+    inputSchema: {
+      type: "object",
+      properties: { ...required, ...optional },
+      required: Object.keys(required),
+      additionalProperties: false,
+    },
+    ...(reads ? { reads } : {}),
+  };
+}
+
+export const SESSION_TOOLS: readonly SessionTool[] = [
+  tool("chat-read", "Reads the whole chat so far.", {}, {}, {}),
+  tool("spec", "Reads the project's specification by area.", {}, {}, { area: null }),
+  tool(
+    "search",
+    "Finds records that match a text.",
+    { query: TEXT },
+    { limit: { type: "integer", minimum: 1 } },
+    { filters: { status: "any" } },
+  ),
+  tool(
+    "show",
+    "Reads one record with its threads.",
+    { ref: TEXT },
+    {},
+    { reasoning: true, provenance: true },
+  ),
+  tool("say", "Your reply. Ends the turn.", { text: TEXT }, { preference: PREFERENCE }),
+  tool(
+    "add",
+    "Adds a decision and the specification entry it creates.",
+    { title: TEXT, text: TEXT, why: TEXT, area: TEXT },
+    { quote: TEXT, area_intro: TEXT, settles: TEXTS, part: TEXT, preference: PREFERENCE },
+  ),
+  tool(
+    "replace",
+    "Replaces a record of this chat with a corrected one.",
+    { record: TEXT, title: TEXT, text: TEXT, why: TEXT },
+    { quote: TEXT, settles: TEXTS, preference: PREFERENCE },
+  ),
+  tool(
+    "open-point",
+    "Notes one thing the chat has to settle.",
+    { text: TEXT },
+    {
+      choices: TEXTS,
+      means: TEXTS,
+      recommended: TEXT,
+      why: TEXT,
+      several: FLAG,
+      part: TEXT,
+      later: FLAG,
+      preference: PREFERENCE,
+    },
+  ),
+  tool("discuss", "Puts an open point under discussion.", { point: TEXT }),
+  tool("settle-point", "Settles a point that no record settles.", { point: TEXT, reason: TEXT }),
+  tool(
+    "part",
+    "Names one part of the project.",
+    { name: TEXT, text: TEXT },
+    { records: TEXTS, points: TEXTS, mock: FLAG },
+  ),
+  tool(
+    "part-edit",
+    "Changes a part in place.",
+    { part: TEXT },
+    { name: TEXT, text: TEXT, mock: FLAG },
+  ),
+  tool("part-move", "Puts a part before another, or last.", { part: TEXT }, { before: TEXT }),
+  tool(
+    "place",
+    "Moves records and open points into a part, or out of every part.",
+    {},
+    { part: TEXT, records: TEXTS, points: TEXTS },
+  ),
+  tool("withdraw-parts", "Takes back the parts you named that are not yet answered."),
+  tool(
+    "todo",
+    "Notes something to do that is too small for a plan.",
+    { text: TEXT },
+    { part: TEXT },
+  ),
+  tool(
+    "propose",
+    "Asks for the author's yes before something with an effect happens.",
+    { operation: { type: "string", enum: ["roadmap", "task-new"] }, text: TEXT },
+    { title: TEXT, value: TEXT },
+  ),
+  tool("withdraw-proposal", "Takes back a plan you proposed.", { proposal: TEXT }),
+  tool("suggest-name", "Suggests a name for the project.", { name: TEXT }, { text: TEXT }),
+  tool("suggest-preference", "Suggests a working preference for the author to keep.", {
+    text: TEXT,
+  }),
+  tool("heading", "Heads the stretch of the chat that follows it.", { title: TEXT }),
+  tool("reply", "Answers in a thread on a record of this chat.", { thread: TEXT, text: TEXT }),
+];
