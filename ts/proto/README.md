@@ -404,6 +404,7 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
   Seen in the test and open: the list is written in the first turn and mostly worked off top to bottom, with one or two matters added later, so it anchors the session.
   Not enforced: the roadmap is not refused while the list holds a matter; the instruction alone held in four of four runs.
 - **The working row stands above the chat's field**: while a turn runs, "The session is working", its clock, and the turn's steps are pinned above the field and stay as the chat scrolls; the steps have no outline (`web/screens/chat/WorkingTurn.tsx`).
+  Only the latest three steps show; the earlier ones fold into one line, such as "2 earlier steps", that opens and stays as she left it (`web/screens/chat/TurnSteps.tsx`).
 - **The debug view**: a chat can show what each model did, between the chat's own entries, switched on under "Debugging" in Settings and off at first (`web/screens/chat/DebugRun.tsx`, `server/debug/`).
   A turn of a real session shows what it was given and the instruction text it ran under, a summary of each stretch of its thinking, what it wrote outside a call, every call with what it sent and what it was answered or refused with, and how long the turn took and what it cost.
   An automatic check shows the question it put to its model, the model's summarised thinking, and its answer.
@@ -752,6 +753,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 15:00, on the steps of a running turn: "for one turn there were a lot of steps in it the list at the bottom grew a lot vertically, that needs some way of folding away what's happening."
 - 2026-12-02, on thinking that only arrives as a summary: "Okay, then build it with that."
 - 2026-12-02 14:23, on what a session does: "It would be interesting to have a sort of debug view where everything every agent is doing is shown in the chat in order to see what is working and what is not working."
 - 2026-12-02 14:23, on the mock of the working row above the field: "I think the mock works."

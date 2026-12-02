@@ -284,3 +284,15 @@
   font-size: var(--text-small);
   color: var(--ink-soft);
 }
+.turn-earlier {
+  margin-top: 0.3rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.turn-earlier summary {
+  cursor: pointer;
+}
+.turn-earlier .turn-steps {
+  max-height: 11rem;
+  overflow-y: auto;
+}
