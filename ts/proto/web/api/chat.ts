@@ -40,11 +40,12 @@ export interface Answer {
   readonly text: string;
 }
 // A call to lodge that the person or the session made in a chat.
+export type LookUp = "web-search" | "web-page" | "file-list" | "file" | "file-search";
 type Call =
   | { readonly tool: "heading"; readonly title: string }
-  // The session looked something up outside the chat: what it searched the web for, or the
-  // address of the page it read.
-  | { readonly tool: "look-up"; readonly how: "web-search" | "web-page"; readonly text: string }
+  // The session looked something up outside the chat: what it searched the web or the project's
+  // folder for, the address of the page it read, or the path of the file.
+  | { readonly tool: "look-up"; readonly how: LookUp; readonly text: string }
   // One thing the chat has not settled; the event's ID names the point.
   | ({
       readonly tool: "open-point";

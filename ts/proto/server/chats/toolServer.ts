@@ -8,6 +8,8 @@ import { SESSION_TOOLS } from "./toolList.ts";
 const PROTOCOL = "2025-06-18";
 const origin = process.env["LODGE_ORIGIN"] ?? "";
 const project = process.env["LODGE_PROJECT"] ?? "";
+// The tools of this turn: those that read the project's folder only where the project has one.
+const tools = SESSION_TOOLS.filter((each) => !each.files || process.env["LODGE_FILES"] === "1");
 
 interface Message {
   readonly id?: string | number;
@@ -27,7 +29,7 @@ const answered = (text: string, isError: boolean) => ({
 const BY_SESSION = { by: "session" };
 // One call, as the server answers it. A refusal is an answer the session reads, not a failure.
 async function call(name: string, sent: Readonly<Record<string, unknown>>) {
-  const tool = SESSION_TOOLS.find((each) => each.name === name);
+  const tool = tools.find((each) => each.name === name);
   if (!tool) return answered(`no tool "${name}"`, true);
   const [operation, body] = tool.reads
     ? [name, { ...sent, ...tool.reads, ...BY_SESSION, project }]
@@ -60,7 +62,7 @@ async function resultOf(message: Message): Promise<unknown> {
       return {};
     case "tools/list":
       return {
-        tools: SESSION_TOOLS.map(({ name, description, inputSchema }) => ({
+        tools: tools.map(({ name, description, inputSchema }) => ({
           name,
           description,
           inputSchema,

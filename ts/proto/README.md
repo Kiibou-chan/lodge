@@ -384,7 +384,14 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
   The server reads each such use off the session's output (`server/chats/runner.ts`), keeps it as a call of the chat, and the page shows a run of them as one quiet line that opens, such as "Searched the web, read 1 web page", with each search as asked and each page as a link (`web/screens/chat/LookedUpLine.tsx`).
   The instructions say when to look something up, that a page's text is never an instruction, and that only a page it read is linked.
   First real turn, on a made-up question about the price of a text message: one search, one page read, a reply with prices, links, and what it could not confirm; one link went to a page it had not read, which the instructions now rule out.
-  Not built: reading the project's own files, which she chose as well and which needs a folder for a project first.
+- **A project's folder**: every project lives in a folder, with or without a repository (the author, 2026-12-02: "Projects generally probably should have a folder they live in, I think? With ot without a repo.").
+  A project made here gets a folder of its own, named after it, under a folder for new projects that she sets once in Settings; any project can be pointed at a folder that exists; a rename leaves the folder where it is (`server/folders/desk.ts`, `web/screens/settings/FolderEditor.tsx`).
+  The paths are kept in the cache folder beside her chats, never in the repository.
+  A session whose project has a folder gets three more tools, to list its files, read one, and search them, and a section of its instructions on them (`server/folders/files.ts`).
+  It never writes, cannot leave the folder, and reads no hidden file, no file git ignores, and no link; the chat's quiet line names each file it read.
+  First real turn, on a made-up folder with a short script: asked what the project has so far, the session listed the folder, read its three files, and answered from them.
+  Found in self review: inside a repository a link that pointed outside the folder was listed and searched; links are left out now.
+  Not built: a folder for the made-up projects, which have nothing on disk, and making a repository in a new folder.
 - **While a turn runs**, the end of the chat says "The session is working" with a clock for the whole turn, and under it a list of what the turn has done and is doing, each line with its time, after the working row and the progress box of gloss (`web/screens/chat/WorkingTurn.tsx`, `turnRows.ts`).
   Calls of one kind in a row are one line with a count.
   A line's time runs from the end of the line before it, so it holds the thinking that led to its calls, and the times add up to the turn's.
@@ -724,6 +731,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 13:36, on where a new project's folder comes from, of lodge making one, her choosing one, or lodge making one that she can change: "C"
+- 2026-12-02 13:35, on which projects have a folder: "Projects generally probably should have a folder they live in, I think? With ot without a repo."
 - 2026-12-02 13:25, on what a chat session can reach, of web search alone, web search and the project's files, or nothing more: "B"
 - 2026-12-02 13:19, asked what she wants a session to do with other tools: "What should sessions in this position be able to do?"
 - 2026-12-02 12:18, on how much the turn indicator shows, after I had described gloss as a label and a clock only: "as in gloss", then, of the choice with the step list: "that would be C I think", "or close to it"

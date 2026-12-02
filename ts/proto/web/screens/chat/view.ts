@@ -1,4 +1,4 @@
-import type { Chat, ChatEvent, Followed, Proposable, Verdict } from "../../api/chat.ts";
+import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
 import { type CheckRun, checksOf } from "./checks.ts";
 import { noticeOf } from "./notices.ts";
@@ -63,7 +63,7 @@ type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
 // What the session looked up outside the chat, one after another, as one line that opens.
 export type LookedUp = Placed & {
   readonly kind: "looked-up";
-  readonly sources: { readonly how: "web-search" | "web-page"; readonly text: string }[];
+  readonly sources: { readonly how: LookUp; readonly text: string }[];
 };
 // A record the session added, where it came up.
 export type Recorded = Placed & {

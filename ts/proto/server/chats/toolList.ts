@@ -12,6 +12,8 @@ export interface SessionTool {
   };
   // A tool that reads is an operation of its own, with what its body always carries.
   readonly reads?: Readonly<Record<string, unknown>>;
+  // A tool that reads the project's folder, which a session has where the project has one.
+  readonly files?: true;
 }
 
 const TEXT: Property = { type: "string" };
@@ -59,6 +61,36 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     {},
     { reasoning: true, provenance: true },
   ),
+  {
+    ...tool(
+      "files-list",
+      "Lists the files of the project's folder, or of one folder in it.",
+      {},
+      { under: TEXT },
+      {},
+    ),
+    files: true,
+  },
+  {
+    ...tool(
+      "file-read",
+      "Reads one file of the project's folder, from a line on.",
+      { path: TEXT },
+      { from: { type: "integer", minimum: 1 } },
+      {},
+    ),
+    files: true,
+  },
+  {
+    ...tool(
+      "files-search",
+      "Finds the lines of the project's files that hold a text.",
+      { text: TEXT },
+      { under: TEXT },
+      {},
+    ),
+    files: true,
+  },
   tool("say", "Your reply. Ends the turn.", { text: TEXT }, { preference: PREFERENCE }),
   tool(
     "add",

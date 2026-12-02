@@ -19,7 +19,7 @@ import { named } from "./progress.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
-import type { Answer, Chat, ChatEvent } from "./types.ts";
+import type { Answer, Chat, ChatEvent, LookUp } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
 
 const AGENT = "claude-code";
@@ -44,6 +44,9 @@ interface Deps {
   // An operation as the person; null where the server refuses it.
   readonly person: (operation: string, body: Record<string, unknown>) => Promise<unknown>;
   readonly runTurn?: RunTurn | undefined;
+  // Told of a project made here, and of one that was renamed.
+  readonly created?: (project: string) => Promise<void>;
+  readonly moved?: (from: string, to: string) => Promise<void>;
   // Checks a roadmap before a real session's proposal of it reaches the person.
   readonly judge?: Judge | undefined;
   // Check what a session writes in a turn; without them nothing of it is checked.
@@ -179,6 +182,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     for (const [earlier, now] of moved) if (now === old) moved.set(earlier, name);
     moved.delete(name);
     moved.set(old, name);
+    await deps.moved?.(old, name);
     if (made.delete(old)) {
       made.add(name);
       clearTimeout(saves.get(old));
@@ -272,6 +276,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     made.add(name);
     logOf(name);
     touched(name);
+    await deps.created?.(name);
     return { project: name };
   };
   // Notes in a chat what the person did, beside it, to a record the chat added or in a thread
@@ -409,6 +414,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     witness,
     touched,
     step: turns.step,
+    // Notes in a project's chat what its session looked up while its turn runs.
+    lookedUp(project: string, how: LookUp, text: string) {
+      if (turns.status(project) === undefined) return;
+      logOf(project).put({ kind: "call", by: "session", tool: "look-up", how, text });
+      touched(project);
+    },
     nameOf,
     // Brings back the chats kept from earlier runs, each with its project as it stood.
     async resume() {

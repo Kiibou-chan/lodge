@@ -9,13 +9,13 @@ const ORIGIN = `http://localhost:${PORT}`;
 const TOOL_SERVER = new URL("./toolServer.ts", import.meta.url).pathname;
 const instructions = () => Bun.file(INSTRUCTIONS).text();
 // The one tool server a turn's command line starts, and the project its calls are about.
-const toolServers = (project: string) =>
+const toolServers = (project: string, files: boolean) =>
   JSON.stringify({
     mcpServers: {
       lodge: {
         command: process.execPath,
         args: [TOOL_SERVER],
-        env: { LODGE_ORIGIN: ORIGIN, LODGE_PROJECT: project },
+        env: { LODGE_ORIGIN: ORIGIN, LODGE_PROJECT: project, LODGE_FILES: files ? "1" : "0" },
       },
     },
   });
@@ -82,17 +82,18 @@ export interface Turn {
 // its own that continues the one of `from`, so that a rewind can continue an earlier one. A turn
 // under changed instructions continues none: the session's own earlier turns would pull it back
 // to what the instructions said then, so it reads the chat's list anew.
-// `preferences` is the author's working preferences as the instructions end with them; a turn
-// after a change to them reads the chat anew like one under changed instructions.
+// `more` is what the instructions end with for this project: the author's working preferences,
+// and how to read its folder where it has one (`files`). A turn after a change to it reads the
+// chat anew like one under changed instructions.
 export async function runTurn(
   project: string,
   input: readonly ChatEvent[],
   from: { readonly conversation: string; readonly rules?: string } | null,
-  preferences = "",
+  { more, files }: { readonly more: string; readonly files: boolean },
   heard: (use: Use) => void = () => undefined,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
-  const text = (await instructions()) + preferences;
+  const text = (await instructions()) + more;
   const rules = Bun.hash(text).toString(36);
   const resumed = from !== null && from.rules === rules;
   const anew =
@@ -111,7 +112,7 @@ export async function runTurn(
       "--tools",
       BUILT_IN.join(","),
       "--mcp-config",
-      toolServers(project),
+      toolServers(project, files),
       "--allowedTools",
       ["mcp__lodge", ...BUILT_IN].join(" "),
       "--output-format",

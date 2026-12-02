@@ -41,12 +41,13 @@ export interface Answer {
   readonly point: string;
   readonly text: string;
 }
+export type LookUp = "web-search" | "web-page" | "file-list" | "file" | "file-search";
 type Call =
   // The session heads the stretch of the chat that follows.
   | { readonly tool: "heading"; readonly title: string }
-  // The session looked something up outside the chat: what it searched the web for, or the
-  // address of the page it read.
-  | { readonly tool: "look-up"; readonly how: "web-search" | "web-page"; readonly text: string }
+  // The session looked something up outside the chat: what it searched the web or the project's
+  // folder for, the address of the page it read, or the path of the file.
+  | { readonly tool: "look-up"; readonly how: LookUp; readonly text: string }
   // The session notes one thing the chat has not settled, with the answers it sees where it
   // sees some. The event's ID names the point from then on.
   | ({

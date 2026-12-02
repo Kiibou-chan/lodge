@@ -4,6 +4,7 @@ import { PREFERENCES_PATH, PreferenceIcon } from "../../parts/preferences.ts";
 import { labelOf } from "../../state/marks.ts";
 import { useScope } from "../../state/scope.ts";
 import { RulesScreen } from "../rules/RulesScreen.tsx";
+import { FolderEditor } from "./FolderEditor.tsx";
 import { MarkEditor } from "./MarkEditor.tsx";
 import { NameEditor } from "./NameEditor.tsx";
 import { PreferenceSettings } from "./PreferenceSettings.tsx";
@@ -12,7 +13,7 @@ const TABS = [
   {
     id: "project",
     label: "Project",
-    what: "The project's name and symbol",
+    what: "The project's name, symbol, and folder",
     path: "/settings",
     icon: Tag,
   },
@@ -48,11 +49,15 @@ function ProjectSettings() {
         <>
           <NameEditor key={`${scope}/${labelOf(scope)}`} project={scope} />
           <MarkEditor project={scope} />
+          <FolderEditor project={scope} />
         </>
       ) : (
-        <p class="empty">
-          The name and symbol of a project appear here. Open a project to set them.
-        </p>
+        <>
+          <p class="empty">
+            The name, symbol, and folder of a project appear here. Open a project to set them.
+          </p>
+          <FolderEditor project={null} />
+        </>
       )}
       <p class="meta">Passkeys, agent tokens, and machines are not in this prototype.</p>
     </div>
