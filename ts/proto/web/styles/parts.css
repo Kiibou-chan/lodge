@@ -257,3 +257,53 @@ a.ref:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
+.preference-list {
+  display: grid;
+  gap: 0.5rem;
+}
+.preference-list ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.preference-list li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.preference-list li[data-refused] > p:first-child {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+.preference-list p {
+  margin: 0;
+}
+.preference-finding {
+  padding-left: 0.6rem;
+  font-size: var(--text-small);
+  border-left: 2px solid var(--tone-question, var(--line));
+}
+.preference-finding[data-kind="fixed"] {
+  border-left-color: var(--tone-flag, var(--line));
+}
+.preference-list form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.preference-list textarea {
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  resize: vertical;
+}

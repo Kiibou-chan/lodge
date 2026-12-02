@@ -1,10 +1,12 @@
 import { SpellCheck, Tag, Workflow } from "lucide-preact";
 import { Link } from "wouter-preact";
+import { PREFERENCES_PATH, PreferenceIcon } from "../../parts/preferences.ts";
 import { labelOf } from "../../state/marks.ts";
 import { useScope } from "../../state/scope.ts";
 import { RulesScreen } from "../rules/RulesScreen.tsx";
 import { MarkEditor } from "./MarkEditor.tsx";
 import { NameEditor } from "./NameEditor.tsx";
+import { PreferenceSettings } from "./PreferenceSettings.tsx";
 
 const TABS = [
   {
@@ -13,6 +15,13 @@ const TABS = [
     what: "The project's name and symbol",
     path: "/settings",
     icon: Tag,
+  },
+  {
+    id: "preferences",
+    label: "Working preferences",
+    what: "How sessions work with you",
+    path: PREFERENCES_PATH,
+    icon: PreferenceIcon,
   },
   {
     id: "rules",
@@ -62,7 +71,8 @@ interface Props {
   // The writing rule a finding linked to.
   readonly rule?: string | undefined;
 }
-// What is set up once and opened rarely: the project's name and mark, the writing rules, and the workflow.
+// What is set up once and opened rarely: the project's name and mark, the working preferences,
+// the writing rules, and the workflow.
 export function SettingsScreen({ tab, rule }: Props) {
   return (
     <section class="screen settings">
@@ -85,6 +95,7 @@ export function SettingsScreen({ tab, rule }: Props) {
         </ul>
       </nav>
       {tab === "project" && <ProjectSettings />}
+      {tab === "preferences" && <PreferenceSettings />}
       {tab === "rules" && <RulesScreen marked={rule} />}
       {tab === "workflow" && <WorkflowSettings />}
     </section>

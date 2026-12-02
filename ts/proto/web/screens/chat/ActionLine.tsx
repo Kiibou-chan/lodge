@@ -63,7 +63,7 @@ export function ActionLine({ project, item, onChanged, onRoadmap }: Props) {
         <p class="meta">
           The plan waits at its first step. Nothing is built before you move it on.
         </p>
-        {item.running && <p class="meta">Answer after the session has finished.</p>}
+        {item.running && <p class="meta">Answer after the session’s turn has finished.</p>}
       </div>
       {!item.running && (
         <span class="button-row">

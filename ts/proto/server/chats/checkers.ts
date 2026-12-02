@@ -32,6 +32,8 @@ export interface PointAsked {
   readonly later: boolean;
   // The names of the project's parts so far, in order.
   readonly parts: readonly string[];
+  // The author's working preferences in force.
+  readonly preferences: readonly string[];
 }
 // A record the session concluded itself, as something that only changes how the project is built.
 export interface AssumedAsked {
@@ -40,6 +42,8 @@ export interface AssumedAsked {
   readonly why: string;
   // The titles of the records that stand from the author's own words.
   readonly settled: readonly string[];
+  // The author's working preferences in force.
+  readonly preferences: readonly string[];
 }
 export interface ReplyAsked {
   // What the person wrote since the session's last reply.
@@ -49,6 +53,11 @@ export interface ReplyAsked {
   readonly made: readonly string[];
 }
 
+// What the author asked of the assistant, which no check reports as a finding.
+const asked = (preferences: readonly string[]) =>
+  preferences.length === 0
+    ? ""
+    : `\nThe author has asked the assistant to work this way:\n${preferences.map((each) => `- ${each}`).join("\n")}\nWhere the assistant did what the author asked for there, that is not a finding.\n`;
 const list = (lines: readonly string[]) => lines.map((line) => `- ${line}`).join("\n");
 const question = (asked: RecordAsked["asked"][number]) =>
   [
@@ -81,6 +90,7 @@ It puts the open point below to the author, who answers by taking ${p.several ? 
 The point: ${p.text}
 ${p.choices.length > 0 ? `Choices:\n${list(p.choices.map((each, at) => (p.means[at] === undefined ? each : `${each} (what the assistant says it means: ${p.means[at]})`)))}` : "No choices are offered."}${p.recommended === undefined ? "" : `\nRecommended: ${p.recommended}${p.why === undefined ? "" : `, because: ${p.why}`}`}
 
+${asked(p.preferences)}
 Questions:
 A: Does the point ask more than one thing, so that one answer cannot settle it?
 ${p.several || p.choices.length === 0 ? "" : 'B: Can two of the choices be true together, so that taking one is the wrong form of answer? A choice that joins others, such as "Both", shows that they can. Choices that each go one step further than the one before, such as "Also since when", exclude each other.\n'}${
@@ -106,7 +116,7 @@ The record:
 Title: ${r.title}
 Statement: ${r.text}
 The assistant's reason: ${r.why}
-
+${asked(r.preferences)}
 Question: Would a person who uses the finished project notice what this record settles, in what the project does, shows, keeps, asks of them, or leaves out? Where they would notice only a part of it, name that part. What follows already from what the author has settled does not count, and neither does what every way of building it would share.
 
 A finding is one plain sentence in British English that says what a person who uses the project would notice, and nothing about who decides. It does not address anyone and names no fields.

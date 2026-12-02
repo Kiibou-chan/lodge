@@ -7,6 +7,8 @@ import { chatKeep } from "./chats/keep.ts";
 import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
 import { markDesk } from "./marks.ts";
+import { preferenceDesk } from "./preferences/desk.ts";
+import { preferenceKeep } from "./preferences/keep.ts";
 import { sampleDesk } from "./samples.ts";
 import { seedProject } from "./seed/agent.ts";
 import { seed } from "./seed/index.ts";
@@ -30,6 +32,23 @@ const checkAsk = standIn
   : process.env["LODGE_PROTO_SESSION"] === "claude"
     ? askClaude
     : null;
+const live = process.env["LODGE_PROTO_SESSION"] === "claude";
+const preferences = preferenceDesk({
+  kept: await preferenceKeep.all(),
+  save: preferenceKeep.save,
+  ask: checkAsk ?? undefined,
+  live,
+});
+// The author's working preferences as a session's instructions end with them.
+const preferenceText = (project: string) => {
+  const lines = preferences
+    .inForce(project)
+    .map(
+      (each) =>
+        `- ${each.id} (${each.scope === "all" ? "all projects" : "this project"}): ${each.text}`,
+    );
+  return lines.length > 0 ? `\n\n## The author's working preferences\n\n${lines.join("\n")}\n` : "";
+};
 const chats = chatDesk(
   {
     seeders: seeded.seeders,
@@ -40,7 +59,12 @@ const chats = chatDesk(
     keep,
     person: (operation, body) => ask(operation, body).catch(() => null),
     // A real session answers in the chats only where the prototype is started to.
-    ...(process.env["LODGE_PROTO_SESSION"] === "claude" ? { runTurn } : {}),
+    ...(live
+      ? {
+          runTurn: (project, input, from) => runTurn(project, input, from, preferenceText(project)),
+        }
+      : {}),
+    preferences,
     ...(checkAsk ? { judge: roadmapJudge(checkAsk), checkers: checkers(checkAsk) } : {}),
   },
   initialChats(seeded.sessions, seeded.shelf),
@@ -84,6 +108,7 @@ async function api(operation: string, sent: Record<string, unknown>): Promise<Re
     fromSessions ??
     writing.answer(operation, body) ??
     marks.answer(operation, body) ??
+    (await preferences.answer(operation, body)) ??
     (await chats.answer(operation, body));
   if (sampled !== undefined) return Response.json({ result: sampled });
   if (operation === "launch-read") return Response.json({ result: await briefFor(body) });

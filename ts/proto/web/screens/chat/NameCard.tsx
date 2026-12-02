@@ -54,7 +54,7 @@ function Suggestion({ project, suggested, onChanged, pinned, working }: Suggesti
       {suggested.text !== "" && <p>{suggested.text}</p>}
       <p class="meta">
         {working
-          ? "Rename after the session has finished."
+          ? "Rename after the session’s turn has finished."
           : "The address changes too; the old address keeps working."}
       </p>
       <span class="button-row">

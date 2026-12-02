@@ -26,15 +26,15 @@ export function notYet(
   body: Readonly<Record<string, unknown>>,
 ): string | null {
   if (working && operation === "chat-respond")
-    return `${WORKING} Answer the open points when it has finished.`;
+    return `${WORKING} Answer the open points when its turn has finished.`;
   if (working && operation === "chat-act")
-    return `${WORKING} Answer the proposal when it has finished.`;
+    return `${WORKING} Answer the proposal when its turn has finished.`;
   if (working && operation === "chat-ask-instead")
-    return `${WORKING} Press “Ask me instead” again when it has finished.`;
+    return `${WORKING} Press “Ask me instead” again when its turn has finished.`;
   if (working && operation === "confirm") {
     const written = ofTurn(events);
     if ((body["ids"] as readonly string[]).some((id) => written.has(id)))
-      return `${WORKING} Confirm the record when it has finished.`;
+      return `${WORKING} Confirm the record when its turn has finished.`;
   }
   const roadmap = events.some(
     (event) =>

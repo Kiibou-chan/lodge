@@ -5,6 +5,7 @@ import { Failure } from "../../parts/Failure.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { useAction } from "../../parts/useAction.ts";
+import { FollowedMark } from "./FollowedMark.tsx";
 import { answerOf, NO_DRAFT, POINT_DRAFTS, type PointDrafts, toggled } from "./pointDrafts.ts";
 import type { Point } from "./view.ts";
 
@@ -62,6 +63,7 @@ export function PointsForm({ project, points, parts, onChanged }: Props) {
               <div class="point-body">
                 <p class="point-question">
                   {point.text}
+                  <FollowedMark follows={point.follows} />
                   {point.discussed && <span class="tag">In discussion</span>}
                   {point.part !== null && parts.has(point.part) && (
                     <span class="tag">{parts.get(point.part)}</span>

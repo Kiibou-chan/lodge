@@ -12,6 +12,11 @@ const stored = <T extends string>(key: string, allowed: readonly T[], fallback: 
 
 export const look = signal<Look>(stored("lodge.look", LOOKS, "console"));
 export const scheme = signal<Scheme>(stored("lodge.scheme", SCHEMES, "system"));
+// Whether a chat marks what a working preference shaped.
+export const MARKS = ["shown", "hidden"] as const;
+export const preferenceMarks = signal<(typeof MARKS)[number]>(
+  stored("lodge.preference-marks", MARKS, "shown"),
+);
 
 // A look is a set of CSS variables selected by these two attributes on the root element.
 export function applyPrefs(): void {
@@ -23,6 +28,7 @@ export function applyPrefs(): void {
       scheme.value === "system" ? (dark.matches ? "dark" : "light") : scheme.value;
     localStorage.setItem("lodge.look", look.value);
     localStorage.setItem("lodge.scheme", scheme.value);
+    localStorage.setItem("lodge.preference-marks", preferenceMarks.value);
   };
   effect(apply);
   dark.addEventListener("change", apply);

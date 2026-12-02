@@ -1,3 +1,5 @@
+import type { Followed } from "../preferences/types.ts";
+
 // A project's chat as a session would read it back: what was said, and each call to lodge that
 // the person or the session made in it. The page draws from this list alone. The server keeps no
 // conversation, so the prototype keeps these in memory; what a call made is real.
@@ -30,6 +32,10 @@ export interface Verdict {
   readonly outcome: "clean" | "found" | "failed";
   readonly findings: readonly Found[];
 }
+// The working preference a call of the session followed, where it says it followed one.
+interface Following {
+  readonly follows?: Followed;
+}
 export interface Answer {
   readonly point: string;
   readonly text: string;
@@ -39,7 +45,7 @@ type Call =
   | { readonly tool: "heading"; readonly title: string }
   // The session notes one thing the chat has not settled, with the answers it sees where it
   // sees some. The event's ID names the point from then on.
-  | {
+  | ({
       readonly tool: "open-point";
       readonly text: string;
       readonly choices?: readonly string[];
@@ -55,7 +61,7 @@ type Call =
       readonly part?: string;
       // Whether the point waits for its part's plan, and is not asked before.
       readonly later?: boolean;
-    }
+    } & Following)
   // The person took up a point that waited for its part's plan.
   | { readonly tool: "point-now"; readonly point: string }
   // The session talks an open point through with the person: what she answered to it so far is
@@ -63,14 +69,31 @@ type Call =
   | { readonly tool: "discuss"; readonly point: string }
   // The person wants to decide what the session concluded in a record: the record is taken back
   // by the record `with` names, and the session asks it as an open point.
-  | { readonly tool: "ask-instead"; readonly record: string; readonly with: string }
+  // `again` where she had taken a record back in this chat before.
+  | {
+      readonly tool: "ask-instead";
+      readonly record: string;
+      readonly with: string;
+      readonly again?: boolean;
+    }
+  // The session suggests a working preference, as one sentence. A later suggestion takes its
+  // place.
+  | { readonly tool: "preference-suggest"; readonly text: string }
+  // The person's answer to the suggestion `of` names: kept for all projects, for this one, or
+  // not at all, with the sentence as she kept it.
+  | {
+      readonly tool: "preference-answer";
+      readonly of: string;
+      readonly kept: "all" | "project" | null;
+      readonly text?: string;
+    }
   // The session settles a point that no record settles, with its reason.
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   // The person's answers to open points, sent together.
   | { readonly tool: "respond"; readonly answers: readonly Answer[] }
   // The session added a decision with the entry it creates. said: restated from her words and
   // confirmed with them; inferred: concluded or chosen by the session.
-  | {
+  | ({
       readonly tool: "add";
       readonly record: string;
       // The specification entry the decision creates or edits.
@@ -84,7 +107,7 @@ type Call =
       readonly title: string;
       readonly area: string;
       readonly basis: "said" | "inferred";
-    }
+    } & Following)
   // The session asks for her yes to an operation with an effect.
   | {
       readonly tool: "propose";
@@ -171,7 +194,10 @@ type Call =
   | { readonly tool: "close"; readonly ref: string; readonly thread: string };
 
 export type ChatEvent = Placed &
-  ({ readonly kind: "message"; readonly text: string } | ({ readonly kind: "call" } & Call));
+  (
+    | ({ readonly kind: "message"; readonly text: string } & Following)
+    | ({ readonly kind: "call" } & Call)
+  );
 // An event before the log gives it an ID and a time.
 export type Fresh = ChatEvent extends infer Each
   ? Each extends ChatEvent

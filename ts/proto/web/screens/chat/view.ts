@@ -1,4 +1,4 @@
-import type { Chat, ChatEvent, Proposable, Verdict } from "../../api/chat.ts";
+import type { Chat, ChatEvent, Followed, Proposable, Verdict } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
 import { type CheckRun, checksOf } from "./checks.ts";
 import { noticeOf } from "./notices.ts";
@@ -16,6 +16,8 @@ type Said = Placed & {
   readonly text: string;
   // Whether the chat can go back to just before this message.
   readonly rewindable: boolean;
+  // The working preference the session says it followed in it.
+  readonly follows: Followed | null;
 };
 // The person's answers to open points, sent together.
 type Answered = Placed & {
@@ -41,6 +43,8 @@ export interface Point {
   readonly means: readonly string[];
   // What a check found about the point as it is put.
   readonly notes: readonly string[];
+  // The working preference the session says it followed in putting it.
+  readonly follows: Followed | null;
   readonly several: boolean;
   // Whether the session talks it through with her: what she said about it so far is no decision.
   readonly discussed: boolean;
@@ -74,6 +78,8 @@ export type Recorded = Placed & {
   // How the check against her words ended, where it did not come out clean and she has not
   // confirmed the record since.
   readonly check: Verdict | null;
+  // The working preference the session says it followed in writing it.
+  readonly follows: Followed | null;
   // What a check found a person who uses the project would notice in it, for a record the
   // session concluded itself.
   readonly noticed: readonly string[];
@@ -150,6 +156,9 @@ export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
     readonly name: string;
     readonly text: string;
   } | null;
+  // The working preference the session suggests, while she has not answered it. The server reads
+  // the same from the same list (server/chats/offers.ts).
+  readonly offered: { readonly id: string; readonly text: string } | null;
 }
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
@@ -171,6 +180,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   const takings = new Set<string>();
   const retracted = new Set<string>();
   let suggested: ChatView["suggested"] = null;
+  let offered: ChatView["offered"] = null;
   for (const event of events) {
     if (event.kind !== "call") continue;
     if (event.tool === "ask-instead") {
@@ -185,6 +195,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     if (event.tool === "name-suggest")
       suggested = { id: event.id, name: event.name, text: event.text ?? "" };
     if (event.tool === "rename" || event.tool === "name-dismiss") suggested = null;
+    if (event.tool === "preference-suggest") offered = { id: event.id, text: event.text };
+    if (event.tool === "preference-answer" && event.of === offered?.id) offered = null;
     if (event.tool === "answer") answers.set(event.proposal, event);
     if (event.tool === "reopen") answers.delete(event.proposal);
   }
@@ -224,6 +236,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
         by: event.by,
         text: event.text,
         rewindable: back.has(id),
+        follows: event.follows ?? null,
       });
       continue;
     }
@@ -240,6 +253,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           why: event.why ?? null,
           means: event.means ?? [],
           notes: checks.ofPoint.get(id) ?? [],
+          follows: event.follows ?? null,
           several: event.several === true,
           discussed: false,
           state: "open",
@@ -298,6 +312,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           asked: asked.has(event.record),
           check: checks.ofRecord.get(event.record) ?? null,
           noticed: checks.ofAssumed.get(event.record) ?? [],
+          follows: event.follows ?? null,
           settles: (event.settles ?? []).length > 0,
           running: false,
         });
@@ -405,5 +420,6 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     points: listed,
     roadmap,
     suggested,
+    offered,
   };
 }

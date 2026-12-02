@@ -5,6 +5,7 @@ import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { useAction } from "../../parts/useAction.ts";
+import { FollowedMark } from "./FollowedMark.tsx";
 import { standingOf } from "./standing.ts";
 import type { Recorded } from "./view.ts";
 
@@ -39,20 +40,23 @@ export function RecordLine({ project, item, shown, picked, onPick, watch, onChan
   const standing = standingOf(item, shown);
   return (
     <>
-      <button
-        type="button"
-        id={item.id}
-        ref={watch}
-        class="record-line"
-        data-tone={standing.tone}
-        aria-pressed={picked}
-        onClick={onPick}
-      >
-        <standing.icon size={14} aria-label={standing.title} />
-        <span>{shown?.level1.title ?? ""}</span>
-        {standing.note && <span class="meta">{standing.note}</span>}
-        {fresh && <span class="fresh">New</span>}
-      </button>
+      <span class="record-row">
+        <button
+          type="button"
+          id={item.id}
+          ref={watch}
+          class="record-line"
+          data-tone={standing.tone}
+          aria-pressed={picked}
+          onClick={onPick}
+        >
+          <standing.icon size={14} aria-label={standing.title} />
+          <span>{shown?.level1.title ?? ""}</span>
+          {standing.note && <span class="meta">{standing.note}</span>}
+          {fresh && <span class="fresh">New</span>}
+        </button>
+        <FollowedMark follows={item.replaced ? null : item.follows} />
+      </span>
       <PartNotes notes={notes} />
       {check?.outcome === "failed" && (
         <span class="check-again">

@@ -23,6 +23,9 @@ export function noticeOf(call: Call, title: string, to = ""): string | null {
       return `You resolved a thread on “${title}”.`;
     case "ask-instead":
       return `Taken back: “${title}”. The session asks you instead.`;
+    case "preference-answer":
+      if (call.kept === null) return null;
+      return `You kept a working preference for ${call.kept === "all" ? "all projects" : "this project"}: “${call.text ?? ""}”`;
     case "discuss":
       return `In discussion: “${title}”`;
     case "settle-point":

@@ -38,7 +38,7 @@ export function RoadmapCard({ chat, onChanged, pinned }: Props) {
       onChanged();
     });
   const held = proposal?.running
-    ? "Answer after the session has finished."
+    ? "Answer after the session’s turn has finished."
     : proposal?.blocked
       ? "Answer the open points first: the answers may change the parts."
       : null;

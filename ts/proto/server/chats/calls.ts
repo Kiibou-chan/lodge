@@ -1,3 +1,4 @@
+import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import type { TurnChecks } from "./checks.ts";
 import type { Judge } from "./judge.ts";
@@ -25,6 +26,8 @@ function saidTitles(log: ChatLog): readonly string[] {
 }
 
 type Body = Record<string, unknown>;
+// The calls that name the working preference they followed.
+const NAMING: readonly string[] = ["say", "add", "replace", "open-point"];
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
   readonly label: (project: string) => string | undefined;
@@ -32,12 +35,33 @@ interface Deps {
   readonly checks: TurnChecks;
   // Checks a roadmap before a real session's proposal of it reaches the person.
   readonly judge?: Judge | undefined;
+  // The working preferences a session of a project works under.
+  readonly preferences?: ((project: string) => readonly Followed[]) | undefined;
 }
 const textOf = (body: Body, name: string) => (typeof body[name] === "string" ? body[name] : "");
 
 // The calls of a real session in a project's chat, with the checks around them: a roadmap is
 // checked before it is proposed, records and open points beside the turn, and the reply last.
-export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
+export function sessionCalls({ seeders, label, turns, checks, judge, preferences }: Deps) {
+  const inForce = (log: ChatLog) => preferences?.(log.project) ?? [];
+  // The preference a call names as followed; a refusal where it names none in force.
+  const followed = (log: ChatLog, body: Body): Followed | undefined => {
+    const id = body["preference"];
+    const known = inForce(log).map((each) => each.id);
+    const names = NAMING.includes(body["tool"] as string) && body["text"] !== "";
+    // While preferences are in force the session says for each such call whether one shaped it,
+    // since it leaves the answer out otherwise.
+    if (id === undefined && names && known.length > 0)
+      throw new Error(
+        `give "preference": the ID of the working preference that made this call different from what you would have done without it (${known.join(", ")}), or null where none did`,
+      );
+    if (id == null) return undefined;
+    const found = inForce(log).find((each) => each.id === id);
+    if (found) return found;
+    throw new Error(
+      `no working preference ${String(id)} is in force: give "preference": null${known.length > 0 ? `, or one of ${known.join(", ")}` : ""}`,
+    );
+  };
   const roadmap = async (log: ChatLog, seeder: Seeder, check: Judge): Promise<Verdict> => {
     turns.note(log.project, "Checking the roadmap");
     return reviewRoadmap(check, seeder, log, label(log.project) ?? log.project).finally(() =>
@@ -57,7 +81,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
     const keep = await checks.close(log, seeder, text);
     // The checks take a while, and the turn may have been stopped or rewound in them.
     if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
-    const result = await sessionCall(sessionTools(seeder, log), log, body);
+    const result = await sessionCall(sessionTools(seeder, log), log, body, [], followed(log, body));
     keep();
     turns.replied(log.project);
     return result;
@@ -92,7 +116,8 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
           judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };
         if ("error" in checked) return checked;
         const tools = sessionTools(seeder, log, checks.on);
-        const result = (await sessionCall(tools, log, body, checked.findings)) as {
+        const follows = followed(log, body);
+        const result = (await sessionCall(tools, log, body, checked.findings, follows)) as {
           record?: string;
           point?: string;
         };
@@ -124,6 +149,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
             text: textOf(body, "text"),
             why: textOf(body, "why"),
             settled: saidTitles(log),
+            preferences: inForce(log).map((each) => each.text),
           });
         if (tool === "open-point" && result.point !== undefined)
           checks.point(log, result.point, {
@@ -135,6 +161,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge }: Deps) {
             several: body["several"] === true,
             later: body["later"] === true,
             parts: standing(log).parts.map((part) => part.name),
+            preferences: inForce(log).map((each) => each.text),
           });
         return result;
       } catch (error) {

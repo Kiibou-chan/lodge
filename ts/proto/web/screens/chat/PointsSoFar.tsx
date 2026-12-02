@@ -15,7 +15,7 @@ export function PointsSoFar({ points }: { readonly points: readonly Point[] }) {
           </li>
         ))}
       </ol>
-      <p class="meta">Answer after the session has finished.</p>
+      <p class="meta">Answer after the session’s turn has finished.</p>
     </section>
   );
 }

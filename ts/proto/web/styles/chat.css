@@ -290,6 +290,12 @@
   color: var(--tone, var(--ink-soft));
   white-space: nowrap;
 }
+.record-row {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 0;
+}
 .waits-above {
   display: inline-flex;
   align-items: center;
@@ -553,7 +559,7 @@ summary.check-head {
   align-items: baseline;
   gap: 0 0.5rem;
 }
-.assumed-line > :not(.record-line, button) {
+.assumed-line > :not(.record-row, button) {
   grid-column: 1 / -1;
 }
 .assumed-line > button:not(.record-line) {
@@ -623,6 +629,7 @@ summary.check-head {
   display: grid;
   gap: 0.4rem;
 }
+.name-card textarea,
 .name-card input {
   width: 100%;
   padding: 0.35rem 0.6rem;
@@ -639,4 +646,81 @@ summary.check-head {
   .chat-recorded .roadmap-card {
     display: none;
   }
+}
+.followed {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+.followed-mark {
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  list-style: none;
+  color: var(--ink-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+  opacity: 0.6;
+}
+.followed-mark::-webkit-details-marker {
+  display: none;
+}
+.followed-mark:hover,
+.followed[open] > .followed-mark {
+  color: var(--ink);
+  background: var(--raised);
+  opacity: 1;
+}
+.followed-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  gap: 0.1rem;
+  width: max-content;
+  max-width: min(22rem, 80vw);
+  padding: 0.3rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.15);
+}
+.followed-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.followed-item:hover {
+  background: var(--raised);
+}
+.followed-shown {
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+}
+.followed-entry {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+.followed-entry > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.followed-entry .followed-menu {
+  right: 0;
+  left: auto;
 }

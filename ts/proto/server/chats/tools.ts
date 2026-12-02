@@ -1,3 +1,4 @@
+import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { area, decision, entry } from "../seed/drafts.ts";
 import type { ChatLog } from "./log.ts";
@@ -19,6 +20,8 @@ export interface Note {
   readonly settles?: readonly string[];
   // The part of the project the record belongs to.
   readonly part?: string;
+  // The working preference the session says it followed in writing it.
+  readonly follows?: Followed | undefined;
 }
 // A part as the session names it, with the earlier records and points it takes in.
 export interface PartNote {
@@ -39,6 +42,7 @@ export interface PointNote {
   readonly several?: boolean;
   readonly part?: string | undefined;
   readonly later?: boolean;
+  readonly follows?: Followed | undefined;
 }
 
 // What a session can do in a project's chat, each as one call that the chat's log keeps. `add`
@@ -47,7 +51,8 @@ export interface PointNote {
 export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
   const call = { kind: "call", by: "session" } as const;
   return {
-    say: (text: string) => log.put({ kind: "message", by: "session", text }),
+    say: (text: string, follows?: Followed) =>
+      log.put({ kind: "message", by: "session", text, ...(follows ? { follows } : {}) }),
     heading: (title: string) => log.put({ ...call, tool: "heading", title }),
     openPoint: (text: string, how: PointNote = {}) =>
       log.put({
@@ -61,6 +66,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         ...(how.several ? { several: true } : {}),
         ...(how.part !== undefined ? { part: how.part } : {}),
         ...(how.later ? { later: true } : {}),
+        ...(how.follows ? { follows: how.follows } : {}),
       }),
     part: (n: PartNote) =>
       log.put({
@@ -76,6 +82,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
       log.put({ ...call, tool: "todo", text, ...(part !== undefined ? { part } : {}) }),
     suggestName: (name: string, text?: string) =>
       log.put({ ...call, tool: "name-suggest", name, ...(text ? { text } : {}) }),
+    suggestPreference: (text: string) => log.put({ ...call, tool: "preference-suggest", text }),
     retract: (proposal: string) => log.put({ ...call, tool: "retract", proposal }),
     discuss: (point: string) => log.put({ ...call, tool: "discuss", point }),
     settlePoint: (point: string, reason: string) =>
@@ -140,6 +147,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         title: n.title,
         area: title,
         basis: n.quote ? "said" : "inferred",
+        ...(n.follows ? { follows: n.follows } : {}),
       });
       return record;
     },

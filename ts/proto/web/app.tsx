@@ -72,6 +72,9 @@ export function App() {
           <Route path="/settings/rules/:rule?">
             {(params) => <SettingsScreen tab="rules" rule={params.rule} />}
           </Route>
+          <Route path="/settings/preferences">
+            <SettingsScreen tab="preferences" />
+          </Route>
           <Route path="/settings/workflow">
             <SettingsScreen tab="workflow" />
           </Route>

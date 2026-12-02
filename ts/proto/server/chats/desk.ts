@@ -1,6 +1,8 @@
 // The project chats of the prototype: each a list of messages and calls. The session's side is
 // made up unless a real one is started; what its calls write and what its proposals make are
 // real records and tasks.
+
+import type { Followed } from "../preferences/types.ts";
 import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { sessionCalls } from "./calls.ts";
@@ -12,6 +14,7 @@ import { askInstead } from "./instead.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
+import { offerAct } from "./offers.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
@@ -44,6 +47,13 @@ interface Deps {
   readonly judge?: Judge | undefined;
   // Check what a session writes in a turn; without them nothing of it is checked.
   readonly checkers?: Checkers | undefined;
+  // The person's working preferences: those in force in a project, and keeping a new one.
+  readonly preferences?:
+    | {
+        readonly inForce: (project: string) => readonly Followed[];
+        readonly add: (text: string, scope: string) => Promise<unknown>;
+      }
+    | undefined;
 }
 type Proposal = Extract<ChatEvent, { tool: "propose" }>;
 const calls = <T extends string>(log: ChatLog, tool: T) =>
@@ -65,7 +75,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const logs = new Map(initial.map((log) => [log.project, log]));
   const checks = turnChecks(deps.checkers);
   const turns = chatTurns({ ...deps, ended: (log) => session.ended(log) });
-  const session = sessionCalls({ ...deps, turns, checks });
+  const session = sessionCalls({
+    ...deps,
+    turns,
+    checks,
+    preferences: deps.preferences?.inForce,
+  });
   // The projects made here, whose chats are kept between runs.
   const made = new Set<string>();
   const saves = new Map<string, ReturnType<typeof setTimeout>>();
@@ -219,7 +234,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     const before = deps.label(log.project) ?? log.project;
     if (label === "" || label === before) return { project: log.project };
     if (turns.status(log.project))
-      throw new Error("The session is replying. Rename the project when it has finished.");
+      throw new Error("The session is replying. Rename the project when its turn has finished.");
     const name = await move(log, freeName(label, log.project)).catch(() => log.project);
     deps.rename(name, label);
     logOf(name).put({ kind: "call", by: "person", tool: "rename", name: label, before });
@@ -359,7 +374,10 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         return Promise.resolve({});
       }
       default:
-        return roadmapAct(log, deps.seeders.get(log.project), operation, body);
+        return (
+          offerAct(log, operation, body, deps.preferences?.add) ??
+          roadmapAct(log, deps.seeders.get(log.project), operation, body)
+        );
     }
   };
 

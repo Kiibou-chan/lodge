@@ -1,3 +1,4 @@
+import type { Followed } from "../preferences/types.ts";
 import { combining } from "./choices.ts";
 import type { ChatLog } from "./log.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
@@ -32,12 +33,14 @@ export function roadmapTooEarly(log: ChatLog): string | null {
 
 // One call of a real session in a project's chat, as it arrives over the wire: checks the
 // arguments, runs the tool, and answers with what it made. `findings` is what a check of the
-// roadmap found about its parts, kept with the roadmap proposal this call makes.
+// roadmap found about its parts, kept with the roadmap proposal this call makes. `follows` is the
+// working preference the call names as followed.
 export async function sessionCall(
   tools: Tools,
   log: ChatLog,
   body: Body,
   findings: readonly Finding[] = [],
+  follows?: Followed,
 ): Promise<unknown> {
   const tool = body["tool"];
   const text = (name: string) => {
@@ -121,7 +124,7 @@ export async function sessionCall(
     case "say":
       return typeof body["text"] === "string" && body["text"].trim() === ""
         ? {}
-        : { id: tools.say(text("text")).id };
+        : { id: tools.say(text("text"), follows).id };
     case "heading":
       return { id: tools.heading(text("title")).id };
     case "open-point": {
@@ -156,6 +159,7 @@ export async function sessionCall(
           several: body["several"] === true,
           part: part(),
           later,
+          follows,
         }).id,
       };
     }
@@ -171,6 +175,8 @@ export async function sessionCall(
         id: tools.suggestName(text("name").trim(), typeof why === "string" ? why.trim() : "").id,
       };
     }
+    case "suggest-preference":
+      return { id: tools.suggestPreference(text("text").trim()).id };
     case "withdraw-proposal": {
       const id = text("proposal");
       const closed = new Set(
@@ -242,6 +248,7 @@ export async function sessionCall(
         ...(replaced ? { replaces: { record: replaced.record, entry: replaced.entry } } : {}),
         settles: texts("settles").map(point),
         ...(part() !== undefined ? { part: part() as string } : {}),
+        follows,
       });
       return { record };
     }

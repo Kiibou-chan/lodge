@@ -25,6 +25,16 @@ interface Finding {
   readonly part: string;
   readonly text: string;
 }
+// The working preference a call of the session followed, where it says it followed one, as it
+// read when the call was made.
+export interface Followed {
+  readonly id: string;
+  readonly text: string;
+  readonly scope: "all" | "project";
+}
+interface Following {
+  readonly follows?: Followed;
+}
 export interface Answer {
   readonly point: string;
   readonly text: string;
@@ -33,7 +43,7 @@ export interface Answer {
 type Call =
   | { readonly tool: "heading"; readonly title: string }
   // One thing the chat has not settled; the event's ID names the point.
-  | {
+  | ({
       readonly tool: "open-point";
       readonly text: string;
       readonly choices?: readonly string[];
@@ -48,12 +58,22 @@ type Call =
       readonly part?: string;
       // Whether the point waits for its part's plan, and is not asked before.
       readonly later?: boolean;
-    }
+    } & Following)
   // The person took up a point that waited for its part's plan.
   | { readonly tool: "point-now"; readonly point: string }
   | { readonly tool: "discuss"; readonly point: string }
   // The person wants to decide what the session concluded in a record; `with` took it back.
   | { readonly tool: "ask-instead"; readonly record: string; readonly with: string }
+  // The session suggests a working preference, as one sentence. A later suggestion takes its
+  // place.
+  | { readonly tool: "preference-suggest"; readonly text: string }
+  // The person's answer to the suggestion `of` names.
+  | {
+      readonly tool: "preference-answer";
+      readonly of: string;
+      readonly kept: "all" | "project" | null;
+      readonly text?: string;
+    }
   // The session suggests a name for the project, with one sentence on why. A later suggestion
   // takes its place, and so does a name the person gives the project herself.
   | { readonly tool: "name-suggest"; readonly name: string; readonly text?: string }
@@ -63,7 +83,7 @@ type Call =
   | { readonly tool: "retract"; readonly proposal: string }
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   | { readonly tool: "respond"; readonly answers: readonly Answer[] }
-  | {
+  | ({
       readonly tool: "add";
       readonly record: string;
       // The specification entry the decision creates or edits.
@@ -78,7 +98,7 @@ type Call =
       readonly area: string;
       // said: the person's own words, restated; inferred: what the session concluded or chose.
       readonly basis: "said" | "inferred";
-    }
+    } & Following)
   | {
       readonly tool: "propose";
       readonly operation: Proposable;
@@ -152,7 +172,10 @@ type Call =
   | { readonly tool: "reply"; readonly ref: string; readonly thread: string; readonly text: string }
   | { readonly tool: "close"; readonly ref: string; readonly thread: string };
 export type ChatEvent = Placed &
-  ({ readonly kind: "message"; readonly text: string } | ({ readonly kind: "call" } & Call));
+  (
+    | ({ readonly kind: "message"; readonly text: string } & Following)
+    | ({ readonly kind: "call" } & Call)
+  );
 
 // A project's chat as a session would read it back: its messages and calls in order. The
 // prototype's server makes the session's side up.
@@ -205,6 +228,14 @@ export const chatOrigin = (project: string, task: string) =>
 export const dismissName = (project: string, suggestion: string) =>
   call("chat-name-dismiss", { project, suggestion });
 // Takes back a record the session concluded, and has the session ask it as an open point.
+// Answers a suggested working preference: kept as `text` for all projects or for this one, or
+// not kept.
+export const answerPreference = (
+  project: string,
+  suggestion: string,
+  keep: "all" | "project" | null,
+  text: string,
+) => call("chat-preference-answer", { project, suggestion, keep, text });
 export const askInstead = (project: string, record: string) =>
   call("chat-ask-instead", { project, record });
 // Takes up a point that waited for its part's plan, so that the chat asks it now.

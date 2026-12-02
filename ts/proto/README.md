@@ -656,6 +656,21 @@ What the reading found: the session had marked a record as its own wherever her 
   Checked with a real session on a made-up project, six turns: three first points came back from the check for `means` lines that argued, and the session opened them again with lines that say only what follows; asked to settle the technical side, it recorded a server, a web app, and what happens to a returned entry, the check found the last two and the server to be noticeable, and the session turned the web app into an open point and left the other two with their findings on the page.
   Looked at on the page at desk and phone width; at phone width the button stands under its line and its finding.
   Not built: the session cannot take a record of its own back itself, only narrow it; a made-up session only takes the record back and asks nothing; working preferences that are said once and kept, per person and per project, and the session offering one; the check's wording that names what she has settled was changed after the run and not run again.
+- **Working preferences** (`server/preferences/`, `web/screens/settings/PreferenceSettings.tsx`), her answers to PREF-1 and PREF-5.
+  A preference is one sentence in her words on how sessions work with her, kept for all projects or for one, in a file outside the repository.
+  Settings has a tab for them with the two lists; a sentence is saved at once, and can be edited, moved to the other list, or removed.
+  A check reads a saved sentence after the fact and puts what it found beside it (`server/preferences/check.ts`): it asks for something against a fixed rule, and is then given to no session; it says what a project does and not how a session works; or it disagrees with another sentence, where the project's one applies.
+  A session's instructions end with the sentences in force, and the point's check and the check of the session's own records read them too, so that neither sends back what she asked for.
+  A turn after a change to them reads the chat anew, like one under changed instructions.
+  The session suggests a preference with `suggest-preference` when she says how it should work from now on, and when she takes a record back for the second time in a chat, which the server marks on the `ask-instead` (`server/chats/instead.ts`).
+  The suggestion stands in a card beside the chat with the sentence in a field, "Keep for all projects", "Keep for this project", and "Do not keep" (`web/screens/chat/PreferenceCard.tsx`); a kept one leaves a quiet line in the chat.
+  While preferences are in force the server has each record, open point, and reply of the session say whether one shaped it, and refuses the call that leaves the answer out (`followed` in `server/chats/calls.ts`), since a session otherwise left it out on replies.
+  What a preference shaped carries a small icon (`web/screens/chat/FollowedMark.tsx`) that opens a menu: "Show the preference", which reads "The session says it followed: …", "Open in Settings", and "Hide these icons"; "Look" brings them back.
+  The same icon marks the tab in Settings (`web/parts/preferences.ts`).
+  Checked with a real session on a made-up project: four sentences were judged as meant on saving (kept, against a fixed rule, a project decision, a disagreement); under "Recommend an answer on every point." four points came with a recommendation and the icon, and no check sent them back; "from now on" in a message brought the card, and the kept sentence shortened the replies, the last of which carried the icon.
+  Looked at on the page at desk and phone width.
+  Not run: the suggestion after a second "Ask me instead", and a sentence that the check found to be against a fixed rule being kept from a session.
+  Not built: the defaults shown as sentences; "Record it in the project" for a sentence that says what the project does, which the instructions ask the session to write down instead, not seen in a run; a pattern across projects; whose preferences these are once a project has more than one person; "last used" in Settings; open points that stand are not put again after a change.
 - **A name is suggested in a field beside the chat** (`web/screens/chat/NameCard.tsx`), her answer to NAME-1.
   The session suggests a name with `suggest-name`, and no longer proposes a rename, which is refused.
   The suggestion fills a field at the top of the right panel, with the session's sentence on where the name comes from, "Rename", and "Keep “<the current name>”".
@@ -697,6 +712,9 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 11:55, on "Answer after the session has finished.": "turn not session"
+- 2026-12-02 11:52, on the icon for what a preference shaped: "this should be small and not clutter or get in the way"
+- 2026-12-02 11:51, on showing that a preference applied: "I think what I would do is have some small icon or indicator at each item/message this applied to and interacting with that would open a menu that offers to show this information."
 - 2026-12-02 11:42, on the list of settled points in the outline: "I guess so far I only saw the left list growing, but having open points and the outline listed there makes sense."
 - 2026-12-02 09:44, on the rename proposal: "That I could not easily change the proposal to something of my own and that one that was refined stayed as a line in the chat."
   Asked where a suggested name should live (NAME-1), she took the field beside the chat.

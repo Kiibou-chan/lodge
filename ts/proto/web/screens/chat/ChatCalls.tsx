@@ -18,6 +18,8 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   "ask-instead": "no",
   "name-suggest": "no",
   "name-dismiss": "no",
+  "preference-suggest": "no",
+  "preference-answer": "no",
   retract: "no",
   respond: "no",
   stop: "no",

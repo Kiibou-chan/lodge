@@ -22,13 +22,16 @@ export interface Turn {
 // its own that continues the one of `from`, so that a rewind can continue an earlier one. A turn
 // under changed instructions continues none: the session's own earlier turns would pull it back
 // to what the instructions said then, so it reads the chat's list anew.
+// `preferences` is the author's working preferences as the instructions end with them; a turn
+// after a change to them reads the chat anew like one under changed instructions.
 export async function runTurn(
   project: string,
   input: readonly ChatEvent[],
   from: { readonly conversation: string; readonly rules?: string } | null,
+  preferences = "",
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
-  const text = await instructions();
+  const text = (await instructions()) + preferences;
   const rules = Bun.hash(text).toString(36);
   const resumed = from !== null && from.rules === rules;
   const anew =

@@ -30,5 +30,15 @@ export async function askInstead(seeder: Seeder, log: ChatLog, id: unknown): Pro
   if (record?.basis !== "inferred" || replaced.has(record.record))
     throw new Error("This record can no longer be asked as a question. Reload the page.");
   const taken = await takeBack(seeder, log, record, ASKED);
-  return { kind: "call", by: "person", tool: "ask-instead", record: record.record, with: taken.id };
+  const again = log.events.some(
+    (event) => event.kind === "call" && event.tool === "ask-instead" && event.id !== taken.id,
+  );
+  return {
+    kind: "call",
+    by: "person",
+    tool: "ask-instead",
+    record: record.record,
+    with: taken.id,
+    ...(again ? { again: true } : {}),
+  };
 }

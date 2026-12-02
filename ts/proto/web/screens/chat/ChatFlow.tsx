@@ -12,6 +12,7 @@ import { ActionLine } from "./ActionLine.tsx";
 import { AssumedLine } from "./AssumedLine.tsx";
 import { blocksOf } from "./blocks.ts";
 import { RoadmapCheckedLine, UnansweredLine } from "./CheckLine.tsx";
+import { FollowedMark } from "./FollowedMark.tsx";
 import { OwnEntry } from "./OwnEntry.tsx";
 import { PointsForm } from "./PointsForm.tsx";
 import { PointsSoFar } from "./PointsSoFar.tsx";
@@ -77,8 +78,9 @@ export function ChatFlow(props: Props) {
               );
             case "message":
               return item.by === "session" ? (
-                <li key={item.id} id={item.id}>
+                <li key={item.id} id={item.id} class="followed-entry">
                   <Entry project={project} by={item.by} text={item.text} at={item.at} />
+                  <FollowedMark follows={item.follows} />
                 </li>
               ) : (
                 <li key={item.id} id={item.id}>
