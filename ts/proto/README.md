@@ -651,6 +651,18 @@ What the reading found: the session had marked a record as its own wherever her 
   A small detail she answers in a moment may still be asked with a recommendation, and a build choice with weight that can wait for its part's plan is a waiting point with one.
   Checked with a real session on a made-up project, five turns: seven points on what the tool does came with `means` and no recommendation; told that storage did not matter to the author, the session recorded a storage choice of its own, which showed under "Assumed"; "Ask me instead" took it back and the next turn asked it with three choices and their consequences.
   Looked at on the page at desk width, and the form at phone width.
+- **A name is suggested in a field beside the chat** (`web/screens/chat/NameCard.tsx`), her answer to NAME-1.
+  The session suggests a name with `suggest-name`, and no longer proposes a rename, which is refused.
+  The suggestion fills a field at the top of the right panel, with the session's sentence on where the name comes from, "Rename", and "Keep “<the current name>”".
+  She types over it to use a name of her own.
+  A later suggestion takes the earlier one's place, and her own rename, here or in Settings, clears it (`server/chats/naming.ts`).
+  The chat gets no line for a suggestion, only the one for the rename itself.
+  In a narrow window the card is pinned over the message field, folded to "Project name Suggested: <name>".
+  The instructions say when: once, when the chat has settled what the project is for and it still has its dated name, and not again after her rename or her "Keep" unless she asks.
+  The session can take back a plan it proposed (`withdraw-proposal`), whose line then says "Withdrawn by the session".
+  What the review of the earlier proposal had found, on a scratch server: a waiting rename proposal did not show the proposed name, the name could not be changed there, two proposals waited at once, and after her own rename an earlier proposal still renamed the project to its name.
+  Checked on a scratch server by calls and on the page at desk and phone width: a second suggestion replaced the first, a typed name renamed the project and moved the page, a further suggestion was set aside by "Keep", and a proposed plan was withdrawn once and refused the second time.
+  Not built: a real session's turn under the new instructions was not run; a rename proposal that waits in a chat kept from before still shows as its old line; a proposed plan's title cannot be changed; "Not now" on a proposal leaves a line that says "Not done", and only the session can propose again.
   Not built: no check reads a record of the session's own, so nothing but the instructions keeps it from concluding what she would notice; the session cannot take such a record back itself; a made-up session only takes the record back and asks nothing; working preferences that are said once and kept, per person and per project, and the session offering one; the "Assumed" line with its button was not looked at at phone width.
 - **The roadmap stands beside the chat while it forms** (`web/screens/chat/RoadmapCard.tsx`).
   From the first part the session names, a card at the top of the right panel lists the parts in order as they stand now, each with its line, "Needs a mock", what a check found, and how many of its points are open or asked when the part is planned.
@@ -679,6 +691,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 09:44, on the rename proposal: "That I could not easily change the proposal to something of my own and that one that was refined stayed as a line in the chat."
+  Asked where a suggested name should live (NAME-1), she took the field beside the chat.
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."

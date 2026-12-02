@@ -8,11 +8,7 @@ import type { Finding, Proposable } from "./types.ts";
 
 type Tools = ReturnType<typeof sessionTools>;
 type Body = Readonly<Record<string, unknown>>;
-const PROPOSABLE: readonly string[] = [
-  "project-rename",
-  "task-new",
-  "roadmap",
-] satisfies Proposable[];
+const PROPOSABLE: readonly string[] = ["task-new", "roadmap"] satisfies Proposable[];
 const slug = (title: string) =>
   title
     .toLowerCase()
@@ -169,10 +165,36 @@ export async function sessionCall(
         throw new Error(`${asked} is settled: talk about it in your reply, without discuss`);
       return { id: tools.discuss(asked).id };
     }
+    case "suggest-name": {
+      const why = body["text"];
+      return {
+        id: tools.suggestName(text("name").trim(), typeof why === "string" ? why.trim() : "").id,
+      };
+    }
+    case "withdraw-proposal": {
+      const id = text("proposal");
+      const closed = new Set(
+        log.events.flatMap((e) =>
+          e.kind === "call" && (e.tool === "answer" || e.tool === "retract") ? [e.proposal] : [],
+        ),
+      );
+      const waits = log.events.some(
+        (e) =>
+          e.kind === "call" &&
+          e.tool === "propose" &&
+          e.id === id &&
+          e.operation === "task-new" &&
+          !closed.has(id),
+      );
+      if (!waits) throw new Error(`no proposed plan ${id} waits for the author's answer`);
+      return { id: tools.retract(id).id };
+    }
     case "settle-point":
       return { id: tools.settlePoint(point(text("point")), text("reason")).id };
     case "propose": {
       const operation = text("operation");
+      if (operation === "project-rename")
+        throw new Error("a name for the project is suggested with suggest-name, and not proposed");
       if (!PROPOSABLE.includes(operation))
         throw new Error(`propose takes the operations ${PROPOSABLE.join(", ")}`);
       // A project's first plan is the plan of a part, which the author starts on the roadmap.

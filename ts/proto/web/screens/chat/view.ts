@@ -88,7 +88,8 @@ export type Proposed = Placed & {
   readonly operation: Proposable;
   readonly title: string;
   readonly text: string;
-  readonly state: "asks" | "done" | "declined";
+  // withdrawn: the session took it back before she answered.
+  readonly state: "asks" | "done" | "declined" | "withdrawn";
   readonly made: string | null;
   // The new name, for a rename.
   readonly value: string;
@@ -140,6 +141,14 @@ export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
   readonly items: readonly ChatItem[];
   readonly points: readonly Point[];
   readonly roadmap: Roadmap;
+  // The name the session suggests for the project, while it waits for her: the latest
+  // suggestion, unless she has named the project or kept its name since. The server reads the
+  // same from the same list (server/chats/naming.ts).
+  readonly suggested: {
+    readonly id: string;
+    readonly name: string;
+    readonly text: string;
+  } | null;
 }
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
@@ -159,6 +168,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   // The records she took back to decide them herself, and the records that took them back.
   const asked = new Set<string>();
   const takings = new Set<string>();
+  const retracted = new Set<string>();
+  let suggested: ChatView["suggested"] = null;
   for (const event of events) {
     if (event.kind !== "call") continue;
     if (event.tool === "ask-instead") {
@@ -169,6 +180,10 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       titles.set(event.record, event.title);
       if (event.replaces) replaced.add(event.replaces);
     }
+    if (event.tool === "retract") retracted.add(event.proposal);
+    if (event.tool === "name-suggest")
+      suggested = { id: event.id, name: event.name, text: event.text ?? "" };
+    if (event.tool === "rename" || event.tool === "name-dismiss") suggested = null;
     if (event.tool === "answer") answers.set(event.proposal, event);
     if (event.tool === "reopen") answers.delete(event.proposal);
   }
@@ -312,7 +327,13 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
               ? `A roadmap of ${count(roadmap.asked.get(id)?.length ?? 0, "part")}`
               : event.title,
           text: event.text,
-          state: answer ? (answer.accept ? "done" : "declined") : "asks",
+          state: answer
+            ? answer.accept
+              ? "done"
+              : "declined"
+            : retracted.has(id)
+              ? "withdrawn"
+              : "asks",
           made: answer?.made ?? null,
           value: event.value,
           waiting: 0,
@@ -382,5 +403,6 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     }),
     points: listed,
     roadmap,
+    suggested,
   };
 }

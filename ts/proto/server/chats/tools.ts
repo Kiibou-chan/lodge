@@ -74,6 +74,9 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
       }),
     todo: (text: string, part?: string) =>
       log.put({ ...call, tool: "todo", text, ...(part !== undefined ? { part } : {}) }),
+    suggestName: (name: string, text?: string) =>
+      log.put({ ...call, tool: "name-suggest", name, ...(text ? { text } : {}) }),
+    retract: (proposal: string) => log.put({ ...call, tool: "retract", proposal }),
     discuss: (point: string) => log.put({ ...call, tool: "discuss", point }),
     settlePoint: (point: string, reason: string) =>
       log.put({ ...call, tool: "settle-point", point, reason }),

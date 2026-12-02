@@ -14,6 +14,7 @@ import { agentName } from "../sessions/states.ts";
 import { ChatCalls } from "./ChatCalls.tsx";
 import { ChatFlow } from "./ChatFlow.tsx";
 import { ChatOutline } from "./ChatOutline.tsx";
+import { NameCard } from "./NameCard.tsx";
 import { draftOf, POINT_DRAFTS, type PointDrafts } from "./pointDrafts.ts";
 import { Recorded } from "./Recorded.tsx";
 import { ROADMAP_CARD, RoadmapCard } from "./RoadmapCard.tsx";
@@ -155,6 +156,7 @@ export function ChatScreen({ project, chooser }: Props) {
             }}
           />
         )}
+        <NameCard chat={chat} onChanged={changed} pinned />
         <RoadmapCard
           chat={chat}
           onChanged={changed}
@@ -174,6 +176,7 @@ export function ChatScreen({ project, chooser }: Props) {
         />
       </div>
       <aside class="chat-side chat-recorded" aria-label="What the chat recorded">
+        <NameCard chat={chat} onChanged={changed} />
         <RoadmapCard chat={chat} onChanged={changed} />
         <Recorded
           chat={chat}

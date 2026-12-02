@@ -55,7 +55,7 @@ const unanswered = (log: ChatLog) => {
   const answered = new Set<string>();
   for (const event of log.events) {
     if (event.kind !== "call") continue;
-    if (event.tool === "answer") answered.add(event.proposal);
+    if (event.tool === "answer" || event.tool === "retract") answered.add(event.proposal);
     if (event.tool === "reopen") answered.delete(event.proposal);
   }
   return calls(log, "propose").filter((proposal) => !answered.has(proposal.id));

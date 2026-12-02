@@ -1,22 +1,17 @@
 import { useState } from "preact/hooks";
-import { renameProject } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
+import { renameTo } from "../../parts/renameTo.ts";
 import { useAction } from "../../parts/useAction.ts";
-import { labelOf, loadMarks } from "../../state/marks.ts";
+import { labelOf } from "../../state/marks.ts";
 
-// Gives a project another name. The name is also its address, so the page moves there.
+// Gives a project another name.
 export function NameEditor({ project }: { readonly project: string }) {
   const action = useAction("The project was not renamed");
   const current = labelOf(project);
   const [name, setName] = useState(current);
   const wanted = name.trim();
-  const rename = () =>
-    void action.run(async () => {
-      const now = (await renameProject(project, wanted)).project;
-      if (now !== project) location.replace(location.pathname.replaceAll(project, now));
-      else await loadMarks();
-    });
+  const rename = () => void action.run(() => renameTo(project, wanted));
   return (
     <form
       class="name-editor"

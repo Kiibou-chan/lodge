@@ -96,6 +96,13 @@ type Call =
       // The new name, or the plan's title.
       readonly value: string;
     }
+  // The session suggests a name for the project, with one sentence on why. A later suggestion
+  // takes its place, and so does a name the person gives the project herself.
+  | { readonly tool: "name-suggest"; readonly name: string; readonly text?: string }
+  // The person keeps the project's name: the suggestion `of` names waits no longer.
+  | { readonly tool: "name-dismiss"; readonly of: string }
+  // The session took back a plan it proposed, before the person answered.
+  | { readonly tool: "retract"; readonly proposal: string }
   // Her answer to a proposal, and the ID of what the operation made.
   | {
       readonly tool: "answer";

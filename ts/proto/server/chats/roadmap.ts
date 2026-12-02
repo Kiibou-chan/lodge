@@ -1,5 +1,6 @@
 import type { Seeder } from "../seed/agent.ts";
 import type { ChatLog } from "./log.ts";
+import { suggestedName } from "./naming.ts";
 import { openPoints, waitingPoints } from "./points.ts";
 import { standing } from "./standing.ts";
 import type { ChatEvent, PartStanding } from "./types.ts";
@@ -134,6 +135,14 @@ export function roadmapAct(
           log.put({ ...call, tool: "part-plan", part: part.id, task: id });
           return { task: id };
         });
+    }
+    case "chat-name-dismiss": {
+      const waits = suggestedName(log.events);
+      if (!waits || waits.id !== body["suggestion"])
+        throw new Error(
+          "The session has replaced this suggestion. Reload the page to see the new one.",
+        );
+      return done(log.put({ ...call, tool: "name-dismiss", of: waits.id }));
     }
     case "chat-point-now": {
       const point = waitingPoints(log.events).find((each) => each.id === body["point"]);

@@ -54,6 +54,13 @@ type Call =
   | { readonly tool: "discuss"; readonly point: string }
   // The person wants to decide what the session concluded in a record; `with` took it back.
   | { readonly tool: "ask-instead"; readonly record: string; readonly with: string }
+  // The session suggests a name for the project, with one sentence on why. A later suggestion
+  // takes its place, and so does a name the person gives the project herself.
+  | { readonly tool: "name-suggest"; readonly name: string; readonly text?: string }
+  // The person keeps the project's name: the suggestion `of` names waits no longer.
+  | { readonly tool: "name-dismiss"; readonly of: string }
+  // The session took back a plan it proposed, before the person answered.
+  | { readonly tool: "retract"; readonly proposal: string }
   | { readonly tool: "settle-point"; readonly point: string; readonly reason: string }
   | { readonly tool: "respond"; readonly answers: readonly Answer[] }
   | {
@@ -194,6 +201,9 @@ export const chatOrigin = (project: string, task: string) =>
     // The open points the plan has to settle.
     readonly points: readonly string[];
   } | null>("chat-origin", { project, task });
+// Keeps the project's name where the session suggested another one.
+export const dismissName = (project: string, suggestion: string) =>
+  call("chat-name-dismiss", { project, suggestion });
 // Takes back a record the session concluded, and has the session ask it as an open point.
 export const askInstead = (project: string, record: string) =>
   call("chat-ask-instead", { project, record });

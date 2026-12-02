@@ -108,13 +108,8 @@ export async function seedShelfChat(s: Seeder): Promise<ChatLog> {
   at(20.5);
   tools.heading("A name");
   at(20.5);
-  tools.say(`The project is still called ${s.project}.\nYou called it the seed shelf twice.`);
-  tools.propose(
-    "project-rename",
-    "Rename the project",
-    `From ${s.project} to seed-shelf.`,
-    "seed-shelf",
-  );
+  tools.say(`The project is still called ${s.project}.`);
+  tools.suggestName("Seed shelf", "You called it the seed shelf twice.");
 
   at(20);
   tools.heading("What comes first");

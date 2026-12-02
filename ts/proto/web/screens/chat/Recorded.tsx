@@ -10,6 +10,7 @@ const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
   asks: "Waiting for your answer",
   done: "Done",
   declined: "Not done",
+  withdrawn: "Withdrawn by the session",
 };
 
 interface Props {

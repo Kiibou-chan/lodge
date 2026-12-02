@@ -12,7 +12,12 @@ const ACCEPT: Readonly<Record<Inline, string>> = {
   "project-rename": "Rename",
   "task-new": "Create the plan",
 };
-const OUTCOME = { asks: "Waiting for your answer", done: "Done", declined: "Not done" } as const;
+const OUTCOME = {
+  asks: "Waiting for your answer",
+  done: "Done",
+  declined: "Not done",
+  withdrawn: "Withdrawn by the session",
+} as const;
 // What pressing the accepting button does, beyond what the session wrote about its proposal.
 const EFFECT: Readonly<Record<Inline, string>> = {
   "project-rename": "Changes the name and the address.",
