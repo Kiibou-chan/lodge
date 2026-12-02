@@ -24,7 +24,14 @@ interface Checks {
   readonly changed: ReadonlyMap<string, number>;
 }
 // The calls that change what a waiting roadmap proposal asks the go for.
-const CHANGES: readonly string[] = ["place", "part-edit", "part-move", "part", "parts-withdraw"];
+const CHANGES: readonly string[] = [
+  "place",
+  "share",
+  "part-edit",
+  "part-move",
+  "part",
+  "parts-withdraw",
+];
 
 export function checksOf(events: readonly ChatEvent[]): Checks {
   const ofRecord = new Map<string, Verdict>();

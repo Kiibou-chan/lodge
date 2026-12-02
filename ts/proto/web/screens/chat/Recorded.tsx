@@ -32,7 +32,8 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
   const proposals = chat.items
     .filter((item) => item.kind === "action")
     .filter((item) => item.operation !== "roadmap" || item.state !== "asks");
-  const parts = chat.roadmap.parts.filter((part) => cards.some((card) => card.part === part.id));
+  const inPart = (card: Card, part: string) => card.part === part || card.also.includes(part);
+  const parts = chat.roadmap.parts.filter((part) => cards.some((card) => inPart(card, part.id)));
   const [by, setBy] = useRemembered<"part" | "area">("recorded/by", "part");
   // By part once the project has parts; the records of no part come last.
   const groups: readonly { title: string; cards: readonly Card[] }[] =
@@ -40,7 +41,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
       ? [
           ...parts.map((part) => ({
             title: part.name,
-            cards: cards.filter((card) => card.part === part.id),
+            cards: cards.filter((card) => inPart(card, part.id)),
           })),
           { title: "No part", cards: cards.filter((card) => card.part === null) },
         ].filter((group) => group.cards.length > 0)

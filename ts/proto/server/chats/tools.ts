@@ -30,6 +30,8 @@ export interface PartNote {
   readonly mock?: boolean;
   readonly records?: readonly string[];
   readonly points?: readonly string[];
+  // Records that stay in their own part and belong to this one as well.
+  readonly shared?: readonly string[];
 }
 // How an open point is put: the answers the session sees, the one it would take and why, and
 // whether it waits for its part's plan.
@@ -79,6 +81,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         ...(n.mock ? { mock: true } : {}),
         ...(n.records?.length ? { records: n.records } : {}),
         ...(n.points?.length ? { points: n.points } : {}),
+        ...(n.shared?.length ? { shared: n.shared } : {}),
       }),
     todo: (text: string, part?: string) =>
       log.put({ ...call, tool: "todo", text, ...(part !== undefined ? { part } : {}) }),
@@ -95,6 +98,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
       log.put({ ...call, tool: "part-move", part, before }),
     place: (items: readonly string[], part: string | null) =>
       log.put({ ...call, tool: "place", items, part }),
+    share: (record: string, part: string) => log.put({ ...call, tool: "share", record, part }),
     withdrawParts: (parts: readonly string[]) =>
       log.put({ ...call, tool: "parts-withdraw", parts }),
     propose: (

@@ -507,6 +507,14 @@ The first version, built from the sketch she called "a good start".
   Before, both were refused, and the refusals did not say what to call: in a real chat a split took five refused calls, with each point opened under the wrong part, taken out, and put into the new one.
   A session's call that takes something out of its part only on its way into another gets no line in the chat (`passingPlaces` in `web/screens/chat/notices.ts`).
   Real turn, on a made-up repair café: asked to split the first part in two and to note what the new part's plan has to settle, the session made one `open-point`, one `part`, one `part-edit`, and one `part-move`, with no call refused.
+- **A record can be in more than one part**: a part holds it, and `share`, or `shared` on `part`, puts it into further parts as well.
+  Overview and "Recorded" list it under each of them, with "Also in" and the other parts' names on the roadmap.
+  The roadmap's check is told which records are shared and that each part builds only its share.
+  Before, a record that said what two parts build sat under one of them, and the check read all of it as that part's work: in a real chat it reported that a part needed the web page a later part builds, the session answered by writing about the record in the part's line, and the finding stayed on the part.
+- **A roadmap comes back to the session twice at most**, not once, with the instruction to fix a record that spans parts and never to answer a finding in a part's line.
+  The check of each part also asks whether its line talks about another part, a record, or the roadmap.
+  Real turn, on a made-up choir's list of sheet music offered three ways: the session named a part for each way, shared the one record that names all three among them, and the check found nothing on its first run.
+  Not there: a control of hers to share a record, and a share in the log with undo; "Move to part" moves the record and "No part" takes it out of all of them.
 
 Real turn for the revision, on the made-up tool shed: asked, while the proposal waited, to rename the third part, do the opening days second, and add a part for the damage ledger, the session made one `part-edit`, one `part-move`, one record, and one `part`, and ended the turn without a reply and without a second proposal.
 
@@ -793,6 +801,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-02 17:27, on a part whose line explained what a record under it also said, with a check's finding beneath: "hm, does this even make sense?", and then "splitting and sharing still make sense, but the fault introduced here is also something that should not happen to begin with or be caught and corrected".
+  A record can be in several parts, the check knows it, a part's line may only say what the part is, and a roadmap with findings comes back to the session a second time.
 - 2026-12-02 09:19, on a chat that sat between guiding and asking: "it sometimes felt like the chat wanted to reach a conclusion quickly even when I said lets discuss no discussion followed and it was just one more question or even simply a non confirmed/open point", and "many questions can be very fine, especially if they concern details that can be answered quickly/easily."
   The instructions had forbidden a question in a reply and made every question an open point; a discussion is now a thing a session can do.
 - 2026-12-02 09:09, on the roadmap proposal as a line in the chat: "when the conversation goes on the proposal becomes outdated and scrolls up. It seems too important/central for this chat to be something that just scrolls away."

@@ -35,14 +35,18 @@ export const planned = (log: ChatLog, task: string) => {
   const made = callsOf(log, "part-plan").find((each) => each.task === task);
   return made ? partOf(log, made.part) : null;
 };
-// The records of the chat that belong to a part and still stand.
+// The records of the chat that belong to a part and still stand, each with the other parts it
+// belongs to as well.
 export function recordsOf(log: ChatLog, part: Part) {
   const added = callsOf(log, "add");
   const replaced = new Set(added.map((each) => each.replaces));
-  const { ofRecord } = standing(log);
-  return added.filter(
-    (each) => !replaced.has(each.record) && ofRecord.get(each.record) === part.id,
-  );
+  const { ofRecord, alsoOf } = standing(log);
+  return added.flatMap((each) => {
+    const all = [ofRecord.get(each.record) ?? "", ...(alsoOf.get(each.record) ?? [])];
+    return !replaced.has(each.record) && all.includes(part.id)
+      ? [{ ...each, also: all.filter((other) => other !== "" && other !== part.id) }]
+      : [];
+  });
 }
 
 // The open points of a part, which its plan has to settle.

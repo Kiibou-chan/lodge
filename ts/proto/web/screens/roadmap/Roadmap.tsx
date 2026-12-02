@@ -83,7 +83,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       project={project}
       part={part}
       number={at === null ? null : at + 1}
-      records={records.filter((each) => each.part === part.id)}
+      records={records.filter((each) => each.part === part.id || each.also.includes(part.id))}
       points={points.filter((point) => point.part === part.id)}
       group={groups.find((group) => group.task.id === part.task)}
       views={views}

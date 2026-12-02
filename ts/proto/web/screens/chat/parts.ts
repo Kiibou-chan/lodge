@@ -27,6 +27,8 @@ export interface Roadmap {
   // The part each record and each open point of the chat belongs to.
   readonly ofRecord: ReadonlyMap<string, string>;
   readonly ofPoint: ReadonlyMap<string, string>;
+  // The further parts a record belongs to, beside the one that holds it.
+  readonly alsoOf: ReadonlyMap<string, readonly string[]>;
   // The parts each roadmap proposal asks the go for: as they stand while it waits, and as they
   // stood when it was answered.
   readonly asked: ReadonlyMap<string, readonly string[]>;
@@ -42,6 +44,19 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
   const todos = new Map<string, Todo>();
   const ofRecord = new Map<string, string>();
   const ofPoint = new Map<string, string>();
+  const alsoOf = new Map<string, readonly string[]>();
+  const share = (record: string, part: string) => {
+    const also = alsoOf.get(record) ?? [];
+    if (ofRecord.get(record) !== part && !also.includes(part)) alsoOf.set(record, [...also, part]);
+  };
+  // A record is held by one part, which is none of its further ones.
+  const hold = (record: string, part: string) => {
+    ofRecord.set(record, part);
+    alsoOf.set(
+      record,
+      (alsoOf.get(record) ?? []).filter((each) => each !== part),
+    );
+  };
   const asked = new Map<string, readonly string[]>();
   const open = new Set<string>();
   const records = new Set<string>();
@@ -68,8 +83,9 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
         // What a part takes from another outdates what a check found about that one.
         for (const record of event.records ?? []) {
           change(ofRecord.get(record) ?? "", { notes: [] });
-          ofRecord.set(record, id);
+          hold(record, id);
         }
+        for (const record of event.shared ?? []) share(record, id);
         for (const point of event.points ?? []) {
           change(ofPoint.get(point) ?? "", { notes: [] });
           ofPoint.set(point, id);
@@ -92,12 +108,22 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
       }
       case "place":
         for (const item of event.items) {
-          const of = records.has(item) ? ofRecord : ofPoint;
-          change(of.get(item) ?? "", { notes: [] });
-          if (event.part === null) of.delete(item);
-          else of.set(item, event.part);
+          const record = records.has(item);
+          change((record ? ofRecord : ofPoint).get(item) ?? "", { notes: [] });
+          if (!record) {
+            if (event.part === null) ofPoint.delete(item);
+            else ofPoint.set(item, event.part);
+          } else if (event.part === null) {
+            ofRecord.delete(item);
+            alsoOf.delete(item);
+          } else hold(item, event.part);
         }
         if (event.part !== null) change(event.part, { notes: [] });
+        break;
+      case "share":
+        for (const each of [ofRecord.get(event.record) ?? "", event.part])
+          change(each, { notes: [] });
+        share(event.record, event.part);
         break;
       case "part-move": {
         order = order.filter((each) => each !== event.part);
@@ -144,6 +170,8 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
         records.add(event.record);
         const part = event.part ?? (event.replaces && ofRecord.get(event.replaces));
         if (part) ofRecord.set(event.record, part);
+        for (const also of (event.replaces && alsoOf.get(event.replaces)) || [])
+          share(event.record, also);
         break;
       }
       case "open-point":
@@ -167,6 +195,9 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
     todos: [...todos.values()],
     ofRecord: kept(ofRecord),
     ofPoint: kept(ofPoint),
+    alsoOf: new Map(
+      [...alsoOf].map(([record, also]) => [record, also.filter((part) => parts.has(part))]),
+    ),
     asked,
     waits: [...open].at(-1) ?? null,
   };

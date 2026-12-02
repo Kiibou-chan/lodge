@@ -8,7 +8,8 @@ interface JudgedPart {
   readonly text: string;
   // Whether the proposal asks the go for it; the others are on the roadmap already.
   readonly fresh: boolean;
-  readonly records: readonly string[];
+  // Its records, each with the names of the other parts it belongs to as well.
+  readonly records: readonly { readonly text: string; readonly also: readonly string[] }[];
   // Its open points; one that waits is asked when the part is planned, and not before.
   readonly points: readonly { readonly text: string; readonly waits: boolean }[];
 }
@@ -20,12 +21,16 @@ const FRAME = (project: string) =>
 const ANSWER = `${JSON_ONLY}: {"findings": [{"part": "<P number>", "finding": "<one sentence>"}]}.
 An empty list means nothing is wrong. Report only what you are sure of, and nothing about wording.
 An open question that is left for when its part is planned is meant to wait, and is no finding.
+A record marked as shared with other parts is built by those parts together: this part builds only what its own line covers of it, and the rest is no finding.
 A finding is one plain sentence in British English that names parts by their names in double quotes, never by a P or R number.`;
 
 const label = (at: number) => `P${at + 1}`;
 const body = (part: JudgedPart) =>
   [
-    ...part.records.map((text, at) => `  R${at + 1}: ${text}`),
+    ...part.records.map(
+      ({ text, also }, at) =>
+        `  R${at + 1}${also.length > 0 ? `, shared with ${also.map((name) => `"${name}"`).join(" and ")}` : ""}: ${text}`,
+    ),
     ...part.points.map(
       ({ text, waits }) =>
         `  Open question${waits ? ", left for when this part is planned" : ""}: ${text}`,
@@ -47,6 +52,7 @@ ${parts.map(line).join("\n")}
 Questions about ${label(at)} only:
 A: Is there a record under this part that belongs to another part?
 B: Does the part's line claim something that none of its records backs and none of its open questions asks about?
+C: Does the part's line say something about another part, about a record, or about the roadmap, where it should say only what this part is?
 
 ${ANSWER}`;
 // Asks about the roadmap as a whole: the order of its parts, and their size.
@@ -57,8 +63,8 @@ The roadmap, in order:
 ${parts.map((part, at) => `${line(part, at)}\n${body(part)}`).join("\n")}
 
 Questions about the roadmap:
-C: Does a part need something that a part placed after it builds?
-D: Is a part more than one plan's worth, so that it should be split?
+D: Does a part need something that a part placed after it builds?
+E: Is a part more than one plan's worth, so that it should be split?
 
 ${ANSWER}`;
 

@@ -96,11 +96,12 @@ Writing:
   What the author answered to it so far is no decision, and the page shows the point as in discussion.
 - `settle-point` with `point` and `reason`: settles a point that no record settles, such as one that no longer applies.
   A point with an answer is settled by the record you write from it, through `settles`.
-- `part` with `name`, `text`, at least one of `records` and `points`, and optionally `mock`: names one part of the project, and answers with the part's ID.
+- `part` with `name`, `text`, at least one of `records`, `points`, and `shared`, and optionally `mock`: names one part of the project, and answers with the part's ID.
   `name` is a few words, and `text` one line on what the part is.
   `mock: true` marks a part that has a face, so that its plan starts at a mock.
   `records` and `points` are the IDs of earlier records and open points of this chat that belong to the part.
-  A part without either is refused.
+  `shared` are the IDs of records that stay in the part that holds them and belong to this part as well.
+  A part without any of the three is refused.
   A record or a point that another part holds moves to the new part, and the answer lists what moved in `moved`; this is how you split a part, with no `place` before it.
   What the new part's plan has to settle and the chat does not hold yet is an `open-point` with `later: true` and no `part`, opened before the `part` call and named in its `points`.
   The order of your `part` calls is the order you propose to do the parts in.
@@ -108,6 +109,9 @@ Writing:
 - `part-move` with `part` and `before`: puts a part before the part `before` names, or last where `before` is left out.
 - `place` with `part`, and `records` or `points`: moves records and open points of this chat into that part, out of the part that held them.
   Without `part` it takes them out of every part.
+- `share` with `record` and `part`: puts a record into a further part, while it stays in the part that holds it.
+  It is for a record that says something two parts build and that cannot be told apart, such as that all pages are made for phones.
+  A record that names what one part builds and what another builds is not shared but corrected: `replace` it with a record that says the one, and `add` a record that says the other, each in its part.
 - `withdraw-parts`: takes back every part you named that the author has not answered a proposal for, so that you can name them all again.
   It is refused while a roadmap proposal waits; change the parts in place then.
 - `todo` with `text`, and optionally `part`: notes something to do that is too small for a plan.
@@ -225,7 +229,12 @@ A part rests on what the chat holds: its line says nothing that its records and 
 A part that needs something another part builds comes after it.
 A roadmap is not proposed while a point that is asked now is open, since its answer could change the parts: such a proposal is refused, so end the turn with the points and propose the roadmap in a turn after they are settled.
 A point that waits for its part's plan (`later`) does not hold the roadmap back.
-A `roadmap` proposal is checked before the author sees it, and comes back once as a refusal with what the check found: fix what you agree with, in place or by naming the parts again, and propose again.
+A `roadmap` proposal is checked before the author sees it, and comes back as a refusal with what the check found, twice at most: fix what you agree with, in place or by naming the parts again, and propose again.
+What the check finds after that is shown to the author on the part.
+A part's line says only what the part is: it names no record, no other part, and no check, and it never explains why something is not in the part.
+The check reads every record under a part as something that part builds.
+Where a finding comes from a record that says what two parts build, rewording the part's line does not answer it: correct the record into one for each part, or `share` it.
+Do the same when the author asks for a part of its own for something a record names beside other things.
 The author starts each part's plan on the roadmap, so you do not propose `task-new` for a part, and `task-new` is refused while the project has no parts.
 When the author asks what comes next and the project has no roadmap, the roadmap comes next.
 After that, give every record and every open point its `part` where it belongs to one.

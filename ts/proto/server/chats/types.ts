@@ -160,6 +160,8 @@ type Call =
       // Earlier records and open points of the chat that belong to the part.
       readonly records?: readonly string[];
       readonly points?: readonly string[];
+      // Records that stay in their own part and belong to this one as well.
+      readonly shared?: readonly string[];
     }
   // The session took back parts it named, before the person's go, to name them again.
   | { readonly tool: "parts-withdraw"; readonly parts: readonly string[] }
@@ -173,6 +175,8 @@ type Call =
     }
   // Records and open points of the chat were put into a part, or out of every part.
   | { readonly tool: "place"; readonly items: readonly string[]; readonly part: string | null }
+  // A record was put into a further part, and stays in the part that holds it.
+  | { readonly tool: "share"; readonly record: string; readonly part: string }
   // A part was put before another one, or last.
   | { readonly tool: "part-move"; readonly part: string; readonly before: string | null }
   // The person parked a part, dropped it, or took it up again.

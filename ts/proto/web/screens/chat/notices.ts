@@ -70,6 +70,8 @@ export function noticeOf(call: Call, title: string, to = ""): string | null {
       return call.part === null
         ? `${who} removed ${title} from its part.`
         : `${who} moved ${title} to the part “${to}”.`;
+    case "share":
+      return `${who} put ${title} into the part “${to}” as well.`;
     case "part-set":
       return {
         on: `You put the part “${title}” back on the list.`,

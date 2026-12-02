@@ -86,13 +86,17 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
     turns.replied(log.project);
     return result;
   };
-  // The findings a roadmap proposal carries on its parts; an error where it is sent back first.
+  // The findings a roadmap proposal carries on its parts; an error where it is sent back first,
+  // which a turn's proposal is twice at most.
   const proposing = async (log: ChatLog, seeder: Seeder, check: Judge) => {
     const verdict = await roadmap(log, seeder, check);
     if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
     log.put({ kind: "call", by: "session", tool: "check", of: "roadmap", about: "", ...verdict });
-    if (verdict.outcome === "found" && turns.first(log.project, "roadmap"))
-      return { error: sentBack(log, verdict.findings) };
+    if (verdict.outcome === "found") {
+      if (turns.first(log.project, "roadmap")) return { error: sentBack(log, verdict.findings) };
+      if (turns.first(log.project, "roadmap again"))
+        return { error: sentBack(log, verdict.findings, true) };
+    }
     return {
       findings: verdict.findings.flatMap(({ part, text }) => (part ? [{ part, text }] : [])),
     };

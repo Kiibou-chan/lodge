@@ -126,7 +126,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     "part",
     "Names one part of the project.",
     { name: TEXT, text: TEXT },
-    { records: TEXTS, points: TEXTS, mock: FLAG },
+    { records: TEXTS, points: TEXTS, shared: TEXTS, mock: FLAG },
   ),
   tool(
     "part-edit",
@@ -141,6 +141,10 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     {},
     { part: TEXT, records: TEXTS, points: TEXTS },
   ),
+  tool("share", "Puts a record into a further part, while it stays in the part that holds it.", {
+    record: TEXT,
+    part: TEXT,
+  }),
   tool("withdraw-parts", "Takes back the parts you named that are not yet answered."),
   tool(
     "todo",

@@ -75,6 +75,15 @@ function MoveTo({
   );
 }
 
+// The other parts a record belongs to as well, seen from one of its parts.
+function Shared({ record, part, placing }: Pick<Props, "part" | "placing"> & { record: Recorded }) {
+  const names = [record.part, ...record.also]
+    .filter((each) => each !== part)
+    .flatMap((each) => placing.targets.find((target) => target.id === each)?.name ?? []);
+  if (names.length === 0) return null;
+  return <span class="meta"> · Also in {names.map((name) => `“${name}”`).join(" and ")}</span>;
+}
+
 // The records and the open points of the chat that belong to one part, or to none, each with a
 // menu that moves it to another part.
 export function PartHolds({ project, records, points, part, placing }: Props) {
@@ -85,7 +94,10 @@ export function PartHolds({ project, records, points, part, placing }: Props) {
           <ul class="part-refs">
             {records.map((each) => (
               <li key={each.id} class="hold">
-                <Ref project={project} id={each.record} title={each.title} />
+                <span>
+                  <Ref project={project} id={each.record} title={each.title} />
+                  <Shared record={each} part={part} placing={placing} />
+                </span>
                 <MoveTo item={each.record} about={each.title} part={part} placing={placing} />
               </li>
             ))}

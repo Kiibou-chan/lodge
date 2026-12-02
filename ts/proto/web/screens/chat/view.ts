@@ -70,8 +70,9 @@ export type Recorded = Placed & {
   readonly kind: "record";
   readonly record: string;
   readonly title: string;
-  // The part of the project it belongs to.
+  // The part of the project that holds it, and the further parts it belongs to as well.
   readonly part: string | null;
+  readonly also: readonly string[];
   // The title of the area its entry stands in.
   readonly area: string;
   readonly basis: "said" | "inferred";
@@ -319,6 +320,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           record: event.record,
           title: event.title,
           part: roadmap.ofRecord.get(event.record) ?? null,
+          also: roadmap.alsoOf.get(event.record) ?? [],
           area: event.area,
           basis: event.basis,
           seen: shown.has(id),
@@ -405,10 +407,13 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
               ? todos.get(event.todo)
               : event.tool === "place"
                 ? placed(event.items)
-                : "part" in event
-                  ? names.get(event.part ?? "")
-                  : titles.get(record);
-        const to = event.tool === "place" ? names.get(event.part ?? "") : "";
+                : event.tool === "share"
+                  ? placed([event.record])
+                  : "part" in event
+                    ? names.get(event.part ?? "")
+                    : titles.get(record);
+        const to =
+          event.tool === "place" || event.tool === "share" ? names.get(event.part ?? "") : "";
         const text = passing.has(id) ? null : noticeOf(event, about ?? "", to);
         if (text) items.push({ kind: "notice", id, at, text });
       }

@@ -23,6 +23,7 @@ export async function reviewRoadmap(
       .catch(() => null);
     return (shown?.["level1"] as { statement?: string } | undefined)?.statement ?? title;
   };
+  const names = new Map(parts.map((part) => [part.id, part.name]));
   const listed = parts.filter((part) => part.state === "on" || part.state === "proposed");
   if (!listed.some((part) => part.state === "proposed")) return { outcome: "clean", findings: [] };
   return judge(
@@ -34,7 +35,10 @@ export async function reviewRoadmap(
         text: part.text,
         fresh: part.state === "proposed",
         records: await Promise.all(
-          recordsOf(log, part).map((each) => statement(each.record, each.title)),
+          recordsOf(log, part).map(async (each) => ({
+            text: await statement(each.record, each.title),
+            also: each.also.flatMap((other) => names.get(other) ?? []),
+          })),
         ),
         points: open
           .filter((point) => ofPoint.get(point.id) === part.id)
@@ -45,13 +49,19 @@ export async function reviewRoadmap(
 }
 
 // What a session is told once when the check found something in the roadmap it proposes.
-export function sentBack(log: ChatLog, findings: readonly Found[]): string {
+// `again` is the second time in a turn, after which the findings go to the author.
+export function sentBack(log: ChatLog, findings: readonly Found[], again = false): string {
   const names = new Map(standing(log).parts.map((part) => [part.id, part.name]));
   return [
-    "Not proposed yet. A check of the roadmap found:",
+    again
+      ? "Not proposed yet. After your changes the check of the roadmap finds:"
+      : "Not proposed yet. A check of the roadmap found:",
     ...findings.map(
       (each) => `- ${each.part ?? ""} "${names.get(each.part ?? "") ?? ""}": ${each.text}`,
     ),
-    "Fix what you agree with, and leave what you find wrong. Change a part in place with part-edit, part-move, and place; or call withdraw-parts, which takes back every part you named, and name them again. Then propose the roadmap again. What the check still finds then is shown to the author on the part.",
+    "Fix what you agree with, and leave what you find wrong. Where a finding comes from one record that says what two parts build, fix the record and not the part's line: replace it with a record for the one part and add a record for the other, or where it cannot be told apart, put it into the other part as well with share. Change a part in place with part-edit, part-move, and place; or call withdraw-parts, which takes back every part you named, and name them again. A part's line says only what the part is: a finding is never answered by a sentence in the line about a record, another part, or the check. Then propose the roadmap again.",
+    again
+      ? "This is the last time the proposal comes back: what the check finds after this is shown to the author on the part, so a finding you find wrong may stay."
+      : "The proposal comes back once more where the check still finds something.",
   ].join("\n");
 }

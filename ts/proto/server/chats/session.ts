@@ -73,19 +73,25 @@ export async function sessionCall(
     case "part": {
       const records = texts("records").map(record);
       const points = texts("points").map(point);
+      const shared = texts("shared").map(record);
       // A part the session names rests on something the chat holds.
-      if (records.length + points.length === 0)
+      if (records.length + points.length + shared.length === 0)
         throw new Error(
-          'a part rests on at least one record or open point of this chat: name them in "records" or "points". For something the part\'s plan has to settle that the chat does not hold yet, call open-point with "later": true and without "part" first, then name the ID it answers with in "points" here',
+          'a part rests on at least one record or open point of this chat: name them in "records" or "points", or in "shared" a record that stays in its own part as well. For something the part\'s plan has to settle that the chat does not hold yet, call open-point with "later": true and without "part" first, then name the ID it answers with in "points" here',
         );
-      // What another part held moves here, since a record or an open point is in one part only.
       const { ofRecord, ofPoint } = standing(log);
+      const apart = shared.filter((id) => !ofRecord.has(id));
+      if (apart.length > 0)
+        throw new Error(
+          `${apart.join(", ")} ${apart.length === 1 ? "is" : "are"} in no part yet: "shared" is for a record another part holds, so name ${apart.length === 1 ? "it" : "them"} in "records"`,
+        );
+      // What another part held moves here, since one part holds a record or an open point.
       const moved = [
         ...records.filter((id) => ofRecord.has(id)),
         ...points.filter((id) => ofPoint.has(id)),
       ];
       const { name, mock } = { name: text("name"), mock: body["mock"] === true };
-      const made = tools.part({ name, text: text("text"), mock, records, points }).id;
+      const made = tools.part({ name, text: text("text"), mock, records, points, shared }).id;
       return moved.length > 0 ? { part: made, moved } : { part: made };
     }
     case "part-edit": {
@@ -106,6 +112,15 @@ export async function sessionCall(
       const items = [...texts("records").map(record), ...texts("points").map(point)];
       if (items.length === 0) throw new Error('place needs "records" or "points"');
       return { id: tools.place(items, part() ?? null).id };
+    }
+    case "share": {
+      const shared = record(text("record"));
+      const { ofRecord } = standing(log);
+      const to = partOf(log, body["part"]).id;
+      if (!ofRecord.has(shared))
+        throw new Error(`${shared} is in no part yet: give it to its part with place first`);
+      if (ofRecord.get(shared) === to) throw new Error(`${shared} is in that part already`);
+      return { id: tools.share(shared, to).id };
     }
     case "withdraw-parts": {
       const { parts, asked } = standing(log);
