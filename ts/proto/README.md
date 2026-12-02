@@ -398,6 +398,10 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
   One run on a made-up project, five turns: the turns opened one point, one point, two points on one matter, none while one of the two was still open, and then the roadmap.
   Seen in that run and open: the session went to the roadmap after four points, and since nothing it means to ask is written down, nothing shows whether it stopped too early.
 - **A session's list of what is still to ask**: beside the group it asks, a session writes down each matter the project still needs settled, one line each with no choices, and rewrites the list every turn (`to-ask`, section "Your list of what is still to ask" in `server/main.ts`).
+  `to-ask` also takes `raised`: what the author's words since the last turn bring up that nothing settles yet, one line each, ending with whether it was listed or why not; the session fills it before the list.
+  Before the roadmap the session goes through the parts it is about to name, and a part that nothing settled is about on its own puts a matter on the list.
+  Both came from her chat of 2026-12-02, read with the debug view: the list only got shorter after its second turn, an answer she added in her own words put nothing on it, and the roadmap was proposed over a gap the session's thinking had named.
+  Not seen: any turn under the new text; she tests it herself.
   The chat does not show the list as points; the step list names the step.
   It is on for all projects and can be switched off in Settings under "Working preferences" (`server/options/`, `web/screens/settings/OptionSwitches.tsx`); the switch is kept in the cache folder.
   Tested before it was built, in a copy outside the repository: eight made-up chats, two projects, a script answering each point with its first choice. Without the list the sessions asked 4, 4, 4, and 5 points before the roadmap; with it 6, 7, 7, and 8, and never proposed the roadmap with a matter left.
@@ -753,6 +757,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 15:08, on trying the list's new field: "i'll test it myself"
+- 2026-12-02 15:02, on the list after the first chat with the debug view: "given the thinking summaries and full debug log do you think the list we last implemented works out? Should there be instructions such that it grounds less?"
 - 2026-12-02 15:00, on the steps of a running turn: "for one turn there were a lot of steps in it the list at the bottom grew a lot vertically, that needs some way of folding away what's happening."
 - 2026-12-02, on thinking that only arrives as a summary: "Okay, then build it with that."
 - 2026-12-02 14:23, on what a session does: "It would be interesting to have a sort of debug view where everything every agent is doing is shown in the chat in order to see what is working and what is not working."
