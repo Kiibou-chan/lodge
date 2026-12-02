@@ -525,6 +525,14 @@ The first version, built from the sketch she called "a good start".
   The check of each part also asks whether its line talks about another part, a record, or the roadmap.
   Real turn, on a made-up choir's list of sheet music offered three ways: the session named a part for each way, shared the one record that names all three among them, and the check found nothing on its first run.
   Not there: a control of hers to share a record, and a share in the log with undo; "Move to part" moves the record and "No part" takes it out of all of them.
+- **A reply beside a refused call is not taken.**
+  A session sometimes sends its reply in the same message as other calls, and the model makes all calls of a message before it reads an answer.
+  Where one of them was refused, such as a roadmap that its check sent back, the reply used to end the turn: the session's fixes were refused after it and the chat stayed silent with a draft roadmap.
+  The server now knows which calls came in one message, from the call IDs the command line passes on and from the turn's output, and refuses such a reply with the instruction to read the refusal first.
+  The instructions ask for the reply in a message of its own.
+- **A reply with a text is still taken after an empty one** in the same turn, since the empty one said nothing yet.
+  Seen in 6 of 64 turns of her chats and the scratch chats: calls refused after the reply, in 2 of them because the reply went out beside a refused call.
+  Checked with two scratch chats run to their roadmaps, 12 turns: no reply went out beside another call any more, so the refusal itself was not met there.
 
 Real turn for the revision, on the made-up tool shed: asked, while the proposal waited, to rename the third part, do the opening days second, and add a part for the damage ledger, the session made one `part-edit`, one `part-move`, one record, and one `part`, and ended the turn without a reply and without a second proposal.
 

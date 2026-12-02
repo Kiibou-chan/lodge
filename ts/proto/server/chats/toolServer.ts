@@ -19,6 +19,7 @@ interface Message {
     readonly protocolVersion?: string;
     readonly name?: string;
     readonly arguments?: Readonly<Record<string, unknown>>;
+    readonly _meta?: Readonly<Record<string, unknown>>;
   };
 }
 const answered = (text: string, isError: boolean) => ({
@@ -26,15 +27,17 @@ const answered = (text: string, isError: boolean) => ({
   isError,
 });
 
+// Where the command line names the call a request stands for, as the model's output numbers it.
+const USE_ID = "claudecode/toolUseId";
 // What marks a read as the session's, since the page reads through the same operations.
 const BY_SESSION = { by: "session" };
 // One call, as the server answers it. A refusal is an answer the session reads, not a failure.
-async function call(name: string, sent: Readonly<Record<string, unknown>>) {
+async function call(name: string, sent: Readonly<Record<string, unknown>>, use: unknown) {
   const tool = tools.find((each) => each.name === name);
   if (!tool) return answered(`no tool "${name}"`, true);
   const [operation, body] = tool.reads
     ? [name, { ...sent, ...tool.reads, ...BY_SESSION, project }]
-    : ["chat-call", { ...sent, tool: name, project }];
+    : ["chat-call", { ...sent, tool: name, project, use }];
   const response = await fetch(`${origin}/api/v1/${operation}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -70,8 +73,12 @@ async function resultOf(message: Message): Promise<unknown> {
         })),
       };
     case "tools/call":
-      return call(message.params?.name ?? "", message.params?.arguments ?? {}).catch(
-        (error: unknown) => answered(error instanceof Error ? error.message : String(error), true),
+      return call(
+        message.params?.name ?? "",
+        message.params?.arguments ?? {},
+        message.params?._meta?.[USE_ID],
+      ).catch((error: unknown) =>
+        answered(error instanceof Error ? error.message : String(error), true),
       );
     default:
       throw new Error(`Method not found: ${message.method ?? ""}`);

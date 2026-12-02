@@ -7,6 +7,9 @@ export type Said =
   | {
       readonly kind: "use";
       readonly id: string;
+      // The message of the model it came in: the calls of one message are made before the model
+      // reads the answer to any of them.
+      readonly message: string;
       readonly name: string;
       readonly input: Readonly<Record<string, unknown>>;
     }
@@ -40,7 +43,7 @@ interface Block {
 }
 interface Message {
   readonly type?: string;
-  readonly message?: { readonly content?: unknown };
+  readonly message?: { readonly id?: string; readonly content?: unknown };
   readonly duration_ms?: number;
   readonly total_cost_usd?: number;
   readonly result?: string;
@@ -59,14 +62,20 @@ function answerText(content: unknown): string {
     : text;
 }
 
-function saidIn(block: Block): Said | null {
+function saidIn(block: Block, message: string): Said | null {
   switch (block.type) {
     case "thinking":
       return block.thinking ? { kind: "thinking", text: block.thinking } : null;
     case "text":
       return block.text?.trim() ? { kind: "text", text: block.text } : null;
     case "tool_use":
-      return { kind: "use", id: block.id ?? "", name: block.name ?? "", input: block.input ?? {} };
+      return {
+        kind: "use",
+        id: block.id ?? "",
+        message,
+        name: block.name ?? "",
+        input: block.input ?? {},
+      };
     case "tool_result":
       return {
         kind: "result",
@@ -97,7 +106,7 @@ function saidOn(line: string): readonly Said[] {
     ];
   const content = message.message?.content;
   if (!Array.isArray(content)) return [];
-  return (content as Block[]).flatMap((block) => saidIn(block) ?? []);
+  return (content as Block[]).flatMap((block) => saidIn(block, message.message?.id ?? "") ?? []);
 }
 
 // Reads a run's output, one JSON message a line, and tells of each thing the model put out.

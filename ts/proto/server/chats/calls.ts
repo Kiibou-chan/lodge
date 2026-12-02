@@ -14,6 +14,8 @@ import type { Verdict } from "./types.ts";
 const SECOND_LOOK =
   "Not taken yet. The page shows every record, part, point, and proposal of this turn as a line, with its text. Strike from your reply every sentence that says what those lines say, including why the parts are in their order where the proposal says it. Then send say again: with what is left, or with an empty text where nothing is left.";
 const NOT_TAKEN = "Not taken yet.";
+const BESIDE_REFUSED =
+  "Not taken: a call you made in the same message as this reply was refused, so the turn is not done. Read that call's answer and act on it, then send say in a message of its own.";
 
 // The titles of the records that stand from the person's own words.
 function saidTitles(log: ChatLog): readonly string[] {
@@ -73,6 +75,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
   // for what the checks found, or for both.
   const say = async (log: ChatLog, seeder: Seeder, body: Body) => {
     const text = textOf(body, "text");
+    if (turns.besideRefused(log.project, body["use"])) return { error: BESIDE_REFUSED };
     const look = text.trim() !== "" && turns.sendsBack(log) ? SECOND_LOOK : null;
     turns.note(log.project, "Checking the records and the reply");
     const found = turns.first(log.project, "checks") ? await checks.look(log, seeder, text) : null;
@@ -81,10 +84,11 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
       return { error: [look ?? NOT_TAKEN, found].filter(Boolean).join("\n\n") };
     const keep = await checks.close(log, seeder, text);
     // The checks take a while, and the turn may have been stopped or rewound in them.
-    if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
+    const late = turns.refusal(log.project, text);
+    if (late !== null) return { error: late };
     const result = await sessionCall(sessionTools(seeder, log), log, body, [], followed(log, body));
     keep();
-    turns.replied(log.project);
+    turns.replied(log.project, text);
     return result;
   };
   // The findings a roadmap proposal carries on its parts; an error where it is sent back first,
@@ -102,76 +106,83 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
       findings: verdict.findings.flatMap(({ part, text }) => (part ? [{ part, text }] : [])),
     };
   };
+  // One call other than the reply, with the checks its record or open point starts.
+  const make = async (log: ChatLog, seeder: Seeder, body: Body): Promise<unknown> => {
+    const { tool } = body;
+    const waits = standing(log).parts.some((part) => part.state === "proposed");
+    const roadmapAsked = tool === "propose" && body["operation"] === "roadmap";
+    // A roadmap that is refused anyway is not checked first.
+    const early = roadmapAsked ? roadmapTooEarly(log) : null;
+    if (early !== null) return { error: early };
+    const checked =
+      judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };
+    if ("error" in checked) return checked;
+    const tools = sessionTools(seeder, log, checks.on);
+    const follows = followed(log, body);
+    const result = (await sessionCall(tools, log, body, checked.findings, follows)) as {
+      record?: string;
+      point?: string;
+    };
+    const quote = textOf(body, "quote");
+    if (result.record !== undefined && quote !== "") {
+      const settles = new Set(body["settles"] as string[] | undefined);
+      checks.record(log, result.record, {
+        quote,
+        title: textOf(body, "title"),
+        text: withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
+        why: textOf(body, "why"),
+        asked: log.events.flatMap((event) =>
+          event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
+            ? [
+                {
+                  text: event.text,
+                  choices: event.choices ?? [],
+                  recommended: event.recommended,
+                  why: event.why,
+                },
+              ]
+            : [],
+        ),
+      });
+    }
+    if (result.record !== undefined && quote === "")
+      checks.assumed(log, result.record, {
+        title: textOf(body, "title"),
+        text: withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
+        why: textOf(body, "why"),
+        settled: saidTitles(log),
+        preferences: inForce(log).map((each) => each.text),
+      });
+    if (tool === "open-point" && result.point !== undefined)
+      checks.point(log, result.point, {
+        text: textOf(body, "text"),
+        choices: (body["choices"] as string[] | undefined) ?? [],
+        recommended: body["recommended"] as string | undefined,
+        why: body["why"] as string | undefined,
+        means: (body["means"] as string[] | undefined) ?? [],
+        several: body["several"] === true,
+        later: body["later"] === true,
+        parts: standing(log).parts.map((part) => part.name),
+        preferences: inForce(log).map((each) => each.text),
+      });
+    return result;
+  };
   return {
     // One call. A refusal is its answer, not a failure of the request, so that the session can
     // read it.
     async call(log: ChatLog, body: Body): Promise<unknown> {
       const seeder = seeders.get(log.project);
-      const refusal = seeder ? turns.refusal(log.project) : "this project is read only here";
+      const reply = body["tool"] === "say";
+      const refusal = seeder
+        ? turns.refusal(log.project, reply ? textOf(body, "text") : "")
+        : "this project is read only here";
       if (!seeder || refusal !== null) return { error: refusal };
-      const { tool } = body;
-      try {
-        if (tool === "say") return await say(log, seeder, body);
-        const waits = standing(log).parts.some((part) => part.state === "proposed");
-        const roadmapAsked = tool === "propose" && body["operation"] === "roadmap";
-        // A roadmap that is refused anyway is not checked first.
-        const early = roadmapAsked ? roadmapTooEarly(log) : null;
-        if (early !== null) return { error: early };
-        const checked =
-          judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };
-        if ("error" in checked) return checked;
-        const tools = sessionTools(seeder, log, checks.on);
-        const follows = followed(log, body);
-        const result = (await sessionCall(tools, log, body, checked.findings, follows)) as {
-          record?: string;
-          point?: string;
-        };
-        const quote = textOf(body, "quote");
-        if (result.record !== undefined && quote !== "") {
-          const settles = new Set(body["settles"] as string[] | undefined);
-          checks.record(log, result.record, {
-            quote,
-            title: textOf(body, "title"),
-            text: withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
-            why: textOf(body, "why"),
-            asked: log.events.flatMap((event) =>
-              event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
-                ? [
-                    {
-                      text: event.text,
-                      choices: event.choices ?? [],
-                      recommended: event.recommended,
-                      why: event.why,
-                    },
-                  ]
-                : [],
-            ),
-          });
-        }
-        if (result.record !== undefined && quote === "")
-          checks.assumed(log, result.record, {
-            title: textOf(body, "title"),
-            text: withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
-            why: textOf(body, "why"),
-            settled: saidTitles(log),
-            preferences: inForce(log).map((each) => each.text),
-          });
-        if (tool === "open-point" && result.point !== undefined)
-          checks.point(log, result.point, {
-            text: textOf(body, "text"),
-            choices: (body["choices"] as string[] | undefined) ?? [],
-            recommended: body["recommended"] as string | undefined,
-            why: body["why"] as string | undefined,
-            means: (body["means"] as string[] | undefined) ?? [],
-            several: body["several"] === true,
-            later: body["later"] === true,
-            parts: standing(log).parts.map((part) => part.name),
-            preferences: inForce(log).map((each) => each.text),
-          });
-        return result;
-      } catch (error) {
-        return { error: error instanceof Error ? error.message : String(error) };
-      }
+      const answer = await (reply ? say(log, seeder, body) : make(log, seeder, body)).catch(
+        (error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }),
+      );
+      const refused = typeof answer === "object" && answer !== null && "error" in answer;
+      if (refused && !reply) turns.refuses(log.project, body["use"]);
+      return answer;
     },
     // Ends the checks of a turn that ended without its reply.
     async ended(log: ChatLog) {

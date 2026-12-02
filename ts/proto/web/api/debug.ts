@@ -19,6 +19,7 @@ export type Traced = { readonly at: string } & (
   | {
       readonly kind: "use";
       readonly id: string;
+      readonly message?: string;
       readonly name: string;
       readonly input: Readonly<Record<string, unknown>>;
     }

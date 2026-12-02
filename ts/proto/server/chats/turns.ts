@@ -50,8 +50,14 @@ export function chatTurns(deps: Deps) {
   };
   const madeUp = new Map<string, ReturnType<typeof setTimeout>>();
   const real = new Map<string, Turn>();
-  // The chats whose running turn has given its reply.
-  const spoke = new Set<string>();
+  // The chats whose running turn has given its reply, and whether that reply had a text.
+  const spoke = new Map<string, boolean>();
+  // The running turn's calls by the model's message they came in, and the messages a call of
+  // which was refused.
+  const messages = new Map<string, Map<string, string>>();
+  const refused = new Map<string, Set<string>>();
+  const messageOf = (project: string, use: unknown) =>
+    typeof use === "string" ? messages.get(project)?.get(use) : undefined;
   // What the running turn of a chat was sent back for once already.
   const sent = new Map<string, Set<string>>();
   // Whether the running turn of a chat meets this for the first time; notes that it did.
@@ -67,7 +73,9 @@ export function chatTurns(deps: Deps) {
   const heard = (log: ChatLog, said: Said) => {
     deps.traced?.(log.project, said);
     if (said.kind === "result") return progress.closes(said.id, said.failed);
-    if (said.kind !== "use" || !BUILT_IN.includes(said.name)) return;
+    if (said.kind !== "use") return;
+    messages.get(log.project)?.set(said.id, said.message);
+    if (!BUILT_IN.includes(said.name)) return;
     const how = said.name === "WebSearch" ? "web-search" : "web-page";
     const asked = said.input[how === "web-search" ? "query" : "url"];
     const text = typeof asked === "string" ? asked : "";
@@ -85,6 +93,8 @@ export function chatTurns(deps: Deps) {
     begins(log.project, "Working");
     spoke.delete(log.project);
     sent.delete(log.project);
+    messages.set(log.project, new Map());
+    refused.delete(log.project);
     const turn = await run(log.project, input, from, (said) => heard(log, said));
     const { instructions, prompt, resumed, rules } = turn;
     deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });
@@ -160,15 +170,28 @@ export function chatTurns(deps: Deps) {
       return made !== undefined || turn !== undefined;
     },
     // Why a real session may not make a call now, or null where it may: a turn's reply ends it.
-    refusal(project: string): string | null {
+    // A reply with a text is still taken after an empty one, which said nothing yet.
+    refusal(project: string, reply = ""): string | null {
       if (!deps.runTurn) return null;
       if (!real.has(project)) return "no turn of yours runs in this chat";
+      if (spoke.get(project) === false && reply.trim() !== "") return null;
       if (spoke.has(project)) return "your reply ended this turn; wait for the next one";
       return null;
     },
-    replied(project: string) {
-      spoke.add(project);
-      sent.delete(project);
+    replied(project: string, text: string) {
+      spoke.set(project, text.trim() !== "");
+    },
+    // Notes that a call was refused, and says whether one was in the model's message that this
+    // call came in: the model made both before it read the refusal.
+    refuses(project: string, use: unknown) {
+      const message = messageOf(project, use);
+      const before = refused.get(project) ?? new Set<string>();
+      refused.set(project, before);
+      if (message !== undefined) before.add(message);
+    },
+    besideRefused(project: string, use: unknown): boolean {
+      const message = messageOf(project, use);
+      return message !== undefined && refused.get(project)?.has(message) === true;
     },
     // Whether a real session's reply is sent back once before it is taken: true the first time
     // in a turn that made calls of its own, whose lines the page shows already.
