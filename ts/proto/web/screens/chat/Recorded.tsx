@@ -104,9 +104,9 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
       <h2 class="label">Recorded</h2>
       <p class="meta">
         {cards.length === 0
-          ? "No records yet. The session lists them here as it writes them down."
+          ? "No entries yet. The session lists them here as it writes them down."
           : [
-              count(cards.length, "record"),
+              count(held.length, "entry", "entries"),
               open > 0 && `${open} not confirmed`,
               unseen > 0 && `${unseen} not yet seen`,
             ]

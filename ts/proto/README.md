@@ -556,6 +556,7 @@ The first version, built from the sketch she called "a good start".
   A check that found something, failed, or ran more than once keeps its own line, which unfolds to what each run found.
   What she decides about a part (later, dropped, a plan) still leaves a line.
   Not there: what a part's line said when it was proposed, once it was changed; and parts a turn names without proposing the roadmap show on the card only.
+- **The list beside the chat counts entries**, which is what its rows are: "12 entries · 1 not confirmed" where it said "8 records" above more rows.
 - **The Specification tab of Records reads as a page.**
   Each entry shows its title, its statement, the parts of the project it belongs to, and how far it stands: confirmed, waiting, or "Assumed by the session"; an entry that grew from several records says "From 2 decisions".
   "Group by" switches between the areas of the specification and the roadmap's parts, each with its line; an entry of two parts stands under both, and what is in no part comes last.
