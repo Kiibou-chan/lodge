@@ -635,6 +635,14 @@ What the reading found: the session had marked a record as its own wherever her 
   A roadmap proposal is refused while a point that is asked now is open, a point whose record is held included, since its answer could change the parts (`askedNow` in `server/chats/points.ts`).
   A proposal that waits when such a point comes up shows without its buttons and says "Answer the open points first: the answers may change the parts.", and the server refuses its acceptance.
   A point that waits for its part's plan holds nothing back.
+- **The roadmap stands beside the chat while it forms** (`web/screens/chat/RoadmapCard.tsx`).
+  From the first part the session names, a card at the top of the right panel lists the parts in order as they stand now, each with its line, "Needs a mock", what a check found, and how many of its points are open or asked when the part is planned.
+  It says "Draft" until the session proposes the roadmap and "Proposed" after; then it holds the session's sentence, "Set up the roadmap", "Not now", and "Check again" where the parts changed since the check, or the reason the buttons are held back.
+  In the chat a roadmap proposal is a quiet line from the start, with "Show the roadmap", and the pointer to a proposal further up leaves roadmaps out.
+  Where the window is too narrow for the right panel, the card is pinned over the message field, folded to one line ("Roadmap Proposed · 2 parts") until it is opened.
+  After her yes the card is gone and the chat's line leads to Overview.
+  Looked at on a scratch server at desk and phone width: draft, proposed, opened from the chat's line, and accepted.
+  Not built: the draft in Overview, and the check's line with its "Check again" after a failed check still stands in the chat.
 - **From her visual review of the same chat**: an answer shows the choices she took with a tick and her own words set apart; a record replaced before she wrote again leaves no line; a proposal that waits further up is pointed at from the chat's end; an answered rename says the name; the header says once what waits; a part's line keeps its row with a long name; runs of the roadmap's check that ended the same are said once, and a run she started says so.
 
 Not built: nothing stops a session from marking a record from an answer as its own, the instructions alone ask for it; a waiting point cannot be sent back to waiting once it is asked; a point without a part that waits before the roadmap shows in the outline only.
@@ -654,6 +662,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 09:09, on the roadmap proposal as a line in the chat: "when the conversation goes on the proposal becomes outdated and scrolls up. It seems too important/central for this chat to be something that just scrolls away."
+  Asked where it should stand (HOME-1), she took the right panel, and added: "Should it be C if the right bar is collapsed because of a small window? Possibly collapsible too there?", which is the pinned card.
 - 2026-12-02 09:02, on a chat's address that named the project twice: "why is the chat url built the way it is?", and then "would it make sense to start with a `projects` part in the url?"
   Built at her "fix the addresses".
 - 2026-12-01 16:32, on a roadmap proposed while a point of one of its parts was open: "a roadmap should not be shown as suggested while parts of it need more information (as that might change what the roadmap is)."

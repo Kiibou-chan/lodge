@@ -549,3 +549,59 @@ summary.check-head {
   margin-left: 1.6rem;
   font-size: var(--text-small);
 }
+.roadmap-card {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.roadmap-card[data-tone] {
+  border-left: 3px solid var(--tone);
+}
+.roadmap-card-parts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.roadmap-card .roadmap-card-parts > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.roadmap-card-parts strong {
+  margin-right: 0.35rem;
+}
+.roadmap-card .btn {
+  font-size: var(--text-small);
+}
+.roadmap-pinned {
+  display: none;
+  max-height: 45vh;
+  margin: 0 0.75rem;
+  overflow-y: auto;
+}
+.roadmap-pinned summary {
+  cursor: pointer;
+}
+.roadmap-pinned summary > * {
+  display: inline;
+}
+.roadmap-pinned[open] > * + * {
+  margin-top: 0.4rem;
+}
+.roadmap-pinned[open] summary {
+  margin-bottom: 0.4rem;
+}
+@media (max-width: 760px) {
+  .roadmap-pinned {
+    display: block;
+  }
+  .chat-recorded .roadmap-card {
+    display: none;
+  }
+}

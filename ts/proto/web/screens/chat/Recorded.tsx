@@ -27,7 +27,10 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
   const cards = chat.items
     .filter((item) => item.kind === "record")
     .filter((card) => !card.replaced);
-  const proposals = chat.items.filter((item) => item.kind === "action");
+  // A roadmap that waits stands above, as it is now.
+  const proposals = chat.items
+    .filter((item) => item.kind === "action")
+    .filter((item) => item.operation !== "roadmap" || item.state !== "asks");
   const parts = chat.roadmap.parts.filter((part) => cards.some((card) => card.part === part.id));
   const [by, setBy] = useRemembered<"part" | "area">("recorded/by", "part");
   // By part once the project has parts; the records of no part come last.

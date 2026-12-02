@@ -1,0 +1,138 @@
+import { answerProposal, checkAgain } from "../../api/chat.ts";
+import { Button } from "../../parts/Button.tsx";
+import { count } from "../../parts/count.ts";
+import { Failure } from "../../parts/Failure.tsx";
+import { PartNotes } from "../../parts/PartNotes.tsx";
+import { useAction } from "../../parts/useAction.ts";
+import type { ChatView, Proposed } from "./view.ts";
+
+// The element the chat's line on a roadmap proposal leads to.
+export const ROADMAP_CARD = "roadmap-card";
+
+interface Props {
+  readonly chat: ChatView;
+  readonly onChanged: () => void;
+  // Drawn pinned over the message field, where the window is too narrow for the side: folded to
+  // one line until it is opened.
+  readonly pinned?: { readonly open: boolean; readonly onOpen: (open: boolean) => void };
+}
+// The roadmap while it forms, beside the chat: the parts the session has named, in order and as
+// they stand now, and what each still waits for. Once the session has proposed it and nothing is
+// open, the person's go is given here. Nothing where no part waits for that go.
+export function RoadmapCard({ chat, onChanged, pinned }: Props) {
+  const action = useAction("Your answer was not saved");
+  const parts = chat.roadmap.parts.filter((part) => part.state === "proposed");
+  const proposal = chat.items.find(
+    (item): item is Proposed =>
+      item.kind === "action" && item.operation === "roadmap" && item.state === "asks",
+  );
+  if (parts.length === 0) return null;
+  // A part's points that nothing has settled: those asked now, or those that wait for its plan.
+  const open = (part: string, waits: boolean) =>
+    chat.points.filter(
+      (point) => point.part === part && point.state !== "settled" && point.waits === waits,
+    ).length;
+  const run = (what: () => Promise<unknown>) =>
+    action.run(async () => {
+      await what();
+      onChanged();
+    });
+  const held = proposal?.running
+    ? "Answer after the session has finished."
+    : proposal?.blocked
+      ? "Answer the open points first: the answers may change the parts."
+      : null;
+  const standing = `${proposal ? "Proposed" : "Draft"} · ${count(parts.length, "part")}`;
+  const body = (
+    <>
+      {!proposal && <p class="meta">The session proposes it when no point is open.</p>}
+      <ol class="roadmap-card-parts">
+        {parts.map((part, at) => (
+          <li key={part.id}>
+            <span class="part-number">{at + 1}</span>
+            <div>
+              <strong>{part.name}</strong>
+              {part.mock && <span class="tag">Needs a mock</span>}
+              <p class="meta">{part.text}</p>
+              {open(part.id, false) > 0 && (
+                <p class="meta">{count(open(part.id, false), "open point")}</p>
+              )}
+              {open(part.id, true) > 0 && (
+                <p class="meta">
+                  {count(open(part.id, true), "point")} asked when the part is planned
+                </p>
+              )}
+              <PartNotes notes={part.notes} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      {proposal && (
+        <>
+          <p>{proposal.text}</p>
+          <p class="meta">
+            The parts go on the roadmap in Overview. No plan is created yet.
+            {proposal.waiting > 0 &&
+              ` ${count(proposal.waiting, "open point")} ${proposal.waiting === 1 ? "is asked when its part is" : "are asked when their parts are"} planned.`}
+          </p>
+          {proposal.changed > 0 && (
+            <p class="meta">
+              <span class="tag">Changed since the check</span> {count(proposal.changed, "change")}{" "}
+              to its parts
+            </p>
+          )}
+          {held ? (
+            <p class="meta">{held}</p>
+          ) : (
+            <span class="button-row">
+              <Button
+                variant="primary"
+                disabled={action.pending}
+                onClick={() => void run(() => answerProposal(chat.project, proposal.id, true))}
+              >
+                Set up the roadmap
+              </Button>
+              <Button
+                disabled={action.pending}
+                onClick={() => void run(() => answerProposal(chat.project, proposal.id, false))}
+              >
+                Not now
+              </Button>
+              {proposal.changed > 0 && (
+                <Button
+                  disabled={action.pending}
+                  onClick={() => void run(() => checkAgain(chat.project, "roadmap", proposal.id))}
+                >
+                  Check again
+                </Button>
+              )}
+            </span>
+          )}
+        </>
+      )}
+      <Failure of={action} />
+    </>
+  );
+  const tone = proposal ? "start" : undefined;
+  if (pinned)
+    return (
+      <details
+        class="roadmap-card roadmap-pinned"
+        data-tone={tone}
+        open={pinned.open}
+        onToggle={(event) => pinned.onOpen(event.currentTarget.open)}
+      >
+        <summary>
+          <span class="label">Roadmap</span> <span class="meta">{standing}</span>
+        </summary>
+        {body}
+      </details>
+    );
+  return (
+    <section class="roadmap-card" id={ROADMAP_CARD} data-tone={tone}>
+      <h2 class="label">Roadmap</h2>
+      <p class="meta">{standing}</p>
+      {body}
+    </section>
+  );
+}

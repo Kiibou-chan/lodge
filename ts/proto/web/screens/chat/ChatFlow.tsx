@@ -27,16 +27,20 @@ interface Props {
   readonly onChanged: () => void;
   // Takes the chat back to just before one of the person's entries.
   readonly onRewind: (item: string) => Promise<unknown>;
+  // Brings the roadmap beside the chat into view.
+  readonly onRoadmap: () => void;
 }
 // The chat, oldest first: what was said, the headings the session gave it, and a line for each
 // record and proposal where it came up; at its end, the open points as a form. It opens at its
 // end and follows what arrives while it shows it.
-export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }: Props) {
+export function ChatFlow(props: Props) {
+  const { chat, records, picked, onPick, onChanged, onRewind, onRoadmap } = props;
   const { project, items } = chat;
   const open = chat.points.filter((point) => point.state === "open" && !point.waits);
-  // A proposal that waits further up, where later items hide it.
+  // A proposal that waits further up, where later items hide it. A roadmap stands beside the chat.
   const asked = items.findLast(
-    (item): item is Proposed => item.kind === "action" && item.state === "asks",
+    (item): item is Proposed =>
+      item.kind === "action" && item.state === "asks" && item.operation !== "roadmap",
   );
   const above = asked && items.at(-1) !== asked ? asked : null;
   const back = (item: { id: string; rewindable: boolean }) =>
@@ -166,7 +170,12 @@ export function ChatFlow({ chat, records, picked, onPick, onChanged, onRewind }:
             default:
               return (
                 <li key={item.id}>
-                  <ActionLine project={project} item={item} onChanged={onChanged} />
+                  <ActionLine
+                    project={project}
+                    item={item}
+                    onChanged={onChanged}
+                    onRoadmap={onRoadmap}
+                  />
                 </li>
               );
           }

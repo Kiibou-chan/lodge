@@ -16,6 +16,7 @@ import { ChatFlow } from "./ChatFlow.tsx";
 import { ChatOutline } from "./ChatOutline.tsx";
 import { draftOf, POINT_DRAFTS, type PointDrafts } from "./pointDrafts.ts";
 import { Recorded } from "./Recorded.tsx";
+import { ROADMAP_CARD, RoadmapCard } from "./RoadmapCard.tsx";
 import { viewOf } from "./view.ts";
 
 const POLL_MS = 2000;
@@ -44,6 +45,7 @@ export function ChatScreen({ project, chooser }: Props) {
   );
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [calls, setCalls] = useRemembered("calls", false);
+  const [roadmapOpen, setRoadmapOpen] = useRemembered("roadmap/open", false);
   const [picked, setPicked] = useState<string | null>(null);
   const [, setDraft] = useRemembered("draft/chat", "");
   const [, setPointDrafts] = useRemembered<PointDrafts>(POINT_DRAFTS, {});
@@ -147,8 +149,17 @@ export function ChatScreen({ project, chooser }: Props) {
             onPick={pick}
             onChanged={changed}
             onRewind={rewind}
+            onRoadmap={() => {
+              setRoadmapOpen(true);
+              document.getElementById(ROADMAP_CARD)?.scrollIntoView({ behavior: "smooth" });
+            }}
           />
         )}
+        <RoadmapCard
+          chat={chat}
+          onChanged={changed}
+          pinned={{ open: roadmapOpen, onOpen: setRoadmapOpen }}
+        />
         <ChatField
           who={agentName(chat.agent)}
           working={chat.state === "working"}
@@ -163,6 +174,7 @@ export function ChatScreen({ project, chooser }: Props) {
         />
       </div>
       <aside class="chat-side chat-recorded" aria-label="What the chat recorded">
+        <RoadmapCard chat={chat} onChanged={changed} />
         <Recorded
           chat={chat}
           records={records.data ?? NONE}
