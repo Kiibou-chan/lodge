@@ -1,5 +1,6 @@
 import { confirmRecord, type Shown } from "../../api/records.ts";
 import { Button } from "../../parts/Button.tsx";
+import { listed } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { Threads } from "../../parts/Threads.tsx";
@@ -17,7 +18,8 @@ interface Props {
   readonly project: string;
   readonly item: Recorded;
   readonly shown: Shown;
-  // The entry of the record that it was opened from, which comes first among its entries.
+  // The entry it was opened from, where the record has several: that entry shows, and the record
+  // as what it comes from.
   readonly entry?: string;
   // The names of the project's parts.
   readonly parts: ReadonlyMap<string, string>;
@@ -27,6 +29,8 @@ interface Props {
 // stands, and its threads, with a field that opens another.
 export function RecordDetail({ project, item, shown, entry: from, parts, onChanged }: Props) {
   const several = item.entries.length > 1;
+  const one = several ? item.entries.find((each) => each.key === from) : undefined;
+  const others = item.entries.filter((each) => each !== one).map((each) => each.title);
   const action = useAction("The record was not changed");
   const standing = standingOf(item, shown);
   const { level1: record, level3, threads } = shown;
@@ -36,29 +40,41 @@ export function RecordDetail({ project, item, shown, entry: from, parts, onChang
         <span class="kind" data-tone={standing.tone}>
           {standing.title}
         </span>
-        <Ref project={project} id={record.id} title="Open the record" />
+        <Ref
+          project={project}
+          id={one?.key ?? record.id}
+          title={one ? "Open the entry" : "Open the record"}
+        />
       </p>
-      {!same(record.statement, record.title) && <p>{record.statement}</p>}
+      {one ? (
+        <>
+          {one.text !== null && !same(one.text, one.title) && <p>{one.text}</p>}
+          <p class="meta">
+            From the decision <Ref project={project} id={record.id} title={record.title} />, which
+            also made {listed(others)}.
+          </p>
+        </>
+      ) : (
+        !same(record.statement, record.title) && <p>{record.statement}</p>
+      )}
       {level3.quote && !same(level3.quote.text, record.statement) && (
         <blockquote class="detail-quote">{level3.quote.text}</blockquote>
       )}
-      {several && (
+      {several && !one && (
         <section class="detail-entries">
           <h3 class="label">Entries · {item.entries.length}</h3>
           <ul>
-            {[...item.entries]
-              .sort((a, b) => Number(b.key === from) - Number(a.key === from))
-              .map((entry) => (
-                <li key={entry.key} aria-current={entry.key === from || undefined}>
-                  <Ref project={project} id={entry.key} title={entry.title} />
-                  {entry.text !== null && !same(entry.text, entry.title) && <p>{entry.text}</p>}
-                  <p class="meta">
-                    {[entry.part, ...entry.also]
-                      .flatMap((part) => parts.get(part ?? "") ?? [])
-                      .join(", ") || "No part"}
-                  </p>
-                </li>
-              ))}
+            {item.entries.map((entry) => (
+              <li key={entry.key}>
+                <Ref project={project} id={entry.key} title={entry.title} />
+                {entry.text !== null && !same(entry.text, entry.title) && <p>{entry.text}</p>}
+                <p class="meta">
+                  {[entry.part, ...entry.also]
+                    .flatMap((part) => parts.get(part ?? "") ?? [])
+                    .join(", ") || "No part"}
+                </p>
+              </li>
+            ))}
           </ul>
         </section>
       )}

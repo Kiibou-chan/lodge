@@ -100,7 +100,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
           <RecordDetail
             project={chat.project}
             item={card}
-            entry={held.key}
+            {...(from?.card === card.id ? { entry: held.key } : {})}
             shown={shown}
             parts={names}
             onChanged={onChanged}

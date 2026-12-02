@@ -378,11 +378,6 @@
   border-left: 2px solid var(--line);
   list-style: none;
 }
-.detail-entries li[aria-current] {
-  margin-left: -0.6rem;
-  padding-left: calc(0.6rem - 2px);
-  border-left: 2px solid var(--accent);
-}
 .detail-moves .btn {
   font-size: var(--text-small);
 }
