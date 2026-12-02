@@ -404,6 +404,15 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
   Seen in the test and open: the list is written in the first turn and mostly worked off top to bottom, with one or two matters added later, so it anchors the session.
   Not enforced: the roadmap is not refused while the list holds a matter; the instruction alone held in four of four runs.
 - **The working row stands above the chat's field**: while a turn runs, "The session is working", its clock, and the turn's steps are pinned above the field and stay as the chat scrolls; the steps have no outline (`web/screens/chat/WorkingTurn.tsx`).
+- **The debug view**: a chat can show what each model did, between the chat's own entries, switched on under "Debugging" in Settings and off at first (`web/screens/chat/DebugRun.tsx`, `server/debug/`).
+  A turn of a real session shows what it was given and the instruction text it ran under, a summary of each stretch of its thinking, what it wrote outside a call, every call with what it sent and what it was answered or refused with, and how long the turn took and what it cost.
+  An automatic check shows the question it put to its model, the model's summarised thinking, and its answer.
+  Each entry stands where it happened in time, so a call stands directly before the line it made in the chat.
+  The thinking is a summary because the model's own thinking is not sent: a session's command line gets `--thinking-display summarized`, a flag its help does not list, and without it the thinking blocks arrive empty.
+  Everything is kept whether or not the view is on, one file a project under `debug/` in the prototype's cache folder beside the chats, never in the repository; a tool's answer is kept up to 20,000 characters.
+  Seen on one made-up project with a real session: a check refused the turn's first reply, and the view showed the refusal's text and the session's thinking before it settled its point and opened it again reworded.
+  A rename of the project moved its file along.
+  Not seen: a long chat, where every turn's entries are read at once; a rewound chat, whose earlier entries stay.
 - **While a turn runs**, the end of the chat says "The session is working" with a clock for the whole turn, and under it a list of what the turn has done and is doing, each line with its time, after the working row and the progress box of gloss (`web/screens/chat/WorkingTurn.tsx`, `turnRows.ts`).
   Calls of one kind in a row are one line with a count.
   A line's time runs from the end of the line before it, so it holds the thinking that led to its calls, and the times add up to the turn's.
@@ -743,6 +752,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02, on thinking that only arrives as a summary: "Okay, then build it with that."
+- 2026-12-02 14:23, on what a session does: "It would be interesting to have a sort of debug view where everything every agent is doing is shown in the chat in order to see what is working and what is not working."
 - 2026-12-02 14:23, on the mock of the working row above the field: "I think the mock works."
 - 2026-12-02 14:23, on the list of what is still to ask: "Could the list maybe be turned off in the settings with it being on for now?"
 - 2026-12-02 14:13, on where the working row stands: "What the agent is doing should float at the bottom of the chat above the input and not have an outline."

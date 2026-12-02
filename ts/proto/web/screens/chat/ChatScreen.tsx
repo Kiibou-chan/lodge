@@ -2,6 +2,7 @@ import { Braces, ListTree, NotebookPen } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { readChat, rewindChat, sayInChat, stopTurn } from "../../api/chat.ts";
+import { readOptions } from "../../api/options.ts";
 import { type Shown, showRecord } from "../../api/records.ts";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { SessionDot } from "../../parts/chat/SessionDot.tsx";
@@ -19,6 +20,7 @@ import { PreferenceCard } from "./PreferenceCard.tsx";
 import { draftOf, POINT_DRAFTS, type PointDrafts } from "./pointDrafts.ts";
 import { Recorded } from "./Recorded.tsx";
 import { ROADMAP_CARD, RoadmapCard } from "./RoadmapCard.tsx";
+import { useDebug } from "./useDebug.ts";
 import { viewOf } from "./view.ts";
 import { WorkingTurn } from "./WorkingTurn.tsx";
 
@@ -46,6 +48,8 @@ export function ChatScreen({ project, chooser }: Props) {
     true,
     "The chat did not load",
   );
+  const options = useLoad(readOptions, []);
+  const debug = useDebug(project, options.data?.debug === true);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [calls, setCalls] = useRemembered("calls", false);
   const [roadmapOpen, setRoadmapOpen] = useRemembered("roadmap/open", false);
@@ -152,6 +156,7 @@ export function ChatScreen({ project, chooser }: Props) {
             onPick={pick}
             onChanged={changed}
             onRewind={rewind}
+            debug={debug}
             onRoadmap={() => {
               setRoadmapOpen(true);
               document.getElementById(ROADMAP_CARD)?.scrollIntoView({ behavior: "smooth" });

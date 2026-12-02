@@ -1,8 +1,10 @@
+import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { startsTurn } from "./instead.ts";
 import type { ChatLog, TurnMark } from "./log.ts";
 import { turnProgress } from "./progress.ts";
-import type { Turn, Use } from "./runner.ts";
+import { BUILT_IN, type Turn } from "./runner.ts";
+import type { Said } from "./stream.ts";
 import { sessionTools } from "./tools.ts";
 import type { ChatEvent } from "./types.ts";
 
@@ -21,7 +23,7 @@ export type RunTurn = (
   project: string,
   input: readonly ChatEvent[],
   from: TurnMark | null,
-  heard: (use: Use) => void,
+  heard: (said: Said) => void,
 ) => Promise<Turn>;
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
@@ -29,6 +31,8 @@ interface Deps {
   readonly runTurn?: RunTurn | undefined;
   // Told that a real session's turn has ended, before the chat says how.
   readonly ended?: (log: ChatLog) => Promise<void>;
+  // Told what a real session's turn starts with, everything it puts out, and how it failed.
+  readonly traced?: ((project: string, entry: Noted) => void) | undefined;
 }
 
 // The session's turns in the project chats: which one runs, and how one starts and ends.
@@ -58,14 +62,16 @@ export function chatTurns(deps: Deps) {
   };
   const says = (log: ChatLog, text: string) => log.put({ kind: "message", by: "session", text });
 
-  // The session looked something up with a tool of its own: a step of the turn that runs, and a
-  // line of the chat that says what it looked up.
-  const lookedUp = (log: ChatLog, use: Use) => {
-    if (!("name" in use)) return progress.closes(use.id, use.failed);
-    const how = use.name === "WebSearch" ? "web-search" : "web-page";
-    const asked = use.input[how === "web-search" ? "query" : "url"];
+  // What a real session's turn put out. A tool of its own that looks something up is a step of
+  // the turn that runs, and a line of the chat that says what it looked up.
+  const heard = (log: ChatLog, said: Said) => {
+    deps.traced?.(log.project, said);
+    if (said.kind === "result") return progress.closes(said.id, said.failed);
+    if (said.kind !== "use" || !BUILT_IN.includes(said.name)) return;
+    const how = said.name === "WebSearch" ? "web-search" : "web-page";
+    const asked = said.input[how === "web-search" ? "query" : "url"];
     const text = typeof asked === "string" ? asked : "";
-    progress.opens(log.project, use.id, how, text);
+    progress.opens(log.project, said.id, how, text);
     log.put({ kind: "call", by: "session", tool: "look-up", how, text });
   };
 
@@ -79,7 +85,9 @@ export function chatTurns(deps: Deps) {
     begins(log.project, "Working");
     spoke.delete(log.project);
     sent.delete(log.project);
-    const turn = await run(log.project, input, from, (use) => lookedUp(log, use));
+    const turn = await run(log.project, input, from, (said) => heard(log, said));
+    const { instructions, prompt, resumed, rules } = turn;
+    deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });
     log.turns.push({ upTo, conversation: turn.conversation, rules: turn.rules });
     real.set(log.project, turn);
     const failed = await turn.ended;
@@ -88,6 +96,7 @@ export function chatTurns(deps: Deps) {
     real.delete(log.project);
     await deps.ended?.(log);
     ends(log.project);
+    if (failed !== null) deps.traced?.(log.project, { kind: "failed", text: failed });
     if (failed !== null)
       says(log, `The session did not reply: ${failed}\nSend your message again.`);
     // A turn that ended without its reply would leave the chat silent.

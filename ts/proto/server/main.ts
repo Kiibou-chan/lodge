@@ -1,11 +1,13 @@
 import index from "../web/index.html";
-import { askClaude, askCommand } from "./chats/asking.ts";
+import { askClaude, askCommand, noting } from "./chats/asking.ts";
 import { checkers } from "./chats/checkers.ts";
 import { chatDesk } from "./chats/desk.ts";
 import { roadmapJudge } from "./chats/judge.ts";
 import { chatKeep } from "./chats/keep.ts";
 import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
+import { debugDesk } from "./debug/desk.ts";
+import { debugKeep } from "./debug/keep.ts";
 import { folderDesk } from "./folders/desk.ts";
 import { folderKeep } from "./folders/keep.ts";
 import { markDesk } from "./marks.ts";
@@ -31,10 +33,13 @@ const samples = sampleDesk(seeded.tasks);
 const sessions = sessionDesk(seeded.sessions);
 // Who answers the checks: the model beside a real session, or a command given in its place.
 const standIn = process.env["LODGE_PROTO_ASK"];
+const debug = debugDesk(debugKeep);
+const checked = (asked: Parameters<Parameters<typeof noting>[1]>[0]) =>
+  debug.noteHere({ kind: "check", ...asked });
 const checkAsk = standIn
-  ? askCommand(standIn.split(" "))
+  ? noting(askCommand(standIn.split(" ")), checked)
   : process.env["LODGE_PROTO_SESSION"] === "claude"
-    ? askClaude
+    ? askClaude(checked)
     : null;
 const live = process.env["LODGE_PROTO_SESSION"] === "claude";
 const preferences = preferenceDesk({
@@ -109,11 +114,15 @@ const chats = chatDesk(
               preferenceText(project) + (files ? FOLDER_TEXT : "") + (list ? LIST_TEXT : "");
             return runTurn(project, input, from, { more, files, list }, heard);
           },
+          traced: debug.note,
         }
       : {}),
     preferences,
     created: folders.created,
-    moved: folders.moved,
+    moved: async (from, to) => {
+      await folders.moved(from, to);
+      await debug.moved(from, to);
+    },
     ...(checkAsk ? { judge: roadmapJudge(checkAsk), checkers: checkers(checkAsk) } : {}),
   },
   initialChats(seeded.sessions, seeded.shelf),
@@ -146,7 +155,11 @@ async function ask(operation: string, body: Record<string, unknown>): Promise<un
 }
 
 // A read of a session is a step of its turn; the mark that says whose it is goes no further.
-function api(operation: string, { by, ...sent }: Record<string, unknown>): Promise<Response> {
+function api(operation: string, sent: Record<string, unknown>): Promise<Response> {
+  const project = typeof sent["project"] === "string" ? chats.nameOf(sent["project"]) : null;
+  return debug.within(project, () => apiOf(operation, sent));
+}
+function apiOf(operation: string, { by, ...sent }: Record<string, unknown>): Promise<Response> {
   if (by !== "session") return answer(operation, sent);
   // What the read names, for the line that says what the session is doing.
   const about = sent["path"] ?? sent["text"] ?? sent["query"] ?? "";
@@ -169,6 +182,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     marks.answer(operation, body) ??
     (await preferences.answer(operation, body)) ??
     (await options.answer(operation, body)) ??
+    (await debug.answer(operation, body)) ??
     (await folders.answer(operation, body)) ??
     (await chats.answer(operation, body));
   if (sampled !== undefined) return Response.json({ result: sampled });

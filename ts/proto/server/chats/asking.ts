@@ -1,4 +1,5 @@
 import { tmpdir } from "node:os";
+import { readStream, STREAM_ARGUMENTS } from "./stream.ts";
 
 const MODEL = "sonnet";
 const ROLE =
@@ -9,29 +10,61 @@ export type Ask = (prompt: string) => Promise<string>;
 
 export const JSON_ONLY = "Answer with JSON only, no prose and no code fence";
 
-// One question to the Claude command line, with no tool, outside the repository.
-export const askClaude: Ask = async (prompt) => {
-  const run = Bun.spawn(
-    [
-      "claude",
-      "--print",
-      prompt,
-      "--model",
-      MODEL,
-      "--system-prompt",
-      ROLE,
-      "--tools",
-      "",
-      "--setting-sources",
-      "local",
-      "--strict-mcp-config",
-    ],
-    { cwd: tmpdir(), stdin: "ignore", stdout: "pipe", stderr: "ignore" },
-  );
-  const answer = await new Response(run.stdout).text();
-  await run.exited;
-  return answer;
-};
+// One question as it was put and answered, for the person who looks into how a check went.
+export interface Asked {
+  readonly prompt: string;
+  readonly answer: string;
+  // What the model thought before it answered, as the summaries it gave of it.
+  readonly thinking: readonly string[];
+  readonly ms: number;
+}
+// Tells of each question an asker answers, with how long the answer took.
+export const noting =
+  (ask: Ask, noted: (asked: Asked) => void): Ask =>
+  async (prompt) => {
+    const from = Date.now();
+    const answer = await ask(prompt);
+    noted({ prompt, answer, thinking: [], ms: Date.now() - from });
+    return answer;
+  };
+
+// One question to the Claude command line, with no tool, outside the repository. `noted` is told
+// of the question with what the model thought and answered.
+export const askClaude =
+  (noted: (asked: Asked) => void = () => undefined): Ask =>
+  async (prompt) => {
+    const from = Date.now();
+    const run = Bun.spawn(
+      [
+        "claude",
+        "--print",
+        prompt,
+        "--model",
+        MODEL,
+        "--system-prompt",
+        ROLE,
+        "--tools",
+        "",
+        ...STREAM_ARGUMENTS,
+        "--setting-sources",
+        "local",
+        "--strict-mcp-config",
+      ],
+      { cwd: tmpdir(), stdin: "ignore", stdout: "pipe", stderr: "ignore" },
+    );
+    const thinking: string[] = [];
+    const texts: string[] = [];
+    let answer: string | null = null;
+    await readStream(run.stdout, (said) => {
+      if (said.kind === "thinking") thinking.push(said.text);
+      else if (said.kind === "text") texts.push(said.text);
+      else if (said.kind === "end") answer = said.answer;
+    });
+    await run.exited;
+    const given = answer ?? texts.join("\n");
+    noted({ prompt, answer: given, thinking, ms: Date.now() - from });
+    return given;
+  };
 // One question to a command of the person's choosing, which takes it as its last argument: a
 // stand-in for the model where the prototype is tried without one.
 export const askCommand =

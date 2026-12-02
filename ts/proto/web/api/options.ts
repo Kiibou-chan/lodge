@@ -4,6 +4,8 @@ import { call } from "./client.ts";
 export interface Options {
   // Whether a session keeps a list of what it still means to ask.
   readonly askList: boolean;
+  // Whether a chat shows what the models did for it: the debug view.
+  readonly debug: boolean;
 }
 
 export const readOptions = () => call<Options>("options-read", {});

@@ -2,6 +2,7 @@
 // made up unless a real one is started; what its calls write and what its proposals make are
 // real records and tasks.
 
+import type { Noted } from "../debug/types.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
@@ -44,6 +45,8 @@ interface Deps {
   // An operation as the person; null where the server refuses it.
   readonly person: (operation: string, body: Record<string, unknown>) => Promise<unknown>;
   readonly runTurn?: RunTurn | undefined;
+  // Told what a real session's turn starts with and puts out, for the debug view.
+  readonly traced?: ((project: string, entry: Noted) => void) | undefined;
   // Told of a project made here, and of one that was renamed.
   readonly created?: (project: string) => Promise<void>;
   readonly moved?: (from: string, to: string) => Promise<void>;

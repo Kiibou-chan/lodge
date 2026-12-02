@@ -1,4 +1,5 @@
 import { tmpdir } from "node:os";
+import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
 import type { ChatEvent } from "./types.ts";
 
 const INSTRUCTIONS = new URL("../../SESSION-CHAT.md", import.meta.url);
@@ -25,57 +26,18 @@ const toolServers = (project: string, files: boolean, list: boolean) =>
     },
   });
 
-// A tool of its own that the session started or got the answer of, as its output says.
-export type Use =
-  | {
-      readonly id: string;
-      readonly name: string;
-      readonly input: Readonly<Record<string, unknown>>;
-    }
-  | { readonly id: string; readonly failed: boolean };
 // The built-in tools a session has beside the chat's own: it looks things up on the web.
-const BUILT_IN = ["WebSearch", "WebFetch"];
-interface Block {
-  readonly type?: string;
-  readonly id?: string;
-  readonly name?: string;
-  readonly input?: Readonly<Record<string, unknown>>;
-  readonly tool_use_id?: string;
-  readonly is_error?: boolean;
-}
-// Reads the session's output, one JSON message a line, and tells of each built-in tool it uses.
-async function watch(output: ReadableStream<Uint8Array>, heard: (use: Use) => void) {
-  const started = new Set<string>();
-  const decoder = new TextDecoder();
-  let rest = "";
-  for await (const chunk of output) {
-    const lines = (rest + decoder.decode(chunk, { stream: true })).split("\n");
-    rest = lines.pop() ?? "";
-    for (const line of lines) {
-      const content = lineContent(line);
-      for (const block of content) {
-        if (block.type === "tool_use" && block.id && BUILT_IN.includes(block.name ?? "")) {
-          started.add(block.id);
-          heard({ id: block.id, name: block.name ?? "", input: block.input ?? {} });
-        } else if (block.type === "tool_result" && started.delete(block.tool_use_id ?? ""))
-          heard({ id: block.tool_use_id ?? "", failed: block.is_error === true });
-      }
-    }
-  }
-}
-function lineContent(line: string): readonly Block[] {
-  try {
-    const content = (JSON.parse(line) as { message?: { content?: unknown } }).message?.content;
-    return Array.isArray(content) ? (content as Block[]) : [];
-  } catch {
-    return [];
-  }
-}
+export const BUILT_IN = ["WebSearch", "WebFetch"];
 
 export interface Turn {
   readonly conversation: string;
   // Which text of the instructions the turn runs under.
   readonly rules: string;
+  // What the turn was started with, for the person who looks into how it went: the instruction
+  // text, what it was handed, and whether it continues the conversation of the turn before.
+  readonly instructions: string;
+  readonly prompt: string;
+  readonly resumed: boolean;
   // Settles when the session's process ends; with a text when it failed.
   readonly ended: Promise<string | null>;
   readonly stop: () => void;
@@ -91,12 +53,13 @@ export interface Turn {
 // how to read its folder where it has one (`files`), and how to keep the list of what is
 // still to ask where that is switched on (`list`). A turn after a change to it reads the
 // chat anew like one under changed instructions.
+// `heard` is told everything the session puts out while the turn runs.
 export async function runTurn(
   project: string,
   input: readonly ChatEvent[],
   from: { readonly conversation: string; readonly rules?: string } | null,
   { more, files, list }: { readonly more: string; readonly files: boolean; readonly list: boolean },
-  heard: (use: Use) => void = () => undefined,
+  heard: (said: Said) => void = () => undefined,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
   const text = (await instructions()) + more;
@@ -106,11 +69,12 @@ export async function runTurn(
     from !== null && !resumed
       ? "This conversation of yours is new, and the chat is not: read it with chat-read first.\n"
       : "";
+  const prompt = `Project: ${project}\n${anew}Turn input:\n${JSON.stringify(input, null, 1)}`;
   const process = Bun.spawn(
     [
       "claude",
       "--print",
-      `Project: ${project}\n${anew}Turn input:\n${JSON.stringify(input, null, 1)}`,
+      prompt,
       "--model",
       MODEL,
       "--system-prompt",
@@ -121,9 +85,7 @@ export async function runTurn(
       toolServers(project, files, list),
       "--allowedTools",
       ["mcp__lodge", ...BUILT_IN].join(" "),
-      "--output-format",
-      "stream-json",
-      "--verbose",
+      ...STREAM_ARGUMENTS,
       "--setting-sources",
       "local",
       "--strict-mcp-config",
@@ -138,10 +100,13 @@ export async function runTurn(
       stderr: "pipe",
     },
   );
-  void watch(process.stdout, heard);
+  void readStream(process.stdout, heard);
   return {
     conversation,
     rules,
+    instructions: text,
+    prompt,
+    resumed,
     ended: process.exited.then(async (code) =>
       code === 0 ? null : (await new Response(process.stderr).text()).trim() || `exit ${code}`,
     ),
