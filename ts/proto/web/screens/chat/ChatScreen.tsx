@@ -64,9 +64,11 @@ export function ChatScreen({ project, chooser }: Props) {
   }, [moved, project]);
   const chat = useMemo(() => read && viewOf(read), [read]);
   const ids = chat?.items.flatMap((item) => (item.kind === "record" ? [item.record] : [])) ?? [];
+  // A record's check confirms it a moment after its line shows, with no entry of its own in the
+  // chat, so the records are read again with every entry and once more when the turn has ended.
   const records = useLoad(
     () => readRecords(project, ids),
-    [project, ids.join()],
+    [project, ids.join(), read?.events.length, read?.state],
     "The records did not load",
   );
   if (loaded.error) return <Failure of={loaded} page />;
