@@ -42,6 +42,9 @@ export interface Answer {
 // A call to lodge that the person or the session made in a chat.
 type Call =
   | { readonly tool: "heading"; readonly title: string }
+  // The session looked something up outside the chat: what it searched the web for, or the
+  // address of the page it read.
+  | { readonly tool: "look-up"; readonly how: "web-search" | "web-page"; readonly text: string }
   // One thing the chat has not settled; the event's ID names the point.
   | ({
       readonly tool: "open-point";

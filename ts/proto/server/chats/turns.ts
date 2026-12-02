@@ -2,7 +2,7 @@ import type { Seeder } from "../seed/agent.ts";
 import { startsTurn } from "./instead.ts";
 import type { ChatLog, TurnMark } from "./log.ts";
 import { turnProgress } from "./progress.ts";
-import type { Turn } from "./runner.ts";
+import type { Turn, Use } from "./runner.ts";
 import { sessionTools } from "./tools.ts";
 import type { ChatEvent } from "./types.ts";
 
@@ -21,6 +21,7 @@ export type RunTurn = (
   project: string,
   input: readonly ChatEvent[],
   from: TurnMark | null,
+  heard: (use: Use) => void,
 ) => Promise<Turn>;
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
@@ -57,6 +58,17 @@ export function chatTurns(deps: Deps) {
   };
   const says = (log: ChatLog, text: string) => log.put({ kind: "message", by: "session", text });
 
+  // The session looked something up with a tool of its own: a step of the turn that runs, and a
+  // line of the chat that says what it looked up.
+  const lookedUp = (log: ChatLog, use: Use) => {
+    if (!("name" in use)) return progress.closes(use.id, use.failed);
+    const how = use.name === "WebSearch" ? "web-search" : "web-page";
+    const asked = use.input[how === "web-search" ? "query" : "url"];
+    const text = typeof asked === "string" ? asked : "";
+    progress.opens(log.project, use.id, how, text);
+    log.put({ kind: "call", by: "session", tool: "look-up", how, text });
+  };
+
   // A real session's turn: it is handed everything the person said and did since the last one.
   // What arrives while it runs starts the next turn once it has ended.
   const realTurn = async (log: ChatLog, run: RunTurn) => {
@@ -67,7 +79,7 @@ export function chatTurns(deps: Deps) {
     begins(log.project, "Working");
     spoke.delete(log.project);
     sent.delete(log.project);
-    const turn = await run(log.project, input, from);
+    const turn = await run(log.project, input, from, (use) => lookedUp(log, use));
     log.turns.push({ upTo, conversation: turn.conversation, rules: turn.rules });
     real.set(log.project, turn);
     const failed = await turn.ended;

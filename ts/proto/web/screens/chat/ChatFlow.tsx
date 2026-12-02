@@ -13,6 +13,7 @@ import { AssumedLine } from "./AssumedLine.tsx";
 import { blocksOf } from "./blocks.ts";
 import { RoadmapCheckedLine, UnansweredLine } from "./CheckLine.tsx";
 import { FollowedMark } from "./FollowedMark.tsx";
+import { LookedUpLine } from "./LookedUpLine.tsx";
 import { OwnEntry } from "./OwnEntry.tsx";
 import { PointsForm } from "./PointsForm.tsx";
 import { PointsSoFar } from "./PointsSoFar.tsx";
@@ -109,6 +110,12 @@ export function ChatFlow(props: Props) {
                       ))}
                     </dl>
                   </OwnEntry>
+                </li>
+              );
+            case "looked-up":
+              return (
+                <li key={item.id} id={item.id}>
+                  <LookedUpLine item={item} />
                 </li>
               );
             case "notice":

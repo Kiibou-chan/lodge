@@ -61,7 +61,8 @@ const chats = chatDesk(
     // A real session answers in the chats only where the prototype is started to.
     ...(live
       ? {
-          runTurn: (project, input, from) => runTurn(project, input, from, preferenceText(project)),
+          runTurn: (project, input, from, heard) =>
+            runTurn(project, input, from, preferenceText(project), heard),
         }
       : {}),
     preferences,

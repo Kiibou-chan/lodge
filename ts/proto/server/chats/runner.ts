@@ -20,6 +20,53 @@ const toolServers = (project: string) =>
     },
   });
 
+// A tool of its own that the session started or got the answer of, as its output says.
+export type Use =
+  | {
+      readonly id: string;
+      readonly name: string;
+      readonly input: Readonly<Record<string, unknown>>;
+    }
+  | { readonly id: string; readonly failed: boolean };
+// The built-in tools a session has beside the chat's own: it looks things up on the web.
+const BUILT_IN = ["WebSearch", "WebFetch"];
+interface Block {
+  readonly type?: string;
+  readonly id?: string;
+  readonly name?: string;
+  readonly input?: Readonly<Record<string, unknown>>;
+  readonly tool_use_id?: string;
+  readonly is_error?: boolean;
+}
+// Reads the session's output, one JSON message a line, and tells of each built-in tool it uses.
+async function watch(output: ReadableStream<Uint8Array>, heard: (use: Use) => void) {
+  const started = new Set<string>();
+  const decoder = new TextDecoder();
+  let rest = "";
+  for await (const chunk of output) {
+    const lines = (rest + decoder.decode(chunk, { stream: true })).split("\n");
+    rest = lines.pop() ?? "";
+    for (const line of lines) {
+      const content = lineContent(line);
+      for (const block of content) {
+        if (block.type === "tool_use" && block.id && BUILT_IN.includes(block.name ?? "")) {
+          started.add(block.id);
+          heard({ id: block.id, name: block.name ?? "", input: block.input ?? {} });
+        } else if (block.type === "tool_result" && started.delete(block.tool_use_id ?? ""))
+          heard({ id: block.tool_use_id ?? "", failed: block.is_error === true });
+      }
+    }
+  }
+}
+function lineContent(line: string): readonly Block[] {
+  try {
+    const content = (JSON.parse(line) as { message?: { content?: unknown } }).message?.content;
+    return Array.isArray(content) ? (content as Block[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export interface Turn {
   readonly conversation: string;
   // Which text of the instructions the turn runs under.
@@ -29,8 +76,8 @@ export interface Turn {
   readonly stop: () => void;
 }
 // Starts one turn of the real session of a project's chat: the Claude command line with the
-// chat's instruction text in place of its system prompt and the chat's own tools as its only
-// tools: it has no shell and reads no file. It runs
+// chat's instruction text in place of its system prompt and the chat's own tools and the two that
+// look things up on the web as its only tools: it has no shell and reads no file. It runs
 // outside the repository, so that no project file steers it. Each turn leaves a conversation of
 // its own that continues the one of `from`, so that a rewind can continue an earlier one. A turn
 // under changed instructions continues none: the session's own earlier turns would pull it back
@@ -42,6 +89,7 @@ export async function runTurn(
   input: readonly ChatEvent[],
   from: { readonly conversation: string; readonly rules?: string } | null,
   preferences = "",
+  heard: (use: Use) => void = () => undefined,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
   const text = (await instructions()) + preferences;
@@ -61,11 +109,14 @@ export async function runTurn(
       "--system-prompt",
       text,
       "--tools",
-      "",
+      BUILT_IN.join(","),
       "--mcp-config",
       toolServers(project),
       "--allowedTools",
-      "mcp__lodge",
+      ["mcp__lodge", ...BUILT_IN].join(" "),
+      "--output-format",
+      "stream-json",
+      "--verbose",
       "--setting-sources",
       "local",
       "--strict-mcp-config",
@@ -76,10 +127,11 @@ export async function runTurn(
     {
       cwd: tmpdir(),
       stdin: "ignore",
-      stdout: "ignore",
+      stdout: "pipe",
       stderr: "pipe",
     },
   );
+  void watch(process.stdout, heard);
   return {
     conversation,
     rules,

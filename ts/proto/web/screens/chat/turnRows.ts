@@ -13,13 +13,15 @@ const makes = (doing: string, done: string, one: string, many: string): Words =>
 // A call about one thing only: several of them say how often.
 const does = (doing: string, done: string): Words => ({
   doing,
-  did: (count) => (count === 1 ? done : `${done}, ${count} times`),
+  did: (count) => (count === 1 ? done : `${done} ${count} times`),
 });
 const WORDS: Readonly<Record<string, Words>> = {
   "chat-read": does("Reading the chat", "Read the chat"),
   spec: does("Reading the specification", "Read the specification"),
   search: does("Searching the records", "Searched the records"),
   show: makes("Reading", "Read", "a record", "records"),
+  "web-search": does("Searching the web", "Searched the web"),
+  "web-page": makes("Reading", "Read", "a web page", "web pages"),
   say: does("Writing the reply", "Wrote the reply"),
   add: makes("Adding", "Added", "a record", "records"),
   replace: makes("Correcting", "Corrected", "a record", "records"),

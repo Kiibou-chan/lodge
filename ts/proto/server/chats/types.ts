@@ -44,6 +44,9 @@ export interface Answer {
 type Call =
   // The session heads the stretch of the chat that follows.
   | { readonly tool: "heading"; readonly title: string }
+  // The session looked something up outside the chat: what it searched the web for, or the
+  // address of the page it read.
+  | { readonly tool: "look-up"; readonly how: "web-search" | "web-page"; readonly text: string }
   // The session notes one thing the chat has not settled, with the answers it sees where it
   // sees some. The event's ID names the point from then on.
   | ({

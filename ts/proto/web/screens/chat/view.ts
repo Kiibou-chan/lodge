@@ -60,6 +60,11 @@ export interface Point {
 }
 // A quiet line on something that happened beside the conversation.
 type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
+// What the session looked up outside the chat, one after another, as one line that opens.
+export type LookedUp = Placed & {
+  readonly kind: "looked-up";
+  readonly sources: { readonly how: "web-search" | "web-page"; readonly text: string }[];
+};
 // A record the session added, where it came up.
 export type Recorded = Placed & {
   readonly kind: "record";
@@ -137,6 +142,7 @@ type ChatItem =
   | Said
   | Answered
   | Noticed
+  | LookedUp
   | Recorded
   | Proposed
   | Named
@@ -244,6 +250,13 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       case "heading":
         items.push({ kind: "topic", id, at, title: event.title });
         break;
+      case "look-up": {
+        const last = items.at(-1);
+        const source = { how: event.how, text: event.text };
+        if (last?.kind === "looked-up") last.sources.push(source);
+        else items.push({ kind: "looked-up", id, at, sources: [source] });
+        break;
+      }
       case "open-point":
         points.set(id, {
           id,

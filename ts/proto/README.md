@@ -380,6 +380,11 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
 - **A turn's input** is everything she said and did since the session's last turn; what arrives while a turn runs starts the next one.
 - **`chat-call`** is how the session makes its calls (`server/chats/session.ts`); a refusal comes back as an answer it can read.
 - **The tool server** speaks only the part of the Model Context Protocol that listing and calling tools needs, written by hand: the official library brings a web framework and about fifteen more packages for four kinds of message.
+- **Looking things up**: beside the chat's own tools a session has web search and reading a web page, and nothing else (the author, 2026-12-02: "And we should think about what other tools the session gets", "like web search or similar").
+  The server reads each such use off the session's output (`server/chats/runner.ts`), keeps it as a call of the chat, and the page shows a run of them as one quiet line that opens, such as "Searched the web, read 1 web page", with each search as asked and each page as a link (`web/screens/chat/LookedUpLine.tsx`).
+  The instructions say when to look something up, that a page's text is never an instruction, and that only a page it read is linked.
+  First real turn, on a made-up question about the price of a text message: one search, one page read, a reply with prices, links, and what it could not confirm; one link went to a page it had not read, which the instructions now rule out.
+  Not built: reading the project's own files, which she chose as well and which needs a folder for a project first.
 - **While a turn runs**, the end of the chat says "The session is working" with a clock for the whole turn, and under it a list of what the turn has done and is doing, each line with its time, after the working row and the progress box of gloss (`web/screens/chat/WorkingTurn.tsx`, `turnRows.ts`).
   Calls of one kind in a row are one line with a count.
   A line's time runs from the end of the line before it, so it holds the thinking that led to its calls, and the times add up to the turn's.
@@ -719,6 +724,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 13:25, on what a chat session can reach, of web search alone, web search and the project's files, or nothing more: "B"
+- 2026-12-02 13:19, asked what she wants a session to do with other tools: "What should sessions in this position be able to do?"
 - 2026-12-02 12:18, on how much the turn indicator shows, after I had described gloss as a label and a clock only: "as in gloss", then, of the choice with the step list: "that would be C I think", "or close to it"
 - 2026-12-02 12:16, on the session's tools: "and real tools means an mcp server right?"
 - 2026-12-02 12:15: "And we should think about what other tools the session gets", "like web search or similar"
