@@ -17,11 +17,14 @@ interface Props {
   readonly project: string;
   readonly item: Recorded;
   readonly shown: Shown;
+  // The names of the project's parts.
+  readonly parts: ReadonlyMap<string, string>;
   readonly onChanged: () => void;
 }
 // A record the chat wrote down, opened beside it: what it says, the words it rests on, how far it
 // stands, and its threads, with a field that opens another.
-export function RecordDetail({ project, item, shown, onChanged }: Props) {
+export function RecordDetail({ project, item, shown, parts, onChanged }: Props) {
+  const several = item.entries.length > 1;
   const action = useAction("The record was not changed");
   const standing = standingOf(item, shown);
   const { level1: record, level3, threads } = shown;
@@ -37,6 +40,24 @@ export function RecordDetail({ project, item, shown, onChanged }: Props) {
       {level3.quote && !same(level3.quote.text, record.statement) && (
         <blockquote class="detail-quote">{level3.quote.text}</blockquote>
       )}
+      {several && (
+        <section class="detail-entries">
+          <h3 class="label">Entries · {item.entries.length}</h3>
+          <ul>
+            {item.entries.map((entry) => (
+              <li key={entry.key}>
+                <Ref project={project} id={entry.key} title={entry.title} />
+                {entry.text !== null && !same(entry.text, entry.title) && <p>{entry.text}</p>}
+                <p class="meta">
+                  {[entry.part, ...entry.also]
+                    .flatMap((part) => parts.get(part ?? "") ?? [])
+                    .join(", ") || "No part"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {shown.confirmable && !item.running && (
         <div class="button-row detail-moves">
           <Button
@@ -48,7 +69,7 @@ export function RecordDetail({ project, item, shown, onChanged }: Props) {
               })
             }
           >
-            Confirm
+            {several ? `Confirm all ${item.entries.length} entries` : "Confirm"}
           </Button>
         </div>
       )}

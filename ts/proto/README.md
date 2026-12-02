@@ -511,6 +511,16 @@ The first version, built from the sketch she called "a good start".
   Overview and "Recorded" list it under each of them, with "Also in" and the other parts' names on the roadmap.
   The roadmap's check is told which records are shared and that each part builds only its share.
   Before, a record that said what two parts build sat under one of them, and the check read all of it as that part's work: in a real chat it reported that a part needed the web page a later part builds, the session answered by writing about the record in the part's line, and the finding stayed on the part.
+- **One decision, several entries**: `add` takes `entries`, two or more, each with a title, a text, and its part, and makes one decision that creates them all, as lodge's own `add` allows.
+  It is for things that stand side by side and each get built, such as three ways to use a tool; properties of one thing stay one entry, and an "or" stays an open point.
+  A part holds entries: Overview and "Recorded" list each entry on its own, with the decision's title beside it, and a record with one entry reads as before.
+  The chat keeps one line for the decision, which names its entries; opened beside the chat, the record lists them with their texts and parts, and she confirms all of them with one click.
+  `replace` with `entries` corrects a record entry by entry and can turn one entry into several; an entry it leaves out is retired.
+  The check of a record against her words reads every entry's text.
+  Before, each decision had exactly one entry, so "command line, web page, and MCP server" was one sentence that could sit under one part only.
+  Real turns, on the made-up choir's list: from the opening message the session wrote "Ways to use the tool" with three entries by itself; in the earlier chat, asked to say each way on its own, it replaced the record that sat under four parts with four entries, each in its part.
+  Held under the record's ID where the record has one entry and under the entry's own where it has several (`server/chats/entries.ts`), so chats from before read unchanged.
+  Not there: her own control to cut a record into entries, and an entry's text read back from lodge; the page shows the text the session gave.
 - **A roadmap comes back to the session twice at most**, not once, with the instruction to fix a record that spans parts and never to answer a finding in a part's line.
   The check of each part also asks whether its line talks about another part, a record, or the roadmap.
   Real turn, on a made-up choir's list of sheet music offered three ways: the session named a part for each way, shared the one record that names all three among them, and the check found nothing on its first run.
@@ -801,6 +811,10 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-02 17:30, after that: "Should record be more data-structure like?"
+  Asked whether she meant one decision that creates several entries, with parts holding entries: "Yes that's what I meant".
+  On what a part lists (ENTRY-1) she took the entry, and added that the decision's title as a topic "is still better for that case if it comes up later"; on when a decision gets several entries (ENTRY-2) she took things that stand side by side.
+  Before the build: "self review on the ideas before building", which made a part hold entries always, named the entries in the chat line, and sent every entry's text through the check.
 - 2026-12-02 17:27, on a part whose line explained what a record under it also said, with a check's finding beneath: "hm, does this even make sense?", and then "splitting and sharing still make sense, but the fault introduced here is also something that should not happen to begin with or be caught and corrected".
   A record can be in several parts, the check knows it, a part's line may only say what the part is, and a roadmap with findings comes back to the session a second time.
 - 2026-12-02 09:19, on a chat that sat between guiding and asking: "it sometimes felt like the chat wanted to reach a conclusion quickly even when I said lets discuss no discussion followed and it was just one more question or even simply a non confirmed/open point", and "many questions can be very fine, especially if they concern details that can be answered quickly/easily."

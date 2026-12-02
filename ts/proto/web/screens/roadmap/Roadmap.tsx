@@ -22,7 +22,7 @@ import { useAction } from "../../parts/useAction.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
 import type { Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
-import type { ChatView } from "../chat/view.ts";
+import { type ChatView, heldRows } from "../chat/view.ts";
 import { AddPart } from "./AddPart.tsx";
 import { PartHolds, type Placing } from "./PartHolds.tsx";
 import { PartRow } from "./PartRow.tsx";
@@ -62,9 +62,9 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
   );
   const planned = new Set(parts.map((part) => part.task));
   const loose = groups.filter((group) => !planned.has(group.task.id));
-  const records = chat.items
-    .filter((item) => item.kind === "record")
-    .filter((item) => !item.replaced);
+  const records = heldRows(
+    chat.items.filter((item) => item.kind === "record").filter((item) => !item.replaced),
+  );
   const points = chat.points.filter((point) => point.state !== "settled");
   const placing: Placing = {
     targets: parts.filter((part) => part.state !== "dropped"),
@@ -148,7 +148,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
         <ListGroup
           title="No part"
           facts={[
-            apart.records.length > 0 && count(apart.records.length, "record"),
+            apart.records.length > 0 && count(apart.records.length, "entry", "entries"),
             apart.points.length > 0 && count(apart.points.length, "open point"),
           ]
             .filter(Boolean)

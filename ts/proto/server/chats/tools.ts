@@ -2,6 +2,7 @@ import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { area, decision, entry } from "../seed/drafts.ts";
 import type { ChatLog } from "./log.ts";
+import type { EntryNote } from "./noting.ts";
 import type { Finding, Proposable } from "./types.ts";
 
 // The role the session writes records and thread messages as.
@@ -14,8 +15,11 @@ export interface Note {
   readonly why: string;
   // Her words the record rests on; without them the session concluded it.
   readonly quote?: string;
-  // The earlier record this one replaces, with the entry it edits.
-  readonly replaces?: { readonly record: string; readonly entry: string };
+  // The entries of a decision about things that stand side by side; without them the record
+  // has one entry, with the record's title and text.
+  readonly entries?: readonly EntryNote[];
+  // The earlier record this one replaces, with its entries.
+  readonly replaces?: { readonly record: string; readonly entries: readonly string[] };
   // The open points the record settles.
   readonly settles?: readonly string[];
   // The part of the project the record belongs to.
@@ -117,11 +121,24 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         value,
         ...(findings.length > 0 ? { findings } : {}),
       }),
-    // Adds a decision with the entry it creates, or with the entry it edits where it replaces an
-    // earlier record, and confirms it with her words where it has them.
+    // Adds a decision with the entries it creates. Where it replaces an earlier record it edits
+    // the entries it corrects and retires the ones it leaves out. Confirms it with her words
+    // where it has them.
     async add(n: Note) {
       const [name, title, intro] = n.area;
-      const id = n.replaces?.entry ?? (await s.mint());
+      const old = n.replaces?.entries ?? [];
+      const given = n.entries ?? [
+        { ...(old[0] !== undefined ? { id: old[0] } : {}), title: n.title, text: n.text },
+      ];
+      const entries = await Promise.all(
+        given.map(async (each) => ({
+          ...each,
+          id: each.id ?? (await s.mint()),
+          base: each.id === undefined ? undefined : await s.base(each.id),
+        })),
+      );
+      const created = entries.filter((each) => each.base === undefined).map((each) => each.id);
+      const kept = new Set(entries.map((each) => each.id));
       const first = !log.events.some(
         (event) => event.kind === "call" && event.tool === "add" && event.area === title,
       );
@@ -131,31 +148,50 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
           {
             title: n.title,
             by: ROLE,
-            changes: [{ entry: id, action: n.replaces ? "edit" : "create" }],
+            changes: [
+              ...entries.map(({ id, base }) => ({
+                entry: id,
+                action: base === undefined ? "create" : "edit",
+              })),
+              ...old.filter((id) => !kept.has(id)).map((entry) => ({ entry, action: "retire" })),
+            ],
             ...(n.replaces ? { replaces: [n.replaces.record] } : {}),
             ...(n.quote ? { quote: { text: n.quote, where: "project chat", when } } : {}),
           },
           n.text,
           n.why,
         ),
-        entry(id, name, n.title, n.text, n.replaces ? { base: await s.base(id) } : {}),
-        ...(first && !n.replaces ? [area(name, title, intro, [id])] : []),
+        ...entries.map((each) =>
+          entry(each.id, name, each.title, each.text, each.base ? { base: each.base } : {}),
+        ),
+        ...(first && created.length > 0 ? [area(name, title, intro, created)] : []),
       );
       if (n.quote && !hold) await s.confirm(record, n.quote);
+      const [only] = entries;
       log.put({
         ...call,
         tool: "add",
         record,
-        entry: id,
+        entry: only?.id ?? "",
         ...(n.replaces ? { replaces: n.replaces.record } : {}),
         ...(n.settles?.length ? { settles: n.settles } : {}),
-        ...(n.part !== undefined ? { part: n.part } : {}),
+        ...(n.part !== undefined && entries.length === 1 ? { part: n.part } : {}),
         title: n.title,
+        ...(entries.length > 1
+          ? {
+              entries: entries.map(({ id, title: named, text, part }) => ({
+                id,
+                title: named,
+                text,
+                ...(part !== undefined ? { part } : {}),
+              })),
+            }
+          : {}),
         area: title,
         basis: n.quote ? "said" : "inferred",
         ...(n.follows ? { follows: n.follows } : {}),
       });
-      return record;
+      return { record, entries: entries.length > 1 ? entries.map((each) => each.id) : [] };
     },
     async reply(ref: string, thread: string, text: string) {
       await s.agent("reply", { thread, by: ROLE, text });

@@ -2,6 +2,7 @@ import { useRef } from "preact/hooks";
 import { checkAgain } from "../../api/chat.ts";
 import type { Shown } from "../../api/records.ts";
 import { Button } from "../../parts/Button.tsx";
+import { listed } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { useAction } from "../../parts/useAction.ts";
@@ -51,7 +52,10 @@ export function RecordLine({ project, item, shown, picked, onPick, watch, onChan
           onClick={onPick}
         >
           <standing.icon size={14} aria-label={standing.title} />
-          <span>{shown?.level1.title ?? ""}</span>
+          <span>
+            {shown?.level1.title ?? ""}
+            {item.entries.length > 1 && `: ${listed(item.entries.map((each) => each.title))}`}
+          </span>
           {standing.note && <span class="meta">{standing.note}</span>}
           {fresh && <span class="fresh">New</span>}
         </button>

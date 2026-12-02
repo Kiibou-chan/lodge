@@ -3,6 +3,7 @@ import type { Seeder } from "../seed/agent.ts";
 import type { TurnChecks } from "./checks.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
+import { type EntryNote, withEntries } from "./noting.ts";
 import { reviewRoadmap, sentBack } from "./review.ts";
 import { roadmapTooEarly, sessionCall } from "./session.ts";
 import { standing } from "./standing.ts";
@@ -131,7 +132,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
           checks.record(log, result.record, {
             quote,
             title: textOf(body, "title"),
-            text: textOf(body, "text"),
+            text: withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
             why: textOf(body, "why"),
             asked: log.events.flatMap((event) =>
               event.kind === "call" && event.tool === "open-point" && settles.has(event.id)
@@ -150,7 +151,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
         if (result.record !== undefined && quote === "")
           checks.assumed(log, result.record, {
             title: textOf(body, "title"),
-            text: textOf(body, "text"),
+            text: withEntries(textOf(body, "text"), body["entries"] as EntryNote[] | undefined),
             why: textOf(body, "why"),
             settled: saidTitles(log),
             preferences: inForce(log).map((each) => each.text),

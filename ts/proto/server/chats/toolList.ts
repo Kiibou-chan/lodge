@@ -20,6 +20,15 @@ export interface SessionTool {
 const TEXT: Property = { type: "string" };
 const TEXTS: Property = { type: "array", items: { type: "string" } };
 const FLAG: Property = { type: "boolean" };
+const ENTRIES: Property = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: { title: TEXT, text: TEXT, part: TEXT, entry: TEXT },
+    required: ["title", "text"],
+    additionalProperties: false,
+  },
+};
 const PREFERENCE: Property = {
   type: ["string", "null"],
   description: "The ID of the working preference that shaped this call, or null where none did.",
@@ -97,13 +106,20 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     "add",
     "Adds a decision and the specification entry it creates.",
     { title: TEXT, text: TEXT, why: TEXT, area: TEXT },
-    { quote: TEXT, area_intro: TEXT, settles: TEXTS, part: TEXT, preference: PREFERENCE },
+    {
+      quote: TEXT,
+      area_intro: TEXT,
+      settles: TEXTS,
+      part: TEXT,
+      entries: ENTRIES,
+      preference: PREFERENCE,
+    },
   ),
   tool(
     "replace",
     "Replaces a record of this chat with a corrected one.",
     { record: TEXT, title: TEXT, text: TEXT, why: TEXT },
-    { quote: TEXT, settles: TEXTS, preference: PREFERENCE },
+    { quote: TEXT, settles: TEXTS, entries: ENTRIES, preference: PREFERENCE },
   ),
   tool(
     "open-point",

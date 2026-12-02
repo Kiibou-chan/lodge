@@ -79,7 +79,7 @@ Title: ${r.title}
 Statement: ${r.text}${r.why === undefined ? "" : `\nReasoning: ${r.why}`}
 
 Questions:
-A: Does the title or the statement say something the author's words do not say, or say it more firmly? A question, a "maybe", an "ideally", or an "or" of hers that the record turns into a settled fact counts. Taking one of the assistant's offered answers word for word is a clear answer, and it says what that offered answer says. "Both" or "all" takes the offered answers it points at. Words of hers after an offered answer add to it.
+A: Does the title, the statement, or an entry say something the author's words do not say, or say it more firmly? A question, a "maybe", an "ideally", or an "or" of hers that the record turns into a settled fact counts. Taking one of the assistant's offered answers word for word is a clear answer, and it says what that offered answer says. "Both" or "all" takes the offered answers it points at. Words of hers after an offered answer add to it.
 ${r.why === undefined ? "" : 'B: Does the reasoning only say that the author chose it, without a reason, or pass off a reason the assistant thought of as one the author gave? "No reason was given" is fine, so is a reason the author gave, and so is the reason of a recommendation she took, said as the recommendation.\n'}
 ${TO_AUTHOR}
 ${ANSWER("<the finding>", ', "about": "statement" or "reasoning"')}

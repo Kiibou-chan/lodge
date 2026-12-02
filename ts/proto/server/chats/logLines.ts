@@ -216,6 +216,7 @@ export function lines(events: readonly ChatEvent[]) {
         return null;
       case "add": {
         titles.set(call.record, call.title);
+        for (const each of call.entries ?? []) titles.set(each.id, each.title);
         const into = call.part ?? (call.replaces && placed.get(call.replaces));
         if (into) placed.set(call.record, into);
         return call.replaces

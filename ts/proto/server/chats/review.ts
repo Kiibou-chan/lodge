@@ -36,7 +36,7 @@ export async function reviewRoadmap(
         fresh: part.state === "proposed",
         records: await Promise.all(
           recordsOf(log, part).map(async (each) => ({
-            text: await statement(each.record, each.title),
+            text: await statement(each.ref, each.title),
             also: each.also.flatMap((other) => names.get(other) ?? []),
           })),
         ),
@@ -59,7 +59,7 @@ export function sentBack(log: ChatLog, findings: readonly Found[], again = false
     ...findings.map(
       (each) => `- ${each.part ?? ""} "${names.get(each.part ?? "") ?? ""}": ${each.text}`,
     ),
-    "Fix what you agree with, and leave what you find wrong. Where a finding comes from one record that says what two parts build, fix the record and not the part's line: replace it with a record for the one part and add a record for the other, or where it cannot be told apart, put it into the other part as well with share. Change a part in place with part-edit, part-move, and place; or call withdraw-parts, which takes back every part you named, and name them again. A part's line says only what the part is: a finding is never answered by a sentence in the line about a record, another part, or the check. Then propose the roadmap again.",
+    "Fix what you agree with, and leave what you find wrong. Where a finding comes from one record that says what two parts build, fix the record and not the part's line: replace it with entries, one for what each part builds and each in its part, or where it cannot be cut, put it into the other part as well with share. Change a part in place with part-edit, part-move, and place; or call withdraw-parts, which takes back every part you named, and name them again. A part's line says only what the part is: a finding is never answered by a sentence in the line about a record, another part, or the check. Then propose the roadmap again.",
     again
       ? "This is the last time the proposal comes back: what the check finds after this is shown to the author on the part, so a finding you find wrong may stay."
       : "The proposal comes back once more where the check still finds something.",

@@ -118,6 +118,14 @@ type Call =
       // The part of the project the record belongs to.
       readonly part?: string;
       readonly title: string;
+      // The entries of a decision that creates or edits more than one, each with its text and
+      // the part it belongs to.
+      readonly entries?: readonly {
+        readonly id: string;
+        readonly title: string;
+        readonly text: string;
+        readonly part?: string;
+      }[];
       readonly area: string;
       readonly basis: "said" | "inferred";
     } & Following)

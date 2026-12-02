@@ -1,6 +1,7 @@
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
 import { type CheckRun, checksOf } from "./checks.ts";
+import { heldOf } from "./entries.ts";
 import { noticeOf, passingPlaces } from "./notices.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
 import { draftOf } from "./pointDrafts.ts";
@@ -65,15 +66,38 @@ export type LookedUp = Placed & {
   readonly kind: "looked-up";
   readonly sources: { readonly how: LookUp; readonly text: string }[];
 };
+// One entry of a record, as a part holds it: under the record's ID where the record has one
+// entry, under its own where it has several, and then with its text.
+interface Entry {
+  readonly key: string;
+  readonly title: string;
+  readonly text: string | null;
+  // The part of the project that holds it, and the further parts it belongs to as well.
+  readonly part: string | null;
+  readonly also: readonly string[];
+}
+// An entry of a standing record as a list shows it: with the record it came from, and with the
+// record's title where the record has several entries.
+export interface Held extends Entry {
+  readonly card: Recorded;
+  readonly of: string | null;
+}
+export const heldRows = (cards: readonly Recorded[]): readonly Held[] =>
+  cards.flatMap((card) =>
+    card.entries.map((entry) => ({
+      ...entry,
+      card,
+      of: card.entries.length > 1 ? card.title : null,
+    })),
+  );
 // A record the session added, where it came up.
 export type Recorded = Placed & {
   readonly kind: "record";
   readonly record: string;
   readonly title: string;
-  // The part of the project that holds it, and the further parts it belongs to as well.
-  readonly part: string | null;
-  readonly also: readonly string[];
-  // The title of the area its entry stands in.
+  // Its entries: one, or several where it is about things that stand side by side.
+  readonly entries: readonly Entry[];
+  // The title of the area its entries stand in.
   readonly area: string;
   readonly basis: "said" | "inferred";
   readonly seen: boolean;
@@ -196,6 +220,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     }
     if (event.tool === "add") {
       titles.set(event.record, event.title);
+      for (const each of event.entries ?? []) titles.set(each.id, each.title);
       if (event.replaces) replaced.add(event.replaces);
     }
     if (event.tool === "retract") retracted.add(event.proposal);
@@ -218,7 +243,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       return `“${titles.get(first ?? "") ?? points.get(first ?? "")?.text ?? ""}”`;
     const records = ids.filter((id) => titles.has(id)).length;
     return [
-      records > 0 && count(records, "record"),
+      records > 0 && count(records, "entry", "entries"),
       ids.length > records && count(ids.length - records, "open point"),
     ]
       .filter(Boolean)
@@ -319,8 +344,13 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           at,
           record: event.record,
           title: event.title,
-          part: roadmap.ofRecord.get(event.record) ?? null,
-          also: roadmap.alsoOf.get(event.record) ?? [],
+          entries: heldOf(event).map(({ key, title }) => ({
+            key,
+            title,
+            text: event.entries?.find((each) => each.id === key)?.text ?? null,
+            part: roadmap.ofRecord.get(key) ?? null,
+            also: roadmap.alsoOf.get(key) ?? [],
+          })),
           area: event.area,
           basis: event.basis,
           seen: shown.has(id),

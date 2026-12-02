@@ -4,7 +4,7 @@ import { Link } from "wouter-preact";
 import { Button } from "../../parts/Button.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { chatPath } from "../../parts/taskPaths.ts";
-import type { Point, Recorded } from "../chat/view.ts";
+import type { Held, Point } from "../chat/view.ts";
 
 // A part a record or an open point can be moved to.
 interface Target {
@@ -22,7 +22,7 @@ export interface Placing {
 }
 interface Props {
   readonly project: string;
-  readonly records: readonly Recorded[];
+  readonly records: readonly Held[];
   // Open points that are not settled.
   readonly points: readonly Point[];
   // The part these belong to; null where they belong to none.
@@ -76,7 +76,7 @@ function MoveTo({
 }
 
 // The other parts a record belongs to as well, seen from one of its parts.
-function Shared({ record, part, placing }: Pick<Props, "part" | "placing"> & { record: Recorded }) {
+function Shared({ record, part, placing }: Pick<Props, "part" | "placing"> & { record: Held }) {
   const names = [record.part, ...record.also]
     .filter((each) => each !== part)
     .flatMap((each) => placing.targets.find((target) => target.id === each)?.name ?? []);
@@ -93,12 +93,13 @@ export function PartHolds({ project, records, points, part, placing }: Props) {
         <Section title={`Recorded · ${records.length}`}>
           <ul class="part-refs">
             {records.map((each) => (
-              <li key={each.id} class="hold">
+              <li key={each.key} class="hold">
                 <span>
-                  <Ref project={project} id={each.record} title={each.title} />
+                  <Ref project={project} id={each.key} title={each.title} />
+                  {each.of !== null && <span class="meta"> · {each.of}</span>}
                   <Shared record={each} part={part} placing={placing} />
                 </span>
-                <MoveTo item={each.record} about={each.title} part={part} placing={placing} />
+                <MoveTo item={each.key} about={each.title} part={part} placing={placing} />
               </li>
             ))}
           </ul>

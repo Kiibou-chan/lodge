@@ -370,6 +370,14 @@
   color: var(--ink-soft);
   font-style: italic;
 }
+.detail-entries ul {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--line);
+  list-style: none;
+}
 .detail-moves .btn {
   font-size: var(--text-small);
 }

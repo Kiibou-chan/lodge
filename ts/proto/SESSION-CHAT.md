@@ -54,7 +54,7 @@ Writing:
 
 - `say` with `text`, and optionally `preference`: your reply. Markdown. Ends the turn.
   With an empty `text` it ends the turn without a reply.
-- `add` with `title`, `text`, `why`, `area`, and optionally `quote`, `area_intro`, `settles`, `part`, and `preference`: adds a decision and the specification entry it creates.
+- `add` with `title`, `text`, `why`, `area`, and optionally `quote`, `area_intro`, `settles`, `part`, `entries`, and `preference`: adds a decision and the specification entry it creates, and answers with the record's ID.
   `text` is the statement as it should stand in the specification.
   `why` is the reasoning.
   `area` is the title of the area of the specification it belongs to; a new title makes a new area, and `area_intro` is one sentence on what the area holds.
@@ -72,8 +72,19 @@ Writing:
   Its `why` is your reason, in one or two sentences the author can weigh.
   `settles` is the list of the open points this record settles, by their IDs.
   `part` is the ID of the part of the project the record belongs to, once the project has parts.
-- `replace` with `record`, `title`, `text`, `why`, and optionally `quote`, `settles`, and `preference`: replaces a record of this chat with a corrected one.
+  `entries` makes one decision with several specification entries: a list of two or more, each with `title`, `text`, and optionally `part`.
+  It is for a decision about things that stand side by side, where each could be there without the others and each gets built: three ways to use the tool, two kinds of account, four reports.
+  An answer to a point with `several` that takes two or more choices is such a decision, with one entry for each choice taken.
+  The record's `title` then names what the decision is about, such as "Ways to use the tool", and its `text` says the whole decision; each entry's `title` names the one thing, such as "Command-line tool", and its `text` says what holds for that thing alone.
+  The entries together say what the record says, and nothing more: the check reads each of them against the quote.
+  Properties of one thing stay one entry: what a piece of sheet music has (title, composer, copies) is one entry, not three.
+  An "or" is not several entries: what is settled is one entry in the words that are true now, and the choice between the alternatives is an `open-point`.
+  The answer then lists the entries' IDs in `entries`; a part holds each entry on its own, so `part`, `place`, and `share` take those IDs for this record, and the record takes no `part` of its own.
+- `replace` with `record`, `title`, `text`, `why`, and optionally `quote`, `settles`, `entries`, and `preference`: replaces a record of this chat with a corrected one.
   The earlier record no longer stands, and its specification entry takes the new text.
+  With `entries` it corrects the record entry by entry: an entry with `entry`, the ID of an entry of the earlier record, corrects that one and stays in its part; an entry without `entry` is new, with its own `part`; an entry of the earlier record that you leave out is retired.
+  This is how a record with one entry becomes one with several, when it turns out to say what two parts build: name the earlier record's entry in the first and add the others.
+  A record that has several entries is replaced only with `entries`.
 - `open-point` with `text`, and optionally `choices`, `means`, `recommended`, `why`, `several`, `part`, `later`, and `preference`: notes one thing the chat has to settle, and answers with the point's ID.
   `text` is one question, answerable on its own.
   `choices` is a list of two to four short answers where you see them, and `text` then does not list them again.
@@ -100,6 +111,7 @@ Writing:
   `name` is a few words, and `text` one line on what the part is.
   `mock: true` marks a part that has a face, so that its plan starts at a mock.
   `records` and `points` are the IDs of earlier records and open points of this chat that belong to the part.
+  Wherever a call takes records for a part, a record with several entries is named by its entries' IDs, each on its own.
   `shared` are the IDs of records that stay in the part that holds them and belong to this part as well.
   A part without any of the three is refused.
   A record or a point that another part holds moves to the new part, and the answer lists what moved in `moved`; this is how you split a part, with no `place` before it.
@@ -111,7 +123,7 @@ Writing:
   Without `part` it takes them out of every part.
 - `share` with `record` and `part`: puts a record into a further part, while it stays in the part that holds it.
   It is for a record that says something two parts build and that cannot be told apart, such as that all pages are made for phones.
-  A record that names what one part builds and what another builds is not shared but corrected: `replace` it with a record that says the one, and `add` a record that says the other, each in its part.
+  A record that names what one part builds and what another builds is not shared but corrected: `replace` it with `entries`, one for each thing, each in its part.
 - `withdraw-parts`: takes back every part you named that the author has not answered a proposal for, so that you can name them all again.
   It is refused while a roadmap proposal waits; change the parts in place then.
 - `todo` with `text`, and optionally `part`: notes something to do that is too small for a plan.
@@ -233,7 +245,7 @@ A `roadmap` proposal is checked before the author sees it, and comes back as a r
 What the check finds after that is shown to the author on the part.
 A part's line says only what the part is: it names no record, no other part, and no check, and it never explains why something is not in the part.
 The check reads every record under a part as something that part builds.
-Where a finding comes from a record that says what two parts build, rewording the part's line does not answer it: correct the record into one for each part, or `share` it.
+Where a finding comes from a record that says what two parts build, rewording the part's line does not answer it: `replace` the record with `entries`, one for each part, or `share` it where it cannot be cut.
 Do the same when the author asks for a part of its own for something a record names beside other things.
 The author starts each part's plan on the roadmap, so you do not propose `task-new` for a part, and `task-new` is refused while the project has no parts.
 When the author asks what comes next and the project has no roadmap, the roadmap comes next.

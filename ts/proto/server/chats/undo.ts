@@ -1,5 +1,6 @@
 import type { Seeder } from "../seed/agent.ts";
 import { decision } from "../seed/drafts.ts";
+import { heldOf } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
 import { standing } from "./standing.ts";
 import type { ChatEvent, Fresh } from "./types.ts";
@@ -236,7 +237,7 @@ export async function takeBack(
     decision(
       {
         title,
-        changes: [{ entry: record.entry, action: "retire" }],
+        changes: heldOf(record).map(({ entry }) => ({ entry, action: "retire" })),
         replaces: [record.record],
       },
       `“${record.title}” no longer applies. No record replaces it.`,

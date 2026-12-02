@@ -9,7 +9,7 @@ import { sentence } from "../../parts/sentence.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
 import { stepOf, type Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
-import type { Point, Recorded } from "../chat/view.ts";
+import type { Held, Point } from "../chat/view.ts";
 import { type PartFields, PartForm } from "./PartForm.tsx";
 import { PartHolds, type Placing } from "./PartHolds.tsx";
 import type { DragOrder } from "./useDragOrder.ts";
@@ -29,7 +29,7 @@ interface Props {
   readonly part: Part;
   // Its place on the list; null for a part that is not on it.
   readonly number: number | null;
-  readonly records: readonly Recorded[];
+  readonly records: readonly Held[];
   // Its open points that are not settled.
   readonly points: readonly Point[];
   // Its plan with the plan's tasks, once one was created and read.
@@ -96,9 +96,9 @@ export function PartRow(props: Props) {
         )}
         <span class="meta part-counts">
           {[
-            records.length > 0 && count(records.length, "record"),
+            records.length > 0 && count(records.length, "entry", "entries"),
             points.length > 0 && count(points.length, "open point"),
-            bare && "No records or open points",
+            bare && "No entries or open points",
             checked.length > 0 && count(checked.length, "finding"),
           ]
             .filter(Boolean)

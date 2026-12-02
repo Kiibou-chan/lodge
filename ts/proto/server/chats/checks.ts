@@ -1,6 +1,7 @@
 import type { Seeder } from "../seed/agent.ts";
 import type { AssumedAsked, Checkers, PointAsked, RecordAsked } from "./checkers.ts";
 import type { ChatLog } from "./log.ts";
+import { withEntries } from "./noting.ts";
 import type { ChatEvent, Verdict } from "./types.ts";
 
 type Events = readonly ChatEvent[];
@@ -188,7 +189,9 @@ export function turnChecks(checkers: Checkers | undefined) {
         provenance: false,
       });
       const { title, statement } = shown["level1"] as { title: string; statement: string };
-      const found = await checkers.record({ quote: last.quote, title, text: statement, asked: [] });
+      const added = calls(log.events).find((call) => call.tool === "add" && call.record === record);
+      const text = withEntries(statement, added?.tool === "add" ? added.entries : undefined);
+      const found = await checkers.record({ quote: last.quote, title, text, asked: [] });
       if (!holds(found)) await seeder.confirm(record, last.quote);
       log.put({
         kind: "call",

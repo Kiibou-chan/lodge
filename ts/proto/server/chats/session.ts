@@ -1,6 +1,8 @@
 import type { Followed } from "../preferences/types.ts";
 import { combining } from "./choices.ts";
+import { heldOf, standingRecords } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
+import { entriesIn } from "./noting.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
@@ -63,11 +65,19 @@ export async function sessionCall(
   };
   // The part a call names, where it names one.
   const part = () => (body["part"] == null ? undefined : partOf(log, body["part"]).id);
-  // The ID of a record of this chat, or a refusal.
+  // What a part holds of this chat's records, or a refusal: the ID of a record with one entry,
+  // or of one entry of a record with several.
   const record = (id: string) => {
-    if (!log.events.some((e) => e.kind === "call" && e.tool === "add" && e.record === id))
-      throw new Error(`no record ${id} of this chat`);
-    return id;
+    const standing = standingRecords(log.events);
+    if (standing.some((each) => heldOf(each).some((held) => held.key === id))) return id;
+    const whole = standing.find((each) => each.record === id);
+    if (whole)
+      throw new Error(
+        `record ${id} has several entries, and a part holds each on its own: name ${heldOf(whole)
+          .map((held) => held.key)
+          .join(", ")}`,
+      );
+    throw new Error(`no record or entry ${id} stands in this chat`);
   };
   switch (tool) {
     case "part": {
@@ -256,18 +266,26 @@ export async function sessionCall(
       const area = replaced?.area ?? text("area");
       const intro = typeof body["area_intro"] === "string" ? body["area_intro"] : `About: ${area}.`;
       const quote = body["quote"];
-      const record = await tools.add({
+      const entries = entriesIn(body["entries"], (id) => partOf(log, id).id, replaced);
+      if (entries && entries.length > 1 && part() !== undefined)
+        throw new Error('a record with several entries takes no "part": give each entry its own');
+      const [only] = entries ?? [];
+      const made = await tools.add({
         area: [slug(area), area, intro],
         title: text("title"),
         text: text("text"),
         why: text("why"),
         ...(typeof quote === "string" && quote !== "" ? { quote } : {}),
-        ...(replaced ? { replaces: { record: replaced.record, entry: replaced.entry } } : {}),
+        ...(entries ? { entries } : {}),
+        ...(replaced
+          ? { replaces: { record: replaced.record, entries: heldOf(replaced).map((h) => h.entry) } }
+          : {}),
         settles: texts("settles").map(point),
         ...(part() !== undefined ? { part: part() as string } : {}),
+        ...(entries?.length === 1 && only?.part !== undefined ? { part: only.part } : {}),
         follows,
       });
-      return { record };
+      return made.entries.length > 0 ? made : { record: made.record };
     }
     case "reply": {
       const thread = text("thread");

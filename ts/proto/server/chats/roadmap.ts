@@ -1,4 +1,5 @@
 import type { Seeder } from "../seed/agent.ts";
+import { heldOf, standingRecords } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
 import { suggestedName } from "./naming.ts";
 import { openPoints, waitingPoints } from "./points.ts";
@@ -23,7 +24,7 @@ export function partOf(log: ChatLog, id: unknown): Part {
 // The records and open points of a chat among these IDs, or a refusal.
 function itemsOf(log: ChatLog, ids: unknown): readonly string[] {
   const known = new Set([
-    ...callsOf(log, "add").map((each) => each.record),
+    ...standingRecords(log.events).flatMap((each) => heldOf(each).map((held) => held.key)),
     ...callsOf(log, "open-point").map((each) => each.id),
   ]);
   if (!Array.isArray(ids) || ids.length === 0 || ids.some((id) => !known.has(id)))
@@ -35,18 +36,18 @@ export const planned = (log: ChatLog, task: string) => {
   const made = callsOf(log, "part-plan").find((each) => each.task === task);
   return made ? partOf(log, made.part) : null;
 };
-// The records of the chat that belong to a part and still stand, each with the other parts it
-// belongs to as well.
+// What a part holds of the chat's standing records, entry by entry, each with the other parts
+// it belongs to as well. `ref` is what shows it: the record, or the entry of a record with several.
 export function recordsOf(log: ChatLog, part: Part) {
-  const added = callsOf(log, "add");
-  const replaced = new Set(added.map((each) => each.replaces));
   const { ofRecord, alsoOf } = standing(log);
-  return added.flatMap((each) => {
-    const all = [ofRecord.get(each.record) ?? "", ...(alsoOf.get(each.record) ?? [])];
-    return !replaced.has(each.record) && all.includes(part.id)
-      ? [{ ...each, also: all.filter((other) => other !== "" && other !== part.id) }]
-      : [];
-  });
+  return standingRecords(log.events).flatMap((added) =>
+    heldOf(added).flatMap(({ key, record, title }) => {
+      const all = [ofRecord.get(key) ?? "", ...(alsoOf.get(key) ?? [])];
+      return all.includes(part.id)
+        ? [{ record, ref: key, title, also: all.filter((id) => id !== "" && id !== part.id) }]
+        : [];
+    }),
+  );
 }
 
 // The open points of a part, which its plan has to settle.

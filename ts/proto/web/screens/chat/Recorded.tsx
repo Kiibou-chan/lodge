@@ -4,7 +4,7 @@ import { count } from "../../parts/count.ts";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { RecordDetail } from "./RecordDetail.tsx";
 import { standingOf } from "./standing.ts";
-import type { Recorded as Card, ChatView, Proposed } from "./view.ts";
+import { type ChatView, type Held, heldRows, type Proposed } from "./view.ts";
 
 const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
   asks: "Waiting for your answer",
@@ -32,33 +32,46 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
   const proposals = chat.items
     .filter((item) => item.kind === "action")
     .filter((item) => item.operation !== "roadmap" || item.state !== "asks");
-  const inPart = (card: Card, part: string) => card.part === part || card.also.includes(part);
-  const parts = chat.roadmap.parts.filter((part) => cards.some((card) => inPart(card, part.id)));
+  const held = heldRows(cards);
+  const inPart = (row: Held, part: string) => row.part === part || row.also.includes(part);
+  const parts = chat.roadmap.parts.filter((part) => held.some((row) => inPart(row, part.id)));
+  const names = new Map(chat.roadmap.parts.map((part) => [part.id, part.name]));
   const [by, setBy] = useRemembered<"part" | "area">("recorded/by", "part");
-  // By part once the project has parts; the records of no part come last.
-  const groups: readonly { title: string; cards: readonly Card[] }[] =
+  // By part once the project has parts; what belongs to no part comes last.
+  const groups: readonly { title: string; rows: readonly Held[] }[] =
     by === "part" && parts.length > 0
       ? [
           ...parts.map((part) => ({
             title: part.name,
-            cards: cards.filter((card) => inPart(card, part.id)),
+            rows: held.filter((row) => inPart(row, part.id)),
           })),
-          { title: "No part", cards: cards.filter((card) => card.part === null) },
-        ].filter((group) => group.cards.length > 0)
+          { title: "No part", rows: held.filter((row) => row.part === null) },
+        ].filter((group) => group.rows.length > 0)
       : [...new Set(cards.map((card) => card.area))].map((area) => ({
           title: area,
-          cards: cards.filter((card) => card.area === area),
+          rows: held.filter((row) => row.card.area === area),
         }));
+  // A record that is open shows once, under the first of its rows.
+  const first = new Map<string, Held>();
+  for (const each of groups.flatMap((group) => group.rows))
+    if (!first.has(each.card.id)) first.set(each.card.id, each);
   const open = cards.filter((card) => {
     const shown = records.get(card.record);
     return shown?.confirmable === true;
   }).length;
   const unseen = cards.filter((card) => !card.seen).length;
-  const row = (card: Card) => {
+  const row = (group: string, held: Held) => {
+    const { card } = held;
     const shown = records.get(card.record);
     const standing = standingOf(card, shown);
+    const lead =
+      first.get(card.id) === held && groups.find((g) => g.rows.includes(held))?.title === group;
     return (
-      <li key={card.id} id={`beside-${card.id}`} data-open={picked === card.id || undefined}>
+      <li
+        key={held.key}
+        id={lead ? `beside-${card.id}` : undefined}
+        data-open={picked === card.id || undefined}
+      >
         <button
           type="button"
           class="recorded-row"
@@ -67,11 +80,20 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
           onClick={() => onPick(picked === card.id ? null : card.id)}
         >
           <standing.icon size={14} aria-label={standing.title} />
-          <span>{shown?.level1.title ?? ""}</span>
+          <span>
+            {held.of === null ? (shown?.level1.title ?? "") : held.title}
+            {held.of !== null && <span class="meta"> · {held.of}</span>}
+          </span>
           {!card.seen && <span class="fresh">New</span>}
         </button>
-        {picked === card.id && shown && (
-          <RecordDetail project={chat.project} item={card} shown={shown} onChanged={onChanged} />
+        {picked === card.id && lead && shown && (
+          <RecordDetail
+            project={chat.project}
+            item={card}
+            shown={shown}
+            parts={names}
+            onChanged={onChanged}
+          />
         )}
       </li>
     );
@@ -109,9 +131,9 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
       {groups.map((group) => (
         <section key={group.title}>
           <h3>
-            {group.title} <span class="meta">{group.cards.length}</span>
+            {group.title} <span class="meta">{group.rows.length}</span>
           </h3>
-          <ul class="recorded-rows">{group.cards.map(row)}</ul>
+          <ul class="recorded-rows">{group.rows.map((each) => row(group.title, each))}</ul>
         </section>
       ))}
       {proposals.length > 0 && (

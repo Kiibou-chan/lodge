@@ -1,0 +1,31 @@
+import type { ChatEvent } from "../../api/chat.ts";
+
+type Added = Extract<ChatEvent, { tool: "add" }>;
+// One entry of a record, as a part holds it. A record with one entry is held under the record's
+// own ID, an entry of a record with several under the entry's. The server reads the same
+// (server/chats/entries.ts).
+export interface Held {
+  readonly key: string;
+  readonly entry: string;
+  readonly record: string;
+  readonly title: string;
+  readonly part?: string;
+}
+export const heldOf = (add: Added): readonly Held[] =>
+  add.entries
+    ? add.entries.map(({ id, title, part }) => ({
+        key: id,
+        entry: id,
+        record: add.record,
+        title,
+        ...(part !== undefined ? { part } : {}),
+      }))
+    : [
+        {
+          key: add.record,
+          entry: add.entry,
+          record: add.record,
+          title: add.title,
+          ...(add.part !== undefined ? { part: add.part } : {}),
+        },
+      ];

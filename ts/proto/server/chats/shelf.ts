@@ -57,7 +57,7 @@ export async function seedShelfChat(s: Seeder): Promise<ChatLog> {
     why: "She named the members as the only users.",
     quote: "Only members.",
   });
-  const link = await tools.add({
+  const { record: link } = await tools.add({
     area: members,
     title: "A member signs in with a link sent by email",
     text: "A member signs in with a link sent to their email address; there is no password.",

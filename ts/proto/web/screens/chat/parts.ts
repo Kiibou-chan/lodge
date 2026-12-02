@@ -1,4 +1,5 @@
 import type { ChatEvent, PartStanding } from "../../api/chat.ts";
+import { heldOf } from "./entries.ts";
 
 // One part of the project, as the roadmap lists it.
 export interface Part {
@@ -45,6 +46,8 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
   const ofRecord = new Map<string, string>();
   const ofPoint = new Map<string, string>();
   const alsoOf = new Map<string, readonly string[]>();
+  // What each entry is held as: its record's ID, or its own where the record has several.
+  const heldAs = new Map<string, string>();
   const share = (record: string, part: string) => {
     const also = alsoOf.get(record) ?? [];
     if (ofRecord.get(record) !== part && !also.includes(part)) alsoOf.set(record, [...also, part]);
@@ -166,14 +169,22 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
         for (const part of event.parts) change(part, { state: "proposed" });
         open.add(event.proposal);
         break;
-      case "add": {
-        records.add(event.record);
-        const part = event.part ?? (event.replaces && ofRecord.get(event.replaces));
-        if (part) ofRecord.set(event.record, part);
-        for (const also of (event.replaces && alsoOf.get(event.replaces)) || [])
-          share(event.record, also);
+      // An entry stays in its part when a later record corrects it, whatever holds it then.
+      case "add":
+        for (const held of heldOf(event)) {
+          records.add(held.key);
+          const before = heldAs.get(held.entry);
+          heldAs.set(held.entry, held.key);
+          const part = held.part ?? (before === undefined ? undefined : ofRecord.get(before));
+          const also = (before === undefined ? undefined : alsoOf.get(before)) ?? [];
+          if (before !== undefined && before !== held.key) {
+            ofRecord.delete(before);
+            alsoOf.delete(before);
+          }
+          if (part !== undefined) hold(held.key, part);
+          for (const each of also) share(held.key, each);
+        }
         break;
-      }
       case "open-point":
         if (event.part) ofPoint.set(id, event.part);
         break;
