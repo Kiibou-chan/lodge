@@ -502,6 +502,11 @@ The first version, built from the sketch she called "a good start".
 - **A waiting roadmap proposal stands for the parts as they are when she answers**: a change to a proposed part and a further part the session names both join it, so nothing is proposed twice.
   Before, a part named after the proposal was left out of it, and the session could not change a proposed part at all while the proposal waited.
   A change to a part removes what the check found about it; the waiting proposal then says how many changes its parts took since the check, and "Check again" runs it once more.
+- **A session splits a part with one call**: `part` takes records and open points that another part holds and moves them, and answers with what moved.
+  A point that waits for a part not named yet is opened without a part and named in the new part's `points`; the answer to `open-point` says so.
+  Before, both were refused, and the refusals did not say what to call: in a real chat a split took five refused calls, with each point opened under the wrong part, taken out, and put into the new one.
+  A session's call that takes something out of its part only on its way into another gets no line in the chat (`passingPlaces` in `web/screens/chat/notices.ts`).
+  Real turn, on a made-up repair café: asked to split the first part in two and to note what the new part's plan has to settle, the session made one `open-point`, one `part`, one `part-edit`, and one `part-move`, with no call refused.
 
 Real turn for the revision, on the made-up tool shed: asked, while the proposal waited, to rename the third part, do the opening days second, and add a part for the damage ledger, the session made one `part-edit`, one `part-move`, one record, and one `part`, and ended the turn without a reply and without a second proposal.
 

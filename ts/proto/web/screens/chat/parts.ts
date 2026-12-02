@@ -65,8 +65,15 @@ export function roadmapOf(events: readonly ChatEvent[]): Roadmap {
           notes: [],
         });
         order.push(id);
-        for (const record of event.records ?? []) ofRecord.set(record, id);
-        for (const point of event.points ?? []) ofPoint.set(point, id);
+        // What a part takes from another outdates what a check found about that one.
+        for (const record of event.records ?? []) {
+          change(ofRecord.get(record) ?? "", { notes: [] });
+          ofRecord.set(record, id);
+        }
+        for (const point of event.points ?? []) {
+          change(ofPoint.get(point) ?? "", { notes: [] });
+          ofPoint.set(point, id);
+        }
         break;
       case "parts-withdraw":
         for (const part of event.parts) parts.delete(part);

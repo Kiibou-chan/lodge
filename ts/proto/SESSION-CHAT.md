@@ -86,8 +86,8 @@ Writing:
   `part` is the ID of the part the point belongs to.
   `later: true` leaves the point for when its part is planned: the page keeps it at its part, out of the form, and puts it into the form when the author starts that part's plan or takes it up.
   A point may wait when every one of its answers leaves the project's parts and their order the same, such as which database a part uses; a point whose answer could add a part, take one away, or change the order is asked now.
-  Before the project has parts, a point that waits takes no `part`; give it to its part with `points` when you name the parts, since a roadmap is not proposed while a waiting point belongs to no part.
-  Once the project has parts, a point that waits needs `part`.
+  A point that waits for a part you have not named yet takes no `part`: open it first, then name its ID in `points` of the `part` call that names the part.
+  A roadmap is not proposed while a waiting point belongs to no part.
   An answer holds the choices taken, and the author's own words where some were added, one per line.
   The page shows the open points as a form to answer in.
   Every question that settles something is an `open-point`, and outside a discussion a reply holds no question: it may say that points are open, never ask them again.
@@ -100,7 +100,9 @@ Writing:
   `name` is a few words, and `text` one line on what the part is.
   `mock: true` marks a part that has a face, so that its plan starts at a mock.
   `records` and `points` are the IDs of earlier records and open points of this chat that belong to the part.
-  A part without either is refused, and so is a record or a point that another part holds already.
+  A part without either is refused.
+  A record or a point that another part holds moves to the new part, and the answer lists what moved in `moved`; this is how you split a part, with no `place` before it.
+  What the new part's plan has to settle and the chat does not hold yet is an `open-point` with `later: true` and no `part`, opened before the `part` call and named in its `points`.
   The order of your `part` calls is the order you propose to do the parts in.
 - `part-edit` with `part`, and at least one of `name`, `text`, and `mock`: changes a part in place.
 - `part-move` with `part` and `before`: puts a part before the part `before` names, or last where `before` is left out.

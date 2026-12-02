@@ -1,6 +1,36 @@
 import type { ChatEvent } from "../../api/chat.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
+
+// The calls of a session that took records and open points out of their part only on their way
+// into another: each of them is in a part again before anyone else acts. Such a call gets no line.
+export function passingPlaces(events: readonly ChatEvent[]): ReadonlySet<string> {
+  const passing = new Set<string>();
+  // The items each such call still has outside every part.
+  const out = new Map<string, Set<string>>();
+  for (const event of events) {
+    if (event.by !== "session") {
+      out.clear();
+      continue;
+    }
+    if (event.kind !== "call") continue;
+    const taken =
+      event.tool === "part"
+        ? [...(event.records ?? []), ...(event.points ?? [])]
+        : event.tool === "place" && event.part !== null
+          ? event.items
+          : [];
+    for (const [call, items] of out) {
+      for (const item of taken) items.delete(item);
+      if (items.size === 0) {
+        passing.add(call);
+        out.delete(call);
+      }
+    }
+    if (event.tool === "place" && event.part === null) out.set(event.id, new Set(event.items));
+  }
+  return passing;
+}
 // What a quiet line says about a call made beside the conversation, given the title of the
 // record, the text of the point, or the name of the part it concerns, and for records and points
 // that were moved the name of the part they went to.

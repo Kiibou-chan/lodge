@@ -1,7 +1,7 @@
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
 import { type CheckRun, checksOf } from "./checks.ts";
-import { noticeOf } from "./notices.ts";
+import { noticeOf, passingPlaces } from "./notices.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
 import { draftOf } from "./pointDrafts.ts";
 
@@ -226,6 +226,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   const items: ChatItem[] = [];
   // Where the items stood when the person last wrote or answered.
   let lastOwn = -1;
+  const passing = passingPlaces(events);
   for (const event of events) {
     const { id, at } = event;
     // The server reads a turn's start the same way (server/chats/instead.ts).
@@ -408,7 +409,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
                   ? names.get(event.part ?? "")
                   : titles.get(record);
         const to = event.tool === "place" ? names.get(event.part ?? "") : "";
-        const text = noticeOf(event, about ?? "", to);
+        const text = passing.has(id) ? null : noticeOf(event, about ?? "", to);
         if (text) items.push({ kind: "notice", id, at, text });
       }
     }

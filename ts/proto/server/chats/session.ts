@@ -73,22 +73,20 @@ export async function sessionCall(
     case "part": {
       const records = texts("records").map(record);
       const points = texts("points").map(point);
-      // A part the session names rests on something the chat holds, and on nothing twice.
+      // A part the session names rests on something the chat holds.
       if (records.length + points.length === 0)
         throw new Error(
-          'a part rests on at least one record or open point of this chat: add the record or open the point first, and name it in "records" or "points"',
+          'a part rests on at least one record or open point of this chat: name them in "records" or "points". For something the part\'s plan has to settle that the chat does not hold yet, call open-point with "later": true and without "part" first, then name the ID it answers with in "points" here',
         );
+      // What another part held moves here, since a record or an open point is in one part only.
       const { ofRecord, ofPoint } = standing(log);
-      const held = [
+      const moved = [
         ...records.filter((id) => ofRecord.has(id)),
         ...points.filter((id) => ofPoint.has(id)),
       ];
-      if (held.length > 0)
-        throw new Error(
-          `${held.join(", ")} ${held.length === 1 ? "is" : "are"} in another part already: a record or an open point is in one part only`,
-        );
       const { name, mock } = { name: text("name"), mock: body["mock"] === true };
-      return { part: tools.part({ name, text: text("text"), mock, records, points }).id };
+      const made = tools.part({ name, text: text("text"), mock, records, points }).id;
+      return moved.length > 0 ? { part: made, moved } : { part: made };
     }
     case "part-edit": {
       const how = {
@@ -149,21 +147,23 @@ export async function sessionCall(
           `the choice "${both}" takes other choices together: leave it out and give "several": true, so that the author takes each one that applies`,
         );
       const later = body["later"] === true;
-      // Once the project has parts, a point that waits says which part's plan it waits for.
-      if (later && part() === undefined && standing(log).parts.length > 0)
-        throw new Error('a point that waits belongs to a part: give "part"');
-      return {
-        point: tools.openPoint(text("text"), {
-          choices,
-          recommended: recommended as string | undefined,
-          why: recommended === undefined ? undefined : text("why"),
-          means,
-          several: body["several"] === true,
-          part: part(),
-          later,
-          follows,
-        }).id,
-      };
+      const made = tools.openPoint(text("text"), {
+        choices,
+        recommended: recommended as string | undefined,
+        why: recommended === undefined ? undefined : text("why"),
+        means,
+        several: body["several"] === true,
+        part: part(),
+        later,
+        follows,
+      }).id;
+      // Once the project has parts, a point that waits is given to the part whose plan it waits for.
+      return later && part() === undefined && standing(log).parts.length > 0
+        ? {
+            point: made,
+            note: 'this point belongs to no part yet: name it in "points" of the part you name next, or give it to a part with place',
+          }
+        : { point: made };
     }
     case "discuss": {
       const asked = point(text("point"));
