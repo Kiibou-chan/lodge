@@ -137,7 +137,7 @@ export function ChatScreen({ project, chooser }: Props) {
         {chooser && <div class="chat-chooser">{chooser}</div>}
       </header>
       <aside class="chat-side chat-outline" aria-label="Outline of the chat">
-        <ChatOutline chat={chat} onGo={goTo} onPick={pick} />
+        <ChatOutline chat={chat} onGo={goTo} />
       </aside>
       <div class="chat-middle">
         {calls && read ? (

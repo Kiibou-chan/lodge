@@ -1,22 +1,19 @@
-import { Check, Circle, CircleDot, Clock } from "lucide-preact";
+import { Circle, CircleDot, Clock } from "lucide-preact";
 import type { ChatView, Point } from "./view.ts";
 
 interface Props {
   readonly chat: ChatView;
   readonly onGo: (item: string) => void;
-  // Opens the record a point was settled by; a point settled without one goes to its line.
-  readonly onPick: (item: string) => void;
 }
 const waits = (point: Point) => point.state !== "settled";
 
-// What the chat went through, as the session headed it; what it has left open; and what it has
-// settled, each with the record that settled it.
-export function ChatOutline({ chat, onGo, onPick }: Props) {
+// What the chat went through, as the session headed it, and what it has left open. What it has
+// settled stands beside the chat, as records.
+export function ChatOutline({ chat, onGo }: Props) {
   const topics = chat.items.filter((item) => item.kind === "topic");
   const open = chat.points.filter((point) => waits(point) && !point.waits);
   const later = chat.points.filter((point) => point.waits);
   const parts = new Map(chat.roadmap.parts.map((part) => [part.id, part.name]));
-  const settled = chat.points.filter((point) => !waits(point));
   return (
     <>
       <h2 class="label">Outline</h2>
@@ -77,27 +74,6 @@ export function ChatOutline({ chat, onGo, onPick }: Props) {
                 </span>
               </li>
             ))}
-          </ul>
-        </>
-      )}
-      {settled.length > 0 && (
-        <>
-          <h2 class="label">Settled</h2>
-          <ul class="outline-points outline-settled">
-            {settled.map((point) => {
-              const { settledAt } = point;
-              const open = () =>
-                settledAt !== null && (point.record ? onPick(settledAt) : onGo(settledAt));
-              return (
-                <li key={point.id}>
-                  <Check size={13} aria-hidden="true" />
-                  <button type="button" onClick={open}>
-                    {point.text}
-                    {!point.record && <span class="meta"> · No record</span>}
-                  </button>
-                </li>
-              );
-            })}
           </ul>
         </>
       )}

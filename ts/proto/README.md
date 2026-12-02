@@ -394,7 +394,7 @@ From her first real chat (2026-11-30): "some of the questions should be settled 
   A record names the points it settles (`settles` on `add` and `replace`), and `settle-point` settles one that no record does, with a reason.
 - **The open points are a form at the end of the chat** (`web/screens/chat/PointsForm.tsx`): each takes one of the session's choices, by click or by its number key, or her own words.
   What she answers is sent together as one call (`respond`); a point she leaves empty stays open.
-- **The outline lists the open points, then the settled ones**; a settled point opens the record that settled it.
+- **The outline lists the open points** and those left for later; what is settled stands beside the chat as records and is not listed on the left (her answer to SETTLED-1).
 - **Going back** (`OwnEntry.tsx`, `server/chats/rewind.ts`): each of her messages and sets of answers has a way back to just before it.
   The project is then as it was at that moment, the session's calls since are undone, the session's conversation continues from the turn before, and what she had written returns to the field or the form.
   What she did beside the chat since (a confirmation, a thread) is done again where its record is still there.
@@ -697,6 +697,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-02 11:42, on the list of settled points in the outline: "I guess so far I only saw the left list growing, but having open points and the outline listed there makes sense."
 - 2026-12-02 09:44, on the rename proposal: "That I could not easily change the proposal to something of my own and that one that was refined stayed as a line in the chat."
   Asked where a suggested name should live (NAME-1), she took the field beside the chat.
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."

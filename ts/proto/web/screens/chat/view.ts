@@ -47,9 +47,6 @@ export interface Point {
   // open: waits for the person; answered: she answered and no record holds it yet.
   readonly state: "open" | "answered" | "settled";
   readonly answer: string | null;
-  // The chat item that settled it: a record, or the line with the session's reason.
-  readonly settledAt: string | null;
-  readonly record: boolean;
   // The part of the project it belongs to.
   readonly part: string | null;
   // Whether it waits for its part's plan, out of the form: the session left it for later, she
@@ -247,8 +244,6 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           discussed: false,
           state: "open",
           answer: null,
-          settledAt: null,
-          record: false,
           part: roadmap.ofPoint.get(id) ?? null,
           waits: event.later === true,
         });
@@ -288,8 +283,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
         if (earlier > lastOwn) items.splice(earlier, 1);
         // A record that waits for her after its check settles nothing yet.
         if (!checks.ofRecord.has(event.record))
-          for (const point of event.settles ?? [])
-            settle(point, { state: "settled", settledAt: id, record: true });
+          for (const point of event.settles ?? []) settle(point, { state: "settled" });
         items.push({
           kind: "record",
           id,
@@ -371,7 +365,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           }
           break;
         }
-        if (event.tool === "settle-point") settle(event.point, { state: "settled", settledAt: id });
+        if (event.tool === "settle-point") settle(event.point, { state: "settled" });
         if (event.tool === "discuss")
           settle(event.point, { state: "open", answer: null, discussed: true });
         const record = "record" in event ? event.record : "ref" in event ? event.ref : "";
