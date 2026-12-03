@@ -89,14 +89,14 @@ function chatLane(
       on: holdLane(project, planning, hold),
     });
   const idle = plan?.state === "built" ? "Every row is built" : "Idle";
+  const subject =
+    thread === null ? "Project chat" : (planning.names.get(thread) ?? plan?.name ?? thread);
   return {
     key: laneKey(project, thread === null ? "chat" : "planning", thread),
     project,
     kind: thread === null ? "chat" : "planning",
-    name:
-      thread === null
-        ? "Project chat"
-        : `Planning of ${quoted(planning.names.get(thread) ?? plan?.name ?? thread)}`,
+    name: thread === null ? "Project chat" : `Planning of ${quoted(subject)}`,
+    subject,
     state: stateOf(bars, idle),
     of: thread,
     bars,
@@ -137,6 +137,7 @@ function checkLane(project: string, events: readonly ChatEvent[]): Lane | null {
     project,
     kind: "checks",
     name: "Checks",
+    subject: "Checks",
     state: stateOf([], "Idle"),
     of: null,
     bars,

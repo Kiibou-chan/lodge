@@ -28,6 +28,8 @@ interface Props {
   readonly onPan: (end: number) => void;
 }
 
+// The kind of a plan's lane, before its state; the chat and the checks are named by it already.
+const KIND_WORDS = { chat: "", checks: "", planning: "Planning · ", building: "Builder · " };
 const heightOf = (row: Row) => (row.kind === "project" ? PROJECT_H : LANE_H);
 // The top of each row, and the whole height.
 function layout(rows: readonly Row[]) {
@@ -100,9 +102,10 @@ export function LaneChart({ rows, window, now, chosen, lit, onPick, onPan }: Pro
               data-state={row.lane.state.kind}
             >
               <Link href={lanePath(row.lane)} title={row.lane.name}>
-                {row.lane.name}
+                {row.lane.subject}
               </Link>
               <span class="lane-state" title={row.lane.state.text}>
+                {KIND_WORDS[row.lane.kind]}
                 {row.lane.state.text}
               </span>
             </li>

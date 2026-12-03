@@ -109,6 +109,7 @@ export function builderLanes(
         project,
         kind: "building",
         name: `Builder of ${quoted(planning.names.get(part) ?? part)}`,
+        subject: planning.names.get(part) ?? part,
         state: stateOf(bars, done ? "Every step is built" : "Idle"),
         of: part,
         bars,

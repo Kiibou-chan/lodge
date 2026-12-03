@@ -50,7 +50,9 @@ export interface Lane {
   readonly key: string;
   readonly project: string;
   readonly kind: LaneKind;
+  // What the lane is called in full, and the plan's name alone where it is a plan's.
   readonly name: string;
+  readonly subject: string;
   readonly state: LaneState;
   // The plan whose chat or builder it is; null for the project's chat and its checks.
   readonly of: string | null;
