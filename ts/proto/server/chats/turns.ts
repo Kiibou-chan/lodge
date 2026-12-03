@@ -1,6 +1,7 @@
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { waitingNote } from "./held.ts";
+import { waitingPartsNote } from "./heldParts.ts";
 import { startsTurn } from "./instead.ts";
 import type { ChatLog, TurnMark } from "./log.ts";
 import { turnProgress } from "./progress.ts";
@@ -103,7 +104,7 @@ export function chatTurns(deps: Deps) {
       input,
       from,
       (said) => heard(log, said),
-      waitingNote(log.events),
+      waitingNote(log.events) + waitingPartsNote(log.events),
     );
     const { instructions, prompt, resumed, rules } = turn;
     deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });

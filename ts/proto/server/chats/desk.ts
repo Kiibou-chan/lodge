@@ -11,6 +11,7 @@ import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
 import { notYet } from "./guard.ts";
 import { waitingRecords } from "./held.ts";
+import { waitingParts } from "./heldParts.ts";
 import { historyOf } from "./history.ts";
 import { askInstead } from "./instead.ts";
 import type { Judge } from "./judge.ts";
@@ -377,6 +378,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           checks: calls(log, "check"),
           running: checks.running(log.project),
           waiting: waitingRecords(log.events, held),
+          waitingParts: waitingParts(log.events),
         }));
       case "chat-recheck":
         return session.again(log, body["of"], body["about"] as string).then(() => ({}));

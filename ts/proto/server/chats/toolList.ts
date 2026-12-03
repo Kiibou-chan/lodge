@@ -63,7 +63,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
   tool("chat-read", "Reads the whole chat so far.", {}, {}, {}),
   tool(
     "chat-checks",
-    "Reads every automatic check of this chat with its ID: what it looked at, what it found, and which records wait for the author because of one.",
+    "Reads every automatic check of this chat with its ID: what it looked at, what it found, and which records and which parts of the proposed roadmap wait for the author because of one.",
     {},
     {},
     {},
@@ -155,7 +155,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       about: {
         type: "string",
         description:
-          "The ID of the record of this chat that waits for the author after a check, where this point asks her about it.",
+          "The ID of the record of this chat that waits for the author after a check, or of the part of the proposed roadmap that a check still finds something about, where this point asks her about it.",
       },
       preference: PREFERENCE,
     },

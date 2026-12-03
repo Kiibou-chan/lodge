@@ -173,8 +173,14 @@ export async function sessionCall(
         );
       const later = body["later"] === true;
       const about = body["about"] == null ? undefined : text("about");
-      if (about !== undefined && !standingRecords(log.events).some((each) => each.record === about))
-        throw new Error(`no record ${about} stands in this chat: "about" names a record of it`);
+      if (
+        about !== undefined &&
+        !standingRecords(log.events).some((each) => each.record === about) &&
+        !standing(log).parts.some((each) => each.id === about)
+      )
+        throw new Error(
+          `no record and no part ${about} stands in this chat: "about" names a record or a part of it`,
+        );
       const made = tools.openPoint(text("text"), {
         about,
         choices,

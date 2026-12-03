@@ -70,7 +70,8 @@ type Call =
       readonly part?: string;
       // Whether the point waits for its part's plan, and is not asked before.
       readonly later?: boolean;
-      // The record of this chat that waits after a check and that the point asks her about.
+      // The record that waits after a check, or the part of the proposed roadmap with a finding,
+      // that the point asks her about.
       readonly about?: string;
     } & Following)
   // The person took up a point that waited for its part's plan.
