@@ -98,7 +98,10 @@ export function RecordsScreen({ project, id }: Props) {
                 role="tab"
                 aria-selected={each === tab}
                 class={each === tab ? "on" : undefined}
-                onClick={() => setTab(each)}
+                onClick={() => {
+                  setTab(each);
+                  if (each !== tab) navigate(recordPath(project));
+                }}
               >
                 {each}
               </button>
