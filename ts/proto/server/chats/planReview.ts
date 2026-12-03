@@ -27,7 +27,12 @@ export async function reviewPlan(
       .catch(() => null);
     return (shown?.["level1"] as { statement?: string } | undefined)?.statement ?? title;
   };
-  const WORDS = { contract: "the contract of", shape: "the shape of the code of", built: "built:" };
+  const WORDS = {
+    contract: "the contract of",
+    shape: "the shape of the code of",
+    built: "built:",
+    "built-first": "built before planning:",
+  };
   // What a row needs, as words; a row of another plan is named with its plan.
   const needed = ({ on, of }: Need) => {
     const step = all.get(on);

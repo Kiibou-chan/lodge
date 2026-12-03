@@ -8,6 +8,7 @@ import { needWords } from "../run/words.ts";
 import type { Found } from "./checkFound.ts";
 import { LineTrail } from "./LineTrail.tsx";
 import type { Trail } from "./lineTrail.ts";
+import { NeedKind } from "./NeedKind.tsx";
 import { PlanSection } from "./PlanSection.tsx";
 import { gateWords } from "./words.ts";
 
@@ -22,11 +23,20 @@ interface Props {
   // The line picked to follow over the page, and what serves it.
   readonly trail: Trail | null;
   readonly onPick: (line: number | null) => void;
+  readonly onChanged: () => void;
 }
 // What the plan can do when it is built, line by line: each line with its mark, the entries it
 // comes from, the rows that work on it and how many of them are built, and what a check found;
 // then what another part covers, and what the plan needs of other parts.
-export function ContractSection({ project, planning, plan, found, trail, onPick }: Props) {
+export function ContractSection({
+  project,
+  planning,
+  plan,
+  found,
+  trail,
+  onPick,
+  onChanged,
+}: Props) {
   const { contract } = plan;
   const numbers = new Map(plan.steps.map((step, at) => [step.id, at + 1]));
   const held = planning.holds(plan.of);
@@ -124,6 +134,15 @@ export function ContractSection({ project, planning, plan, found, trail, onPick 
             {plan.needs.map((need) => (
               <li key={need.on}>
                 Needs {needWords(planning.names.get(need.on) ?? need.on, need.of)}
+                <NeedKind
+                  project={project}
+                  thread={plan.of}
+                  of={plan.of}
+                  on={need.on}
+                  kind={need.of}
+                  name={planning.names.get(need.on) ?? need.on}
+                  onChanged={onChanged}
+                />
                 <span class="step-chip" data-done={waiting.has(need.on) ? undefined : ""}>
                   {waiting.has(need.on) ? "Not there yet" : "Ready"}
                 </span>

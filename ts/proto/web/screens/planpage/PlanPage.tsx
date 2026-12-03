@@ -90,6 +90,7 @@ export function PlanPage({ project, of }: Props) {
             found={found}
             trail={trail}
             onPick={setPicked}
+            onChanged={loaded.reload}
           />
           <RowsSection
             project={project}
@@ -98,6 +99,7 @@ export function PlanPage({ project, of }: Props) {
             building={building}
             trail={trail}
             onPick={setPicked}
+            onChanged={loaded.reload}
           />
           <ShapeSection chat={chat} plan={plan} found={found} />
           <QuestionsSection chat={chat} of={of} events={read.events} onChanged={loaded.reload} />

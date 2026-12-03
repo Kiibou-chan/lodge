@@ -2,6 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import { lineMark } from "../../../shared/lines.ts";
 import type { NeedOf } from "../../../shared/planCalls.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
+import { standsInFor } from "../../../shared/standIn.ts";
 import { ZoomFit } from "../../parts/layout/ZoomFit.tsx";
 import { STEP_WORDS } from "../plan/words.ts";
 import { type LaneCard, type Lanes, lanesOf, type Outside } from "./lanes.ts";
@@ -13,17 +14,20 @@ const DASH: Readonly<Record<NeedOf, string | undefined>> = {
   contract: "2 4",
   shape: "7 4",
   built: undefined,
+  "built-first": "10 3 2 3",
 };
 const NEED_WORDS: Readonly<Record<NeedOf, string>> = {
   built: "Needs it built",
   shape: "Needs its shape of the code",
   contract: "Needs its contract",
+  "built-first": "Needs it built before planning",
 };
 // What a row needs of something of another part, as its box at the edge says it.
 const NEEDED: Readonly<Record<NeedOf, string>> = {
   built: "Needed built",
   shape: "Its shape of the code is needed",
   contract: "Its contract is needed",
+  "built-first": "Needed built before planning",
 };
 
 function Card({
@@ -31,7 +35,12 @@ function Card({
   hot,
   onHot,
   lit,
-}: { readonly card: LaneCard; readonly lit: boolean | null } & Hover) {
+  standIn,
+}: {
+  readonly card: LaneCard;
+  readonly lit: boolean | null;
+  readonly standIn: boolean;
+} & Hover) {
   const { step, number } = card;
   const words = STEP_WORDS[step.state];
   return (
@@ -54,6 +63,11 @@ function Card({
         <span class="step-chip" data-tone={words.tone} data-done={words.done ? "" : undefined}>
           {words.text}
         </span>
+        {standIn && (
+          <span class="step-chip" data-tone="held">
+            Built against a stand-in
+          </span>
+        )}
       </span>
       <span class="lane-card-name">{step.name}</span>
       {step.lines.length > 0 && (
@@ -191,7 +205,13 @@ export function StepLanes({
       {lanes.columns.flatMap((column) =>
         column.map((card) => (
           <div key={card.step.id} style={placed(card.step.id)}>
-            <Card card={card} hot={hot} onHot={setHot} lit={lit ? lit.has(card.step.id) : null} />
+            <Card
+              card={card}
+              hot={hot}
+              onHot={setHot}
+              lit={lit ? lit.has(card.step.id) : null}
+              standIn={standsInFor(planning, card.step).length > 0}
+            />
           </div>
         )),
       )}

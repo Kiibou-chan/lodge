@@ -32,7 +32,12 @@ export interface Lanes {
 
 const outsideKey = (on: string, of: NeedOf) => `outside-${on}-${of}`;
 // Which of a row's holds says whether a need of this kind is there yet.
-const HOLD_OF = { contract: "plan", shape: "shape", built: "build" } as const;
+const HOLD_OF = {
+  contract: "plan",
+  shape: "shape",
+  built: "build",
+  "built-first": "plan",
+} as const;
 
 // The rows of a plan laid out by what they wait for, with their needs as ties.
 export function lanesOf(planning: Planning, plan: Plan): Lanes {

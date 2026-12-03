@@ -63,6 +63,8 @@ export function thingsIn(shown: readonly ChatEvent[], planning: Planning) {
   };
   const builtOn = (step: string): Thing[] => [
     ...needing(within(step), ["built"]).map((id): Thing => ({ kind: "build", step: id })),
+    // What could only be planned once it was built is planned again from its contract on.
+    ...needing(within(step), ["built-first"]).map((id) => onNeed(id, "contract")),
     ...laterOnBranch(step).map((id): Thing => ({ kind: "build", step: id })),
   ];
 
@@ -101,7 +103,9 @@ export function thingsIn(shown: readonly ChatEvent[], planning: Planning) {
           events: ids([...own, ...gate("shape", thing.of)]),
           more: [
             ...steps.map((step): Thing => ({ kind: "build", step })),
-            ...needing(within(thing.of), ["shape", "built"]).map((id) => onNeed(id, "shape")),
+            ...needing(within(thing.of), ["shape", "built", "built-first"]).map((id) =>
+              onNeed(id, "shape"),
+            ),
           ],
         };
       }
@@ -119,7 +123,7 @@ export function thingsIn(shown: readonly ChatEvent[], planning: Planning) {
           events: ids([...own, ...gate("contract", thing.of)]),
           more: [
             { kind: "plan", of: thing.of },
-            ...needing(within(thing.of), ["contract", "shape", "built"]).map((id) =>
+            ...needing(within(thing.of), ["contract", "shape", "built", "built-first"]).map((id) =>
               onNeed(id, "contract"),
             ),
           ],

@@ -21,6 +21,7 @@ import { askInstead } from "./instead.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog, threadKey, threadOf } from "./log.ts";
+import { needKindAct } from "./needKind.ts";
 import { offerAct } from "./offers.ts";
 import type { PlanJudge } from "./planJudge.ts";
 import { acceptPlan } from "./planning.ts";
@@ -549,6 +550,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       default:
         return (
           questionAct(at, operation, body, hears) ??
+          needKindAct(at, operation, body) ??
           offerAct(log, operation, body, deps.preferences?.add) ??
           roadmapAct(log, deps.seeders.get(log.project), operation, body)
         );

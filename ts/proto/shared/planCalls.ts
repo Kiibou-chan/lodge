@@ -14,8 +14,9 @@ export const DEFAULT_WAITS: readonly Level[] = ["contract"];
 // so its own contract and plan wait for the other's contract. shape: the other's shape of the code,
 // so its own shape waits for it. built: the other one built, so its own building waits for it.
 // Each includes the ones before it.
-export type NeedOf = "contract" | "shape" | "built";
-export const NEEDS_OF: readonly NeedOf[] = ["contract", "shape", "built"];
+// built-first: it built before this one can be planned at all.
+export type NeedOf = "contract" | "shape" | "built" | "built-first";
+export const NEEDS_OF: readonly NeedOf[] = ["contract", "shape", "built", "built-first"];
 export interface Need {
   readonly on: string;
   readonly of: NeedOf;
