@@ -100,9 +100,7 @@ export function builderLanes(
         text: hold
           ? holdWords(hold)
           : `Waits for the shape of the code of ${quoted(planning.names.get(waiting.under) ?? "")}`,
-        on: hold
-          ? holdLane(project, planning, hold)
-          : laneKey(project, "planning", waiting.under),
+        on: hold ? holdLane(project, planning, hold) : laneKey(project, "planning", waiting.under),
       });
     const done = steps.every((step) => step.state === "built");
     return [

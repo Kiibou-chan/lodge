@@ -27,12 +27,20 @@ function rowsOf(lanes: readonly Lane[], grouped: boolean): Row[] {
   const projects = [...new Set(lanes.map((lane) => lane.project))];
   return projects.flatMap((project): Row[] => [
     { kind: "project", project },
-    ...lanes.filter((lane) => lane.project === project).map((lane): Row => ({ kind: "lane", lane })),
+    ...lanes
+      .filter((lane) => lane.project === project)
+      .map((lane): Row => ({ kind: "lane", lane })),
   ]);
 }
 
 function Lanes({ scope }: { readonly scope: string | null }) {
-  const loaded = usePolled(() => readLanes(scope), [scope], POLL_MS, true, "The lanes did not load");
+  const loaded = usePolled(
+    () => readLanes(scope),
+    [scope],
+    POLL_MS,
+    true,
+    "The lanes did not load",
+  );
   const [span, setSpan] = useRemembered<SpanId>("span", "6h");
   const [hide, setHide] = useRemembered<boolean | null>("hide-idle", null);
   const [end, setEnd] = useState<number | null>(null);
@@ -53,10 +61,7 @@ function Lanes({ scope }: { readonly scope: string | null }) {
   const hidden = hide ?? lanes.length > MANY;
   const shown = lanes.filter(
     (lane) =>
-      !hidden ||
-      lane.key === lit ||
-      lane.state.kind !== "idle" ||
-      inWindow(lane, window, now),
+      !hidden || lane.key === lit || lane.state.kind !== "idle" || inWindow(lane, window, now),
   );
   const lane = chosen ? lanes.find((each) => each.key === chosen.lane) : undefined;
   const bar = chosen && lane ? lane.bars[chosen.bar] : undefined;

@@ -1,0 +1,232 @@
+/* What runs now: each session as a lane over time. */
+.running-screen {
+  height: 100%;
+  overflow-y: auto;
+  padding-bottom: var(--gap);
+}
+.lane-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+  padding: var(--pad);
+}
+.lane-move {
+  display: flex;
+  gap: 0.4rem;
+}
+.lane-hide {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.lane-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0 0.75rem 0.5rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.lane-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.lane-legend .swatch {
+  display: inline-block;
+  width: 1.2rem;
+  height: 0.6rem;
+  border-radius: 2px;
+}
+.lane-legend .swatch.key-dot {
+  width: 0.6rem;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+.lane-legend .swatch.key-now {
+  width: 2px;
+  min-width: 2px;
+  height: 0.9rem;
+  background: var(--tone-flag);
+}
+.lanes {
+  display: grid;
+  grid-template-columns: minmax(8rem, 16rem) minmax(0, 1fr);
+  padding: 0 0.75rem;
+}
+.lane-names {
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+.lane-axis-gap {
+  height: 22px;
+}
+.lane-project {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.lane-name {
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding-right: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.lane-name a,
+.lane-state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lane-name a:hover {
+  text-decoration: underline;
+}
+.lane-state {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.lane-name[data-state="author"] .lane-state {
+  color: var(--tone-held);
+}
+.lane-name.lit {
+  background: var(--raised);
+}
+.lane-tracks {
+  min-width: 0;
+  overflow: hidden;
+}
+.lane-tracks svg {
+  display: block;
+}
+.lane-field {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.lane-field:active {
+  cursor: grabbing;
+}
+.lane-tick {
+  font-size: 11px;
+  fill: var(--ink-soft);
+  text-anchor: middle;
+}
+.lane-grid {
+  stroke: var(--line);
+  stroke-dasharray: 2 4;
+}
+.lane-rule {
+  stroke: var(--line);
+}
+.lane-lit {
+  fill: var(--raised);
+}
+.lane-work,
+.swatch.lane-work {
+  fill: var(--accent);
+  background: var(--accent);
+}
+.lane-author,
+.swatch.lane-author {
+  fill: var(--tone-held);
+  background: var(--tone-held);
+}
+.lane-session {
+  fill: transparent;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.swatch.lane-session {
+  border: 1.5px dashed var(--ink-soft);
+}
+.lane-dot {
+  fill: var(--ink-soft);
+}
+.lane-pick {
+  cursor: pointer;
+  outline: none;
+}
+.lane-pick:hover rect,
+.lane-pick:focus-visible rect,
+.lane-pick:focus-visible circle {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.lane-pick.on rect,
+.lane-pick.on circle {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.lane-link {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.lane-now {
+  stroke: var(--tone-flag);
+  stroke-width: 1.5;
+}
+.bar-detail {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 48rem;
+  margin: var(--gap) 0.75rem 0;
+  padding: var(--pad);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.bar-detail header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  font-weight: 600;
+}
+.bar-detail header .meta {
+  font-weight: 400;
+}
+.bar-calls {
+  display: grid;
+  gap: 0.2rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.bar-calls li {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.bar-target {
+  display: block;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.bar-asks {
+  display: grid;
+  gap: 0.75rem;
+}
+.bar-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.3rem;
+}
+.bar-acts a {
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .lanes {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    padding: 0 0.4rem;
+  }
+}

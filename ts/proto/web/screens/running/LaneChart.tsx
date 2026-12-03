@@ -8,7 +8,7 @@ import { LANE_H, LaneBars, spanOf } from "./LaneBars.tsx";
 import { lanePath } from "./paths.ts";
 import { tickLabel, ticksOf, type Window, xOf } from "./window.ts";
 
-export const PROJECT_H = 30;
+const PROJECT_H = 30;
 // A row of the chart: a project's heading where all projects show, or a lane.
 export type Row =
   | { readonly kind: "project"; readonly project: string }
@@ -41,7 +41,13 @@ function layout(rows: readonly Row[]) {
 }
 
 // A curved dashed line from a lane that waits to the lane it waits for.
-function links(rows: readonly Row[], tops: readonly number[], window: Window, width: number, now: number) {
+function links(
+  rows: readonly Row[],
+  tops: readonly number[],
+  window: Window,
+  width: number,
+  now: number,
+) {
   const middle = new Map(
     rows.flatMap((row, index) =>
       row.kind === "lane" ? [[row.lane.key, (tops[index] ?? 0) + LANE_H / 2] as const] : [],
@@ -83,7 +89,7 @@ export function LaneChart({ rows, window, now, chosen, lit, onPick, onPan }: Pro
         <li class="lane-axis-gap" aria-hidden="true" />
         {rows.map((row) =>
           row.kind === "project" ? (
-            <li key={`p-${row.project}`} class="lane-project" style={{ height: PROJECT_H }}>
+            <li key={`p-${row.project}`} class="lane-project">
               <ProjectMark project={row.project} small />
               <span>{labelOf(row.project)}</span>
             </li>
@@ -92,7 +98,6 @@ export function LaneChart({ rows, window, now, chosen, lit, onPick, onPan }: Pro
               key={row.lane.key}
               class={`lane-name${lit === row.lane.key ? " lit" : ""}`}
               data-state={row.lane.state.kind}
-              style={{ height: LANE_H }}
             >
               <Link href={lanePath(row.lane)} title={row.lane.name}>
                 {row.lane.name}
@@ -134,6 +139,7 @@ export function LaneChart({ rows, window, now, chosen, lit, onPick, onPan }: Pro
             drag.current = null;
           }}
         >
+          <title>Sessions over time. Drag to see earlier or later.</title>
           {ticksOf(window, width).map((tick) => (
             <line
               key={tick}

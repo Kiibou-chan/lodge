@@ -27,8 +27,7 @@ export function askedIn(own: readonly ChatEvent[], all: readonly ChatEvent[]): A
       const ends = calls.filter(
         (later) =>
           after(later, event) &&
-          (((later.tool === "answer" || later.tool === "retract") &&
-            later.proposal === event.id) ||
+          (((later.tool === "answer" || later.tool === "retract") && later.proposal === event.id) ||
             (later.tool === "propose" &&
               later.operation === event.operation &&
               later.value === event.value)),

@@ -29,4 +29,3 @@ export function stateOf(bars: readonly Bar[], idle: string): LaneState {
   if (session) return { kind: "session", text: session.text };
   return { kind: "idle", text: idle };
 }
-

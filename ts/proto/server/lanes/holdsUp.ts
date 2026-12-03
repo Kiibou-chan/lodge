@@ -27,7 +27,8 @@ function followersOf(planning: Planning, of: string, seen: Set<string>): Followe
         : step.needs
             .filter((need) => need.on === of)
             .map(
-              (need) => ({ id: step.id, kind: step.sub ? "subpart" : "step", why: need.of }) as const,
+              (need) =>
+                ({ id: step.id, kind: step.sub ? "subpart" : "step", why: need.of }) as const,
             ),
     ),
   ];

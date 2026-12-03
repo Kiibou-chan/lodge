@@ -16,7 +16,7 @@ interface Props {
   readonly onPick: (index: number) => void;
 }
 
-const KIND_WORDS = { work: "Worked", author: "Waited for you", session: "Waited for a session" };
+const KIND_WORDS = { author: "Waits for you", session: "Waits for another session" };
 // What a bar says to a screen reader and in its tooltip.
 const labelOf = (bar: Bar) =>
   `${bar.kind === "work" ? bar.text : `${KIND_WORDS[bar.kind]}: ${bar.text}`}, ${clock(bar.from)} to ${bar.to === null ? "now" : clock(bar.to)}`;

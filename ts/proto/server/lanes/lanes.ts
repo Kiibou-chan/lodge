@@ -132,7 +132,15 @@ function checkLane(project: string, events: readonly ChatEvent[]): Lane | null {
   });
   if (bars.length === 0) return null;
   const key = laneKey(project, "checks", null);
-  return { key, project, kind: "checks", name: "Checks", state: stateOf([], "Idle"), of: null, bars };
+  return {
+    key,
+    project,
+    kind: "checks",
+    name: "Checks",
+    state: stateOf([], "Idle"),
+    of: null,
+    bars,
+  };
 }
 
 // Every lane of a project: its chat, each plan's chat, each part's builder, and the checks.
