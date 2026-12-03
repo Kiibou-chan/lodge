@@ -1120,12 +1120,211 @@ Nothing of it is built until a section below says so.
   On a build's page: what was written laid over the map (written, missing, not planned); tests by contract line; the loop as a timeline with what a finding sent back and what changed; the builder's choices as cards; a step's "Shows" as something to press.
   Across a project: what runs now as lanes for every session; what waits by what it holds up; the log as a timeline, and the tree of what goes with something before it is taken back; records as a map, and one record's way from her words; checks as a grid against checkpoints; how often each rule for code found something; where a setting comes from as a stack; git as lanes; two runs side by side; cost as bars.
 
+## Pages for a plan and a build, and what is laid out: what is there
+
+This section covers the pages built from the design above: a page for each plan, the shape of the code in several views, a page for each build, Running, Waiting, and the log as maps and lines in time, the records map, branches and merges, cost, and settings.
+Thirteen pieces were built in parallel by agents, each on a scratch server with made-up projects, so no one has yet followed one piece of work from the chat through the plan, the build, and the cost to the merge.
+A layout round followed at a 1770 by 900 viewport, which changed how the plan page, the shape views, the build page, the records map, branches and merges, cost, the log, and the settings stacks sit in the room.
+
+### What is built
+
+- **A plan's page** (`/chat/:project/planning/:of/plan`, `web/screens/planpage/`): one page for each plan, linked from the roadmap's part row, a subpart row, the planning chat's head, and the planning line in the project's chat.
+  It holds the head with crumbs and a Part or Subpart tag, a box for what waits (the proposal with "Give the go", the open points, or what the session is doing with "Stop"), a strip of stages, the contract, the rows, the shape of the code, the questions and decisions, and what the session read.
+  Anything without a go carries "Proposed".
+  The chat of the plan stands beside the page as a column that folds to a strip; below 900 px the page and the chat are two tabs (`PageWithChat`).
+- **Say something about this**: a button on each contract line, row, decision card, name of the shape, and item of the build page puts a reference into the chat box as chips, and a sent message begins with one line for each, such as `About contract line L2: “…”`.
+  On the plan page the button shows only on hover or keyboard focus, and always on a touch screen; on the build page it still shows on every item.
+- **Contract lines on rows**: a step names the contract lines it works on, and "only part" where it covers one in part.
+  The plan check gives "No row works on this line."
+  A picked line shows its trail (rows, paths, tests) and lights its rows in the lanes and the list.
+- **The plan check once**: a box at the top lists every finding, tagged "Plain check" or "Model's reading", and each is linked to what it is about.
+  A contract line, a row, a file, and a name carry a small "Plan check" mark that links back to the box.
+  The plain checks run at the proposal of a plan and of a shape with or without a model, and send a proposal back once before they keep the findings on it.
+  They find a line no row works on, a name no path reaches, unused data, and a file that another plan's shape makes and this shape does not mark as changed.
+- **Steps as lanes**: the rows stand in columns by what they need, as cards with lines in a dash pattern for each kind of need (contract, shape, built), laid out by elkjs.
+  The map is drawn only where a row needs another row or something outside, and its legend names only the kinds drawn.
+  Needs of other plans stand in a box at the left edge, "Ready" or "Not there yet".
+  A need of kind "It built, before planning" can be set on the page.
+  A built step whose needed contract or shape is not built yet carries "Built against a stand-in".
+- **Questions and decisions on the plan page**: detail questions stand in two columns, "Yours" and "The session's", with a move button and dragging between them, and "Confirm the list".
+  Open points and decisions are cards that put the ways side by side, with the recommended one marked; "Take this" answers with one press, and "Take this instead" overturns a decision and says which way she takes.
+  A point the session settled without her answer shows as a card marked so.
+  A decision shows the ways not taken with why, and the rows it touches.
+- **Settings for sessions** (`/settings/sessions`, `/projects/:project/settings/sessions`): the model and effort of a chat, a planning session, a builder, and the checks, set for all projects, a project, a plan, or a row, with the planner's suggestion for a row.
+  A fold on a row not yet built says what it will be built with.
+  "Where each setting comes from" shows a stack for each setting, nearest level first, with the level that holds framed; only settings set at some level show, and one line counts the rest.
+  Areas of questions can be added, and each has an owner, her or the session.
+  "Checks" has a timing select for each judged check.
+  A tab "Rules for code" (`/settings/code`) lists ten made-up rules by kind, switches them for a project or for all, and adds one.
+- **The shape of the code, as views** (`web/screens/shape/`): a list with a step filter, a map, data cards, paths, and, for a plan of subparts, a subparts view; one selection is shared by them.
+  What opens first follows a rule: the subparts view where half the rows are subparts, else the data view where half the names are data, else paths where entries report uses, else the map where there are three lines, else the list.
+  - The map has columns by what uses what, backward uses as dashed trunks, arrows, and lines to one row joined at a junction; a card with more than ten files or forty names folds.
+  - Data cards draw "holds" lines, and a field "id of X" as a dashed line.
+  - Paths show a column for each entry, with the names unreached and the entries that reach nothing.
+  - The subparts view shows cards in stages with the names that cross between them, and "Who carries each line of the contract" with "Nobody carries this line" where a line has no carrier.
+  - Names of another part read "Variety from Catalogue".
+  - Changes since the accepted shape show as "New since its go", "Changed since its go", and "Taken out since its go", with a count line.
+  - The shape page has its own address (`/chat/:project/planning/:of/plan/shape`) with a trail of plans to step in and out; beside a page that shows the shape, the chat's shape card is one link to the section.
+  - Where the map is wider than the room, its files stand in bands under each other, each band laid out by elkjs, and a line between bands runs down a lane beside the files; the map shows at full size without controls at 1770, at 1280, and at 375.
+- **Drawings in general** (`web/parts/layout/`, `web/parts/drawing/ZoomPan.tsx`): one wrapper around elkjs, run in a worker that the server serves, and one zoom part.
+  A drawing that fits shows at full size from its left edge with no controls; a wider one has "Zoom in", "Zoom out", "Fit to the width", drag, a sideways wheel, and Ctrl or Cmd with the wheel.
+- **A build's page** (`/board/:project/build/:step/:run`, `web/screens/build/`): the build page with the builder's chat as a column beside it, linked from a step row ("Follow the builder", then "How the build went").
+  From the top it holds:
+  - a line with branch, start, duration, and the share that judging cost;
+  - a waiting box with the builder's question or the items for her, each with "Keep it" and "Send back with a note", in columns where there is room;
+  - the result, with "Run it here" or "Start it" and "Stop it", and look results with "Open" and "Show" for addresses and files;
+  - the plan's shape map with each name marked written, changed, not touched, or written but not planned, and the picked name beside it;
+  - from a record to its tests, as columns with tests by contract line beside them, a line without a test reading "No test";
+  - a grid of checks at each checkpoint, with the findings and each one's story, beside the builder's loop as a line in time with "Fix" bands that show the changed files and their diffs;
+  - the builder's choices as cards, and the rules in use, with the ones cited by a finding as cards and the others folded to one line;
+  - the changes, and "How it went";
+  - a part that says nothing yet is left out and named in one fold.
+  A clash of two checks shows side by side, with no ruling.
+- **Checks and rules for builders** (`server/builds/checks/`): the builder's calls (`checkpoint`, `choice`, `result`, `starts-with`, `tests-with`) go to a journal.
+  Without a model, lodge runs the tests at each checkpoint, the files against the shape, a limit of 300 lines, and the test-first order, and at the step the earlier tests, no change to an earlier step's test file, no command outside the folder, and the plan's shape against what was written.
+  With a model, judges read the tests, the agreement with the plan, the earlier work, and the rules and choices.
+  Findings go back once; what stands after the second round waits for her, with the same finding ID.
+  A clash with her record and a choice she would notice go to her at once.
+  Every rule in force is in the builder's brief, and planners get the architecture rules.
+- **Running** (`/running`): lanes for the project's chat, each planning chat, and each part's builder, as bars in time with the session's calls in them.
+  Amber bars are proposals and open points that wait for her; dashed bars are lanes held by another part, with a curve to it.
+  A picked bar opens a panel with its calls, "Stop", "Give the go", or a link to answer.
+  The window is an hour, six hours, a day, or a week, and idle lanes hide beyond eight lanes.
+- **Waiting** (`/waiting`): "By what it holds up" (the default) shows each open contract, plan, or shape proposal with "Holds up N parts and M steps" and a tree of what follows from it; "By need" is the earlier list.
+- **The log as a time line** (`/log/:project`): a strip of her entries and the sessions' with flags at the points she can go back to, a picked mark shows its changes with "Take back" and "Undo", and a flag has "Take back to here".
+  The dialogue draws a tree of what goes before it asks keep or discard; "List" is the earlier view.
+  The strip spans its box and opens at its end, and the names of its two rows stay in sight.
+- **Taking back** (`web/screens/takeback/`): a "More" menu on a plan, a row, a build, a look, and a decision, a dialogue with what else goes and which branches are set back, and "Keep" or "Discard" of the old run.
+  Earlier runs list "Bring back" and "Discard", asked twice.
+  A planning chat can be rewound from one of her entries, and its records come back with it.
+- **Records as a map** (`/records/:project/map`, "Show as a map" in the Records head): areas with a card for each record in a column at the left, contracts with their lines and open points in a column at the right, curves from a record to each line it backs, and a dashed curve from a replaced record to its replacement.
+  Marks: a filled dot for built from, a hollow one for nothing built from it yet, "?" for an open point.
+  Picking a record lights its chain, lines, and points; over forty records the areas fold.
+  Each record view also shows the record's way, from her words through each change to what it backs now.
+- **Branches and merges** (`/board/:project/git`, "Branches and merges" in the Overview head): a names column at the left and, to its right, the main line, a lane for each part with a dot for each commit, merges as curves into the main line, a stopped merge as a red cross, and kept runs as dashed side lanes.
+  Under it stands a list of each lane's steps with "Try the merge again" and "Discard".
+  A dot opens the step's changes.
+  Each part has a branch of its own and a working copy, and parts build at once.
+  The part merges into the folder's branch once every step is built and looked at; a conflict goes to a merging agent that works in the part's working copy and tries the merge again, and "The merging agent could not resolve it" shows its words where it cannot.
+- **Cost** (`/board/:project/cost`, "Cost" in the Overview head): every run notes what it ran with, its tokens, and its dollars.
+  The page shows the whole cost, "Judging cost n% of what building cost", and stacked bars by kind, by part, and by step, with a switch between cost and tokens.
+  A step built more than once links to "Compare its n builds" (`/board/:project/cost/step/:step`), which sets two builds side by side with how each started, what it ran with, its cost, its findings, the files, and the diff between them.
+  The bars take the room.
+
+### What was played, and what it showed
+
+Everything below was run on scratch servers with made-up projects, such as "Seed catalogue", "Lending", "Recipe box", and "Bird list".
+
+1. **A plan's page**: with two parts, the first `propose` of a plan was sent back with an unworked line and the judge's finding, and the second went through with both notes.
+   "Give the go" accepted the plan and the page updated without a reload.
+   Calls with a line out of range, a line twice, an empty part, or a `plan-read` in the project's chat were refused.
+2. **The page and its chat**: a plan with seven rows showed the strip, the lanes in three columns, the question columns, and the decision cards.
+   Two references put in the box arrived in a sent message as two lines.
+   A question moved between columns by its button and by drag.
+   A plan with twenty rows made eleven columns, which scrolled sideways at desktop width and stacked at 375 px.
+   "Take this instead" put the overturn and its message into the plan's chat.
+   A plan check on a "Lending" plan gave seven findings, and a shape proposal was sent back once with two file findings and then kept.
+3. **The shape views**: a seed library with four parts showed a 14-name map, folded 15 files, data cards, and paths that name a line as unserved and three names as unreached.
+   A subparts view with four subparts and a five-line contract showed line 5 with no carrier.
+   A render loop in the page grew a scratch server's memory without bound once; the cause was an import edited with a tab open, and later servers ran under a memory cap.
+4. **The build page**: a hand-made build ran the tests, thing, and step checkpoints with a stand-in judge; the clash showed in the waiting box, and "Keep it", "Send back with a note", "Run it here", "Start it", and "Stop it" worked.
+   Two real builds ran with small models, each in about a minute; judging was 34 and 47 per cent of the cost, and in the second the earlier-work judge kept a finding that the builder had answered.
+   After the layout round the page was seen at 1770, 1280, and 375: map and trail at full size at 1770, both drawings and their side columns, the loop across the width, and no sideways scroll at 375.
+   The builder's question no longer begins with "ASKS".
+5. **Taking back and merging**: a stand-in builder made one commit for each step, two parts built at once, and a second merge stopped with a conflict and was aborted.
+   Take back kept, bring back, run again with discard, a kept run refused after the step was built again, a whole planning taken back and brought back, and a planning chat rewound with her message back in the field were all seen.
+   A merging agent with a stand-in resolved a conflict, and with a stand-in that says it cannot, left the conflict waiting.
+   One real run resolved an add and add conflict by keeping one side's wording, and the part merged.
+6. **Running and Waiting**: lanes for two projects, a builder's bar listing its calls, and "Give the go" taking effect and the dashed bar going away.
+   Both pages fit at 375 with no sideways scroll.
+7. **The log**: taking back an accepted contract drew its tree and kept it as an earlier run; "Take back to here" on a flag went back and the flag went away.
+   After the layout round the marks span the strip and the names stay in sight at 375.
+8. **The records map**: 43 records in 10 areas and four parts showed folded, opened, with a record picked, and with a contract line picked.
+   After the layout round the map was 1510 by 641 at 1770 with short curves, and at 375 the contracts stand under the areas with no sideways scroll.
+   The way of a replaced record, of the record that replaced it, and of a built record was seen.
+9. **Branches and merges**: three lanes, a kept run, a merge, and a stopped merge; a dot opened its diff, "Try the merge again" merged, and "Discard" then "Discard for good" removed the side lane.
+   After the layout round the drawing spans the width at 1770 and 1280 with the names clear of the lines, and at 375 it scrolls inside its track.
+10. **Cost**: 31 seeded runs showed bars by kind, part, and step at desktop and 375, and two builds of a step side by side, one sent back and one taken back and run again on another model.
+   The bars take the room at 1770.
+11. **Settings**: a project value and an all-projects value each held in a stack, and pressing a level set the value and moved "Holds".
+    With a real session, five detail questions came back with one in an added area, then two points with a recommendation and three decisions with ways not taken.
+    The model and effort of that session were noted after each turn.
+
+Found while playing, and fixed:
+- A change before a record was written showed as a change since.
+- The data view drew at scale 0, because its width was measured on the loading text.
+- Two class names clashed (the rows' lanes with Running's, the legend with the branch lanes'), which squeezed the lanes and drew every legend item as a dot.
+- Chips widened the chat column, and "Not there yet" was green.
+- The plan check said the same finding in four places.
+
+### Not built, and open
+
+- **Taking back merged work** is refused with a message.
+  A merge is often a fast-forward with no commit to revert, the folder's branch is merged into later parts before each step, and a revert writes to her own branch.
+  The cheapest next step named is to record where the folder stood on the `merge` call and to allow taking back only the last merge while no other part has merged since.
+- **Taking back a decision** takes back the whole contract, plan, or shape it is in; tasks made by a plan's go stay when the plan is taken back; a take-back of a plan-level thing keeps the planning session's conversation.
+- **A rewind of a planning chat** leaves records that a session replaced or extended, and the answer lists those that stayed but the page does not show them yet.
+- **Two checks that pull against each other**: the earlier-work judge asked for a step's new tests in an earlier step's test file, and the plain check forbids changing it; the judge kept the finding and it waited for her.
+  A clash is found by text, a judged finding that names a test file of an earlier step.
+  The page shows it side by side and does not rule on it.
+- **A fix shows the step's whole diff** for each file, not one diff for each fix, since the journal keeps no file contents.
+- **Builder bars** list only the start, the files written, and the outcome, since a builder's own calls are not in the chat's events; the build page's loop has them.
+- **Twice on a page**, left for her to decide:
+  - the go for the shape (the waiting box and the chat's shape card);
+  - the subparts (the rows map and the subparts view);
+  - a line no row works on ("No row works on it yet." and the check box);
+  - the builder's question (the box at the top and the builder chat, each with a field);
+  - a choice that waits (the waiting box and the choices card);
+  - the findings that wait (the waiting box and the check grid);
+  - the line "Written by the session" under every contract line;
+  - "By kind" and the colour legend above it on the cost page.
+- **Where the side column goes** on the build page when the drawing takes the whole width: under the drawing, so the counts sit below the map.
+- **Narrow widths**: a drawing wider than its room starts at full size at its left edge and is dragged or zoomed; the build page's map and trail were not seen that way at 1280 and 375.
+  The shape map in bands was not tried with many files, and picking a line that runs between bands was not tried.
+- **Not seen rendered**:
+  - the "More" menu of a plan page (it holds a placeholder sentence), a subpart's own page, the shape section with files on the plan page, "Open the build" from a plan, and the running state with "Stop" on the plan page;
+  - the Waiting page's "Open the plan";
+  - "Run again" from the page, the decision menu, and the earlier runs of a project with several plans;
+  - a look result's "Open" and "Show", Settings "Checks", and the builder chat sending;
+  - the rules tab, and a row's stack in the settings fold (all made-up rows were built);
+  - "Stop" on a live bar in Running, and a running turn in the chat column's head;
+  - the records map's empty state, an area of twenty records unfolded, and a map of 100 records;
+  - the branch lanes' empty state and a project with a stopped merge or a kept run after the layout round;
+  - drag, the sideways wheel, Ctrl with the wheel, touch pinch, and keyboard use of the zoom buttons and of the hover button;
+  - the shape map with keyboard use, "Say something about this" putting text into the box, and a real planner turn writing the new shape fields;
+  - the "Nothing yet" fold opened, and a running build on the build page.
+- **Not built**:
+  - a planning session passing a finding to the roadmap, and plans that go on after a restart;
+  - a change of `SayAbout` itself, so every page follows the quiet form (the build pages still show it on every item);
+  - a line from column 1 to column 3 in the rows map runs round the cards only where ELK routes it, and plan-level needs are not drawn in the lanes;
+  - a point settled without her answer is shown as a card, but its "Show the decision" link points at the chat entry and not at the card;
+  - the sent message shows its reference lines as plain text, with no chip in the chat;
+  - the reference button does not switch the narrow-screen tab when the chat card's link scrolls to the shape.
+- **Open choices**:
+  - a first-written record is "Not kept" where no chat of the project wrote it;
+  - the records map and the branch lanes read once when the page opens and do not poll;
+  - the main line shows only what lodge merged, not commits she made on the folder's branch;
+  - chat and planning turns and checks of what a session wrote are noted only from now on, and the merging agent's resolution is checked for markers and tests but not judged by a model;
+  - line notes show only while a plan's proposal is asked (the plain check's findings stay live on the page);
+  - the plain "no row works on this line" finding needs a plan judge or the plain check to run at the proposal.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-03 15:46 to 16:50, while the pieces were merged and looked at:
+  After two scratch servers had each used up the machine's memory: "It now happened twice that ccd was closed because of memory limitations".
+  Every scratch server runs under a memory cap since, and no tab stays open on one while its page's files are edited.
+  On how the maps are laid out: "what layouting engine should be used for nice graphs?", then "Okay then make sure Elk is used".
+  On the pages as first shown: "With what can I interact there?"
+  On a seventh place "Runs" in the rail (RAIL-1): "as it's built Runs would be Cost, and if you say it fits into overview that's great".
+  Cost is a view of Overview now.
+  On the pages at her pane's width: "it looks like a lot of these pages have layouting problems?", and "also look for things that seem cluttered or hardly usable".
+  A layout round followed: a drawing uses the room it has, its text is never drawn below about 12 px, and zoom controls show only where a drawing does not fit.
+  On the same thing shown twice on a page, such as the builder's question in the box at the top and in the chat: "why the repeats?"
+  Each repeat is a box of what waits showing something that also has a place lower on the page; which of the two carries the controls is not settled.
 - 2026-12-03 15:19 to 15:30, while the pieces were being built:
   On pages and chats: "I did say I wanted to see chats for planning and building but I did not say that that's all I wanted to see. It might make more sense to have a dedicated page for a plan or build which has a chat in it but also other things around it."
   On a mock of a plan's page with the chat as a column at the right (PAGE-1 B): "I think I like the previous mock you had".

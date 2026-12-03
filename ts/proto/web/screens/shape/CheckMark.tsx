@@ -1,4 +1,5 @@
 import type { About } from "../../../shared/planCheck.ts";
+import { count } from "../../parts/count.ts";
 
 // One thing the plan check found, shown in full in the box at the top of a plan's page.
 export interface Checked {
@@ -31,7 +32,7 @@ export function CheckMark({ texts }: { readonly texts: readonly string[] | undef
   if (!texts || texts.length === 0) return null;
   return (
     <a class="check-mark" href="#plan-check" title={texts.join("\n")}>
-      Plan check
+      Plan check: {count(texts.length, "finding")}
     </a>
   );
 }
