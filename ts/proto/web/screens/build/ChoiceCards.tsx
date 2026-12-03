@@ -1,8 +1,9 @@
 import type { BuildView } from "../../../shared/build.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
+import { WaitsMark } from "./WaitsMark.tsx";
 
 // The builder's choices as cards: the way it took beside the ways it dropped with why, its area,
-// and whether it waits for the author.
+// and whether it waits for the author, linked to it in the box at the top.
 export function ChoiceCards({ view }: { readonly view: BuildView }) {
   if (view.choices.length === 0)
     return <p class="meta">The builder noted no choice the author might have made differently.</p>;
@@ -18,11 +19,7 @@ export function ChoiceCards({ view }: { readonly view: BuildView }) {
             {(choice.area || waits) && (
               <p class="decision-question">
                 {choice.area && <span class="tag">{choice.area}</span>}
-                {waits && (
-                  <span class="step-chip" data-tone="question">
-                    Waits for you
-                  </span>
-                )}
+                {waits && <WaitsMark view={view} id={choice.id} />}
               </p>
             )}
             <div class="decision-ways">

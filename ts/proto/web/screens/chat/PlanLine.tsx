@@ -3,6 +3,7 @@ import { planOn } from "../../../shared/plans.ts";
 import { count } from "../../parts/count.ts";
 import { StepList } from "../plan/PlanBoard.tsx";
 import { GateLine } from "../run/GateLine.tsx";
+import { PLAN_DECLINE } from "../run/words.ts";
 import type { ChatView, Proposed } from "./view.ts";
 
 interface Props {
@@ -22,7 +23,7 @@ export function PlanLine({ chat, item, onChanged }: Props) {
       icon={ListChecks}
       lead="The rows in the order they are built. A step is built directly, and a subpart gets a plan of its own."
       accept="Accept the plan"
-      decline="Not now"
+      decline={PLAN_DECLINE}
       hint="Nothing is built until you accept the plan. To change it, write in the chat what should change."
       held={null}
       onChanged={onChanged}

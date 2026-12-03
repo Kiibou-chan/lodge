@@ -5,9 +5,11 @@ import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { Memory } from "../../parts/Memory.tsx";
+import { OnPageLink } from "../../parts/OnPageLink.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import type { Proposed } from "../chat/view.ts";
-import { MUST_WORDS } from "./words.ts";
+import { useInWaitBox } from "./inWaitBox.ts";
+import { MUST_WORDS, TURN_RUNS } from "./words.ts";
 
 const ENDED = {
   declined: "Not accepted",
@@ -31,11 +33,13 @@ interface Props {
   readonly onChanged: () => void;
 }
 // A contract, a plan, or a shape of the code where the session proposed it. While it waits for the
-// person it is a card with her go. Once it has a go it is one line that says whose go it was, and
+// person it is a card with her go, or, where the box at the top of the page carries the go, a card
+// that points there. Once it has a go it is one line that says whose go it was, and
 // unfolds to what was accepted.
 export function GateLine(props: Props) {
   const { project, item, icon: Icon, lead, children, accept, hint, held, decline } = props;
   const action = useAction("Your answer was not saved");
+  const box = useInWaitBox(item.id);
   const answer = (yes: boolean) =>
     action.run(async () => {
       await answerProposal(project, item.id, yes);
@@ -67,7 +71,7 @@ export function GateLine(props: Props) {
         </Fold>
       </Memory>
     );
-  const blocked = item.running ? "Answer after the session’s turn has finished." : held;
+  const blocked = item.running ? TURN_RUNS : held;
   return (
     <div class="action-line gate-line" id={item.id} data-tone="start">
       <Icon size={14} aria-hidden="true" />
@@ -79,17 +83,23 @@ export function GateLine(props: Props) {
         {children}
         <p class="meta">{blocked ?? hint}</p>
       </div>
-      {blocked === null && (
-        <span class="button-row">
-          <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
-            {accept}
-          </Button>
-          {decline && (
-            <Button disabled={action.pending} onClick={() => void answer(false)}>
-              {decline}
+      {box ? (
+        <OnPageLink to={box} class="gate-in-box">
+          Waits for your go at the top of the page
+        </OnPageLink>
+      ) : (
+        blocked === null && (
+          <span class="button-row">
+            <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
+              {accept}
             </Button>
-          )}
-        </span>
+            {decline && (
+              <Button disabled={action.pending} onClick={() => void answer(false)}>
+                {decline}
+              </Button>
+            )}
+          </span>
+        )
       )}
       <Failure of={action} />
     </div>

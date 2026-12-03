@@ -171,6 +171,11 @@ a.step-name:hover {
 .gate-line .action-text {
   gap: 0.4rem;
 }
+.gate-in-box {
+  flex: none;
+  max-width: 12rem;
+  font-size: var(--text-small);
+}
 .gate-must {
   color: var(--tone-question);
 }

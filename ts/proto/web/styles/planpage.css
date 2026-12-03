@@ -38,6 +38,7 @@
   border: 1px solid var(--line);
   border-left: 3px solid var(--tone-go);
   border-radius: var(--radius);
+  scroll-margin-top: 0.75rem;
 }
 .plan-wait-item {
   display: grid;

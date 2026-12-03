@@ -12,9 +12,11 @@ import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
+import { InWaitBoxHere } from "../run/inWaitBox.ts";
 import { ShownOnPageHere } from "../shape/shownOnPage.ts";
 import { CheckBox } from "./CheckBox.tsx";
 import { ContractSection } from "./ContractSection.tsx";
+import { carriedBy, WAIT_BOX } from "./carried.ts";
 import { checkFound } from "./checkFound.ts";
 import { trailOf } from "./lineTrail.ts";
 import { PlanHead } from "./PlanHead.tsx";
@@ -71,6 +73,7 @@ export function PlanPage({ project, of }: Props) {
       </section>
     );
   const reading = readingOf(read.events, of);
+  const carried = carriedBy(chat, of);
   return (
     <Memory at={`plan/${project}/${of}`}>
       <PageWithChat
@@ -79,7 +82,9 @@ export function PlanPage({ project, of }: Props) {
         links={<Link href={planningPath(project, of)}>Open on its own</Link>}
         chat={
           <ShownOnPageHere value={{ of, at: "plan-shape" }}>
-            <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
+            <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: WAIT_BOX }}>
+              <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
+            </InWaitBoxHere>
           </ShownOnPageHere>
         }
       >
