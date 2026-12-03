@@ -1,9 +1,11 @@
-// The records map as input for the shared layout: each area a parent node with a node for its head
-// and one for each of its records, the contracts in a column to its right line by line, and an edge
-// from a record to each contract line it backs.
+// The records map as input for the shared layout: the areas stacked in a column, each a parent
+// node with a node for its head and one for each of its records, and the contracts stacked in a
+// column to its right line by line, or under it where the room is too narrow for two columns. The
+// curves from a record to each contract line it backs are drawn once the columns stand, so the
+// layout is given none.
 import type { MapGroup, MapRecord, RecordMap } from "../../../shared/recordMap.ts";
 import { charsIn, wrapped } from "../../parts/drawing/wrap.ts";
-import type { LayoutEdge, LayoutInput, LayoutNode } from "../../parts/layout/elk.ts";
+import type { LayoutInput, LayoutNode } from "../../parts/layout/elk.ts";
 
 // Beyond this many records an area shows as a count until it is opened.
 export const FOLD_AT = 40;
@@ -13,11 +15,19 @@ const HEAD = 22;
 // Room kept at each side of the cards inside an area, and above and below each card.
 export const AREA_PAD = 8;
 export const CARD_GAP = 3;
+// Room under each area, inside its node, before the next.
+export const AREA_GAP = 10;
 // How far a curve between two records bows out to the left of their areas.
 export const BOW = 26;
 const GROUP_GAP = 18;
-const FOLDED = 30;
+const FOLDED = 34;
 const INDENT = 14;
+const COLUMN_GAP = 64;
+// The narrowest and widest a column's cards are; between them the two columns share the room.
+const NARROWEST = 250;
+const WIDEST = 720;
+// Below this card width a record's title takes three lines.
+const TIGHT = 300;
 
 export type ItemKind = "head" | "line" | "point";
 export type CurveKind = "backs" | "replaced" | "asks";
@@ -35,9 +45,11 @@ export interface Graph {
     string,
     { readonly kind: ItemKind; readonly text: readonly string[] }
   >;
-  // Every curve, the ones within the left column too, which the layout is not given.
+  // Every curve, and where on its node's height each end meets it.
   readonly links: readonly Link[];
+  readonly anchors: ReadonlyMap<string, number>;
   readonly folds: boolean;
+  readonly stacked: boolean;
 }
 
 const LOOSE: MapGroup = {
@@ -49,16 +61,11 @@ const LOOSE: MapGroup = {
 };
 export const areaId = (name: string) => `area:${name}`;
 const headId = (area: string) => `${area}|head`;
-const portId = (id: string, side: "east" | "west") => `${id}|${side}`;
 export const cardHeight = (lines: number) => lines * ROW + 2 * PAD;
-
-function portAt(id: string, width: number, height: number, side: "east" | "west") {
-  return [{ id: portId(id, side), side, x: side === "east" ? width : 0, y: height / 2 }];
-}
 
 // The contracts as nodes in their order, each a group of its name and its lines, with the text
 // each shows.
-function contracts(map: RecordMap, side: number) {
+function contracts(map: RecordMap, side: number, anchors: Map<string, number>) {
   const nodes: LayoutNode[] = [];
   const texts = new Map<string, { kind: ItemKind; text: readonly string[] }>();
   const owner = new Map<string, string>();
@@ -85,21 +92,28 @@ function contracts(map: RecordMap, side: number) {
       texts.set(item.id, { kind: item.kind, text });
       owner.set(item.id, id);
       const own = cardHeight(text.length);
-      return {
-        id: item.id,
-        width,
-        height: own + (at === items.length - 1 ? GROUP_GAP : 0),
-        ports: portAt(item.id, width, own, "west"),
-      };
+      anchors.set(item.id, own / 2);
+      return { id: item.id, width, height: own + (at === items.length - 1 ? GROUP_GAP : 0) };
     });
     const top = { id: `${id}|head`, width, height: head.length * ROW + 4 };
-    nodes.push({ id, width, height: 0, column: 1, children: [top, ...children] });
+    nodes.push({ id, width, height: 0, children: [top, ...children] });
   }
-  return { nodes, texts, owner };
+  const column: LayoutNode = {
+    id: "column:contracts",
+    width: side,
+    height: 0,
+    children: nodes,
+  };
+  return { column, texts, owner };
 }
 
 // The areas as nodes; a folded area is one node.
-function areas(map: RecordMap, side: number, open: ReadonlySet<string> | "all", narrow: boolean) {
+function areas(
+  map: RecordMap,
+  side: number,
+  open: ReadonlySet<string> | "all",
+  anchors: Map<string, number>,
+) {
   const width = side - 2 * AREA_PAD;
   const chars = charsIn(width - 2 * PAD - 12);
   const titles = new Map<string, readonly string[]>();
@@ -110,32 +124,63 @@ function areas(map: RecordMap, side: number, open: ReadonlySet<string> | "all", 
     for (const record of area.records) areaOf.set(record.key, id);
     if (open !== "all" && !open.has(area.name)) {
       for (const record of area.records) holder.set(record.key, id);
-      return { id, width, height: FOLDED, column: 0, ports: portAt(id, width, FOLDED, "east") };
+      anchors.set(id, FOLDED / 2);
+      return { id, width, height: FOLDED + AREA_GAP };
     }
     const cards = area.records.map((record: MapRecord): LayoutNode => {
       holder.set(record.key, record.key);
-      const text = wrapped(record.title, chars, narrow ? 3 : 2);
+      const text = wrapped(record.title, chars, side < TIGHT ? 3 : 2);
       titles.set(record.key, text);
       const height = cardHeight(text.length) + 2 * CARD_GAP;
-      return { id: record.key, width, height, ports: portAt(record.key, width, height, "east") };
+      anchors.set(record.key, height / 2);
+      return { id: record.key, width, height };
     });
     return {
       id,
       width,
       height: 0,
-      column: 0,
-      children: [{ id: headId(id), width, height: HEAD }, ...cards],
+      children: [
+        { id: headId(id), width, height: HEAD },
+        ...cards,
+        { id: `${id}|gap`, width, height: AREA_GAP },
+      ],
     };
   });
-  return { nodes, titles, holder, areaOf };
+  const column: LayoutNode = { id: "column:areas", width, height: 0, children: nodes };
+  return { column, titles, holder, areaOf };
 }
 
-// `open` holds the areas shown in full where there are too many records to show every one.
-export function graphOf(map: RecordMap, open: ReadonlySet<string>, narrow: boolean): Graph {
-  const side = narrow ? 250 : 340;
+const PADDING = { top: 12, left: AREA_PAD + BOW, bottom: 12, right: 12 };
+const STACKED_PADDING = { ...PADDING, right: AREA_PAD + BOW };
+const STACK_GAP = 24;
+
+// The width of each column's cards in a room this wide, in steps of 20 so that a small change of
+// the window keeps the layout: an even share of it, or the whole of it where two columns of the
+// narrowest cards do not fit and the contracts stand under the areas.
+export interface Columns {
+  readonly side: number;
+  readonly stacked: boolean;
+}
+const steps = (width: number) => Math.floor(width / 20) * 20;
+export function columnsFor(room: number): Columns {
+  const share = (room - COLUMN_GAP - PADDING.left - PADDING.right - 2 * AREA_PAD) / 2;
+  if (share >= NARROWEST) return { side: Math.min(WIDEST, steps(share)), stacked: false };
+  const whole = room - STACKED_PADDING.left - STACKED_PADDING.right - 2 * AREA_PAD;
+  return { side: Math.max(200, steps(whole)), stacked: true };
+}
+
+// The areas stand in one column at the left, one under the other, and the contracts in one at the
+// right or under them; `open` holds the areas shown in full where there are too many records to
+// show every one.
+export function graphOf(
+  map: RecordMap,
+  open: ReadonlySet<string>,
+  { side, stacked }: Columns,
+): Graph {
   const folds = map.areas.reduce((n, area) => n + area.records.length, 0) > FOLD_AT;
-  const right = contracts(map, side);
-  const left = areas(map, side, folds ? open : "all", narrow);
+  const anchors = new Map<string, number>();
+  const right = contracts(map, side, anchors);
+  const left = areas(map, side + 2 * AREA_PAD, folds ? open : "all", anchors);
   const links: Link[] = [];
   const seen = new Set<string>();
   const link = (from: string, to: string, kind: CurveKind) => {
@@ -153,26 +198,37 @@ export function graphOf(map: RecordMap, open: ReadonlySet<string>, narrow: boole
   for (const record of map.areas.flatMap((area) => area.records))
     for (const point of record.points)
       link(left.holder.get(record.key) ?? record.key, point, "asks");
-  const edges: LayoutEdge[] = links
-    .filter((each) => each.kind !== "replaced")
-    .map((each) => ({
-      id: each.id,
-      from: portId(each.from, "east"),
-      to: portId(each.to, "west"),
-    }));
   return {
     input: {
-      nodes: [...left.nodes, ...right.nodes],
-      edges,
+      nodes: stacked
+        ? [
+            {
+              id: "column:both",
+              width: side,
+              height: 0,
+              children: [
+                left.column,
+                { id: "column:gap", width: side, height: STACK_GAP },
+                right.column,
+              ],
+            },
+          ]
+        : [
+            { ...left.column, column: 0 },
+            { ...right.column, column: 1 },
+          ],
+      edges: [],
       apart: false,
       direction: "right",
-      padding: { top: 12, left: AREA_PAD + BOW, bottom: 12, right: 12 },
+      padding: stacked ? STACKED_PADDING : PADDING,
       nodeGap: 6,
-      columnGap: 140,
+      columnGap: COLUMN_GAP,
     },
     titles: left.titles,
     items: right.texts,
     links,
+    anchors,
     folds,
+    stacked,
   };
 }

@@ -44,13 +44,15 @@
   stroke: none;
 }
 .map-area-head text {
+  font-weight: 600;
+}
+.map-area-count {
+  font-weight: 400;
   fill: var(--ink-soft);
-  font-style: var(--label-style);
 }
 .map-area.folded .region-box {
-  fill: none;
+  fill: var(--surface);
   stroke: var(--line);
-  stroke-dasharray: 4 3;
 }
 .map-area[data-state="lit"] .region-box {
   stroke: var(--accent);
@@ -65,7 +67,8 @@
 }
 .map-curve {
   fill: none;
-  stroke: var(--line);
+  stroke: var(--ink-soft);
+  stroke-opacity: 0.55;
   stroke-width: 1.25;
 }
 .map-curve.replaced,
@@ -81,6 +84,7 @@
 }
 .map-curve[data-state="lit"] {
   stroke: var(--accent);
+  stroke-opacity: 1;
   stroke-width: 2;
 }
 .map-card[data-state="lit"] .card-box,

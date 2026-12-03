@@ -1,10 +1,10 @@
 // The boxes and curves of the records map, drawn where the shared layout put them: the areas as
 // regions at the left with a card for each record, the contracts at the right line by line.
 import type { RecordMap } from "../../../shared/recordMap.ts";
-import { pathOf } from "../../parts/drawing/routes.ts";
 import { curveThrough } from "../../parts/drawing/wrap.ts";
 import type { Layout } from "../../parts/layout/elk.ts";
 import {
+  AREA_GAP,
   AREA_PAD,
   areaId,
   BOW,
@@ -52,8 +52,10 @@ export interface Laid {
   readonly curves: readonly Curve[];
 }
 
-// The boxes and curves where the layout put them. A curve between two cards of the left column is
-// not laid out: it leaves one card's left side and bows out to enter the other's.
+// The boxes and curves where the layout put them. A curve to a contract line leaves its record's
+// right side and enters the line's left side level, or, where the contracts stand under the areas,
+// bows out to the right to enter the line's right side; a curve between two records leaves one
+// card's left side and bows out to enter the other's.
 export function drawn(map: RecordMap, graph: Graph, laid: Layout, open: ReadonlySet<string>): Laid {
   const spot = (id: string) => laid.nodes.get(id) ?? { x: 0, y: 0, width: 0, height: 0 };
   const box = (id: string) => {
@@ -67,6 +69,7 @@ export function drawn(map: RecordMap, graph: Graph, laid: Layout, open: Readonly
       ...at,
       x: at.x - AREA_PAD,
       w: at.w + 2 * AREA_PAD,
+      h: at.h - AREA_GAP,
       text: [area.name],
       name: area.name,
       count: area.records.length,
@@ -84,17 +87,24 @@ export function drawn(map: RecordMap, graph: Graph, laid: Layout, open: Readonly
     const at = kind === "head" ? box(`${id}|head`) : box(id);
     return { ...at, id, kind, text, h: kind === "head" ? at.h : cardHeight(text.length) };
   });
-  const middle = (id: string) => {
+  const end = (id: string, side: "left" | "right") => {
     const at = spot(id);
-    return { x: at.x, y: at.y + at.height / 2 };
+    const y = at.y + (graph.anchors.get(id) ?? at.height / 2);
+    return { x: side === "left" ? at.x : at.x + at.width, y };
   };
-  const curves = graph.links.flatMap((link): Curve[] => {
-    const routes = laid.edges.get(link.id);
-    if (link.kind !== "replaced") return routes ? [{ ...link, d: pathOf(routes) }] : [];
-    const a = middle(link.from);
-    const b = middle(link.to);
+  const curves = graph.links.map((link): Curve => {
+    if (link.kind !== "replaced" && !graph.stacked)
+      return { ...link, d: curveThrough([end(link.from, "right"), end(link.to, "left")]) };
+    if (link.kind !== "replaced") {
+      const a = end(link.from, "right");
+      const b = end(link.to, "right");
+      const bow = Math.max(a.x, b.x) + BOW - 4;
+      return { ...link, d: curveThrough([a, { x: bow, y: a.y }, { x: bow, y: b.y }, b]) };
+    }
+    const a = end(link.from, "left");
+    const b = end(link.to, "left");
     const bow = a.x - BOW + 4;
-    return [{ ...link, d: curveThrough([a, { x: bow, y: a.y }, { x: bow, y: b.y }, b]) }];
+    return { ...link, d: curveThrough([a, { x: bow, y: a.y }, { x: bow, y: b.y }, b]) };
   });
   return { width: laid.width, height: laid.height, areas, records, items, curves };
 }
