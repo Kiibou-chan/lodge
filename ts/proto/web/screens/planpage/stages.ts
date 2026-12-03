@@ -4,6 +4,7 @@ import { count, listed } from "../../parts/count.ts";
 import { sentence } from "../../parts/sentence.ts";
 import { builtSteps } from "../plan/words.ts";
 import { taskWords } from "../run/words.ts";
+import { gateWords } from "./words.ts";
 
 // done: it is there, with a go. now: it is being worked on. waits: it waits for the author.
 // held: something of another part holds it. todo: not reached.
@@ -25,9 +26,18 @@ const TASK_STATES: Readonly<Record<RunTask["state"], StageState>> = {
 const goWords = (task: RunTask) =>
   task.by === "person" ? "Go from you" : task.by === "session" ? "Go from the session" : "";
 
-function taskStage(name: string, task: RunTask | undefined, working: boolean): Stage {
+// A contract or a shape of the code that is written before its turn in the run says how far it
+// is, as its section does.
+function taskStage(
+  name: string,
+  task: RunTask | undefined,
+  working: boolean,
+  gate?: Plan["contract"] | Plan["shape"],
+): Stage {
   if (!task) return { name, state: "done", line: "Not needed: every row is a subpart" };
   const state = TASK_STATES[task.state];
+  const stands = state === "todo" && gate ? gateWords(gate) : null;
+  if (stands) return { name, state, line: stands.text };
   const line = state === "done" ? goWords(task) : sentence(taskWords(task, working));
   return { name, state, line };
 }
@@ -63,9 +73,9 @@ export function stagesOf(planning: Planning, plan: Plan, working: boolean): read
     : [];
   return [
     ...questions,
-    taskStage("Contract", task("contract"), working),
+    taskStage("Contract", task("contract"), working, plan.contract),
     taskStage("Plan", task("plan"), working),
-    taskStage("Shape of the code", task("shape"), working),
+    taskStage("Shape of the code", task("shape"), working, plan.shape),
     building,
     plan.state === "built"
       ? { name: "Built", state: "done", line: "Every step is built" }

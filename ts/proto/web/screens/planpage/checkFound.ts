@@ -36,9 +36,11 @@ const where = (about: About, plan: Plan): { label: string; href: string } => {
 
 // Everything the plan check finds now: the plain checks, run on the plan as it stands, and what a
 // model found on the rows and lines when the plan was proposed, without what a plain check says
-// the same of.
+// the same of. A line no row works on is no finding while the plan has no rows yet.
 export function checkFound(plan: Plan, plans: readonly Plan[]): readonly Found[] {
-  const plain = planFindings(plan, plans).map((each) => ({ ...each, by: "plain" as const }));
+  const plain = planFindings(plan, plans)
+    .filter((each) => plan.steps.length > 0 || !(each.about.kind === "line" && each.in === "rows"))
+    .map((each) => ({ ...each, by: "plain" as const }));
   const said = new Set(
     plain.flatMap((each) =>
       each.about.kind === "line" ? [`${each.about.line}|${each.text}`] : [],

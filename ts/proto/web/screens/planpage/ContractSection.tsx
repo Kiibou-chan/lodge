@@ -12,9 +12,6 @@ import { NeedKind } from "./NeedKind.tsx";
 import { PlanSection } from "./PlanSection.tsx";
 import { authorWords, gateWords } from "./words.ts";
 
-// The plain check's words for a line no row works on, which the line says in its own words.
-const UNWORKED = "No row works on this line.";
-
 interface Props {
   readonly project: string;
   readonly planning: Planning;
@@ -74,12 +71,7 @@ export function ContractSection({
                   {line.text}{" "}
                   <CheckMark
                     texts={found
-                      .filter(
-                        (each) =>
-                          each.about.kind === "line" &&
-                          each.about.line === line.line &&
-                          !(rows === 0 && each.by === "plain" && each.text === UNWORKED),
-                      )
+                      .filter((each) => each.about.kind === "line" && each.about.line === line.line)
                       .map((each) => each.text)}
                   />
                 </p>
@@ -92,25 +84,21 @@ export function ContractSection({
                     ))}
                   </p>
                 )}
-                <p class="meta">
-                  {rows === 0 ? (
-                    <span data-tone="question">No row works on it yet.</span>
-                  ) : (
-                    <>
-                      Worked on by{" "}
-                      {line.rows.map((row, at) => (
-                        <span key={`${row.step.id}/${row.part}`}>
-                          {at > 0 && ", "}
-                          <a href={`#row-${row.step.id}`}>
-                            {numbers.get(row.step.id)} {row.step.name}
-                          </a>
-                          {row.part !== null && ` (only: ${row.part})`}
-                        </span>
-                      ))}{" "}
-                      · {line.built} of {count(rows, "row")} built
-                    </>
-                  )}
-                </p>
+                {rows > 0 && (
+                  <p class="meta">
+                    Worked on by{" "}
+                    {line.rows.map((row, at) => (
+                      <span key={`${row.step.id}/${row.part}`}>
+                        {at > 0 && ", "}
+                        <a href={`#row-${row.step.id}`}>
+                          {numbers.get(row.step.id)} {row.step.name}
+                        </a>
+                        {row.part !== null && ` (only: ${row.part})`}
+                      </span>
+                    ))}{" "}
+                    · {line.built} of {count(rows, "row")} built
+                  </p>
+                )}
                 <SayAbout
                   about={{
                     key: `line-${line.line}`,
