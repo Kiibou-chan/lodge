@@ -1,0 +1,60 @@
+/* A tree drawn as rows with curved lines, and the waiting list by what each item holds up. */
+.tree {
+  position: relative;
+}
+.tree-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.tree-lines path {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+}
+.tree-lines circle {
+  fill: var(--ink-soft);
+}
+.tree,
+.tree-rows li {
+  overflow: hidden;
+}
+.holds-heading {
+  padding: 0.75rem 0.75rem 0.25rem;
+  font-size: var(--text-small);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.tree-rows li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+.tree-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-meta {
+  flex: none;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.holds {
+  display: grid;
+  gap: 0.75rem;
+  padding-bottom: var(--gap);
+}
+.holds-tree,
+.holds-count {
+  padding: 0.25rem 0.75rem 0 1.5rem;
+}
+.holds-count {
+  font-size: var(--text-small);
+}
+.holds-tree .holds-count {
+  padding: 0 0 0.25rem;
+  color: var(--tone-held);
+}
