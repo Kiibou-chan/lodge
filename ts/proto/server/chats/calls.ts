@@ -3,6 +3,7 @@ import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { restsOn } from "./answered.ts";
 import type { TurnChecks } from "./checks.ts";
+import { shapeTooEarly } from "./contracts.ts";
 import { standingEntries, statementOf } from "./entries.ts";
 import { unasked } from "./held.ts";
 import { unaskedParts } from "./heldParts.ts";
@@ -10,6 +11,7 @@ import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
 import { type EntryNote, withEarlier, withEntries } from "./noting.ts";
 import { wrongChat } from "./place.ts";
+import { plainNotes } from "./plainCheck.ts";
 import type { PlanJudge } from "./planJudge.ts";
 import { planTooEarly } from "./planning.ts";
 import { planSentBack, reviewPlan } from "./planReview.ts";
@@ -131,21 +133,33 @@ export function sessionCalls(deps: Deps) {
   // is sent back first, which a turn's proposal is once. Nothing where the proposal is refused
   // anyway, or no check is set up.
   const planning = async (log: ChatLog, seeder: Seeder, body: Body) => {
-    const plan = planOn(plansOf(log.events), String(body["value"]));
+    const plans = plansOf(log.events);
+    const plan = planOn(plans, String(body["value"]));
     const leaves = Array.isArray(body["leaves"]) ? (body["leaves"] as string[]) : [];
-    if (!planJudge || !plan || planTooEarly(log, plan, leaves) !== null) return { notes: [] };
-    turns.note(log.key, "Checking the plan");
-    const notes = await reviewPlan(
-      planJudge,
-      seeder,
-      log,
-      label(log.project) ?? log.project,
-      plan,
-    ).finally(() => turns.note(log.key, "Working"));
+    if (!plan || planTooEarly(log, plan, leaves) !== null) return { notes: [] };
+    const plain = plainNotes(plan, plans, "rows");
+    if (planJudge) turns.note(log.key, "Checking the plan");
+    const judged = planJudge
+      ? await reviewPlan(planJudge, seeder, log, label(log.project) ?? log.project, plan).finally(
+          () => turns.note(log.key, "Working"),
+        )
+      : null;
     if (turns.refusal(log.key) !== null) return { error: turns.refusal(log.key) };
-    if (notes && notes.length > 0 && turns.first(log.key, `plan ${plan.of}`))
+    const notes = [...plain, ...(judged ?? [])];
+    if (notes.length > 0 && turns.first(log.key, `plan ${plan.of}`))
       return { error: planSentBack(plan, notes) };
-    return { notes: notes ?? [] };
+    return { notes };
+  };
+  // What the plain check finds about the shape of the code a call proposes; an error where the
+  // proposal is sent back first, which a turn's proposal is once.
+  const shaping = (log: ChatLog, body: Body) => {
+    const plans = plansOf(log.events);
+    const plan = planOn(plans, String(body["value"]));
+    if (!plan || shapeTooEarly(plan) !== null) return { notes: [] };
+    const notes = plainNotes(plan, plans, "shape");
+    if (notes.length > 0 && turns.first(log.key, `shape ${plan.of}`))
+      return { error: planSentBack(plan, notes, "shape") };
+    return { notes };
   };
   // One call other than the reply, with the checks its record or open point starts.
   const make = async (log: ChatLog, seeder: Seeder, body: Body): Promise<unknown> => {
@@ -161,7 +175,9 @@ export function sessionCalls(deps: Deps) {
     const planned =
       tool === "propose" && body["operation"] === "plan"
         ? await planning(log, seeder, body)
-        : { notes: [] };
+        : tool === "propose" && body["operation"] === "shape"
+          ? shaping(log, body)
+          : { notes: [] };
     if ("error" in planned) return planned;
     const tools = sessionTools(seeder, log, checks.on);
     const follows = followed(log, body);

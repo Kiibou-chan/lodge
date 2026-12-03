@@ -1,10 +1,10 @@
 // The calls of a session beside a plan's rows: the contract of a part or subpart, the shape of
 // the code for a plan's steps, and the decisions it notes in either or in a plan.
-import type { ContractLine, Elsewhere, ShapeFile } from "../../shared/planCalls.ts";
+import type { ContractLine, Elsewhere, PlanNote, ShapeFile } from "../../shared/planCalls.ts";
 import { type Plan, planningOf, planOn, plansOf, stepsOf } from "../../shared/plans.ts";
 import { decidedQuestion, questionsTooEarly, waysIn } from "../questions/calls.ts";
 import type { ChatLog } from "./log.ts";
-import { planOf } from "./planning.ts";
+import { planOf, shapeNotesOf } from "./planning.ts";
 import { partOf, recordsOf } from "./roadmap.ts";
 import { shapeMore } from "./shapeMore.ts";
 import { standing } from "./standing.ts";
@@ -193,7 +193,7 @@ export function proposeContract(log: ChatLog, body: Body) {
 }
 
 // Why the shape of the code of a plan cannot be proposed yet; null where it can.
-function shapeTooEarly(plan: Plan): string | null {
+export function shapeTooEarly(plan: Plan): string | null {
   if (plan.proposal !== null || plan.steps.some((step) => step.state === "draft"))
     return `the plan of “${plan.name}” has rows without a go: the shape of the code is proposed once the plan is accepted`;
   if (plan.shape.files.length === 0)
@@ -209,7 +209,7 @@ function shapeTooEarly(plan: Plan): string | null {
 }
 
 // Puts the proposal of a shape of the code, in place of an earlier one that still waits.
-export function proposeShape(log: ChatLog, body: Body) {
+export function proposeShape(log: ChatLog, body: Body, found: readonly PlanNote[] = []) {
   const plan = planOf(log, body["value"]);
   const early = shapeTooEarly(plan);
   if (early !== null) throw new Error(early);
@@ -222,6 +222,11 @@ export function proposeShape(log: ChatLog, body: Body) {
     title: `Shape of the code for “${plan.name}”`,
     text: typeof body["text"] === "string" ? body["text"] : "",
     value: plan.of,
-    ...(plan.shape.hers ? { must: "change" as const } : {}),
+    ...shapeNotesOf(found),
+    ...(plan.shape.hers
+      ? { must: "change" as const }
+      : found.length > 0
+        ? { must: "problem" as const }
+        : {}),
   });
 }

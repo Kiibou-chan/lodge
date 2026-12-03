@@ -124,3 +124,26 @@
   gap: 0.3rem 0.8rem;
   margin: 0;
 }
+
+.plan-check summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.plan-check {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--tone-question, var(--line));
+  border-radius: var(--radius);
+}
+.plan-check ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-check li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}

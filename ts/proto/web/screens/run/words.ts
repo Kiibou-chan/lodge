@@ -43,9 +43,14 @@ const rows = (task: RunTask) =>
 export const needWords = (name: string, of: NeedOf) =>
   of === "built"
     ? `“${name}” built`
-    : `the ${of === "shape" ? "shape of the code" : "contract"} of “${name}”`;
+    : of === "built-first"
+      ? `“${name}” built before it is planned`
+      : `the ${of === "shape" ? "shape of the code" : "contract"} of “${name}”`;
+// A hold that waits for something built before planning says so, whatever the stage.
 const heldBy = (held: readonly Hold[], of: NeedOf) =>
-  listed([...new Set(held.map((hold) => needWords(hold.name, of)))]);
+  listed([
+    ...new Set(held.map((hold) => needWords(hold.name, hold.of === "built-first" ? hold.of : of))),
+  ]);
 // What something still waits for, one sentence for each stage that is held back.
 export function holdWords(holds: Holds): readonly string[] {
   return [

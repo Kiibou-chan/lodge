@@ -27,6 +27,7 @@ const NEEDED = {
   contract: "the contract of",
   shape: "the shape of the code of",
   built: "built:",
+  "built-first": "built before planning:",
 } as const;
 
 const planOfProposal = (log: ChatLog, proposal: Proposal) => {

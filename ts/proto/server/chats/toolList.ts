@@ -26,10 +26,13 @@ const FLAG: Property = { type: "boolean" };
 const NEEDS: Property = {
   type: "array",
   description:
-    "What this needs of other parts or rows. contract: only what the other promises. shape: its shape of the code, to work out this one's. built: it built, before this one is built.",
+    "What this needs of other parts or rows. contract: only what the other promises. shape: its shape of the code, to work out this one's. built: it built, before this one is built. built-first: it built, before this one can be planned at all.",
   items: {
     type: "object",
-    properties: { on: TEXT, of: { type: "string", enum: ["contract", "shape", "built"] } },
+    properties: {
+      on: TEXT,
+      of: { type: "string", enum: ["contract", "shape", "built", "built-first"] },
+    },
     required: ["on", "of"],
     additionalProperties: false,
   },

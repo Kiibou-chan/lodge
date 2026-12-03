@@ -447,6 +447,7 @@ button.map-head:hover {
 }
 .sub-card {
   display: grid;
+  grid-auto-rows: max-content;
   align-content: start;
   justify-items: start;
   gap: 0.3rem;

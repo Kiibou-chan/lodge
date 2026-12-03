@@ -537,9 +537,13 @@ export function planningOf(events: readonly Listed[]): Planning {
     const hold = ({ on, of: needed }: Need): Hold => ({ on, name: nameOf(on), of: needed });
     const needs = needsOf(of);
     return {
-      plan: needs.filter((need) => !promised(need.on)).map(hold),
+      plan: needs
+        .filter((need) => !promised(need.on) || (need.of === "built-first" && !built(need.on)))
+        .map(hold),
       shape: needs.filter((need) => need.of !== "contract" && !shaped(need.on)).map(hold),
-      build: needs.filter((need) => need.of === "built" && !built(need.on)).map(hold),
+      build: needs
+        .filter((need) => (need.of === "built" || need.of === "built-first") && !built(need.on))
+        .map(hold),
     };
   };
   const planFor = (of: string, part: string, parent: string | null, depth: number): Plan[] => {

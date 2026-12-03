@@ -109,17 +109,16 @@
   gap: 0.4rem;
   margin: 0;
 }
-.lanes-scroll {
-  overflow: auto hidden;
-  padding-bottom: 0.3rem;
-}
-.lanes-area {
-  position: relative;
+.lanes-measure {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 3rem;
-  width: max-content;
-  min-width: 100%;
+  gap: 1rem;
+  visibility: hidden;
+}
+.lanes-placed {
+  position: absolute;
+  inset: 0;
 }
 .lanes-ties {
   position: absolute;
@@ -147,18 +146,11 @@
   stroke: var(--ink-soft);
   stroke-width: 1.5;
 }
-.lane-column {
-  display: grid;
-  gap: 0.6rem;
-  width: 15rem;
-}
-.lane-column-head {
-  font-size: var(--text-small);
-  color: var(--ink-soft);
-}
 .lane-card,
 .lane-outside {
   position: relative;
+  box-sizing: border-box;
+  width: 15rem;
   display: grid;
   gap: 0.3rem;
   padding: 0.5rem 0.65rem;
@@ -197,6 +189,12 @@
 .lane-outside[data-ready] {
   border-style: solid;
 }
+.lane-whole-need {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
 
 .decision-cards {
   display: grid;
@@ -220,35 +218,34 @@
 .decision-question {
   font-weight: 600;
 }
-.decision-ways {
+.choice-cards {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.75rem;
-}
-.decision-taken {
-  display: grid;
-  align-content: start;
-  gap: 0.2rem;
-  padding-left: 0.6rem;
-  border-left: 3px solid var(--tone-confirm);
-}
-.decision-way {
-  white-space: pre-line;
-}
-.decision-dropped-ways {
-  display: grid;
-  align-content: start;
-  gap: 0.2rem;
-  padding-left: 0.6rem;
-  border-left: 3px dashed var(--line);
-  color: var(--ink-soft);
-}
-.decision-dropped-ways ul {
-  display: grid;
-  gap: 0.4rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.choice-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+.choice-card[data-picked] {
+  border: 1px solid var(--tone-confirm);
+  border-left-width: 3px;
+  color: inherit;
+}
+.choice-text {
+  white-space: pre-line;
+}
+.choice-take {
+  align-self: end;
 }
 .decision-card .decision-foot {
   display: flex;
@@ -325,16 +322,54 @@
     width: 2px;
     height: auto;
   }
-  .lanes-area {
-    flex-direction: column;
-    gap: 2rem;
-    width: 100%;
-  }
-  .lane-column {
-    width: 100%;
-  }
-  .decision-ways,
   .question-columns-pair {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.plan-mark-pick {
+  align-self: start;
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+}
+.plan-mark-pick:hover,
+.plan-mark-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.plan-lines li[data-picked] {
+  outline: 1px solid var(--accent);
+  outline-offset: 0.3rem;
+  border-radius: var(--radius);
+}
+.line-trail {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.3rem 0;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--accent);
+}
+.line-trail[data-bare] {
+  border-left-color: var(--tone-question);
+}
+.line-trail-path + .line-trail-path::before {
+  content: "; ";
+}
+.line-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+}
+.lane-card[data-lit],
+.plan-row[data-lit] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.lane-card[data-dim],
+.plan-row[data-dim] {
+  opacity: 0.45;
 }

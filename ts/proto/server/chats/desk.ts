@@ -21,6 +21,7 @@ import { askInstead } from "./instead.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog, threadKey, threadOf } from "./log.ts";
+import { needKindAct } from "./needKind.ts";
 import { offerAct } from "./offers.ts";
 import type { PlanJudge } from "./planJudge.ts";
 import { acceptPlan } from "./planning.ts";
@@ -28,6 +29,7 @@ import { chatOf } from "./points.ts";
 import { named } from "./progress.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
+import { takenInstead } from "./takenInstead.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
 import type { Answer, Chat, ChatEvent, Fresh, LookUp } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
@@ -529,11 +531,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           (each) => each.id === body["decision"] && !each.overturned,
         );
         if (!decision) throw new Error("This decision is no longer there. Reload the page.");
-        return hears(
-          threadOf(log, decision.of),
-          { kind: "call", by: "person", tool: "overturn", decision: decision.id },
-          "",
-        );
+        const taken = takenInstead(decision, body["take"]);
+        const at = threadOf(log, decision.of);
+        const overturned = {
+          kind: "call",
+          by: "person",
+          tool: "overturn",
+          decision: decision.id,
+        } as const;
+        if (taken === null) return hears(at, overturned, "");
+        at.put(overturned);
+        return hears(at, { kind: "message", by: "person", text: taken }, taken);
       }
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);
@@ -542,6 +550,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       default:
         return (
           questionAct(at, operation, body, hears) ??
+          needKindAct(at, operation, body) ??
           offerAct(log, operation, body, deps.preferences?.add) ??
           roadmapAct(log, deps.seeders.get(log.project), operation, body)
         );

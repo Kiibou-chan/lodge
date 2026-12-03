@@ -6,6 +6,7 @@ const NEED_WORDS: Readonly<Record<NeedOf, string>> = {
   contract: "needs its contract",
   shape: "needs its shape of the code",
   built: "needs it built",
+  "built-first": "needs it built before it is planned",
 };
 // The most names a line's label lists before it counts the rest.
 const SHOWN = 3;

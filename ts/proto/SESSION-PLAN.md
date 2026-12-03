@@ -141,6 +141,8 @@ The shape itself may have `outside`, each with `name` and `text`, for what the c
 It may have `entries`, where paths through the code start: each with `name`, such as an address or a command line, `how` ("endpoint", "command", "click", "timer", or "test"), `uses`, the things it calls first, and `lines`, the lines of the contract it serves, counted from 1.
 With entries, the author sees the lines of the contract that no path serves and the things that no path reaches.
 Then `propose` with `operation` "shape" and `value` the same ID.
+A check without a model reads the shape first and sends the proposal back once with what it finds: a line of the contract whose paths reach no thing, a thing no path reaches, a data thing nothing takes, returns, or holds, and a file that another plan's shape makes where yours does not mark it as "changed" or this plan does not need that shape.
+Fix what you agree with and propose again; what it still finds waits for the author, on the thing it is about.
 The builders are handed the shape for their step and keep to it.
 
 A plan whose rows are all subparts has no shape of its own.

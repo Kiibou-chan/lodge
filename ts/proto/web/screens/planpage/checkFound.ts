@@ -1,0 +1,52 @@
+import { lineMark } from "../../../shared/lines.ts";
+import { type About, planFindings } from "../../../shared/planCheck.ts";
+import type { Plan } from "../../../shared/plans.ts";
+
+// One thing the plan check found, as the page shows it: what it is about, where that stands on
+// the page, and whether a model found it or a plain check did.
+export interface Found {
+  readonly about: About;
+  readonly text: string;
+  readonly by: "plain" | "model";
+  readonly label: string;
+  readonly href: string;
+}
+
+const where = (about: About, plan: Plan): { label: string; href: string } => {
+  switch (about.kind) {
+    case "line":
+      return { label: `Contract line ${lineMark(about.line)}`, href: `#line-${about.line}` };
+    case "row": {
+      const at = plan.steps.findIndex((step) => step.id === about.step);
+      return {
+        label: `Row ${at + 1} “${plan.steps[at]?.name ?? ""}”`,
+        href: `#row-${about.step}`,
+      };
+    }
+    case "name":
+      return { label: `${about.name} in ${about.path}`, href: "#plan-check-shape" };
+    case "file":
+      return { label: about.path, href: "#plan-check-shape" };
+  }
+};
+
+// Everything the plan check finds now: the plain checks, run on the plan as it stands, and what a
+// model found on the rows and lines when the plan was proposed, without what a plain check says
+// the same of.
+export function checkFound(plan: Plan, plans: readonly Plan[]): readonly Found[] {
+  const plain = planFindings(plan, plans).map((each) => ({ ...each, by: "plain" as const }));
+  const said = new Set(
+    plain.flatMap((each) =>
+      each.about.kind === "line" ? [`${each.about.line}|${each.text}`] : [],
+    ),
+  );
+  const model = [
+    ...plan.lineNotes
+      .filter((note) => !said.has(`${note.line}|${note.text}`))
+      .map((note) => ({ about: { kind: "line" as const, line: note.line }, text: note.text })),
+    ...plan.steps.flatMap((step) =>
+      step.notes.map((text) => ({ about: { kind: "row" as const, step: step.id }, text })),
+    ),
+  ].map((each) => ({ ...each, by: "model" as const }));
+  return [...plain, ...model].map((each) => ({ ...each, ...where(each.about, plan) }));
+}

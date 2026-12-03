@@ -11,8 +11,9 @@ import { ContractCarry } from "./ContractCarry.tsx";
 import { CARD_WIDTH, cardHeight, SubpartCard } from "./SubpartCard.tsx";
 import { crossingWords } from "./words.ts";
 
-const LABEL_CHAR = 6.4;
-const LABEL_HEIGHT = 18;
+const LABEL_CHAR = 6.6;
+const LEAST_GAP = 64;
+const MOST_GAP = 260;
 
 interface Props {
   readonly project: string;
@@ -39,15 +40,18 @@ export function SubpartsView({ project, plan, plans }: Props) {
         id: `${crossing.from}>${crossing.to}`,
         from: crossing.from,
         to: crossing.to,
-        label: {
-          width: Math.round(crossingWords(crossing).length * LABEL_CHAR + 12),
-          height: LABEL_HEIGHT,
-        },
       })),
       routing: "polyline",
       apart: false,
       nodeGap: 24,
-      columnGap: 56,
+      // Room for the widest label, which stands before the subpart its line points to.
+      columnGap: Math.min(
+        MOST_GAP,
+        Math.max(
+          LEAST_GAP,
+          ...subparts.crossings.map((each) => crossingWords(each).length * LABEL_CHAR + 40),
+        ),
+      ),
     }),
     [subparts],
   );
@@ -67,16 +71,17 @@ export function SubpartsView({ project, plan, plans }: Props) {
             </defs>
             {subparts.crossings.map((crossing) => {
               const id = `${crossing.from}>${crossing.to}`;
-              const label = laid.labels.get(id);
-              const d = (laid.edges.get(id) ?? [])
+              const routes = laid.edges.get(id) ?? [];
+              const end = routes.at(-1)?.end;
+              const d = routes
                 .map((route) => curveThrough([route.start, ...route.bends, route.end]))
                 .join(" ");
               const near = hover === crossing.from || hover === crossing.to;
               return (
                 <g key={id} class="sub-line" data-near={near || undefined}>
                   <path class="sub-line-ink" d={d} marker-end={`url(#${arrow})`} />
-                  {label && (
-                    <text class="sub-line-label" x={label.x + 6} y={label.y + LABEL_HEIGHT - 5}>
+                  {end && (
+                    <text class="sub-line-label" x={end.x - 12} y={end.y - 6} text-anchor="end">
                       {crossingWords(crossing)}
                     </text>
                   )}

@@ -401,5 +401,6 @@ button.stack-level {
   cursor: grabbing;
 }
 .zoom-content {
+  position: relative;
   transform-origin: 0 0;
 }

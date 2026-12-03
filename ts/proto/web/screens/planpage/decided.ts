@@ -6,10 +6,11 @@ import { LEVEL_WORDS } from "../run/words.ts";
 
 // One thing decided in a plan as a card shows it: the way taken beside the ways dropped, who
 // decided, and what it touches. `decision` is the session's decision it is, which she can
-// overturn; her own answers have none.
+// overturn; her own answers have none. `settled` is a point asked of her that the session settled
+// without her answer.
 export interface DecidedCard {
   readonly id: string;
-  readonly by: "author" | "session";
+  readonly by: "author" | "session" | "settled";
   readonly question: string | null;
   readonly taken: Way;
   readonly dropped: readonly Way[];
@@ -26,6 +27,8 @@ export function decidedCards(
   of: string,
   questions: readonly Question[],
   points: readonly Point[],
+  // Why the session settled each point it settled, by the point's ID.
+  reasons: ReadonlyMap<string, string>,
 ): readonly DecidedCard[] {
   const plan = planning.plans.find((each) => each.of === of);
   const numbers = new Map(plan?.steps.map((step, at) => [step.id, at + 1]));
@@ -68,5 +71,27 @@ export function decidedCards(
         decision: null,
       };
     });
-  return [...hers, ...sessions];
+  const settled = points
+    .filter((point) => !point.waits && point.state === "settled" && point.answer === null)
+    .map((point): DecidedCard => {
+      const question = about.get(point.id);
+      const ways: readonly Way[] =
+        question?.ways ?? point.choices.map((text, at) => ({ text, why: point.means[at] ?? "" }));
+      const picked = (question ? ways[question.pick]?.text : null) ?? point.recommended ?? null;
+      const taken = ways.find((way) => way.text === picked);
+      return {
+        id: point.id,
+        by: "settled",
+        question: point.text,
+        taken: {
+          text: taken?.text ?? reasons.get(point.id) ?? "",
+          why: taken ? (reasons.get(point.id) ?? taken.why) : "",
+        },
+        dropped: ways.filter((way) => way !== taken),
+        level: null,
+        touches: null,
+        decision: null,
+      };
+    });
+  return [...hers, ...settled, ...sessions];
 }

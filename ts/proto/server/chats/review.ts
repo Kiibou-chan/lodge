@@ -7,6 +7,13 @@ import { recordsOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
 import type { Found, Verdict } from "./types.ts";
 
+const NEED_WORDS = {
+  contract: "the contract of",
+  shape: "the shape of the code of",
+  built: "built, before it is built:",
+  "built-first": "built, before it is planned:",
+} as const;
+
 // What a check finds about the roadmap a session is about to propose: the parts on the list and
 // the ones it asks the go for, each with the statements of its records and its open points.
 export async function reviewRoadmap(
@@ -46,6 +53,7 @@ export async function reviewRoadmap(
         points: open
           .filter((point) => ofPoint.get(point.id) === part.id)
           .map((point) => ({ text: point.text, waits: waits.has(point.id) })),
+        needs: (part.needs ?? []).map(({ on, of }) => `${NEED_WORDS[of]} "${names.get(on) ?? on}"`),
       })),
     ),
   );

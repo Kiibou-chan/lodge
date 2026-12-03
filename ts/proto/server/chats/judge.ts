@@ -14,6 +14,8 @@ interface JudgedPart {
   readonly records: readonly { readonly text: string; readonly also: readonly string[] }[];
   // Its open points; one that waits is asked when the part is planned, and not before.
   readonly points: readonly { readonly text: string; readonly waits: boolean }[];
+  // What it needs of other parts, each as words.
+  readonly needs: readonly string[];
 }
 // Reads a roadmap and answers with what it found, each finding on one part.
 export type Judge = (project: string, parts: readonly JudgedPart[]) => Promise<Verdict>;
@@ -38,6 +40,7 @@ const body = (part: JudgedPart) =>
       ({ text, waits }) =>
         `  Open question${waits ? ", left for when this part is planned" : ""}: ${text}`,
     ),
+    ...part.needs.map((text) => `  Needs: ${text}`),
   ].join("\n");
 const line = (part: JudgedPart, at: number) => `${label(at)} "${part.name}": ${part.text}`;
 
@@ -58,6 +61,7 @@ B: Does the part's line claim something that none of its records backs and none 
 C: Does the part's line say something about another part, about a record, or about the roadmap, where it should say only what this part is?
 D: Does a line of the part's contract say something that none of its records backs and none of its open questions asks about? Or does a contract line say what another part in the list does, so that it belongs to that part's contract?
 E: Does a record of the part say something the part has to do that no line of its contract covers?
+F: Does the part need another part built before it is planned where that part's contract or shape would do, so that its planning waits for nothing? Or can it only be worked out once another part exists, as when it changes or measures that part's code, and its needs do not say "built before it is planned"?
 
 ${ANSWER}`;
 // Asks about the roadmap as a whole: whether a part holds unrelated things. What a part needs of another is

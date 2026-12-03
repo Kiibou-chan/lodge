@@ -12,6 +12,7 @@ const WHY = {
   contract: "needs its contract",
   shape: "needs its shape of the code",
   built: "needs it built",
+  "built-first": "needs it built before it is planned",
 } as const;
 const PLURAL = { part: "parts", subpart: "subparts", step: "steps" } as const;
 

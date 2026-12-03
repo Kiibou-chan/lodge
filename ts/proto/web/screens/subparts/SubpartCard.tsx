@@ -8,7 +8,7 @@ export const CARD_WIDTH = 248;
 const NAME_LINE = 18;
 const CHAR = 7.4;
 // The card's height outside its name: padding, the chip line, how far it is, and its lines.
-const REST = 82;
+const REST = 96;
 
 // The card's height for its name, which wraps to at most three lines.
 export const cardHeight = (name: string) =>

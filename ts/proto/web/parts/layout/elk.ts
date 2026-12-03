@@ -30,8 +30,6 @@ export interface LayoutEdge {
   // The IDs of a node or a port at each end.
   readonly from: string;
   readonly to: string;
-  // The size of a label to place halfway along the edge.
-  readonly label?: { readonly width: number; readonly height: number };
 }
 export interface LayoutInput {
   readonly nodes: readonly LayoutNode[];
@@ -79,8 +77,6 @@ export interface Layout {
   readonly height: number;
   readonly nodes: ReadonlyMap<string, Placed>;
   readonly edges: ReadonlyMap<string, readonly EdgeRoute[]>;
-  // Where each edge's label is, by the edge's ID.
-  readonly labels: ReadonlyMap<string, Placed>;
 }
 
 const WORKER = "/elk-worker.js";
@@ -159,23 +155,6 @@ function routesOf(edge: ElkEdge, places: ReadonlyMap<string, Placed>): EdgeRoute
   }));
 }
 
-function labelOf(edge: ElkEdge, places: ReadonlyMap<string, Placed>): [string, Placed][] {
-  const label = edge.labels?.[0];
-  if (!label) return [];
-  const by = edge.container ? places.get(edge.container) : undefined;
-  return [
-    [
-      edge.id,
-      {
-        x: (label.x ?? 0) + (by?.x ?? 0),
-        y: (label.y ?? 0) + (by?.y ?? 0),
-        width: label.width ?? 0,
-        height: label.height ?? 0,
-      },
-    ],
-  ];
-}
-
 export async function layOut(input: LayoutInput): Promise<Layout> {
   const vertical = input.direction === "down";
   const pad = input.padding ?? { top: 12, left: 12, bottom: 12, right: 12 };
@@ -193,7 +172,6 @@ export async function layOut(input: LayoutInput): Promise<Layout> {
       "elk.layered.crossingMinimization.semiInteractive": String(given),
       "elk.separateConnectedComponents": String(input.apart ?? true),
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
-      "elk.edgeLabels.placement": "CENTER",
       "elk.spacing.nodeNode": String(input.nodeGap ?? 28),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(input.columnGap ?? 72),
       "elk.padding": sides(pad),
@@ -203,7 +181,6 @@ export async function layOut(input: LayoutInput): Promise<Layout> {
       id: edge.id,
       sources: [edge.from],
       targets: [edge.to],
-      ...(edge.label ? { labels: [{ id: `${edge.id}|label`, ...edge.label }] } : {}),
     })),
   });
   const nodes = new Map<string, Placed>();
@@ -213,6 +190,5 @@ export async function layOut(input: LayoutInput): Promise<Layout> {
     height: graph.height ?? 0,
     nodes,
     edges: new Map((graph.edges ?? []).map((edge) => [edge.id, routesOf(edge, nodes)])),
-    labels: new Map((graph.edges ?? []).flatMap((edge) => labelOf(edge, nodes))),
   };
 }
