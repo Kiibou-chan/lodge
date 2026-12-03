@@ -2,12 +2,14 @@ import { Link } from "wouter-preact";
 import { lineMark } from "../../../shared/lines.ts";
 import { type Plan, type Planning, planOn, type Step } from "../../../shared/plans.ts";
 import type { Building } from "../../api/builds.ts";
+import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { count, listed } from "../../parts/count.ts";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { planPagePath, taskPath } from "../../parts/taskPaths.ts";
 import { namedIn, STEP_WORDS } from "../plan/words.ts";
 import { needWords } from "../run/words.ts";
 import { PlanSection } from "./PlanSection.tsx";
+import { StepLanes } from "./StepLanes.tsx";
 import { rowsWords } from "./words.ts";
 
 interface Props {
@@ -77,6 +79,9 @@ function Row({ project, planning, building, step, number }: RowProps) {
       {step.sub && !own && step.state === "draft" && (
         <p class="meta">Gets a plan of its own once this plan is accepted.</p>
       )}
+      <SayAbout
+        about={{ key: `row-${step.id}`, label: `Row ${number}`, text: step.name, id: step.id }}
+      />
     </li>
   );
 }
@@ -90,11 +95,14 @@ export function RowsSection(props: Props) {
       {plan.steps.length === 0 ? (
         <p class="meta">The session names the rows once the contract is accepted.</p>
       ) : (
-        <ol class="plan-rows">
-          {plan.steps.map((step, at) => (
-            <Row key={step.id} {...props} step={step} number={at + 1} />
-          ))}
-        </ol>
+        <>
+          <StepLanes planning={props.planning} plan={plan} />
+          <ol class="plan-rows">
+            {plan.steps.map((step, at) => (
+              <Row key={step.id} {...props} step={step} number={at + 1} />
+            ))}
+          </ol>
+        </>
       )}
       {plan.leaves.length > 0 && (
         <p class="meta">

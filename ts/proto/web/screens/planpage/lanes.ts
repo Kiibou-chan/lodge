@@ -1,0 +1,83 @@
+import type { NeedOf } from "../../../shared/planCalls.ts";
+import type { Plan, Planning, Step } from "../../../shared/plans.ts";
+import { namedIn } from "../plan/words.ts";
+
+export interface LaneCard {
+  readonly step: Step;
+  // Its number in the plan's list of rows.
+  readonly number: number;
+}
+// Something of another part or plan that a row needs, with whether it is there.
+export interface Outside {
+  readonly key: string;
+  readonly name: string;
+  readonly of: NeedOf;
+  readonly ready: boolean;
+}
+// A need drawn as a line: from what is needed, a row or something outside, to the row needing it.
+export interface Tie {
+  readonly from: string;
+  readonly to: string;
+  readonly of: NeedOf;
+}
+export interface Lanes {
+  // The rows in columns: each stands right of every row of this plan it needs, and the rows of
+  // one column can be built at the same time.
+  readonly columns: readonly (readonly LaneCard[])[];
+  readonly outside: readonly Outside[];
+  readonly ties: readonly Tie[];
+}
+
+const outsideKey = (on: string, of: NeedOf) => `outside-${on}-${of}`;
+// Which of a row's holds says whether a need of this kind is there yet.
+const HOLD_OF = { contract: "plan", shape: "shape", built: "build" } as const;
+
+// The rows of a plan laid out by what they wait for, with their needs as ties.
+export function lanesOf(planning: Planning, plan: Plan): Lanes {
+  const own = new Map(plan.steps.map((step, at) => [step.id, { step, number: at + 1 }]));
+  const columnOf = new Map<string, number>();
+  const placing = new Set<string>();
+  const place = (step: Step): number => {
+    const known = columnOf.get(step.id);
+    if (known !== undefined) return known;
+    // A ring of rows is refused by the server; this keeps a page from looping on an old one.
+    if (placing.has(step.id)) return 0;
+    placing.add(step.id);
+    const before = step.needs.flatMap((need) => {
+      const needed = own.get(need.on);
+      return needed ? [place(needed.step) + 1] : [];
+    });
+    const column = Math.max(0, ...before);
+    columnOf.set(step.id, column);
+    return column;
+  };
+  const columns: LaneCard[][] = [];
+  for (const card of own.values()) {
+    const column = place(card.step);
+    columns[column] = [...(columns[column] ?? []), card];
+  }
+  const outside = new Map<string, Outside>();
+  const ties: Tie[] = [];
+  for (const { step } of own.values())
+    for (const need of step.needs) {
+      if (own.has(need.on)) {
+        ties.push({ from: need.on, to: step.id, of: need.of });
+        continue;
+      }
+      const key = outsideKey(need.on, need.of);
+      if (!outside.has(key)) {
+        const held = planning.holds(step.id)[HOLD_OF[need.of]];
+        outside.set(key, {
+          key,
+          name:
+            namedIn(planning.plans, plan.of, need.on)?.text ??
+            planning.names.get(need.on) ??
+            need.on,
+          of: need.of,
+          ready: !held.some((hold) => hold.on === need.on),
+        });
+      }
+      ties.push({ from: key, to: step.id, of: need.of });
+    }
+  return { columns: columns.filter(Boolean), outside: [...outside.values()], ties };
+}

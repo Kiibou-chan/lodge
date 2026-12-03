@@ -1,0 +1,340 @@
+/* What a plan's page lays out rather than lists: the strip of where the plan stands, the rows as
+   lanes by what they wait for, the decisions as cards, and the questions as two columns. */
+.plan-strip {
+  display: grid;
+  gap: 0.35rem;
+}
+.plan-strip ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-strip li {
+  --mark: var(--line);
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: 0.15rem;
+  padding-right: 0.5rem;
+}
+/* The line that joins each stage to the next runs through the marks. */
+.plan-strip li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0.45rem;
+  left: 1rem;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+.plan-strip li[data-state="done"]:not(:last-child)::after {
+  background: var(--ink-soft);
+}
+.plan-strip-mark {
+  position: relative;
+  z-index: 1;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.plan-strip li[data-state="done"] .plan-strip-mark {
+  border-color: var(--ink-soft);
+  background: var(--ink-soft);
+}
+.plan-strip li[data-state="now"] .plan-strip-mark {
+  border-color: var(--tone-go);
+  background: linear-gradient(90deg, var(--tone-go) 50%, var(--bg) 50%);
+}
+.plan-strip li[data-state="waits"] .plan-strip-mark {
+  border-color: var(--tone-start);
+  background: var(--tone-start);
+}
+.plan-strip li[data-state="held"] .plan-strip-mark {
+  border-color: var(--tone-held);
+  border-style: dashed;
+}
+.plan-strip-name {
+  font-weight: 600;
+  font-size: var(--text-small);
+}
+.plan-strip-line {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.plan-strip li[data-state="waits"] .plan-strip-line {
+  color: var(--tone-start);
+}
+.plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.plan-strip .plan-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.3rem;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+  vertical-align: -0.05rem;
+}
+.plan-strip .plan-legend [data-state="done"]::before {
+  background: var(--ink-soft);
+}
+.plan-strip .plan-legend [data-state="now"]::before {
+  border-color: var(--tone-go);
+  background: linear-gradient(90deg, var(--tone-go) 50%, transparent 50%);
+}
+.plan-strip .plan-legend [data-state="waits"]::before {
+  border-color: var(--tone-start);
+  background: var(--tone-start);
+}
+.plan-strip .plan-legend [data-state="held"]::before {
+  border-color: var(--tone-held);
+  border-style: dashed;
+}
+
+.lanes {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+.lanes-scroll {
+  overflow: auto hidden;
+  padding-bottom: 0.3rem;
+}
+.lanes-area {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 3rem;
+  width: max-content;
+  min-width: 100%;
+}
+.lanes-ties {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  overflow: visible;
+  color: var(--ink-soft);
+}
+.lanes-ties path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.lanes-ties path[data-hot] {
+  color: var(--accent);
+  stroke-width: 2;
+  opacity: 1;
+}
+.lanes-key svg {
+  margin-right: 0.3rem;
+  vertical-align: middle;
+}
+.lanes-key path {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+}
+.lane-column {
+  display: grid;
+  gap: 0.6rem;
+  width: 15rem;
+}
+.lane-column-head {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.lane-card,
+.lane-outside {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.5rem 0.65rem;
+  color: inherit;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.lane-card-name {
+  overflow-wrap: anywhere;
+}
+.lane-card:hover,
+.lane-card[data-hot] {
+  border-color: var(--accent);
+}
+.lane-card[data-state="built"] .lane-card-name {
+  color: var(--ink-soft);
+}
+.lane-card-head,
+.lane-card-lines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.5rem;
+}
+.lane-card .step-chip[data-tone],
+.lane-outside .step-chip[data-tone] {
+  border-color: var(--tone);
+  color: var(--tone);
+}
+.lane-outside {
+  background: transparent;
+  border-style: dashed;
+}
+.lane-outside[data-ready] {
+  border-style: solid;
+}
+
+.decision-cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.decision-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  scroll-margin-top: 0.75rem;
+}
+.decision-card p {
+  margin: 0;
+}
+.decision-question {
+  font-weight: 600;
+}
+.decision-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.decision-taken {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--tone-confirm);
+}
+.decision-way {
+  white-space: pre-line;
+}
+.decision-dropped-ways {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding-left: 0.6rem;
+  border-left: 3px dashed var(--line);
+  color: var(--ink-soft);
+}
+.decision-dropped-ways ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.decision-card .decision-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+}
+
+.question-columns {
+  display: grid;
+  gap: 0.6rem;
+}
+.question-columns-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.question-column {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border: 1px dashed transparent;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 3%, var(--bg));
+}
+.question-column[data-over] {
+  border-color: var(--accent);
+}
+.question-column h3 {
+  font-size: 1em;
+}
+.question-area {
+  display: grid;
+  gap: 0.35rem;
+}
+.question-area h4 {
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.question-area ol {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.question-column .question-item[draggable="true"] {
+  cursor: grab;
+}
+.question-columns > button {
+  justify-self: start;
+}
+
+@media (max-width: 700px) {
+  .plan-strip ol {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .plan-strip li {
+    grid-template-columns: 1.3rem 1fr;
+    grid-template-rows: auto auto;
+  }
+  .plan-strip-mark {
+    grid-row: 1 / 3;
+    margin-top: 0.2rem;
+  }
+  .plan-strip li:not(:last-child)::after {
+    top: 1.2rem;
+    bottom: -0.6rem;
+    left: 0.4rem;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+  .lanes-area {
+    flex-direction: column;
+    gap: 2rem;
+    width: 100%;
+  }
+  .lane-column {
+    width: 100%;
+  }
+  .decision-ways,
+  .question-columns-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

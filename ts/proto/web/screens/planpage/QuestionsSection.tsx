@@ -1,6 +1,8 @@
 import type { ChatView } from "../chat/view.ts";
-import { Decisions } from "../run/Decisions.tsx";
+import { QuestionColumns } from "../questions/QuestionColumns.tsx";
 import { AuthorQuestions } from "./AuthorQuestions.tsx";
+import { DecisionCards } from "./DecisionCards.tsx";
+import { decidedCards } from "./decided.ts";
 import { PlanSection } from "./PlanSection.tsx";
 
 interface Props {
@@ -9,20 +11,23 @@ interface Props {
   readonly of: string;
   readonly onChanged: () => void;
 }
-// What was decided in the plan and by whom: the questions asked of the author, then the
-// decisions the session made itself, each with why, the ways it did not take, and "Overturn".
+// The detail questions as two columns, hers and the session's; what waits for her answer; then
+// what was decided, by her or by the session, as cards.
 export function QuestionsSection({ chat, of, onChanged }: Props) {
   const { project, planning } = chat;
-  const decided = planning.decisions.some((each) => each.of === of && !each.overturned);
+  const cards = decidedCards(planning, of, planning.questions(of).questions, chat.points);
   return (
     <PlanSection id="plan-questions">
+      <h3>Detail questions</h3>
+      <QuestionColumns project={project} planning={planning} of={of} onChanged={onChanged} />
       <AuthorQuestions chat={chat} of={of} />
-      <h3>Decided by the session</h3>
-      {decided ? (
-        <Decisions project={project} planning={planning} of={of} onChanged={onChanged} />
+      <h3>Decided</h3>
+      {cards.length > 0 ? (
+        <DecisionCards project={project} planning={planning} cards={cards} onChanged={onChanged} />
       ) : (
         <p class="meta">
-          The session notes here each decision it makes where it gives the go itself.
+          Each answer of yours and each decision the session makes where it gives the go itself
+          shows here.
         </p>
       )}
     </PlanSection>
