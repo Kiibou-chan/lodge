@@ -1,0 +1,24 @@
+import type { BuildView } from "../../shared/build.ts";
+import { call } from "./client.ts";
+
+// One build of a step, as its page shows it.
+export const readBuild = (project: string, run: string) =>
+  call<BuildView>("build-view", { project, run });
+// The author keeps a finding or a choice as it is.
+export const keepItem = (project: string, run: string, item: string) =>
+  call("build-keep", { project, run, item });
+// The author sends a finding or a choice back to a builder with a note.
+export const sendItem = (project: string, run: string, item: string, text: string) =>
+  call("build-send", { project, run, item, text });
+// lodge runs what the result says shows the step: its command, or the tests.
+export interface Tried {
+  readonly command: string;
+  readonly code: number | null;
+  readonly output: string;
+  readonly timedOut: boolean;
+}
+export const tryResult = (project: string, run: string) =>
+  call<Tried>("build-try", { project, run });
+// lodge starts the project with its start command, and stops it again.
+export const startProject = (project: string) => call("project-start", { project });
+export const stopProject = (project: string) => call("project-stop", { project });

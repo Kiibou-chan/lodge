@@ -12,6 +12,7 @@ import { Ref } from "../../parts/Ref.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { taskPath } from "../../parts/taskPaths.ts";
 import type { Action } from "../../parts/useAction.ts";
+import { BuildLink } from "../build/BuildLink.tsx";
 import { needWords } from "../run/words.ts";
 import { namedIn, STEP_WORDS } from "./words.ts";
 
@@ -147,6 +148,7 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
               <p class="meta">You wrote: “{sent.text}”</p>
             )}
             {step.state !== "draft" && !running && <LastReport step={step} />}
+            <BuildLink project={project} step={step} />
             {acts && !running && (
               <div class="step-acts">
                 {step.state === "ready" && (

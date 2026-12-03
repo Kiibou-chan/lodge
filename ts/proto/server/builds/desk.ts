@@ -11,6 +11,7 @@ import {
   stepsOf,
 } from "../../shared/plans.ts";
 import type { ChatEvent, Fresh } from "../chats/types.ts";
+import { type BuildPages, doingOf } from "./pages.ts";
 import { type BuildRun, runBuild } from "./runner.ts";
 
 type Body = Readonly<Record<string, unknown>>;
@@ -24,6 +25,8 @@ interface Deps {
   readonly label: (project: string) => string;
   // Whether builders are real here; without it nothing can be built.
   readonly live: boolean;
+  // The journal of each build, which a build's page reads.
+  readonly pages: Pick<BuildPages, "began" | "heard" | "waits" | "brief">;
 }
 interface Running {
   readonly step: string;
@@ -88,6 +91,7 @@ async function briefOf(deps: Deps, project: string, plans: readonly Plan[], step
           "Act on the author's last words first.",
         ]
       : []),
+    ...(await deps.pages.brief(project)),
   ].join("\n");
 }
 
@@ -122,13 +126,18 @@ export function buildDesk(deps: Deps) {
     };
     running.set(project, now);
     deps.note(project, { ...builder, tool: "build", step: step.id });
+    const id = deps.events(project).at(-1)?.id ?? "";
+    await deps.pages.began(project, id, step.id);
     const brief = await briefOf(deps, project, plans(project), step);
-    const run = await runBuild(folder, brief, (status) => {
-      now.status = status;
+    const run = await runBuild(folder, brief, { project, run: id }, (entry) => {
+      deps.pages.heard(project, id, entry);
+      now.status = doingOf(entry) ?? now.status;
     });
     now.run = run;
-    void run.ended.then((ended) => {
+    void run.ended.then(async (ended) => {
       // A builder that was stopped or rewound away is no longer the one that runs.
+      if (running.get(project) !== now) return;
+      const waits = ended.outcome === "built" ? await deps.pages.waits(project, id) : 0;
       if (running.get(project) !== now) return;
       running.delete(project);
       deps.note(project, {
@@ -137,6 +146,8 @@ export function buildDesk(deps: Deps) {
         step: step.id,
         ...ended,
         files: run.files(),
+        run: id,
+        ...(waits > 0 ? { waits } : {}),
       });
       next(project);
     });

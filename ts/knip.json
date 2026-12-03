@@ -6,6 +6,7 @@
     "src/main.ts",
     "proto/server/main.ts",
     "proto/server/chats/toolServer.ts",
+    "proto/server/builds/toolServer.ts",
     "proto/web/main.tsx"
   ],
   "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "proto/**/*.{ts,tsx}"],

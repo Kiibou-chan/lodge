@@ -24,6 +24,8 @@ export type Said =
       readonly kind: "end";
       readonly ms: number | null;
       readonly cost: number | null;
+      // Every token the run read and wrote, cached ones included.
+      readonly tokens: number | null;
       readonly answer: string;
     };
 
@@ -46,8 +48,17 @@ interface Message {
   readonly message?: { readonly id?: string; readonly content?: unknown };
   readonly duration_ms?: number;
   readonly total_cost_usd?: number;
+  readonly usage?: Readonly<Record<string, unknown>>;
   readonly result?: string;
 }
+
+// The sum of a run's token counts, as its last message gives them.
+const tokensIn = (usage: Message["usage"]) =>
+  usage === undefined
+    ? null
+    : Object.entries(usage)
+        .filter(([key, value]) => key.endsWith("_tokens") && typeof value === "number")
+        .reduce((sum, [, value]) => sum + (value as number), 0);
 
 // A tool's answer as text: the stream gives it as a text or as a list of text blocks.
 function answerText(content: unknown): string {
@@ -101,6 +112,7 @@ function saidOn(line: string): readonly Said[] {
         kind: "end",
         ms: message.duration_ms ?? null,
         cost: message.total_cost_usd ?? null,
+        tokens: tokensIn(message.usage),
         answer: message.result ?? "",
       },
     ];

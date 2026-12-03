@@ -3,6 +3,7 @@ import { Redirect, Route, Router, Switch, useLocation } from "wouter-preact";
 import { Frame } from "./frame/Frame.tsx";
 import { PLACES } from "./frame/places.ts";
 import { BoardScreen } from "./screens/board/BoardScreen.tsx";
+import { BuildScreen } from "./screens/build/BuildScreen.tsx";
 import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
 import { LogScreen } from "./screens/log/LogScreen.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
@@ -51,6 +52,9 @@ export function App() {
               <Route path="/records/:id?">
                 {(params) => <RecordsScreen project={scope} id={params.id} />}
               </Route>
+              <Route path="/board/build/:step/:run">
+                {(params) => <BuildScreen project={scope} step={params.step} run={params.run} />}
+              </Route>
               <Route path="/board/:task?">
                 {(params) => <BoardScreen project={scope} task={params.task} />}
               </Route>
@@ -66,6 +70,11 @@ export function App() {
           <Route path="/records/:project?/:id?">
             {(params) => <RecordsScreen project={params.project} id={params.id} />}
           </Route>
+          <Route path="/board/:project/build/:step/:run">
+            {(params) => (
+              <BuildScreen project={params.project} step={params.step} run={params.run} />
+            )}
+          </Route>
           <Route path="/board/:project?/:task?">
             {(params) => <BoardScreen project={params.project} task={params.task} />}
           </Route>
@@ -80,6 +89,9 @@ export function App() {
           </Route>
           <Route path="/settings/preferences">
             <SettingsScreen tab="preferences" />
+          </Route>
+          <Route path="/settings/code">
+            <SettingsScreen tab="code" />
           </Route>
           <Route path="/settings/workflow">
             <SettingsScreen tab="workflow" />

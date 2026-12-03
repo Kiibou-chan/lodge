@@ -117,6 +117,9 @@ export type PlanCall =
       readonly text: string;
       // The files it wrote or changed, from the project's folder.
       readonly files: readonly string[];
+      // The build, by its "build" event, and how many of its findings and choices wait for the author.
+      readonly run?: string;
+      readonly waits?: number;
     }
   // The author sent a step back with what to change, or answered what its builder asked.
   | { readonly tool: "build-back"; readonly step: string; readonly text: string }

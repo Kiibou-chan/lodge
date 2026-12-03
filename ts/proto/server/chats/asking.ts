@@ -1,5 +1,5 @@
 import { tmpdir } from "node:os";
-import { readStream, STREAM_ARGUMENTS } from "./stream.ts";
+import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
 
 const MODEL = "sonnet";
 const ROLE =
@@ -17,6 +17,9 @@ export interface Asked {
   // What the model thought before it answered, as the summaries it gave of it.
   readonly thinking: readonly string[];
   readonly ms: number;
+  // What the model's answer cost, where the command line says.
+  readonly tokens?: number | null;
+  readonly dollars?: number | null;
 }
 // Tells of each question an asker answers, with how long the answer took.
 export const noting =
@@ -31,7 +34,7 @@ export const noting =
 // One question to the Claude command line, with no tool, outside the repository. `noted` is told
 // of the question with what the model thought and answered.
 export const askClaude =
-  (noted: (asked: Asked) => void = () => undefined): Ask =>
+  (noted: (asked: Asked) => void = () => undefined, model = MODEL): Ask =>
   async (prompt) => {
     const from = Date.now();
     const run = Bun.spawn(
@@ -40,7 +43,7 @@ export const askClaude =
         "--print",
         prompt,
         "--model",
-        MODEL,
+        model,
         "--system-prompt",
         ROLE,
         "--tools",
@@ -54,16 +57,18 @@ export const askClaude =
     );
     const thinking: string[] = [];
     const texts: string[] = [];
-    let answer: string | null = null;
+    let end: Extract<Said, { kind: "end" }> | null = null;
     await readStream(run.stdout, (said) => {
       if (said.kind === "thinking") thinking.push(said.text);
       else if (said.kind === "text") texts.push(said.text);
-      else if (said.kind === "end") answer = said.answer;
+      else if (said.kind === "end") end = said;
     });
     await run.exited;
-    const given = answer ?? texts.join("\n");
-    noted({ prompt, answer: given, thinking, ms: Date.now() - from });
-    return given;
+    const ended = end as Extract<Said, { kind: "end" }> | null;
+    const answer = ended?.answer ?? texts.join("\n");
+    const [tokens, dollars] = [ended?.tokens ?? null, ended?.cost ?? null];
+    noted({ prompt, answer, thinking, ms: Date.now() - from, tokens, dollars });
+    return answer;
   };
 // One question to a command of the person's choosing, which takes it as its last argument: a
 // stand-in for the model where the prototype is tried without one.

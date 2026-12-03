@@ -1,8 +1,9 @@
-import { SpellCheck, Tag, Workflow } from "lucide-preact";
+import { FileCode, SpellCheck, Tag, Workflow } from "lucide-preact";
 import { Link } from "wouter-preact";
 import { PREFERENCES_PATH, PreferenceIcon } from "../../parts/preferences.ts";
 import { labelOf } from "../../state/marks.ts";
 import { useScope } from "../../state/scope.ts";
+import { CodeRulesScreen } from "../codeRules/CodeRulesScreen.tsx";
 import { RulesScreen } from "../rules/RulesScreen.tsx";
 import { FolderEditor } from "./FolderEditor.tsx";
 import { MarkEditor } from "./MarkEditor.tsx";
@@ -30,6 +31,13 @@ const TABS = [
     what: "What agent text is checked against",
     path: "/settings/rules",
     icon: SpellCheck,
+  },
+  {
+    id: "code",
+    label: "Rules for code",
+    what: "What builders keep to and judges read",
+    path: "/settings/code",
+    icon: FileCode,
   },
   {
     id: "workflow",
@@ -102,6 +110,7 @@ export function SettingsScreen({ tab, rule }: Props) {
       {tab === "project" && <ProjectSettings />}
       {tab === "preferences" && <PreferenceSettings />}
       {tab === "rules" && <RulesScreen marked={rule} />}
+      {tab === "code" && <CodeRulesScreen />}
       {tab === "workflow" && <WorkflowSettings />}
     </section>
   );
