@@ -1,10 +1,7 @@
 import { Pressable } from "../../parts/drawing/Pressable.tsx";
-import { curveThrough } from "../../parts/drawing/wrap.ts";
+import { PAD, ROW } from "./graph.ts";
 import type { AreaBox, Box, ItemBox, Laid, RecordBox } from "./layout.ts";
 import type { Picked } from "./lit.ts";
-
-const ROW = 15;
-const PAD = 6;
 
 interface Props {
   readonly laid: Laid;
@@ -133,7 +130,7 @@ export function MapDrawing({ laid, lit, picked, onPick, onArea }: Props) {
             key={`${curve.from}>${curve.to}`}
             class={`map-curve ${curve.kind}`}
             data-state={state}
-            d={curveThrough(curve.points)}
+            d={curve.d}
           />
         );
       })}

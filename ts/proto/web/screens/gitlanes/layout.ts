@@ -2,7 +2,7 @@
 // taking back; the main line at the top and a lane under it for each part's branch, with a kept
 // run as a short side lane under its part.
 import type { GitLanes, Lane } from "../../../shared/gitLanes.ts";
-import type { Point } from "../recordmap/graph.ts";
+import type { Point } from "../../parts/layout/elk.ts";
 
 const STEP = 34;
 const LEFT = 16;

@@ -4,14 +4,19 @@ import { readRecordMap } from "../../api/drawings.ts";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { useWidth } from "../../parts/drawing/useWidth.ts";
+import { ZoomPan } from "../../parts/drawing/ZoomPan.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
 import { projectPath } from "../../state/scope.ts";
-import { FOLD_AT, layout } from "./layout.ts";
+import { FOLD_AT } from "./graph.ts";
 import { litBy, type Picked } from "./lit.ts";
 import { MapDetail } from "./MapDetail.tsx";
 import { MapDrawing } from "./MapDrawing.tsx";
+import { useMapLaid } from "./useMapLaid.ts";
+
+// Below this width the map takes narrower cards.
+const NARROW = 640;
 
 export const recordMapPath = (project: string) => projectPath("records", project, "/map");
 
@@ -37,7 +42,7 @@ export function RecordMapScreen({ project }: { readonly project: string }) {
   const map = loaded.data;
   const records = map ? map.areas.reduce((n, area) => n + area.records.length, 0) : 0;
   const lines = map ? map.groups.reduce((n, group) => n + group.lines.length, 0) : 0;
-  const laid = map ? layout(map, Math.max(width, 320), open) : null;
+  const { laid, error } = useMapLaid(map, open, width < NARROW);
   const toggle = (name: string) => {
     const next = new Set(open);
     if (!next.delete(name)) next.add(name);
@@ -83,14 +88,18 @@ export function RecordMapScreen({ project }: { readonly project: string }) {
         </>
       )}
       <div ref={ref} class="drawing-frame">
+        {error && <p class="meta">The map was not drawn: {error}</p>}
+        {map && records > 0 && !laid && !error && <p class="meta">Drawing the map…</p>}
         {map && laid && records > 0 && (
-          <MapDrawing
-            laid={laid}
-            lit={litBy(map, picked)}
-            picked={picked}
-            onPick={setPicked}
-            onArea={toggle}
-          />
+          <ZoomPan room={width} width={laid.width} height={laid.height}>
+            <MapDrawing
+              laid={laid}
+              lit={litBy(map, picked)}
+              picked={picked}
+              onPick={setPicked}
+              onArea={toggle}
+            />
+          </ZoomPan>
         )}
       </div>
       {map && records > 0 && <MapDetail project={project} map={map} picked={picked} />}
