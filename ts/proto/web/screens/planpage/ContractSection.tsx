@@ -1,5 +1,6 @@
 import { lineMark, linesOf } from "../../../shared/lines.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
+import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { count } from "../../parts/count.ts";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { Ref } from "../../parts/Ref.tsx";
@@ -65,6 +66,13 @@ export function ContractSection({ project, planning, plan }: Props) {
                     </>
                   )}
                 </p>
+                <SayAbout
+                  about={{
+                    key: `line-${line.line}`,
+                    label: `Contract line ${lineMark(line.line)}`,
+                    text: line.text,
+                  }}
+                />
                 <PartNotes
                   notes={plan.lineNotes
                     .filter((note) => note.line === line.line)

@@ -9,6 +9,8 @@ interface Props {
   readonly pending: boolean;
   readonly onMove: (to: Owner) => void;
   readonly onKeep: () => void;
+  // Where set, the question can be dragged, and this starts the drag.
+  readonly onDrag?: ((event: DragEvent) => void) | undefined;
 }
 
 // Where a question stands once the list is confirmed.
@@ -21,10 +23,17 @@ function stateWords(question: Question): string {
 
 // One detail question of a plan: who decides it, the ways to answer it with the one the session
 // would pick, and what she can do with it.
-export function QuestionItem({ question, area, sorting, pending, onMove, onKeep }: Props) {
+export function QuestionItem(props: Props) {
+  const { question, area, sorting, pending, onMove, onKeep, onDrag } = props;
   const mine = question.by === "author";
   return (
-    <li class="question-item" data-by={question.by} id={question.id}>
+    <li
+      class="question-item"
+      data-by={question.by}
+      id={question.id}
+      draggable={onDrag !== undefined}
+      onDragStart={onDrag}
+    >
       <p class="question-head">
         <span class="question-area">{area}</span>
         <span class="question-who">{mine ? "You decide" : "The session decides"}</span>

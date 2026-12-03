@@ -1,0 +1,65 @@
+import type { Way } from "../../../shared/planCalls.ts";
+import type { Planning } from "../../../shared/plans.ts";
+import type { Question } from "../../../shared/questions.ts";
+import type { Point } from "../chat/view.ts";
+import { LEVEL_WORDS } from "../run/words.ts";
+
+// One thing decided in a plan as a card shows it: the way taken beside the ways dropped, who
+// decided, and what it touches. `decision` is the session's decision it is, which she can
+// overturn; her own answers have none.
+export interface DecidedCard {
+  readonly id: string;
+  readonly by: "author" | "session";
+  readonly question: string | null;
+  readonly taken: Way;
+  readonly dropped: readonly Way[];
+  readonly level: string | null;
+  // The rows that depend on it, by their names.
+  readonly touches: readonly string[];
+  readonly decision: string | null;
+}
+
+// The decisions of the session in a plan that stand, and the questions she answered in its chat,
+// each as a card.
+export function decidedCards(
+  planning: Planning,
+  of: string,
+  questions: readonly Question[],
+  points: readonly Point[],
+): readonly DecidedCard[] {
+  const names = new Map(planning.plans.flatMap((plan) => plan.steps.map((s) => [s.id, s.name])));
+  const sessions = planning.decisions
+    .filter((each) => each.of === of && !each.overturned)
+    .map(
+      (each): DecidedCard => ({
+        id: each.id,
+        by: "session",
+        question: null,
+        taken: { text: each.text, why: each.why },
+        dropped: each.dropped,
+        level: LEVEL_WORDS[each.level],
+        touches: each.depends.map((id) => names.get(id) ?? id),
+        decision: each.id,
+      }),
+    );
+  const about = new Map(questions.flatMap((each) => (each.point ? [[each.point, each]] : [])));
+  const hers = points
+    .filter((point) => !point.waits && point.answer !== null)
+    .map((point): DecidedCard => {
+      const question = about.get(point.id);
+      const answer = point.answer ?? "";
+      const ways: readonly Way[] =
+        question?.ways ?? point.choices.map((text) => ({ text, why: "" }));
+      return {
+        id: point.id,
+        by: "author",
+        question: point.text,
+        taken: { text: answer, why: "" },
+        dropped: ways.filter((way) => !answer.split("\n").includes(way.text)),
+        level: null,
+        touches: [],
+        decision: null,
+      };
+    });
+  return [...hers, ...sessions];
+}

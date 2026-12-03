@@ -1,17 +1,20 @@
 import { useMemo } from "preact/hooks";
-import { Redirect } from "wouter-preact";
+import { Link, Redirect } from "wouter-preact";
 import { readingOf } from "../../../shared/planRead.ts";
 import { planOn } from "../../../shared/plans.ts";
 import { readChat } from "../../api/chat.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
-import { planPagePath } from "../../parts/taskPaths.ts";
+import { PageWithChat } from "../../parts/PageWithChat.tsx";
+import { planningPath, planPagePath } from "../../parts/taskPaths.ts";
 import { usePolled } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
+import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
 import { ContractSection } from "./ContractSection.tsx";
 import { PlanHead } from "./PlanHead.tsx";
+import { PlanStrip } from "./PlanStrip.tsx";
 import { QuestionsSection } from "./QuestionsSection.tsx";
 import { ReadSection } from "./ReadSection.tsx";
 import { RowsSection } from "./RowsSection.tsx";
@@ -25,9 +28,10 @@ interface Props {
   // The part or subpart whose plan this is.
   readonly of: string;
 }
-// The page of one plan: what waits for the author at the top, then its contract, its rows, its
-// shape of the code, its questions and decisions, and what its session read. It is read again
-// every two seconds, as the chat is.
+// The page of one plan, with its planning chat as a column beside it: where the plan stands and
+// what waits for the author at the top, then its contract, its rows, its shape of the code, its
+// questions and decisions, and what its session read. It is read again every two seconds, as the
+// chat is.
 export function PlanPage({ project, of }: Props) {
   const scope = useScope();
   const loaded = usePolled(
@@ -56,15 +60,23 @@ export function PlanPage({ project, of }: Props) {
   const reading = readingOf(read.events, of);
   return (
     <Memory at={`plan/${project}/${of}`}>
-      <article class="screen plan-page">
-        <PlanHead chat={chat} plan={plan} />
-        <WaitBox chat={chat} plan={plan} onChanged={loaded.reload} />
-        <ContractSection project={project} planning={chat.planning} plan={plan} />
-        <RowsSection project={project} planning={chat.planning} plan={plan} building={building} />
-        <ShapeSection plan={plan} />
-        <QuestionsSection chat={chat} of={of} onChanged={loaded.reload} />
-        <ReadSection project={project} planning={chat.planning} reading={reading} />
-      </article>
+      <PageWithChat
+        title="Planning chat"
+        state={<ChatState chat={chat} />}
+        links={<Link href={planningPath(project, of)}>Open on its own</Link>}
+        chat={<ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />}
+      >
+        <article class="screen plan-page">
+          <PlanHead chat={chat} plan={plan} />
+          <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
+          <WaitBox chat={chat} plan={plan} onChanged={loaded.reload} />
+          <ContractSection project={project} planning={chat.planning} plan={plan} />
+          <RowsSection project={project} planning={chat.planning} plan={plan} building={building} />
+          <ShapeSection plan={plan} />
+          <QuestionsSection chat={chat} of={of} onChanged={loaded.reload} />
+          <ReadSection project={project} planning={chat.planning} reading={reading} />
+        </article>
+      </PageWithChat>
     </Memory>
   );
 }
