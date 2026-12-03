@@ -10,7 +10,7 @@ import { LineTrail } from "./LineTrail.tsx";
 import type { Trail } from "./lineTrail.ts";
 import { NeedKind } from "./NeedKind.tsx";
 import { PlanSection } from "./PlanSection.tsx";
-import { gateWords } from "./words.ts";
+import { authorWords, gateWords } from "./words.ts";
 
 // The plain check's words for a line no row works on, which the line says in its own words.
 const UNWORKED = "No row works on this line.";
@@ -41,13 +41,16 @@ export function ContractSection({
   const numbers = new Map(plan.steps.map((step, at) => [step.id, at + 1]));
   const held = planning.holds(plan.of);
   const waiting = new Set([...held.plan, ...held.shape, ...held.build].map((hold) => hold.on));
+  const lines = linesOf(plan);
+  const authors = authorWords(lines);
   return (
     <PlanSection id="plan-contract" stands={gateWords(contract)}>
       {contract.lines.length === 0 && (
         <p class="meta">The session writes the contract first, in the planning chat.</p>
       )}
+      {authors && <p class="meta">{authors}</p>}
       <ol class="plan-lines">
-        {linesOf(plan).map((line) => {
+        {lines.map((line) => {
           const rows = new Set(line.rows.map((row) => row.step.id)).size;
           const fresh = contract.lines[line.line - 1]?.fresh === true;
           return (
@@ -81,18 +84,14 @@ export function ContractSection({
                   />
                 </p>
                 {trail?.line === line.line && <LineTrail trail={trail} numbers={numbers} />}
-                <p class="meta plan-refs">
-                  {line.from.length === 0 ? (
-                    "Written by the session"
-                  ) : (
-                    <>
-                      From:
-                      {line.from.map((id) => (
-                        <Ref key={id} project={project} id={id} />
-                      ))}
-                    </>
-                  )}
-                </p>
+                {line.from.length > 0 && (
+                  <p class="meta plan-refs">
+                    From:
+                    {line.from.map((id) => (
+                      <Ref key={id} project={project} id={id} />
+                    ))}
+                  </p>
+                )}
                 <p class="meta">
                   {rows === 0 ? (
                     <span data-tone="question">No row works on it yet.</span>
