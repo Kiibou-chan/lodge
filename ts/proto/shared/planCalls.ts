@@ -162,8 +162,8 @@ export type PlanCall =
       readonly hers: readonly string[];
       readonly sessions: readonly string[];
     }
-  // A turn of a chat's session ended; it ran with this model and effort.
-  | ({ readonly tool: "ran" } & Ran)
+  // A turn of a chat's session ended; it ran with this model and effort, from `started` on.
+  | ({ readonly tool: "ran"; readonly started?: string } & Ran)
   // The author overturned a decision of the session: what depends on it is planned again.
   | { readonly tool: "overturn"; readonly decision: string }
   // The author chose where the session waits for her: in one part's planning, or in every part's.

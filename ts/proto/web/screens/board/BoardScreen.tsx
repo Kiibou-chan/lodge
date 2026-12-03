@@ -1,4 +1,4 @@
-import { Redirect, useLocation } from "wouter-preact";
+import { Link, Redirect, useLocation } from "wouter-preact";
 import { readChat } from "../../api/chat.ts";
 import { listProjects } from "../../api/records.ts";
 import { listTasks, readSteps, readViews } from "../../api/tasks.ts";
@@ -14,6 +14,7 @@ import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { items } from "../../state/waiting.ts";
 import { viewOf } from "../chat/view.ts";
+import { lanesPath } from "../gitlanes/LanesScreen.tsx";
 import { Roadmap } from "../roadmap/Roadmap.tsx";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { byAttention } from "./attention.ts";
@@ -172,6 +173,7 @@ export function BoardScreen({ project, task }: Props) {
     <section class="screen board">
       <header class="screen-head">
         <h1>Overview</h1>
+        <Link href={lanesPath(project)}>Branches and merges</Link>
       </header>
       {!scope && (
         <div class="board-tools">

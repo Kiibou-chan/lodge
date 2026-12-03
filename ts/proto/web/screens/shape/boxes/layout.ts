@@ -2,8 +2,13 @@
 // shared elkjs layout: each card is a node whose head and rows are its children, each with a port
 // on either side, so that a line starts and ends at its row. Lines that end at the same place
 // from the same side run as one trunk from a junction beside the nearest of their starts.
-import { layOut as elkLayOut, type LayoutEdge, type LayoutNode } from "../../../parts/layout/elk.ts";
-import { curveThrough, loopOf } from "../../../parts/layout/curves.ts";
+
+import { curveThrough, loopOf } from "../../../parts/drawing/routes.ts";
+import {
+  layOut as elkLayOut,
+  type LayoutEdge,
+  type LayoutNode,
+} from "../../../parts/layout/elk.ts";
 
 export interface Box {
   readonly id: string;

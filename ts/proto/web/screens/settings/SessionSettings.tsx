@@ -6,6 +6,7 @@ import { useAction } from "../../parts/useAction.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { labelOf } from "../../state/marks.ts";
 import { ALL, baseOf, useScope } from "../../state/scope.ts";
+import { SettingStacks } from "../settingstack/SettingStack.tsx";
 import { AreaList } from "./AreaList.tsx";
 import { SessionKinds } from "./SessionKinds.tsx";
 
@@ -83,6 +84,14 @@ export function SessionSettings() {
       {loaded.data && (
         <>
           <SessionKinds read={loaded.data} project={scope} pending={action.pending} set={set} />
+          <section class="session-stacks">
+            <h2>Where each setting comes from</h2>
+            <p class="meta">
+              Each level from here up to the prototype's default; the first that sets a value holds.
+              Press a level to set or clear it there.
+            </p>
+            <SettingStacks place={place} seen={loaded.data} onChanged={loaded.reload} />
+          </section>
           <AreaList
             read={loaded.data}
             project={scope}

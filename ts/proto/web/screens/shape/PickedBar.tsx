@@ -1,6 +1,7 @@
 import { X } from "lucide-preact";
 import { usersOf, usesOf } from "../../../shared/shapeMap.ts";
 import { useChatBox } from "../../parts/chat/chatBox.tsx";
+import { SayAbout, useChatRefs } from "../../parts/chat/chatRefs.tsx";
 import { type Pick, useShape } from "./context.ts";
 import { nameRef, placeOf } from "./words.ts";
 
@@ -11,6 +12,7 @@ const HOW_WORDS = { uses: "uses", takes: "takes", returns: "returns" } as const;
 export function PickedBar() {
   const { graph, pick, setPick } = useShape();
   const toChatBox = useChatBox();
+  const refs = useChatRefs();
   if (!pick) return null;
   const nameOf = (key: string) => graph.names.get(key);
   const chip = (key: string, words?: string) => {
@@ -74,11 +76,18 @@ export function PickedBar() {
           </dd>
         </dl>
       )}
-      {toChatBox && reference && (
-        <button type="button" class="btn btn-plain" onClick={() => toChatBox(reference)}>
-          Say something about this
-        </button>
-      )}
+      {reference &&
+        (refs ? (
+          <SayAbout
+            about={{ key: `shape:${reference}`, label: "Shape of the code", text: reference }}
+          />
+        ) : (
+          toChatBox && (
+            <button type="button" class="btn btn-plain" onClick={() => toChatBox(reference)}>
+              Say something about this
+            </button>
+          )
+        ))}
     </div>
   );
 }

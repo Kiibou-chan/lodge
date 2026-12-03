@@ -1,8 +1,8 @@
 import type { Name } from "../../../shared/shapeMap.ts";
-import { thingKey } from "../../../shared/shapeRefs.ts";
+import { bareName, thingKey } from "../../../shared/shapeRefs.ts";
 import { count } from "../../parts/count.ts";
 import { inStep, touching, useShape } from "./context.ts";
-import { KINDS, STATES } from "./words.ts";
+import { KINDS, SINCE, STATES, typeWords } from "./words.ts";
 
 // A thing's name with its parameters and type quieter than the name itself.
 function Signature({ name }: { readonly name: Name }) {
@@ -16,7 +16,12 @@ function Signature({ name }: { readonly name: Name }) {
 
 function Row({ name, number }: { readonly name: Name; readonly number: number | null }) {
   const shape = useShape();
-  const { graph, pick, setPick, rowId } = shape;
+  const { graph, pick, setPick, rowId, changes } = shape;
+  const since = changes?.added.has(name.key)
+    ? "new"
+    : changes?.changed.has(name.key)
+      ? "changed"
+      : null;
   const near = touching(shape);
   const kind = name.kind && KINDS[name.kind];
   const picked = pick?.kind === "name" && pick.key === name.key;
@@ -26,6 +31,7 @@ function Row({ name, number }: { readonly name: Name; readonly number: number | 
       class="shape-row"
       data-picked={picked || undefined}
       data-near={near.has(name.key) || undefined}
+      data-since={since ?? undefined}
     >
       <button
         type="button"
@@ -37,6 +43,11 @@ function Row({ name, number }: { readonly name: Name; readonly number: number | 
           {kind && <kind.icon size={13} aria-label={kind.word} />}
           <Signature name={name} />
           {name.state && name.state !== "new" && <span class="tag">{STATES[name.state]}</span>}
+          {since && (
+            <span class="tag" data-tone="start">
+              {SINCE[since]}
+            </span>
+          )}
           <span class="tag shape-step-chip">{number === null ? "No step" : `Step ${number}`}</span>
         </span>
         <span class="shape-row-text">{name.text}</span>
@@ -46,7 +57,7 @@ function Row({ name, number }: { readonly name: Name; readonly number: number | 
           {name.fields.map((field) => (
             <li key={field.name}>
               <code>{field.name}</code>
-              {field.type && <span class="shape-field-type">{field.type}</span>}
+              {field.type && <span class="shape-field-type">{typeWords(field.type, graph)}</span>}
               {field.text && <span class="meta">{field.text}</span>}
             </li>
           ))}
@@ -56,9 +67,28 @@ function Row({ name, number }: { readonly name: Name; readonly number: number | 
   );
 }
 
+// The names the shape had at its go and has no more.
+function Removed({ names }: { readonly names: readonly { readonly name: string }[] }) {
+  return (
+    <>
+      {names.map((each) => (
+        <li key={each.name} class="shape-row" data-since="removed">
+          <span class="shape-row-head shape-row-pick">
+            <code class="shape-sig">{bareName(each.name)}</code>
+            <span class="tag">{SINCE.removed}</span>
+          </span>
+        </li>
+      ))}
+    </>
+  );
+}
+
 // The shape as a list: a block for each file with a row for each name in it.
 export function ShapeList() {
-  const { plan, graph, step } = useShape();
+  const { plan, graph, step, changes } = useShape();
+  const removed = changes?.removed ?? [];
+  const paths = new Set(plan.shape.files.map((file) => file.path));
+  const gone = [...new Set(removed.map((each) => each.path))].filter((path) => !paths.has(path));
   const numbers = new Map(
     plan.steps.filter((each) => !each.sub).map((each, at) => [each.id, at + 1]),
   );
@@ -89,10 +119,22 @@ export function ShapeList() {
                   number={name.step === null ? null : (numbers.get(name.step) ?? null)}
                 />
               ))}
+              <Removed names={removed.filter((each) => each.path === file.path)} />
             </ul>
           </section>
         );
       })}
+      {gone.map((path) => (
+        <section key={path} class="shape-file" data-since="removed">
+          <header>
+            <code>{path}</code>
+            <span class="tag">{SINCE.removed}</span>
+          </header>
+          <ul>
+            <Removed names={removed.filter((each) => each.path === path)} />
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

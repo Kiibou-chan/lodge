@@ -12,6 +12,7 @@ import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
+import { ShownOnPageHere } from "../shape/shownOnPage.ts";
 import { ContractSection } from "./ContractSection.tsx";
 import { PlanHead } from "./PlanHead.tsx";
 import { PlanStrip } from "./PlanStrip.tsx";
@@ -64,7 +65,11 @@ export function PlanPage({ project, of }: Props) {
         title="Planning chat"
         state={<ChatState chat={chat} />}
         links={<Link href={planningPath(project, of)}>Open on its own</Link>}
-        chat={<ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />}
+        chat={
+          <ShownOnPageHere value={{ of, at: "plan-shape" }}>
+            <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
+          </ShownOnPageHere>
+        }
       >
         <article class="screen plan-page">
           <PlanHead chat={chat} plan={plan} />

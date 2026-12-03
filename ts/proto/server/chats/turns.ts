@@ -106,6 +106,7 @@ export function chatTurns(deps: Deps) {
       .slice(from?.upTo ?? 0)
       .filter((event) => event.by === "person" && !toBuilder(event) && inThread(event, log.thread));
     const upTo = log.events.length;
+    const started = log.now();
     begins(log.key, "Working");
     spoke.delete(log.key);
     sent.delete(log.key);
@@ -131,7 +132,7 @@ export function chatTurns(deps: Deps) {
     real.delete(log.key);
     await deps.ended?.(log);
     ends(log.key);
-    log.put({ kind: "call", by: "session", tool: "ran", ...turn.ran });
+    log.put({ kind: "call", by: "session", tool: "ran", ...turn.ran, started });
     if (failed !== null) deps.traced?.(log.project, { kind: "failed", text: failed });
     if (failed !== null)
       says(log, `The session did not reply: ${failed}\nSend your message again.`);

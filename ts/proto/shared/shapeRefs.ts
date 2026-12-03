@@ -88,12 +88,12 @@ export function resolverOf(
 
 // How a field's type names another thing: it holds one, a list of them, or the ID of one.
 export type Holds = "one" | "list" | "id";
-// The thing a field's type names, where it names one: "Seed", "Seed, or none", "list of Seed",
+// The thing a field's type names, where it names one, with the reference as the type writes it: "Seed", "Seed, or none", "list of Seed",
 // "id of Seed". Any other type is plain text.
 export function typeOf(
   type: string | undefined,
   resolve: (ref: string) => Resolved,
-): { readonly how: Holds; readonly target: Target } | null {
+): { readonly how: Holds; readonly target: Target; readonly ref: string } | null {
   if (type === undefined) return null;
   const text = type.trim();
   const id = /^ids? of (.+)$/i.exec(text);
@@ -102,7 +102,7 @@ export function typeOf(
   const ref = (id?.[1] ?? list?.[1] ?? text).split(",")[0]?.trim() ?? "";
   if (ref === "") return null;
   const found = resolve(ref);
-  return "target" in found ? { how, target: found.target } : null;
+  return "target" in found ? { how, target: found.target, ref } : null;
 }
 
 function inOther(other: OtherShape, ref: string, rest: string): Resolved {

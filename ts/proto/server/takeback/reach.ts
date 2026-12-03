@@ -3,6 +3,7 @@
 import { isCall, type TakeBackTarget } from "../../shared/planCalls.ts";
 import { planningOf } from "../../shared/plans.ts";
 import { visible } from "../../shared/takeback.ts";
+import type { Branch } from "../../shared/timeline.ts";
 import { parentOf } from "../builds/git.ts";
 import type { ChatEvent } from "../chats/types.ts";
 import { keyOf, type Thing, thingsIn } from "./things.ts";
@@ -11,6 +12,8 @@ export interface Reach {
   // What the author named, and what else goes with it, in words.
   readonly what: string;
   readonly also: readonly string[];
+  // The same as a tree: what was named, and each thing under the one it was built on.
+  readonly tree: readonly Branch[];
   // The plan it is in or of.
   readonly plan: string;
   readonly events: readonly string[];
@@ -79,6 +82,8 @@ export async function reachOf(
   };
   const hidden = new Set<string>();
   const also: string[] = [];
+  const tree: Branch[] = [];
+  const under = new Map<string, string | null>();
   const done = new Set<string>();
   const threads = new Set<string>();
   const first = target.kind === "rewind" ? rewound(shown, target.thread, target.from) : null;
@@ -91,6 +96,12 @@ export async function reachOf(
     done.add(key);
     const { events: own, more } = partsOf(thing);
     if (own.length > 0 && thing !== target) also.push(words(thing));
+    // A thing with nothing of its own hands what is built on it to the thing above it.
+    const parent = under.get(key) ?? null;
+    const named = thing === target || own.length > 0;
+    if (named) tree.push({ key, text: words(thing), parent });
+    for (const each of more)
+      if (!under.has(keyOf(each))) under.set(keyOf(each), named ? key : parent);
     for (const id of own) hidden.add(id);
     if ("of" in thing) threads.add(thing.of);
     queue.push(...more);
@@ -150,6 +161,7 @@ export async function reachOf(
               ? decided.of
               : "",
     also,
+    tree,
     events: [...hidden],
     branches:
       refused !== null || folder === undefined

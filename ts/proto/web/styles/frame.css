@@ -227,6 +227,15 @@ kbd {
   .places li:last-child {
     margin-top: 0;
   }
+  .places li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .place-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .project-switch {
     align-self: center;
   }

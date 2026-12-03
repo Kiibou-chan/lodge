@@ -22,6 +22,8 @@ export interface LayoutNode {
   readonly children?: readonly LayoutNode[];
   // The column (or row, laid out downwards) the node stands in, counted from 0.
   readonly column?: number;
+  // Room kept clear around this node beyond the gaps between nodes.
+  readonly margin?: Sides;
 }
 export interface LayoutEdge {
   readonly id: string;
@@ -37,15 +39,24 @@ export interface LayoutInput {
   readonly direction?: "right" | "down";
   readonly routing?: "splines" | "orthogonal" | "polyline";
   // Room around the drawing, between nodes of a column, and between columns.
-  readonly padding?: {
-    readonly top: number;
-    readonly left: number;
-    readonly bottom: number;
-    readonly right: number;
-  };
+  readonly padding?: Sides;
   readonly nodeGap?: number;
   readonly columnGap?: number;
+  // Whether parts of the drawing that no edge joins are laid out one beside the other (the
+  // default) or in the same columns as the rest.
+  readonly apart?: boolean;
+  // The order of the top nodes within a column: as given (the default), or the one with the
+  // fewest crossings. Children always keep the order given.
+  readonly order?: "given" | "crossings";
 }
+interface Sides {
+  readonly top: number;
+  readonly left: number;
+  readonly bottom: number;
+  readonly right: number;
+}
+const sides = (each: Sides) =>
+  `[top=${each.top},left=${each.left},bottom=${each.bottom},right=${each.right}]`;
 export interface Point {
   readonly x: number;
   readonly y: number;
@@ -94,10 +105,11 @@ const STACKED: ElkOptions = {
   "elk.layered.crossingMinimization.semiInteractive": "true",
 };
 
-function elkNode(node: LayoutNode, at: number, vertical: boolean): ElkNode {
-  const options: Record<string, string> = {
-    "elk.position": vertical ? `(${at},0)` : `(0,${at})`,
-  };
+// A node for elkjs; `at` is its place in the order given, null where elkjs orders it.
+function elkNode(node: LayoutNode, at: number | null, vertical: boolean): ElkNode {
+  const options: Record<string, string> = {};
+  if (at !== null) options["elk.position"] = vertical ? `(${at},0)` : `(0,${at})`;
+  if (node.margin) options["elk.margins"] = sides(node.margin);
   if (node.ports) options["elk.portConstraints"] = "FIXED_POS";
   if (node.column !== undefined) options["elk.partitioning.partition"] = String(node.column);
   const children = node.children ?? [];
@@ -167,6 +179,7 @@ function labelOf(edge: ElkEdge, places: ReadonlyMap<string, Placed>): [string, P
 export async function layOut(input: LayoutInput): Promise<Layout> {
   const vertical = input.direction === "down";
   const pad = input.padding ?? { top: 12, left: 12, bottom: 12, right: 12 };
+  const given = input.order !== "crossings";
   const graph = await (await loaded()).layout({
     id: "root",
     layoutOptions: {
@@ -177,14 +190,15 @@ export async function layOut(input: LayoutInput): Promise<Layout> {
         ? "INCLUDE_CHILDREN"
         : "SEPARATE_CHILDREN",
       "elk.partitioning.activate": String(input.nodes.some((node) => node.column !== undefined)),
-      "elk.layered.crossingMinimization.semiInteractive": "true",
+      "elk.layered.crossingMinimization.semiInteractive": String(given),
+      "elk.separateConnectedComponents": String(input.apart ?? true),
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       "elk.edgeLabels.placement": "CENTER",
       "elk.spacing.nodeNode": String(input.nodeGap ?? 28),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(input.columnGap ?? 72),
-      "elk.padding": `[top=${pad.top},left=${pad.left},bottom=${pad.bottom},right=${pad.right}]`,
+      "elk.padding": sides(pad),
     },
-    children: input.nodes.map((node, index) => elkNode(node, index, vertical)),
+    children: input.nodes.map((node, index) => elkNode(node, given ? index : null, vertical)),
     edges: input.edges.map((edge) => ({
       id: edge.id,
       sources: [edge.from],

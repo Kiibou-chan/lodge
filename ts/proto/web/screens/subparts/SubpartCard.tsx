@@ -22,30 +22,30 @@ interface Props {
   readonly lit: boolean;
   readonly onHover: (id: string | null) => void;
 }
-// One subpart: its name, which steps into its plan, how it stands, how far its own plan is, and
-// the lines of the contract above that it carries.
+// One subpart, which steps into its plan when pressed: its name, how it stands, how far its own
+// plan is, and the lines of the contract above that it carries.
 export function SubpartCard({ project, card, height, lit, onHover }: Props) {
   const { step } = card;
   const words = STEP_WORDS[step.state];
   return (
     <foreignObject width={CARD_WIDTH} height={height}>
-      <div
+      <Link
         class="sub-card"
+        href={planPagePath(project, step.id)}
+        title={step.text}
         data-lit={lit || undefined}
         onMouseEnter={() => onHover(step.id)}
         onMouseLeave={() => onHover(null)}
-        onFocusCapture={() => onHover(step.id)}
-        onBlurCapture={() => onHover(null)}
+        onFocus={() => onHover(step.id)}
+        onBlur={() => onHover(null)}
       >
-        <Link class="sub-card-name" href={planPagePath(project, step.id)} title={step.text}>
-          {step.name}
-        </Link>
+        <span class="sub-card-name">{step.name}</span>
         <span class="step-chip" data-tone={words.tone}>
           {words.text}
         </span>
         <span class="meta">{progressOf(card)}</span>
         <span class="meta">{linesWords(step.lines.map((line) => line.line))}</span>
-      </div>
+      </Link>
     </foreignObject>
   );
 }

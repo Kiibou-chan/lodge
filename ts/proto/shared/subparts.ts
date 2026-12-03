@@ -40,7 +40,10 @@ export interface Subparts {
 function treeOf(of: string, plans: readonly Plan[]): readonly Plan[] {
   const own = plans.find((plan) => plan.of === of);
   if (!own) return [];
-  return [own, ...plans.filter((plan) => plan.parent === of).flatMap((plan) => treeOf(plan.of, plans))];
+  return [
+    own,
+    ...plans.filter((plan) => plan.parent === of).flatMap((plan) => treeOf(plan.of, plans)),
+  ];
 }
 
 export function subpartsOf(plan: Plan, plans: readonly Plan[]): Subparts {
@@ -72,7 +75,8 @@ export function subpartsOf(plan: Plan, plans: readonly Plan[]): Subparts {
       if (each.shape.files.length === 0) continue;
       for (const name of shapeGraph(each, plans).names.values()) {
         const from = name.plan ? owner.get(name.plan) : undefined;
-        if (name.side === "other" && from && from !== sub.id) cross(from, sub.id).names.add(name.bare);
+        if (name.side === "other" && from && from !== sub.id)
+          cross(from, sub.id).names.add(name.bare);
       }
     }
   }

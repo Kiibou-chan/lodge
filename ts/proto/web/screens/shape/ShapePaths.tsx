@@ -1,13 +1,14 @@
 import { useMemo } from "preact/hooks";
 import { type PathNode, pathsOf, shapeFindings } from "../../../shared/shapePaths.ts";
 import { listed } from "../../parts/count.ts";
-import { inStep, useShape } from "./context.ts";
+import { inStep, touching, useShape } from "./context.ts";
 import { HOWS, placeOf } from "./words.ts";
 
 const HOW_WORDS = { starts: null, uses: null, takes: "takes", returns: "returns" } as const;
 
 function Node({ node }: { readonly node: PathNode }) {
-  const { graph, pick, setPick, step } = useShape();
+  const shape = useShape();
+  const { graph, pick, setPick, step } = shape;
   const name = graph.names.get(node.key);
   if (!name) return null;
   const picked = pick?.kind === "name" && pick.key === node.key;
@@ -19,6 +20,7 @@ function Node({ node }: { readonly node: PathNode }) {
         class="shape-chip"
         title={placeOf(name)}
         aria-pressed={picked}
+        data-near={touching(shape).has(node.key) || undefined}
         data-step={(step !== "all" && inStep(step, name.step)) || undefined}
         onClick={() => setPick(picked ? null : { kind: "name", key: node.key })}
       >

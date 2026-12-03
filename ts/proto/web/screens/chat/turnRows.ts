@@ -62,6 +62,8 @@ const CALL_BACK: Words = {
 const REPLY = "say";
 const wordsOf = (group: string) =>
   group === "back say" ? REPLY_BACK : group === "back" ? CALL_BACK : (WORDS[group] ?? OTHER);
+// How one call of a kind reads once it is done, such as "Added a record".
+export const callDone = (kind: string) => wordsOf(kind).did(1);
 // What the server calls a turn that does nothing it names.
 const UNNAMED = "Working";
 const THINKING = "Thinking";
