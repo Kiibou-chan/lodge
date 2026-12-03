@@ -885,7 +885,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
   - Not built: the page says nothing new at a point that is about a record.
 - 2026-12-03 11:10, on my offer to warn in the page when a chat on file and the chat on the server differ, after a morning's chat was lost at a restart because no chat had been written since the evening before: "shouldn't it just save if they differ?"
   The chat is saved after every change instead of after a pause, and a failed write is shown in the chat's page.
-  Why the earlier server had stopped writing was not found.
+  The earlier server had stopped writing after a reload of changed server code: on 2026-12-03 a reload at 11:11 failed, the server went on with its old code, and no chat was written after it.
+  The server with a real session (`proto:session`) therefore runs without `--hot`, and takes changed server code at a restart.
 - 2026-12-03 10:54, on a long answer to an open point that scrolled in one line: "when writing a long answer to a question I would like to be able to see the whole written answer (wrapped) and not scrolled."
   The field wraps and grows with what is written; Enter still sends the answers, and Shift with Enter starts a new line.
 - 2026-12-03 10:45, on a record held although she had said what it says: "could it be that the checker does not get previous context? Because I did say some of these things in a message before."
