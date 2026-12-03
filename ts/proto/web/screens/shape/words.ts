@@ -8,7 +8,8 @@ import {
   SquareFunction,
   Table,
 } from "lucide-preact";
-import type { Name } from "../../../shared/shapeMap.ts";
+import type { Name, ShapeGraph } from "../../../shared/shapeMap.ts";
+import { typeOf } from "../../../shared/shapeRefs.ts";
 import type { EntryHow, ThingKind, ThingState } from "../../../shared/shapeTypes.ts";
 
 export const KINDS: Readonly<
@@ -28,6 +29,13 @@ export const STATES: Readonly<Record<ThingState, string>> = {
   changed: "Changed",
   exists: "Already there",
 };
+
+// How a name changed since the shape's go, where it changed after one.
+export const SINCE = {
+  new: "New since its go",
+  changed: "Changed since its go",
+  removed: "Taken out since its go",
+} as const;
 
 export const HOWS: Readonly<Record<EntryHow, string>> = {
   endpoint: "Endpoint",
@@ -52,3 +60,13 @@ export const nameRef = (name: Name) =>
     : name.path
       ? `\`${name.path}:${name.bare}\``
       : `\`${name.bare}\``;
+
+// A field's type as the page shows it: a thing it names by its bare name, with the part it comes
+// from where that is another plan: "list of Variety from Catalogue".
+export function typeWords(type: string, graph: ShapeGraph): string {
+  const found = typeOf(type, graph.resolve);
+  if (!found) return type;
+  const name = graph.names.get(found.target.key);
+  const from = name?.side === "other" ? ` from ${name.planName}` : "";
+  return type.replace(found.ref, `${name?.bare ?? found.target.name}${from}`);
+}

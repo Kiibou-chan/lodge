@@ -1,6 +1,6 @@
 import type { Name } from "../../../../shared/shapeMap.ts";
 import { touching, useShape } from "../context.ts";
-import { STATES } from "../words.ts";
+import { STATES, typeWords } from "../words.ts";
 
 export const CARD_WIDTH = 300;
 export const CARD_HEAD = 32;
@@ -20,25 +20,19 @@ const pillOf = (name: Name) =>
 // One data structure: its name and state, where it is stored, and a row for each field with its
 // type and, under it, what it means.
 export function DataCard({ name, height }: { readonly name: Name; readonly height: number }) {
-  const { graph, pick, setPick } = useShape();
+  const shape = useShape();
+  const { graph, pick, setPick } = shape;
   const picked = pick?.kind === "name" && pick.key === name.key;
-  const lines = new Map(
-    graph.held
-      .filter((line) => line.from === name.key)
-      .map((line) => [line.field, graph.names.get(line.to)?.bare ?? line.to]),
+  const lines = new Set(
+    graph.held.filter((line) => line.from === name.key).map((line) => line.field),
   );
-  // A type that names a thing as path:name or plan:path:name shows the thing's bare name.
-  const typeText = (field: string, type: string) => {
-    const bare = lines.get(field);
-    return bare === undefined ? type : type.replace(/[\w.-]+:[^\s,]+/, bare);
-  };
   const pill = pillOf(name);
   return (
     <foreignObject width={CARD_WIDTH} height={height}>
       <div
         class="data-card"
         data-picked={picked || undefined}
-        data-near={touching(graph, pick).has(name.key) || undefined}
+        data-near={touching(shape).has(name.key) || undefined}
       >
         <button
           type="button"
@@ -62,7 +56,7 @@ export function DataCard({ name, height }: { readonly name: Name; readonly heigh
                 <code>{field.name}</code>
                 {field.type && (
                   <span class="data-type" data-line={lines.has(field.name) || undefined}>
-                    {typeText(field.name, field.type)}
+                    {typeWords(field.type, graph)}
                   </span>
                 )}
                 {name.state === "changed" && field.state && (

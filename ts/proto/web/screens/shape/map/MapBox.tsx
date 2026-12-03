@@ -1,7 +1,7 @@
 import { Link } from "wouter-preact";
 import type { FileBox } from "../../../../shared/shapeMap.ts";
 import { count } from "../../../parts/count.ts";
-import { planningPath } from "../../../parts/taskPaths.ts";
+import { shapePagePath } from "../../../parts/taskPaths.ts";
 import { inStep, touching, useShape } from "../context.ts";
 import { HEAD, ROW, TALL_HEAD } from "./mapBoxes.ts";
 
@@ -14,8 +14,9 @@ interface FileProps {
 }
 // One file on the map: its path, and a row for each name, or one line with how many it has.
 export function MapFile({ file, width, folded, onToggle }: FileProps) {
-  const { graph, pick, setPick, step } = useShape();
-  const near = touching(graph, pick);
+  const shape = useShape();
+  const { graph, pick, setPick, step, changes } = shape;
+  const near = touching(shape);
   const height = folded ? TALL_HEAD : HEAD + file.names.length * ROW;
   const head = (
     <>
@@ -58,6 +59,13 @@ export function MapFile({ file, width, folded, onToggle }: FileProps) {
                 aria-pressed={picked}
                 data-near={near.has(key) || undefined}
                 data-step={(step !== "all" && inStep(step, name.step)) || undefined}
+                data-since={
+                  changes?.added.has(key)
+                    ? "new"
+                    : changes?.changed.has(key)
+                      ? "changed"
+                      : undefined
+                }
                 onClick={() => setPick(picked ? null : { kind: "name", key })}
               >
                 <code>{name.bare}</code>
@@ -71,15 +79,16 @@ export function MapFile({ file, width, folded, onToggle }: FileProps) {
 }
 
 // A name at the edge of the map: a thing of another plan, with whether it is built and a link to
-// that plan's chat, or a thing outside the code.
+// that plan's shape of the code, or a thing outside the code.
 export function MapEdge({ name: key, width }: { readonly name: string; readonly width: number }) {
-  const { graph, pick, setPick, project } = useShape();
+  const shape = useShape();
+  const { graph, pick, setPick, project } = shape;
   const name = graph.names.get(key);
   if (!name) return null;
   const picked = pick?.kind === "name" && pick.key === key;
   return (
     <foreignObject width={width} height={TALL_HEAD}>
-      <div class="map-card map-edge" data-near={touching(graph, pick).has(key) || undefined}>
+      <div class="map-card map-edge" data-near={touching(shape).has(key) || undefined}>
         <button
           type="button"
           class="map-row"
@@ -90,7 +99,7 @@ export function MapEdge({ name: key, width }: { readonly name: string; readonly 
           <code>{name.bare}</code>
         </button>
         {name.side === "other" && name.plan ? (
-          <Link class="meta map-from" href={planningPath(project, name.plan)}>
+          <Link class="meta map-from" href={shapePagePath(project, name.plan)}>
             From {name.planName}, {name.built ? "built" : "not built"}
           </Link>
         ) : (

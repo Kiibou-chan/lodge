@@ -1,7 +1,7 @@
 import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
+import { pathOf } from "../../parts/drawing/routes.ts";
 import { type Layout, layOut } from "../../parts/layout/elk.ts";
-import { routePath } from "../../parts/layout/routePath.ts";
 import type { Lanes } from "./lanes.ts";
 
 // The column of the boxes at the left edge: the needs of the whole plan and of other parts.
@@ -72,7 +72,7 @@ export function useLaneLayout(
           width: made.width,
           height: made.height,
           at: made.nodes,
-          paths: new Map([...made.edges].map(([id, routes]) => [id, routePath(routes)])),
+          paths: new Map([...made.edges].map(([id, routes]) => [id, pathOf(routes)])),
           down,
         });
       },

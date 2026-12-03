@@ -2,6 +2,7 @@
 .shape-view {
   container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
   min-width: 0;
 }
@@ -10,18 +11,15 @@
   gap: 0.8rem;
   min-width: 0;
 }
-@container (min-width: 60rem) {
-  .shape-panes:not([data-single]) {
-    grid-template-columns: minmax(18rem, 2fr) 3fr;
+@container (min-width: 50rem) {
+  .shape-panes {
+    grid-template-columns: minmax(14rem, 1fr) 3fr;
     align-items: start;
-  }
-  .shape-list {
-    max-height: 70vh;
-    overflow-y: auto;
   }
 }
 .shape-side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
   min-width: 0;
 }
@@ -209,14 +207,11 @@
 
 .shape-map {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.3rem;
   min-width: 0;
 }
-.shape-map-scroll {
-  overflow-x: auto;
-  max-width: 100%;
-}
-.shape-map-scroll svg {
+.shape-map svg {
   display: block;
 }
 .map-card {
@@ -292,6 +287,7 @@ button.map-head:hover {
   stroke-width: 9;
 }
 .map-line-ink,
+.legend-line,
 .legend-back,
 .legend-holds,
 .legend-id {
@@ -300,10 +296,14 @@ button.map-head:hover {
   stroke-width: 1.3;
 }
 .map-line[data-back] .map-line-ink,
+.legend-line,
 .legend-back,
 .map-line[data-id] .map-line-ink,
 .legend-id {
   stroke-dasharray: 5 4;
+}
+.arrow-head {
+  fill: color-mix(in srgb, var(--ink-soft) 80%, transparent);
 }
 .map-line[data-step] .map-line-ink,
 .map-line[data-picked] .map-line-ink,
@@ -410,4 +410,125 @@ button.map-head:hover {
 }
 .shape-tree li {
   padding: 0.1rem 0;
+}
+
+/* What changed since the shape's go. */
+.shape-since {
+  margin: 0;
+}
+.shape-row[data-since="new"],
+.shape-row[data-since="changed"],
+.map-row[data-since] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.shape-row[data-since="removed"] .shape-sig,
+.shape-file[data-since="removed"] > header code {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+.shape-elsewhere {
+  display: inline-block;
+  margin: 0.2rem 0;
+}
+
+/* A plan of subparts. */
+.subparts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  min-width: 0;
+}
+.subparts svg {
+  display: block;
+}
+.subparts-head {
+  margin: 0.6rem 0 0;
+  font-size: var(--text-small);
+}
+.sub-card {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  justify-items: start;
+  gap: 0.3rem;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.7rem;
+  overflow: hidden;
+  font-size: var(--text-small);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.sub-card[data-lit] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.sub-card-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--ink);
+}
+.sub-line-ink {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink-soft) 60%, transparent);
+  stroke-width: 1.4;
+}
+.sub-line[data-near] .sub-line-ink {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.sub-line-label {
+  font-size: 11px;
+  font-family: var(--mono, monospace);
+  fill: var(--ink-soft);
+  paint-order: stroke;
+  stroke: var(--bg, var(--surface));
+  stroke-width: 4px;
+}
+.carry-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.carry-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.6rem;
+  border-radius: var(--radius);
+}
+.carry-list > li[data-lit] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.carry-line {
+  display: flex;
+  gap: 0.5rem;
+  flex: 1 1 20rem;
+  padding: 0.15rem 0.3rem;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.carry-line[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.carry-number {
+  min-width: 1.2em;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.carry-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }

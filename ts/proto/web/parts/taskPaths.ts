@@ -12,3 +12,6 @@ export const planningPath = (project: string, of: string) =>
 // The page of the plan of one part or subpart, where she reads it and gives the go.
 export const planPagePath = (project: string, of: string) =>
   projectPath("chat", project, `/planning/${of}/plan`);
+// The shape of the code of one plan on a page of its own, a level below the plan's page.
+export const shapePagePath = (project: string, of: string) =>
+  projectPath("chat", project, `/planning/${of}/plan/shape`);

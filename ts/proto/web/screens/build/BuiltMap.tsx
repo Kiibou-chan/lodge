@@ -111,10 +111,9 @@ export function BuiltMap({ view, plan, plans }: Props) {
       </p>
       {laid ? (
         <FitSvg width={laid.width} height={laid.height} label="What the build wrote, on the map">
-          {map.links.map((link) => {
-            const d = laid.paths.get(link.id);
-            return d && <path key={link.id} class="map-line-ink" d={d} />;
-          })}
+          {laid.strokes.map((stroke) => (
+            <path key={stroke.id} class="map-line-ink" d={stroke.d} />
+          ))}
           {graph.files.map((file) => {
             const at = laid.at.get(fileBox(file.path));
             return (

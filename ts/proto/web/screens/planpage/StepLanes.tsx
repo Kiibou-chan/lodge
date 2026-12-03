@@ -3,7 +3,8 @@ import { lineMark } from "../../../shared/lines.ts";
 import type { NeedOf } from "../../../shared/planCalls.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { standsInFor } from "../../../shared/standIn.ts";
-import { ZoomFit } from "../../parts/layout/ZoomFit.tsx";
+import { useWidth } from "../../parts/drawing/useWidth.ts";
+import { ZoomPan } from "../../parts/drawing/ZoomPan.tsx";
 import { STEP_WORDS } from "../plan/words.ts";
 import { type LaneCard, type Lanes, lanesOf, type Outside } from "./lanes.ts";
 import { tieId, useLaneLayout } from "./useLaneLayout.ts";
@@ -136,7 +137,7 @@ const WHOLE = "whole-plan";
 
 function Legend() {
   return (
-    <figcaption class="plan-legend lanes-legend">
+    <figcaption class="plan-legend">
       <span>
         Each row stands right of the rows it waits for; rows one above another can be built at the
         same time.
@@ -169,7 +170,7 @@ export function StepLanes({
   readonly lit: ReadonlySet<string> | null;
 }) {
   const area = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLElement>(null);
+  const { ref: frame, width } = useWidth<HTMLElement>();
   const [hot, setHot] = useState<string | null>(null);
   const lanes = lanesOf(planning, plan);
   const boxes = [
@@ -220,7 +221,7 @@ export function StepLanes({
   return (
     <figure class="lanes" ref={frame} aria-label="Rows by what they wait for">
       {laid ? (
-        <ZoomFit width={laid.width} height={laid.height} label="Rows by what they wait for">
+        <ZoomPan room={width} width={laid.width} height={laid.height}>
           <svg class="lanes-ties" width={laid.width} height={laid.height} aria-hidden="true">
             <defs>
               <marker
@@ -251,7 +252,7 @@ export function StepLanes({
             })}
           </svg>
           {cards}
-        </ZoomFit>
+        </ZoomPan>
       ) : (
         <>
           <p class="meta">Laying out the rows…</p>

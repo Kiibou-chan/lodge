@@ -4,6 +4,8 @@ import { columnsOf, type Name, type ShapeGraph } from "../../../../shared/shapeM
 import { shapeFindings } from "../../../../shared/shapePaths.ts";
 import { bareName } from "../../../../shared/shapeRefs.ts";
 import { listed } from "../../../parts/count.ts";
+import { useWidth } from "../../../parts/drawing/useWidth.ts";
+import { ZoomPan } from "../../../parts/drawing/ZoomPan.tsx";
 import type { Box, Link } from "../boxes/layout.ts";
 import { useLaidOut } from "../boxes/useLaidOut.ts";
 import { useShape } from "../context.ts";
@@ -71,49 +73,65 @@ export function DataBoxes() {
     return { boxes, links };
   }, [graph, names]);
   const { laid, error } = useLaidOut(boxes, links);
+  const { ref, width } = useWidth<HTMLDivElement>();
   if (error) return <p class="meta">The data structures were not drawn: {error}</p>;
-  if (!laid) return <p class="meta">Drawing the data structures…</p>;
+  if (!laid)
+    return (
+      <div class="shape-map" ref={ref}>
+        <p class="meta">Drawing the data structures…</p>
+      </div>
+    );
   const dot = `data-dot-${plan.of}`;
   const drawn = links.map((link) => graph.held[Number(link.id)]?.how);
   const ids = drawn.includes("id");
   const holds = drawn.some((how) => how !== undefined && how !== "id");
   const unused = shapeFindings(plan, graph).data;
+  const byId = new Map(links.map((link) => [link.id, graph.held[Number(link.id)]]));
   return (
-    <div class="shape-map">
-      <div class="shape-map-scroll">
+    <div class="shape-map" ref={ref}>
+      <ZoomPan room={width} width={laid.width} height={laid.height}>
         <svg width={laid.width} height={laid.height} aria-label="Data structures">
           <defs>
             <marker id={dot} viewBox="0 0 6 6" refX="3" refY="3" markerWidth="6" markerHeight="6">
               <circle cx="3" cy="3" r="2.5" class="data-dot" />
             </marker>
           </defs>
-          {links.map((link) => {
-            const line = graph.held[Number(link.id)];
-            const d = laid.paths.get(link.id);
-            if (!line || !d) return null;
-            const picked =
+          {laid.strokes.map((stroke) => {
+            const held = stroke.links.flatMap((id) => byId.get(id) ?? []);
+            const line = held[0];
+            if (!line) return null;
+            const picked = held.some((each) =>
               pick?.kind === "name"
-                ? pick.key === line.from || pick.key === line.to
-                : pick?.from === line.from && pick.to === line.to;
+                ? pick.key === each.from || pick.key === each.to
+                : pick?.from === each.from && pick.to === each.to,
+            );
             const words = line.how === "id" ? "refers to" : "holds";
+            const end = (at: "start" | "end") =>
+              stroke.head === at || stroke.tail === at ? `url(#${dot})` : undefined;
             return (
               // biome-ignore lint/a11y/useSemanticElements: SVG has no button element.
               <g
-                key={link.id}
+                key={stroke.id}
                 class="map-line"
                 data-picked={picked || undefined}
-                data-id={line.how === "id" || undefined}
+                data-id={held.every((each) => each.how === "id") || undefined}
                 role="button"
                 tabIndex={0}
                 aria-label={`${graph.names.get(line.from)?.bare ?? line.from} ${words} ${graph.names.get(line.to)?.bare ?? line.to}`}
-                {...press(() => setPick({ kind: "line", from: line.from, to: line.to, words }))}
+                {...press(() =>
+                  setPick(
+                    held.length > 1
+                      ? { kind: "name", key: line.to }
+                      : { kind: "line", from: line.from, to: line.to, words },
+                  ),
+                )}
               >
-                <path class="map-line-hit" d={d} />
+                <path class="map-line-hit" d={stroke.d} />
                 <path
                   class="map-line-ink"
-                  d={d}
-                  marker-start={`url(#${dot})`}
-                  marker-end={`url(#${dot})`}
+                  d={stroke.d}
+                  marker-start={end("start")}
+                  marker-end={end("end")}
                 />
               </g>
             );
@@ -130,7 +148,7 @@ export function DataBoxes() {
             );
           })}
         </svg>
-      </div>
+      </ZoomPan>
       {(holds || ids) && (
         <p class="meta shape-legend">
           {holds && (

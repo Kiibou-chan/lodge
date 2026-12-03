@@ -12,6 +12,7 @@ import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
+import { ShownOnPageHere } from "../shape/shownOnPage.ts";
 import { CheckBox } from "./CheckBox.tsx";
 import { ContractSection } from "./ContractSection.tsx";
 import { checkFound } from "./checkFound.ts";
@@ -76,7 +77,11 @@ export function PlanPage({ project, of }: Props) {
         title="Planning chat"
         state={<ChatState chat={chat} />}
         links={<Link href={planningPath(project, of)}>Open on its own</Link>}
-        chat={<ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />}
+        chat={
+          <ShownOnPageHere value={{ of, at: "plan-shape" }}>
+            <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
+          </ShownOnPageHere>
+        }
       >
         <article class="screen plan-page">
           <PlanHead chat={chat} plan={plan} />
@@ -101,7 +106,7 @@ export function PlanPage({ project, of }: Props) {
             onPick={setPicked}
             onChanged={loaded.reload}
           />
-          <ShapeSection chat={chat} plan={plan} found={found} />
+          <ShapeSection chat={chat} plan={plan} found={found} line={trail?.line ?? null} />
           <QuestionsSection chat={chat} of={of} events={read.events} onChanged={loaded.reload} />
           <ReadSection project={project} planning={chat.planning} reading={reading} />
         </article>

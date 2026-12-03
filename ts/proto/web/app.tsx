@@ -6,6 +6,7 @@ import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { BuildScreen } from "./screens/build/BuildScreen.tsx";
 import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
 import { LanesScreen } from "./screens/gitlanes/LanesScreen.tsx";
+import { ShapePage } from "./screens/levels/ShapePage.tsx";
 import { LogScreen } from "./screens/log/LogScreen.tsx";
 import { PlanPage } from "./screens/planpage/PlanPage.tsx";
 import { RecordMapScreen } from "./screens/recordmap/RecordMapScreen.tsx";
@@ -48,6 +49,9 @@ export function App() {
           <Route path="/waiting/:key?">{(params) => <WaitingScreen selected={params.key} />}</Route>
           {scope !== null && (
             <>
+              <Route path="/chat/planning/:of/plan/shape">
+                {(params) => <ShapePage project={scope} of={params.of} />}
+              </Route>
               <Route path="/chat/planning/:of/plan">
                 {(params) => <PlanPage project={scope} of={params.of} />}
               </Route>
@@ -83,6 +87,9 @@ export function App() {
               </Route>
             </>
           )}
+          <Route path="/chat/:project/planning/:of/plan/shape">
+            {(params) => <ShapePage project={params.project} of={params.of} />}
+          </Route>
           <Route path="/chat/:project/planning/:of/plan">
             {(params) => <PlanPage project={params.project} of={params.of} />}
           </Route>

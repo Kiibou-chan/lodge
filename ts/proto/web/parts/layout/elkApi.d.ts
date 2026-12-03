@@ -36,5 +36,6 @@ export interface ElkEdge {
   }[];
 }
 export default class Elk {
+  constructor(options: { readonly workerUrl: string });
   layout(graph: ElkNode): Promise<ElkNode>;
 }

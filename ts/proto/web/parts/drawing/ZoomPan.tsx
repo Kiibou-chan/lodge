@@ -19,28 +19,34 @@ const STEP = 1.25;
 const MOST = 3;
 const LEAST = 0.15;
 const DRAG = 4;
+// The share of the window's height a zoomed drawing's box grows to.
+const TALLEST = 0.75;
 
 // Where the drawing may be moved to: while it is larger than the room, its edges stay at or beyond
 // the room's; while it is smaller, it stays inside.
 const clamped = (at: number, drawing: number, room: number) =>
   Math.min(Math.max(at, Math.min(0, room - drawing)), Math.max(0, room - drawing));
 
-// A drawing scaled to fit the room it has across, which can be zoomed and moved: buttons, Ctrl or
-// Cmd and the wheel, and dragging.
+// A drawing scaled to fit the room it has across, centred where it is narrower, which can be
+// zoomed and moved: buttons, Ctrl or Cmd and the wheel, and dragging. Zoomed in, the box grows in
+// height up to most of the window before the drawing moves inside it.
 export function ZoomPan({ room, width, height, children }: Props) {
-  const fit = Math.min(1, room / width);
-  const high = Math.ceil(height * fit);
+  const fit = room > 0 ? Math.min(1, room / width) : 1;
+  const fitted = Math.ceil(height * fit);
+  const highAt = (scale: number) =>
+    Math.round(Math.max(fitted, Math.min(height * scale, window.innerHeight * TALLEST)));
   const [view, setView] = useState<View | null>(null);
+  const high = view ? highAt(view.scale) : fitted;
   const drag = useRef<{ x: number; y: number; from: View; moved: boolean } | null>(null);
   const swallow = useRef(false);
-  const now = view ?? { scale: fit, x: 0, y: 0 };
+  const now = view ?? { scale: fit, x: Math.max(0, (room - width * fit) / 2), y: 0 };
   const zoomTo = (scale: number, about: { x: number; y: number }) => {
     const next = Math.min(MOST, Math.max(Math.min(LEAST, fit), scale));
     const ratio = next / now.scale;
     setView({
       scale: next,
       x: clamped(about.x - (about.x - now.x) * ratio, width * next, room),
-      y: clamped(about.y - (about.y - now.y) * ratio, height * next, high),
+      y: clamped(about.y - (about.y - now.y) * ratio, height * next, highAt(next)),
     });
   };
   const centre = { x: room / 2, y: high / 2 };

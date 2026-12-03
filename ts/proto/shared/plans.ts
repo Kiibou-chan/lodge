@@ -97,6 +97,8 @@ interface Shape extends Gate {
   readonly files: readonly ShapeFile[];
   readonly outside: readonly Outside[];
   readonly entries: readonly ShapeEntry[];
+  // The files as they had the go that stands, where they changed since; null otherwise.
+  readonly before: readonly ShapeFile[] | null;
 }
 // planning: started, and no row has a go. proposed: rows wait for the author's go. building: rows
 // are left to build. built: every row is built.
@@ -469,6 +471,10 @@ export function planningOf(events: readonly Listed[]): Planning {
       files: kept.now.files,
       outside: kept.now.outside ?? [],
       entries: kept.now.entries ?? [],
+      before:
+        kept.accepted !== null && kept.accepted !== JSON.stringify(kept.now)
+          ? (JSON.parse(kept.accepted) as Drawn).files
+          : null,
     };
   };
   // What a part or a row needs: its own, and what everything above it needs.

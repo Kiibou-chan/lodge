@@ -130,41 +130,6 @@ function areas(map: RecordMap, side: number, open: ReadonlySet<string> | "all", 
   return { nodes, titles, holder, areaOf };
 }
 
-// elkjs lays out the parts of a graph that nothing joins one beside the other, and the wrapper has
-// no option against it. A node of no size at each column, joined to one node of each part, keeps
-// the drawing in two columns.
-function joined(
-  left: readonly LayoutNode[],
-  right: readonly LayoutNode[],
-  links: readonly Link[],
-  top: (id: string) => string,
-) {
-  const parent = new Map<string, string>();
-  const root = (id: string): string => {
-    const up = parent.get(id) ?? id;
-    return up === id ? id : root(up);
-  };
-  for (const node of [...left, ...right]) parent.set(node.id, node.id);
-  for (const link of links) parent.set(root(top(link.from)), root(top(link.to)));
-  const ends = { id: "anchor:left", width: 0, height: 0, column: 0 };
-  const far = { id: "anchor:right", width: 0, height: 0, column: 1 };
-  const reps = new Map<string, LayoutNode>();
-  for (const node of [...left, ...right])
-    if (!reps.has(root(node.id))) reps.set(root(node.id), node);
-  if (reps.size <= 1) return { nodes: [], edges: [] };
-  const leftIds = new Set(left.map((node) => node.id));
-  const edges: LayoutEdge[] = [{ id: "anchor", from: ends.id, to: far.id }];
-  for (const [part, node] of reps) {
-    const there = [...parent.keys()].find((id) => root(id) === part && leftIds.has(id));
-    edges.push(
-      there
-        ? { id: `anchor:${part}`, from: there, to: far.id }
-        : { id: `anchor:${part}`, from: ends.id, to: node.id },
-    );
-  }
-  return { nodes: [ends, far], edges };
-}
-
 // `open` holds the areas shown in full where there are too many records to show every one.
 export function graphOf(map: RecordMap, open: ReadonlySet<string>, narrow: boolean): Graph {
   const side = narrow ? 250 : 340;
@@ -195,16 +160,11 @@ export function graphOf(map: RecordMap, open: ReadonlySet<string>, narrow: boole
       from: portId(each.from, "east"),
       to: portId(each.to, "west"),
     }));
-  const anchors = joined(
-    left.nodes,
-    right.nodes,
-    links.filter((each) => each.kind !== "replaced"),
-    (id) => left.areaOf.get(id) ?? right.owner.get(id) ?? id,
-  );
   return {
     input: {
-      nodes: [...left.nodes, ...right.nodes, ...anchors.nodes],
-      edges: [...edges, ...anchors.edges],
+      nodes: [...left.nodes, ...right.nodes],
+      edges,
+      apart: false,
       direction: "right",
       padding: { top: 12, left: AREA_PAD + BOW, bottom: 12, right: 12 },
       nodeGap: 6,

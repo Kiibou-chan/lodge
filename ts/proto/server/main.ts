@@ -420,6 +420,9 @@ Bun.serve({
             ),
         ),
     },
+    // elkjs's layout code, which the page runs as a worker.
+    "/elk-worker.js": () =>
+      new Response(Bun.file(Bun.resolveSync("elkjs/lib/elk-worker.min.js", import.meta.dir))),
     "/*": index,
   },
 });

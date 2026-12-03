@@ -58,6 +58,27 @@ export function pathsOf(graph: ShapeGraph, entries: readonly ShapeEntry[]): Shap
   };
 }
 
+// What serves one line of the contract, counted from 1: the names that the paths of its entries
+// reach, and the keys of the lines those paths run along.
+export interface Lit {
+  readonly names: ReadonlySet<string>;
+  readonly lines: ReadonlySet<string>;
+}
+export function litBy(graph: ShapeGraph, entries: readonly ShapeEntry[], line: number): Lit {
+  const names = new Set<string>();
+  const lines = new Set<string>();
+  const walk = (node: PathNode) => {
+    names.add(node.key);
+    for (const child of node.children) {
+      if (child.how !== "starts") lines.add(`${node.key}>${child.how}>${child.key}`);
+      walk(child);
+    }
+  };
+  for (const entry of entries.filter((each) => each.lines?.includes(line)))
+    for (const node of treeOf(graph, entry).tree) walk(node);
+  return { names, lines };
+}
+
 // What the plan check finds in a shape: lines of the contract whose paths reach no name, names no
 // path reaches, and data structures no name takes, returns, or holds. Lines are counted from 1.
 // A shape that names no entries has none of the first two.
