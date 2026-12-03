@@ -52,13 +52,13 @@ export function byPart(runs: readonly RunRead[], names: Readonly<Record<string, 
   );
 }
 
-// What a step's builders ran with, in order, and what judging cost beside building.
+// What a step's builders ran with, in order, and judging's share of what the step cost.
 function builtWith(runs: readonly RunRead[]): string | null {
   const builders = runs.filter((run) => run.kind === "building");
   const ran = builders.map((run) =>
     run.model === null ? "model not noted" : ranWords({ model: run.model, effort: run.effort }),
   );
-  const share = judgingShare(sumOf(builders), sumOf(runs.filter((run) => run.kind === "judging")));
+  const share = judgingShare(sumOf(runs), sumOf(runs.filter((run) => run.kind === "judging")));
   const words = [ran.length > 0 ? `Built with ${ran.join(", then ")}` : null, share];
   const said = words.filter((each) => each !== null).join(". ");
   return said === "" ? null : `${said}.`;

@@ -56,6 +56,20 @@
 .build-waiting:has(.clash-sides) {
   grid-column: 1 / -1;
 }
+.build-look {
+  display: grid;
+  gap: 0.3rem;
+}
+.build-box > ul + .build-look {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+.build-older {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
 .build-dropped {
   font-size: var(--text-small);
 }

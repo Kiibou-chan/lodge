@@ -11,6 +11,9 @@ type Need = (typeof NEEDS)[number];
 
 function needOf(item: WaitingItem): Need["id"] {
   switch (item.kind) {
+    case "part":
+      if (item.what === "findings") return "rule";
+      return item.what === "point" || item.what === "questions" ? "asked" : "stopped";
     case "thread":
       return item.session === null ? "asked" : "stopped";
     case "start":

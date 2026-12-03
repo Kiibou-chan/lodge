@@ -4,11 +4,13 @@ import {
   CirclePlay,
   FileClock,
   Flag,
+  Hammer,
   type LucideIcon,
   MessageCircleQuestion,
   Radio,
   Route,
 } from "lucide-preact";
+import type { PartWaitWhat } from "../../../shared/partWaits.ts";
 import type { Held, WaitingItem, WaitingKind } from "../../api/types.ts";
 
 interface KindView {
@@ -26,10 +28,20 @@ export const KINDS: Readonly<Record<WaitingKind, KindView>> = {
   flag: { label: "Flagged", icon: Flag, tone: "flag" },
   start: { label: "Ready to start", icon: CirclePlay, tone: "start" },
   started: { label: "Session started", icon: Radio, tone: "start" },
+  part: { label: "Planning and building", icon: Hammer, tone: "question" },
+};
+const PART_WORDS: Readonly<Record<PartWaitWhat, string>> = {
+  point: "Open point",
+  questions: "Detail questions",
+  look: "Step to look at",
+  findings: "Findings and choices",
+  asks: "Builder's question",
 };
 
 function idOf(item: WaitingItem): string {
   switch (item.kind) {
+    case "part":
+      return item.id;
     case "thread":
       return item.thread;
     case "proposal":
@@ -60,5 +72,6 @@ export function headline(item: WaitingItem, held: Held | undefined): string {
 export function kindLabel(item: WaitingItem): string {
   if (item.kind === "held draft" && item.state === "flagged") return "Written for you";
   if (item.kind === "thread" && item.session !== null) return "Session question";
+  if (item.kind === "part") return PART_WORDS[item.what];
   return KINDS[item.kind].label;
 }

@@ -44,6 +44,7 @@ import { runAsSession } from "./sessions/runs.ts";
 import { sessionSettings } from "./settings/sessions.ts";
 import { takeBackDesk } from "./takeback/desk.ts";
 import { timelineDesk } from "./timeline/desk.ts";
+import { waitDesk } from "./waits/desk.ts";
 import { openWorld } from "./world.ts";
 import { writingDesk } from "./writing/desk.ts";
 
@@ -278,6 +279,11 @@ const lanes = laneDesk({
   chat: (project) => chats.answer("chat-read", { project }) as Promise<never>,
   builds: (project) => builds.answer("build-read", { project }) as Promise<never>,
 });
+const waits = waitDesk({
+  projects: chats.projects,
+  events: chats.events,
+  waiting: pages.waiting,
+});
 const timeline = timelineDesk({
   events: chats.events,
   history: (project) => chats.answer("chat-log", { project }) as Promise<never>,
@@ -399,7 +405,9 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     const choice = seeded.writing.choices.get(item.thread ?? "");
     return choice ? { ...item, choice } : item;
   });
-  const all = [...asked, ...samples.items(), ...chats.waiting()] as { at: string }[];
+  const all = [
+    ...(await waits.list([...asked, ...samples.items(), ...chats.waiting()] as { at: string }[])),
+  ];
   all.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return Response.json({ result: all });
 }
