@@ -111,7 +111,7 @@ export function RecordTrail({ view, plan, step, side }: Props) {
               </svg>
             </ZoomPan>
           ) : (
-            <p class="meta">Drawing the trail…</p>
+            <p class="meta">Drawing the way from the record to its tests…</p>
           )}
         </div>
       )}

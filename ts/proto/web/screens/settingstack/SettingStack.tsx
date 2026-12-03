@@ -170,8 +170,8 @@ const defaultOnly = (stack: SettingStack) =>
 // What the settings that only the default gives a value are called in one line.
 function restWords(plain: number, others: boolean, all: boolean) {
   const holds = `hold${plain === 1 ? "s" : ""} the prototype's default`;
-  if (all) return `${count(plain, "setting")} of these ${holds}.`;
-  return `${others ? "The other " : ""}${count(plain, "setting")} ${holds}, set at no level.`;
+  if (all) return `${count(plain, "setting")} ${holds}.`;
+  return `${others ? "The other " : ""}${count(plain, "setting")} ${holds}.`;
 }
 
 // Each setting of a place as a stack of the levels it is looked up at, nearest first, with the
@@ -209,7 +209,7 @@ export function SettingStacks({ place, seen, onChanged }: Props) {
         <p class="meta stack-rest">
           {restWords(plain, shown.length > 0, all)}{" "}
           <Button variant="quiet" onClick={() => setAll(!all)}>
-            {all ? "Show only the settings set somewhere" : "Show their levels"}
+            {all ? "Hide the settings that use the default" : "Show the levels of these settings"}
           </Button>
         </p>
       )}

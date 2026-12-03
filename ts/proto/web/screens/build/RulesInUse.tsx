@@ -60,8 +60,8 @@ export function RulesInUse({ view }: { readonly view: BuildView }) {
         <Fold name="rules-rest" class="rule-rest">
           <summary class="meta">
             {cited.length > 0
-              ? `${count(rest.length, "other rule")} in force, cited by no finding`
-              : `${count(rest.length, "rule")} in force, cited by no finding of this build`}
+              ? `${count(rest.length, "other rule")} for code in force, which no finding cites`
+              : `${count(rest.length, "rule")} for code in force, which no finding of this build cites`}
           </summary>
           <ul class="rule-lines">
             {rest.map((rule) => (

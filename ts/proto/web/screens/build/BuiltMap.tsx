@@ -16,7 +16,7 @@ const MARK_WORDS: Readonly<Record<Mark, string>> = {
   untouched: "Not touched",
   unplanned: "Written but not planned",
 };
-const OTHER = "Another step's";
+const OTHER = "Written by another step";
 
 interface Row {
   readonly key: string;

@@ -1,3 +1,4 @@
+import { count } from "../../parts/count.ts";
 import { Pressable } from "../../parts/drawing/Pressable.tsx";
 import { PAD, ROW } from "./graph.ts";
 import type { AreaBox, Box, ItemBox, Laid, RecordBox } from "./layout.ts";
@@ -65,13 +66,13 @@ function AreaRegion({ box, lit, onArea }: { box: AreaBox; lit: boolean; onArea: 
       <rect class="region-box" x={box.x} y={box.y} width={box.w} height={box.h} rx={6} />
       <Pressable
         class="map-area-head"
-        label={box.folded ? `Open ${box.name}, ${box.count} records` : `Fold ${box.name}`}
+        label={box.folded ? `Open ${box.name}, ${count(box.count, "record")}` : `Fold ${box.name}`}
         expanded={!box.folded}
         onPress={onArea}
       >
         <text x={box.x + 8} y={box.y + (box.folded ? 21 : 15)}>
           {box.folded ? `▸ ${box.name}` : box.name}
-          {box.folded && <tspan class="map-area-count">{` · ${box.count} records`}</tspan>}
+          {box.folded && <tspan class="map-area-count">{` · ${count(box.count, "record")}`}</tspan>}
         </text>
       </Pressable>
     </g>
