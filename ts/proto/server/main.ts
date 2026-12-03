@@ -28,6 +28,7 @@ import { seed } from "./seed/index.ts";
 import { sessionDesk } from "./sessions/desk.ts";
 import { runAsSession } from "./sessions/runs.ts";
 import { sessionSettings } from "./settings/sessions.ts";
+import { laneDesk } from "./lanes/desk.ts";
 import { takeBackDesk } from "./takeback/desk.ts";
 import { openWorld } from "./world.ts";
 import { writingDesk } from "./writing/desk.ts";
@@ -196,6 +197,12 @@ const takeBacks = takeBackDesk({
   builds,
   chats,
 });
+const lanes = laneDesk({
+  projects: chats.projects,
+  events: chats.events,
+  chat: (project) => chats.answer("chat-read", { project }) as Promise<never>,
+  builds: (project) => builds.answer("build-read", { project }) as Promise<never>,
+});
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 const sections = sectionDesk({
@@ -279,6 +286,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await folders.answer(operation, body)) ??
     (await builds.answer(operation, body)) ??
     (await takeBacks.answer(operation, body)) ??
+    (await lanes.answer(operation, body)) ??
     (await chats.answer(operation, body)) ??
     (await decisions.answer(operation, body)) ??
     (await sections.answer(operation, body));
