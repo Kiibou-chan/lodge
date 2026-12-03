@@ -9,14 +9,11 @@ import { Failure } from "../../parts/Failure.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
 import { projectPath } from "../../state/scope.ts";
-import { FOLD_AT } from "./graph.ts";
+import { columnsFor, FOLD_AT } from "./graph.ts";
 import { litBy, type Picked } from "./lit.ts";
 import { MapDetail } from "./MapDetail.tsx";
 import { MapDrawing } from "./MapDrawing.tsx";
 import { useMapLaid } from "./useMapLaid.ts";
-
-// Below this width the map takes narrower cards.
-const NARROW = 640;
 
 export const recordMapPath = (project: string) => projectPath("records", project, "/map");
 
@@ -42,7 +39,7 @@ export function RecordMapScreen({ project }: { readonly project: string }) {
   const map = loaded.data;
   const records = map ? map.areas.reduce((n, area) => n + area.records.length, 0) : 0;
   const lines = map ? map.groups.reduce((n, group) => n + group.lines.length, 0) : 0;
-  const { laid, error } = useMapLaid(map, open, width < NARROW);
+  const { laid, error } = useMapLaid(map, open, columnsFor(width));
   const toggle = (name: string) => {
     const next = new Set(open);
     if (!next.delete(name)) next.add(name);

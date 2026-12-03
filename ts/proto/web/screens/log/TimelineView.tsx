@@ -59,6 +59,9 @@ export function TimelineView({ project }: { readonly project: string }) {
     <div class="timeline">
       <Legend />
       <TimelineStrip entries={data.entries} back={data.back} picked={picked} onPick={setPicked} />
+      {!entry && !point && (
+        <p class="meta strip-hint">Pick a mark to see what changed and to take it back.</p>
+      )}
       {entry && (
         <section class="bar-detail" aria-label="The picked entry">
           <header>

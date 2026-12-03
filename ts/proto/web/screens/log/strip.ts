@@ -24,22 +24,35 @@ const clock = (at: number) =>
 const day = (at: number) =>
   new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-export function stripOf(entries: readonly TimelineEntry[], back: readonly BackPoint[]) {
+// The marks spread over `room` where they would end short of it, keeping the spaces between them
+// in proportion.
+export function stripOf(
+  entries: readonly TimelineEntry[],
+  back: readonly BackPoint[],
+  room: number,
+) {
   const all = [
     ...entries.map((entry) => ({ kind: "entry" as const, entry, at: Date.parse(entry.at) })),
     ...back.map((point) => ({ kind: "back" as const, point, at: Date.parse(point.at) })),
   ].sort((a, b) => a.at - b.at);
+  const offsets: number[] = [];
+  let offset = 0;
+  all.forEach((each, at) => {
+    const before = all[at - 1];
+    if (before) {
+      const minutes = (each.at - before.at) / 60_000;
+      offset += Math.min(FARTHEST, Math.max(NEAREST, minutes * PX_PER_MINUTE));
+    }
+    offsets.push(offset);
+  });
+  const stretch = offset > 0 ? Math.max(1, (room - START - END) / offset) : 1;
   const marks: Mark[] = [];
   const labels: Label[] = [];
-  let x = START;
-  let last: number | null = null;
   let labelled = Number.NEGATIVE_INFINITY;
-  for (const each of all) {
-    if (last !== null) {
-      const minutes = (each.at - last) / 60_000;
-      x += Math.min(FARTHEST, Math.max(NEAREST, minutes * PX_PER_MINUTE));
-    }
-    const newDay = last === null || day(each.at) !== day(last);
+  all.forEach((each, at) => {
+    const x = START + (offsets[at] ?? 0) * stretch;
+    const before = all[at - 1];
+    const newDay = !before || day(each.at) !== day(before.at);
     if (newDay || x - labelled >= LABEL_GAP) {
       labels.push({ x, text: newDay ? `${day(each.at)} ${clock(each.at)}` : clock(each.at) });
       labelled = x;
@@ -49,7 +62,6 @@ export function stripOf(entries: readonly TimelineEntry[], back: readonly BackPo
         ? { kind: "entry", entry: each.entry, x }
         : { kind: "back", point: each.point, x },
     );
-    last = each.at;
-  }
-  return { marks, labels, width: x + END };
+  });
+  return { marks, labels, width: Math.max(room, START + offset * stretch + END) };
 }

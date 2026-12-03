@@ -69,8 +69,9 @@ function AreaRegion({ box, lit, onArea }: { box: AreaBox; lit: boolean; onArea: 
         expanded={!box.folded}
         onPress={onArea}
       >
-        <text x={box.x + 8} y={box.y + (box.folded ? 19 : 15)}>
-          {box.folded ? `▸ ${box.name} · ${box.count} records` : box.name}
+        <text x={box.x + 8} y={box.y + (box.folded ? 21 : 15)}>
+          {box.folded ? `▸ ${box.name}` : box.name}
+          {box.folded && <tspan class="map-area-count">{` · ${box.count} records`}</tspan>}
         </text>
       </Pressable>
     </g>
