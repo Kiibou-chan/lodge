@@ -1,0 +1,106 @@
+/* The log along a line of time, and the tree of what goes with a taking back. */
+.timeline {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--gap);
+}
+.strip {
+  overflow-x: auto;
+  margin: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.strip svg {
+  display: block;
+}
+.strip-band,
+.strip-tick {
+  font-size: 11px;
+  fill: var(--ink-soft);
+}
+.strip-axis {
+  stroke: var(--line);
+}
+.strip-dot {
+  stroke-width: 1.5;
+}
+.strip-person {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.strip-session {
+  fill: var(--surface);
+  stroke: var(--ink);
+}
+.strip-gone {
+  opacity: 0.35;
+}
+.strip-gone-text {
+  text-decoration: line-through;
+}
+.strip-flag {
+  fill: var(--accent);
+}
+.strip-flag-pole {
+  stroke: var(--accent);
+  stroke-dasharray: 2 3;
+  opacity: 0.5;
+}
+.strip-pick {
+  cursor: pointer;
+  outline: none;
+}
+.strip-pick:hover circle,
+.strip-pick:focus-visible circle,
+.strip-pick.on circle {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.strip-pick.on .strip-flag,
+.strip-pick:focus-visible .strip-flag {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.strip-key {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+}
+.strip-key.strip-person {
+  background: var(--ink);
+}
+.strip-key.strip-big {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.strip-key.strip-gone {
+  background: var(--ink);
+}
+.strip-key.strip-flag-key {
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.strip-legend {
+  padding-top: 0.25rem;
+}
+.timeline-changes {
+  display: grid;
+  gap: 0.35rem;
+}
+.timeline-changes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.goback-tree {
+  max-height: 50vh;
+  overflow: auto;
+}

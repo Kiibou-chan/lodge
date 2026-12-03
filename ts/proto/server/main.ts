@@ -22,6 +22,7 @@ import { decisionDesk } from "./decisions.ts";
 import { drawingDesk } from "./drawings/desk.ts";
 import { folderDesk } from "./folders/desk.ts";
 import { folderKeep } from "./folders/keep.ts";
+import { laneDesk } from "./lanes/desk.ts";
 import { markDesk } from "./marks.ts";
 import { optionDesk } from "./options/desk.ts";
 import { optionKeep } from "./options/keep.ts";
@@ -37,6 +38,7 @@ import { sessionDesk } from "./sessions/desk.ts";
 import { runAsSession } from "./sessions/runs.ts";
 import { sessionSettings } from "./settings/sessions.ts";
 import { takeBackDesk } from "./takeback/desk.ts";
+import { timelineDesk } from "./timeline/desk.ts";
 import { openWorld } from "./world.ts";
 import { writingDesk } from "./writing/desk.ts";
 
@@ -227,6 +229,19 @@ const takeBacks = takeBackDesk({
   builds,
   chats,
 });
+const lanes = laneDesk({
+  projects: chats.projects,
+  events: chats.events,
+  chat: (project) => chats.answer("chat-read", { project }) as Promise<never>,
+  builds: (project) => builds.answer("build-read", { project }) as Promise<never>,
+});
+const timeline = timelineDesk({
+  events: chats.events,
+  history: (project) => chats.answer("chat-log", { project }) as Promise<never>,
+  rewindable: async (project) =>
+    ((await chats.answer("chat-read", { project })) as { rewindable: string[] }).rewindable,
+  folder: folders.folderOf,
+});
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 const sections = sectionDesk({
@@ -314,6 +329,8 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await pages.answer(operation, body)) ??
     (await codeRules.answer(operation, body)) ??
     drawings.answer(operation, body) ??
+    (await lanes.answer(operation, body)) ??
+    (await timeline.answer(operation, body)) ??
     (await chats.answer(operation, body)) ??
     (await decisions.answer(operation, body)) ??
     (await sections.answer(operation, body));

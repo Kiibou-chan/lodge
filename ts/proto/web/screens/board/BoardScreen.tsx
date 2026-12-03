@@ -14,7 +14,7 @@ import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { items } from "../../state/waiting.ts";
 import { viewOf } from "../chat/view.ts";
-import { lanesPath } from "../lanes/LanesScreen.tsx";
+import { lanesPath } from "../gitlanes/LanesScreen.tsx";
 import { Roadmap } from "../roadmap/Roadmap.tsx";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { byAttention } from "./attention.ts";

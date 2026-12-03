@@ -10,8 +10,10 @@ import { ALL, useScope } from "../../state/scope.ts";
 import { items, loadError, loaded } from "../../state/waiting.ts";
 import { FilterBar } from "./FilterBar.tsx";
 import { present, projectChoices } from "./filters.ts";
+import { HoldsView } from "./HoldsView.tsx";
 import { itemKey } from "./kinds.ts";
 import { grouped } from "./needs.ts";
+import { ViewSwitch, type WaitingView } from "./ViewSwitch.tsx";
 import { WaitingDetail } from "./WaitingDetail.tsx";
 import { WaitingRow } from "./WaitingRow.tsx";
 
@@ -32,7 +34,9 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
   const project = present(all, chosen);
   const key = selected === undefined ? null : decodeURIComponent(selected);
   const open = all.find((item) => itemKey(item) === key) ?? null;
-  const groups = grouped(all.filter((item) => project === null || item.project === project)).map(
+  const [by, setBy] = useRemembered<WaitingView>("waiting/by", "holds");
+  const listed = by === "need" ? all : [];
+  const groups = grouped(listed.filter((item) => project === null || item.project === project)).map(
     ({ need, items: inGroup }) => ({
       need,
       inGroup,
@@ -85,6 +89,14 @@ export function WaitingScreen({ selected }: { readonly selected: string | undefi
             <p class="empty">
               Nothing is waiting for you. Questions, drafts, and sessions that need you appear here.
             </p>
+          )}
+          {all.length > 0 && <ViewSwitch chosen={by} onChoose={setBy} />}
+          {by === "holds" && (
+            <HoldsView
+              items={all.filter((item) => project === null || item.project === project)}
+              scope={scope}
+              open={open}
+            />
           )}
           {groups.map(({ need, inGroup, rows }) => (
             <ListGroup

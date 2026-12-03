@@ -5,11 +5,12 @@ import { PLACES } from "./frame/places.ts";
 import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { BuildScreen } from "./screens/build/BuildScreen.tsx";
 import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
-import { LanesScreen } from "./screens/lanes/LanesScreen.tsx";
+import { LanesScreen } from "./screens/gitlanes/LanesScreen.tsx";
 import { LogScreen } from "./screens/log/LogScreen.tsx";
 import { PlanPage } from "./screens/planpage/PlanPage.tsx";
 import { RecordMapScreen } from "./screens/recordmap/RecordMapScreen.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
+import { RunningScreen } from "./screens/running/RunningScreen.tsx";
 import { SessionRedirect } from "./screens/sessions/SessionRedirect.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
@@ -100,6 +101,9 @@ export function App() {
             {(params) => <BoardScreen project={params.project} task={params.task} />}
           </Route>
           <Route path="/log/:project?">{(params) => <LogScreen project={params.project} />}</Route>
+          <Route path="/running">
+            <RunningScreen />
+          </Route>
           <Route path="/session/:project/:id">
             {(params) => (
               <SessionRedirect project={decodeURIComponent(params.project)} id={params.id} />
