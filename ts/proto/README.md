@@ -1048,12 +1048,65 @@ Found while playing, and fixed:
 - **Subparts with a real session**, more than three plans at once, and builders were not played.
 - Not looked at on a phone's width.
 
+## The design from the talk of 2026-12-03
+
+What the author and the agent settled in a talk and in sketches; the reactions are at the end of this file.
+Nothing of it is built until a section below says so.
+
+- **A plan's page.** Each plan has a page of its own, linked from the roadmap, its planning chat, and the Waiting page.
+  The chat is where she talks; the page is where she reads and gives the go.
+  What waits for her is a box at the top with its buttons, and the same box says what a session is doing while one runs.
+  Below: the contract with a mark on each line, the rows with the lines each works on, the shape of the code, questions and decisions as one list with who decided, and earlier runs she kept.
+- **A row and a contract line.** A row names each line it works on, and which part of it where it is only a part.
+  A line is met when all its rows are built.
+  The plan check finds a line no row works on, and a line whose named parts do not add up.
+- **What a planning session reports.** What it read, and for each decision the ways it considered and dropped.
+- **Her say in details.** Each plan opens with a list of the detail questions the session sees, each under an area.
+  An area is set to hers or the session's for a project; the list arrives sorted by that, and she moves single questions.
+  Hers are talked through before the plan is written and end as records; the session's become decisions she can overturn.
+- **A build's page.** Live lines for what a builder reads, writes, and runs, grouped by checkpoint, with each check, finding, and answer.
+  The result is data: what exists and how to see it, the checks with what each read, the changes against the shape, the builder's choices with the ways it dropped, and what nobody ran.
+  A choice in an area of hers waits for her with "Keep it" or "Send back with a note".
+- **Checkpoints.** A builder reports that the tests of one thing of the shape are written, that the thing is written, and that the step is done; it adds its own for what the shape did not foresee.
+  At a checkpoint lodge runs the tests itself.
+- **What is checked.** Seventeen things in five groups: against what was agreed, against earlier work, against rules for code, about the tests, and about what the builder did and chose.
+  Seven need no model and run at every checkpoint.
+  When a check that needs a model runs is a setting; it starts with the tests judged once they are written and the rest at the end of the step.
+  A finding goes back to the builder once, and what is left waits for her.
+  A record or an answer of hers wins over a rule for code, and the clash is shown to her.
+  Each build shows what its judges cost as a share of the build.
+- **Rules for code.** Entries like the writing rules, each a sentence with a why, under architecture, workflow, or how code is written; a set for all projects and a project's own.
+  A planner gets the architecture rules, a builder all of them.
+  An answer of hers to a detail question can be kept as a rule.
+- **Settings.** Provider, model, and effort for the project's chat, planning, building, and each check; her areas; the rules for code; and every check with when it runs.
+  What says how a run is done follows one chain: her setting on a row, the planner's suggestion, the part above, the project, all projects.
+  A rule for code holds or not for the project only.
+  Every run keeps what it ran with: settings, rules, and the version of lodge's instructions.
+- **Git.** A commit per step on a branch for the part, each part in a working copy of its own.
+  lodge merges a part once its last step has passed and has her go; an agent merges where git reports a conflict, as a build with the same checks.
+  lodge never pushes.
+- **Taking back.** Every entry that did something can be taken back, with what was built on it, and a planning chat and a build's page can be rewound.
+  She chooses whether a run that was taken back is kept or discarded, and a kept one can be discarded later.
+  Kept runs of one step or plan can be compared.
+  "Run again" takes back and starts anew, with another setting if she gives one.
+- **Seeing what was built.** A row's "Shows" is tests, a command with its output, or something to look at with the steps to follow.
+  A project has a command and an address to start it, set by a builder and changeable by her, and lodge starts it from the build's page.
+- **The agent's four points.** A step built against a shape only is "Built against a stand-in" until the other part is built and its tests ran against it.
+  Needs get a kind for a part that can only be planned once another is built, can be changed on the page, and are read by the roadmap check.
+  A planning session can pass a finding to the roadmap, plans go on after a restart, and the Waiting page links a planning chat's proposal to that chat.
+  A shape that names a file of another shape must mark it as changed and need that shape.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-03 14:58 to 15:03, on sketches in the conversation of a plan's page, a build's page, and Settings, on a made-up project:
+  She asked for a self review of the first two, then for a redraw with its changes, and of what the redraw left open: "and solve the \"still not solved\" items too".
+  On Settings: "how much of the settings should (only) live in settings and how much can be overwritten per run? (I might have overlooked that in the sketch)".
+  After a self review of the agent's answer, on the corrected cut (one chain from a row up to all projects for what says how a run is done, a rule for code holds for the project only, and every run keeps what it ran with): "I think so."
+  The design that came of the talk and the sketches is under "The design from the talk of 2026-12-03".
 - 2026-12-03 14:42 to 14:58, a design talk on her points and the agent's open ones, at her word: "let's go through all my earlier and your (earlier) points in order and talk about them until we converge on a design, then you build that."
   Nothing of it is built.
   - On what she sees of a plan, with a screenshot of a part on the roadmap that shows its rows by name only: "I mean, this is currently all I see".
