@@ -12,6 +12,7 @@ import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { LogRow } from "./LogRow.tsx";
+import { TimelineView } from "./TimelineView.tsx";
 
 const ORDERS = [
   { id: "oldest", title: "Oldest first" },
@@ -22,6 +23,11 @@ const BY = [
   { id: "person", title: "You" },
   { id: "session", title: "Session" },
 ] as const;
+const VIEWS = [
+  { id: "timeline", title: "Time line" },
+  { id: "list", title: "List" },
+] as const;
+type View = (typeof VIEWS)[number]["id"];
 type Order = (typeof ORDERS)[number]["id"];
 type By = (typeof BY)[number]["id"];
 const undoable = (entry: LogEntry): boolean =>
@@ -149,6 +155,19 @@ function Entries({ project }: { readonly project: string }) {
   );
 }
 
+// The log on a line of time, or as the list to read.
+function Views({ project }: { readonly project: string }) {
+  const [view, setView] = useRemembered<View>("view", "timeline");
+  return (
+    <>
+      <div class="log-tools">
+        <Choice legend="Show" options={VIEWS} chosen={view} onChoose={setView} />
+      </div>
+      {view === "timeline" ? <TimelineView project={project} /> : <Entries project={project} />}
+    </>
+  );
+}
+
 // Everything done to a project, each entry with its undo.
 export function LogScreen({ project }: { readonly project: string | undefined }) {
   const [, navigate] = useLocation();
@@ -172,7 +191,7 @@ export function LogScreen({ project }: { readonly project: string | undefined })
         </div>
       )}
       <Memory key={project} at={`log/${project}`}>
-        <Entries project={project} />
+        <Views project={project} />
       </Memory>
     </section>
   );

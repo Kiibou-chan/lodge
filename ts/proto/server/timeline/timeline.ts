@@ -20,7 +20,7 @@ function targetOf(
   events: readonly ChatEvent[],
   event: ChatEvent | undefined,
 ): TakeBackTarget | null {
-  if (!event || event.kind !== "call") return null;
+  if (event?.kind !== "call") return null;
   if (isCall(event, "built")) return { kind: "build", step: event.step };
   if (isCall(event, "step-ok")) return { kind: "look", step: event.step };
   if (isCall(event, "part-plan")) return { kind: "planning", of: event.part };
