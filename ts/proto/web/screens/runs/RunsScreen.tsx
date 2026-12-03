@@ -1,0 +1,50 @@
+import { Redirect, useLocation } from "wouter-preact";
+import { listProjects } from "../../api/records.ts";
+import { readRuns } from "../../api/runs.ts";
+import { Failure } from "../../parts/Failure.tsx";
+import { Memory } from "../../parts/Memory.tsx";
+import { ProjectChips } from "../../parts/ProjectChips.tsx";
+import { useLastProject } from "../../parts/useLastProject.ts";
+import { useLoad } from "../../parts/useLoad.ts";
+import { useScope } from "../../state/scope.ts";
+import { CostView } from "./CostView.tsx";
+import { runsPath } from "./paths.ts";
+
+function Costs({ project }: { readonly project: string }) {
+  const loaded = useLoad(() => readRuns(project), [project], "The runs did not load");
+  if (loaded.error) return <Failure of={loaded} page />;
+  if (!loaded.data) return null;
+  return <CostView project={project} read={loaded.data} />;
+}
+
+interface Props {
+  readonly project: string | undefined;
+}
+// What a project's runs ran with and cost.
+export function RunsScreen({ project }: Props) {
+  const [, navigate] = useLocation();
+  const projects = useLoad(listProjects, []);
+  const scope = useScope();
+  const first = useLastProject("runs", project) ?? projects.data?.[0];
+  if (scope && project !== scope) return <Redirect to={runsPath(scope)} />;
+  if (project === undefined) return first ? <Redirect to={runsPath(first)} /> : null;
+  return (
+    <section class="screen runs-screen">
+      <header class="screen-head">
+        <h1>Runs</h1>
+      </header>
+      {!scope && (
+        <div class="board-tools">
+          <ProjectChips
+            projects={projects.data ?? []}
+            current={project}
+            onChoose={(each) => navigate(runsPath(each))}
+          />
+        </div>
+      )}
+      <Memory key={project} at={`runs/${project}`}>
+        <Costs project={project} />
+      </Memory>
+    </section>
+  );
+}

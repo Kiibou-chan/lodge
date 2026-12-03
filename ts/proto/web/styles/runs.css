@@ -1,0 +1,117 @@
+/* Runs: what a project's runs cost as stacked bars, and the builds of one step beside each other. */
+.runs-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+}
+.cost-view,
+.compare-view {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 72rem;
+  padding: 0 var(--gap) var(--gap);
+}
+.cost-view h2,
+.compare-view h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+.cost-view h3 {
+  font-size: var(--text);
+  font-weight: 500;
+  margin: 0.6rem 0 0.2rem;
+}
+.cost-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: 1.1rem;
+}
+.cost-total span {
+  color: var(--ink-soft);
+}
+.cost-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+.cost-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.cost-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.cost-legend svg {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+.cost-bars {
+  display: grid;
+  gap: 0.15rem;
+}
+.cost-row {
+  display: grid;
+  grid-template-columns: minmax(10rem, 22rem) minmax(6rem, 1fr) 12rem;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+}
+.cost-name {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cost-note,
+.cost-sum a {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.cost-sum a {
+  color: var(--accent);
+}
+.cost-bar {
+  width: 100%;
+  height: 0.9rem;
+  background: color-mix(in srgb, var(--line) 35%, transparent);
+  border-radius: var(--radius);
+}
+.cost-sum {
+  display: grid;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.cost-chat {
+  fill: var(--tone-question);
+}
+.cost-planning {
+  fill: var(--tone-start);
+}
+.cost-building {
+  fill: var(--tone-confirm);
+}
+.cost-judging {
+  fill: var(--tone-held);
+}
+.cost-checking {
+  fill: var(--ink-soft);
+}
+.cost-merging {
+  fill: var(--tone-go);
+}
+@media (max-width: 760px) {
+  .cost-row {
+    grid-template-columns: minmax(0, 1fr) 10.5rem;
+  }
+  .cost-name {
+    grid-column: 1 / -1;
+  }
+}

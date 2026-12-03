@@ -17,15 +17,19 @@ export function judgeAsk(standIn: string | undefined, live: boolean): JudgeAsk |
     return async (prompt) => ({ answer: await ask(prompt), cost: { tokens: null, dollars: null } });
   }
   if (!live) return null;
+  const ran = { model: JUDGE_MODEL, effort: null };
   return async (prompt) => {
     let asked: Asked | null = null;
     const answer = await askClaude(
       (each) => {
         asked = each;
       },
-      () => ({ model: JUDGE_MODEL, effort: null }),
+      () => ran,
     )(prompt);
     const noted = asked as Asked | null;
-    return { answer, cost: { tokens: noted?.tokens ?? null, dollars: noted?.dollars ?? null } };
+    return {
+      answer,
+      cost: { tokens: noted?.tokens ?? null, dollars: noted?.dollars ?? null, ran },
+    };
   };
 }

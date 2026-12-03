@@ -8,6 +8,7 @@ import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
 import { LogScreen } from "./screens/log/LogScreen.tsx";
 import { PlanPage } from "./screens/planpage/PlanPage.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
+import { RunsScreen } from "./screens/runs/RunsScreen.tsx";
 import { SessionRedirect } from "./screens/sessions/SessionRedirect.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
@@ -65,6 +66,9 @@ export function App() {
               <Route path="/log">
                 <LogScreen project={scope} />
               </Route>
+              <Route path="/runs">
+                <RunsScreen project={scope} />
+              </Route>
             </>
           )}
           <Route path="/chat/:project/planning/:of/plan">
@@ -86,6 +90,9 @@ export function App() {
             {(params) => <BoardScreen project={params.project} task={params.task} />}
           </Route>
           <Route path="/log/:project?">{(params) => <LogScreen project={params.project} />}</Route>
+          <Route path="/runs/:project?">
+            {(params) => <RunsScreen project={params.project} />}
+          </Route>
           <Route path="/session/:project/:id">
             {(params) => (
               <SessionRedirect project={decodeURIComponent(params.project)} id={params.id} />
