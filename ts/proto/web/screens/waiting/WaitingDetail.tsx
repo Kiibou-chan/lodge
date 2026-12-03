@@ -74,7 +74,7 @@ export function WaitingDetail({ item }: { readonly item: WaitingItem }) {
           </Fact>
         )}
         {item.about && item.about.id !== item.task?.id && (
-          <Fact name="About">
+          <Fact name={item.kind === "part" || item.kind === "proposal" ? "Part" : "About"}>
             <Ref project={item.project} id={item.about.id} title={item.about.title ?? undefined} />
           </Fact>
         )}

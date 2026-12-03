@@ -1,4 +1,6 @@
 // The waiting list and held items as the API sends them (`waiting-across`, `held`).
+import type { PartWait } from "../../shared/partWaits.ts";
+
 interface About {
   readonly id: string;
   readonly title: string | null;
@@ -69,6 +71,7 @@ type ProposalItem = Common & {
   readonly thread: string | null;
 };
 export type WaitingItem =
+  | PartWait
   | ThreadItem
   | ProposalItem
   | ConfirmItem

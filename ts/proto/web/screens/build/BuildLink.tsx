@@ -1,6 +1,6 @@
 import { Link } from "wouter-preact";
+import { latestBuild } from "../../../shared/latestBuild.ts";
 import type { Step } from "../../../shared/plans.ts";
-import { latestBuild } from "./latest.ts";
 import { buildPath } from "./words.ts";
 
 // A link from a step to the page of its last build, where it has one.

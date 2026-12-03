@@ -105,12 +105,13 @@ export function buildPages(deps: Deps) {
       earlierTests: earlierTestsOf(journal.all(project), began.step),
     };
   };
-  // How many things of a build wait for the author once it ends.
-  const waits = async (project: string, run: string) => {
+  // What of a build waits for the author once it ends.
+  const waiting = async (project: string, run: string) => {
     const seen = await seenOf(project, run);
     const ended = { at: "", outcome: "built" as const, text: "", branch: null };
-    return buildView({ ...seen, ended, stopped: false }).waiting.length;
+    return buildView({ ...seen, ended, stopped: false }).waiting;
   };
+  const waits = async (project: string, run: string) => (await waiting(project, run)).length;
   // The author answered the last thing that waited: a step she does not look at herself is built.
   const settle = async (project: string, run: string) => {
     if ((await waits(project, run)) > 0) return;
@@ -134,6 +135,7 @@ export function buildPages(deps: Deps) {
       void journal.add(project, run, entry);
     },
     waits,
+    waiting,
     // What a builder is told beside its step: the rules for code, and how the project is tested.
     async brief(project: string): Promise<readonly string[]> {
       await journal.load(project);

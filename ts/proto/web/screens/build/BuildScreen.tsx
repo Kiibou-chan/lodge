@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { Link, useLocation } from "wouter-preact";
 import type { BuildView } from "../../../shared/build.ts";
+import { latestBuild, waitsForLook } from "../../../shared/latestBuild.ts";
 import { planningOf, planOn, stepsOf } from "../../../shared/plans.ts";
 import { readBuild } from "../../api/buildPage.ts";
 import { readChat } from "../../api/chat.ts";
@@ -13,7 +14,6 @@ import { usePolled } from "../../parts/useLoad.ts";
 import { labelOf } from "../../state/marks.ts";
 import { BuilderChat, BuilderState } from "./BuilderChat.tsx";
 import { BuildSections } from "./BuildSections.tsx";
-import { latestBuild, waitsForLook } from "./latest.ts";
 import { OlderBuild } from "./OlderBuild.tsx";
 import { BUILD_WORDS, buildPath, took } from "./words.ts";
 

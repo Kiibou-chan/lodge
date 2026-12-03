@@ -4,6 +4,7 @@ import { chatPath, planPagePath } from "../../../parts/taskPaths.ts";
 import { ConfirmAnswer } from "./ConfirmAnswer.tsx";
 import { GoAnswer } from "./GoAnswer.tsx";
 import { HeldAnswer } from "./HeldAnswer.tsx";
+import { PartAnswer } from "./PartAnswer.tsx";
 import { FlagAnswer, StartAnswer, StartedAnswer } from "./StartAnswers.tsx";
 import { ThreadAnswer } from "./ThreadAnswer.tsx";
 
@@ -13,6 +14,8 @@ interface Props {
 }
 export function AnswerPanel({ item, held }: Props) {
   switch (item.kind) {
+    case "part":
+      return <PartAnswer item={item} />;
     case "proposal":
       return (
         <p>

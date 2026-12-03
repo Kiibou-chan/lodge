@@ -1,4 +1,4 @@
-import type { Planning, Step } from "../../../shared/plans.ts";
+import type { Planning, Step } from "./plans.ts";
 
 // The run of a step's last build, or null before its first.
 export function latestBuild(step: Step): string | null {
