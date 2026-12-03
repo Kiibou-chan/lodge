@@ -44,12 +44,12 @@ lodge keeps each read, write, and command of yours with its time, and the author
 
 For each thing of the shape of the code the step builds, in turn:
 
-1. Write its tests, run them, and see them fail; then call `checkpoint` with `kind: "tests"`.
+1. Write its tests, run them, and see them fail; then call `checkpoint` with `kind: "tests"`, and give in `tests` each test's name and the lines of the contract it stands for.
 2. Write the thing until its tests pass; then call `checkpoint` with `kind: "thing"`.
 
 When every thing is written, call `result`, then `checkpoint` with `kind: "step"`.
 lodge runs the tests itself at every checkpoint: at `tests` they must fail, at `thing` and `step` they must pass.
-At `step` it also runs the tests of earlier steps, and looks at whether a test file of an earlier step changed, whether a command reached outside the folder, and whether what the result says was run was run.
+At `step` it also runs the tests of earlier steps, and looks at whether a test file of an earlier step changed, whether a command reached outside the folder, and whether what the result says was run was run, and whether what was written is what the plan put on the step.
 
 ## Findings
 
