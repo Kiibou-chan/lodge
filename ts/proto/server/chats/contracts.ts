@@ -1,10 +1,11 @@
 // The calls of a session beside a plan's rows: the contract of a part or subpart, the shape of
 // the code for a plan's steps, and the decisions it notes in either or in a plan.
 import type { ContractLine, Elsewhere, ShapeFile } from "../../shared/planCalls.ts";
-import { type Plan, planningOf, planOn, stepsOf } from "../../shared/plans.ts";
+import { type Plan, planningOf, planOn, plansOf, stepsOf } from "../../shared/plans.ts";
 import type { ChatLog } from "./log.ts";
 import { planOf } from "./planning.ts";
 import { partOf, recordsOf } from "./roadmap.ts";
+import { shapeMore } from "./shapeMore.ts";
 import { standing } from "./standing.ts";
 
 type Body = Readonly<Record<string, unknown>>;
@@ -120,7 +121,8 @@ export function contractCall(log: ChatLog, body: Body): unknown {
       });
       if (files.length === 0)
         throw new Error('a shape of the code has at least one file in "files"');
-      return { id: log.put({ ...call, tool: "shape", of: plan.of, files }).id };
+      const more = shapeMore(body, files, plan, plansOf(log.events));
+      return { id: log.put({ ...call, tool: "shape", of: plan.of, ...more }).id };
     }
     case "decide": {
       const level = body["level"] as (typeof LEVELS)[number];

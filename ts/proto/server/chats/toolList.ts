@@ -1,5 +1,7 @@
 // The tools a real session has in a project's chat, as the session's command line lists them.
 // What each one is for is said in the session's instructions; a line here is a reminder.
+import { SHAPE_MORE, THING_MORE } from "./shapeTools.ts";
+
 type Property = Readonly<Record<string, unknown>>;
 export interface SessionTool {
   readonly name: string;
@@ -271,30 +273,35 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     where: "plan",
   },
   {
-    ...tool("shape", "Writes the shape of the code for the steps of one plan.", {
-      of: TEXT,
-      files: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            path: TEXT,
-            state: { type: "string", enum: ["new", "changed"] },
-            things: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: { name: TEXT, text: TEXT, step: TEXT },
-                required: ["name", "text"],
-                additionalProperties: false,
+    ...tool(
+      "shape",
+      "Writes the shape of the code for the steps of one plan.",
+      {
+        of: TEXT,
+        files: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              path: TEXT,
+              state: { type: "string", enum: ["new", "changed"] },
+              things: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: { name: TEXT, text: TEXT, step: TEXT, ...THING_MORE },
+                  required: ["name", "text"],
+                  additionalProperties: false,
+                },
               },
             },
+            required: ["path", "state", "things"],
+            additionalProperties: false,
           },
-          required: ["path", "state", "things"],
-          additionalProperties: false,
         },
       },
-    }),
+      SHAPE_MORE,
+    ),
     where: "plan",
   },
   {

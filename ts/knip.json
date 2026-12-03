@@ -8,6 +8,7 @@
     "proto/server/chats/toolServer.ts",
     "proto/web/main.tsx"
   ],
-  "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "proto/**/*.{ts,tsx}"],
+  "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "proto/**/*.{ts,tsx,js}"],
+  "ignore": ["proto/web/screens/shape/boxes/elk.d.ts"],
   "includeEntryExports": true
 }

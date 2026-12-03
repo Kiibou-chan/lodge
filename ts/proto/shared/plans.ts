@@ -12,6 +12,7 @@ import {
   type NeedOf,
   type ShapeFile,
 } from "./planCalls.ts";
+import type { Outside, ShapeEntry } from "./shapeTypes.ts";
 
 export type { PlanCall, StepNote } from "./planCalls.ts";
 
@@ -73,8 +74,15 @@ export interface Contract extends Gate {
   // The last go the lines are compared with: of the roadmap, of the plan above, or of the contract.
   readonly since: "roadmap" | "plan" | "contract" | null;
 }
+interface Drawn {
+  readonly files: readonly ShapeFile[];
+  readonly outside?: readonly Outside[] | undefined;
+  readonly entries?: readonly ShapeEntry[] | undefined;
+}
 interface Shape extends Gate {
   readonly files: readonly ShapeFile[];
+  readonly outside: readonly Outside[];
+  readonly entries: readonly ShapeEntry[];
 }
 // planning: started, and no row has a go. proposed: rows wait for the author's go. building: rows
 // are left to build. built: every row is built.
@@ -193,7 +201,7 @@ export function planningOf(events: readonly Listed[]): Planning {
   const roots = new Map<string, string>();
   const steps = new Map<string, KeptStep>();
   const contracts = new Map<string, KeptContract>();
-  const shapes = new Map<string, KeptGate<readonly ShapeFile[]>>();
+  const shapes = new Map<string, KeptGate<Drawn>>();
   const decided = new Map<string, Omit<Decision, "depends" | "part">>();
   const touches = new Map<string, readonly string[] | undefined>();
   const open = new Map<string, Open>();
@@ -221,7 +229,7 @@ export function planningOf(events: readonly Listed[]): Planning {
     return kept;
   };
   const shapeOf = (of: string) => {
-    const kept = shapes.get(of) ?? { now: [], accepted: null, by: null, hers: false };
+    const kept = shapes.get(of) ?? { now: { files: [] }, accepted: null, by: null, hers: false };
     shapes.set(of, kept);
     return kept;
   };
@@ -293,7 +301,12 @@ export function planningOf(events: readonly Listed[]): Planning {
           }));
     } else if (isCall(event, "contract"))
       contractOf(event.of).now = { lines: event.lines, elsewhere: event.elsewhere ?? [] };
-    else if (isCall(event, "shape")) shapeOf(event.of).now = event.files;
+    else if (isCall(event, "shape"))
+      shapeOf(event.of).now = {
+        files: event.files,
+        outside: event.outside,
+        entries: event.entries,
+      };
     else if (isCall(event, "decide")) {
       decided.set(id, {
         id,
@@ -412,7 +425,12 @@ export function planningOf(events: readonly Listed[]): Planning {
   };
   const shape = (of: string): Shape => {
     const kept = shapeOf(of);
-    return { ...gate(kept, "shape", of, kept.now.length === 0), files: kept.now };
+    return {
+      ...gate(kept, "shape", of, kept.now.files.length === 0),
+      files: kept.now.files,
+      outside: kept.now.outside ?? [],
+      entries: kept.now.entries ?? [],
+    };
   };
   // What a part or a row needs: its own, and what everything above it needs.
   const needsOf = (of: string): readonly Need[] => {

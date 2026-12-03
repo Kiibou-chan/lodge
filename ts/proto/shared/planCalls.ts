@@ -1,4 +1,5 @@
 // The calls that plan and build a part, as both sides keep them in a chat's list.
+import type { Outside, ShapeEntry, ShapeThing } from "./shapeTypes.ts";
 
 // A place where the session waits for the author where she chose so: at a contract, at a plan,
 // at the shape of the code, or at every built step.
@@ -33,13 +34,7 @@ export interface Elsewhere {
 export interface ShapeFile {
   readonly path: string;
   readonly state: "new" | "changed";
-  readonly things: readonly {
-    readonly name: string;
-    // What it is for, in one line.
-    readonly text: string;
-    // The step that writes it.
-    readonly step?: string;
-  }[];
+  readonly things: readonly ShapeThing[];
 }
 
 export type PlanCall =
@@ -88,7 +83,13 @@ export type PlanCall =
       readonly elsewhere?: readonly Elsewhere[];
     }
   // The session wrote the shape of the code for the steps of one plan, in place of the one before.
-  | { readonly tool: "shape"; readonly of: string; readonly files: readonly ShapeFile[] }
+  | {
+      readonly tool: "shape";
+      readonly of: string;
+      readonly files: readonly ShapeFile[];
+      readonly outside?: readonly Outside[];
+      readonly entries?: readonly ShapeEntry[];
+    }
   // The session notes one decision it made in a contract, a plan, or a shape of the code, which
   // the author could have made differently. The event's ID names the decision.
   | {
