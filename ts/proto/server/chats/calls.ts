@@ -3,6 +3,7 @@ import type { Seeder } from "../seed/agent.ts";
 import { restsOn } from "./answered.ts";
 import type { TurnChecks } from "./checks.ts";
 import { standingEntries, statementOf } from "./entries.ts";
+import { unasked } from "./held.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
 import { type EntryNote, withEarlier, withEntries } from "./noting.ts";
@@ -84,6 +85,10 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
     turns.note(log.project, "Working");
     if (look !== null || found !== null)
       return { error: [look ?? NOT_TAKEN, found].filter(Boolean).join("\n\n") };
+    // A record that waits for the person is asked about in the chat before the turn ends.
+    const silent = unasked(log.events, await checks.held(log, seeder));
+    if (silent !== null && turns.first(log.project, "waiting"))
+      return { error: `${NOT_TAKEN}\n\n${silent}` };
     const keep = await checks.close(log, seeder, text);
     // The checks take a while, and the turn may have been stopped or rewound in them.
     if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };

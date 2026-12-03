@@ -10,6 +10,7 @@ import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
 import { notYet } from "./guard.ts";
+import { waitingRecords } from "./held.ts";
 import { historyOf } from "./history.ts";
 import { askInstead } from "./instead.ts";
 import type { Judge } from "./judge.ts";
@@ -371,6 +372,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         return turns.step(log.project, String(body["tool"]), named(body), () =>
           session.call(log, body),
         );
+      case "chat-checks":
+        return checks.held(log).then((held) => ({
+          checks: calls(log, "check"),
+          running: checks.running(log.project),
+          waiting: waitingRecords(log.events, held),
+        }));
       case "chat-recheck":
         return session.again(log, body["of"], body["about"] as string).then(() => ({}));
       case "chat-rename":

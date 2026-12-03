@@ -127,12 +127,12 @@ const chats = chatDesk(
     // A real session answers in the chats only where the prototype is started to.
     ...(live
       ? {
-          runTurn: (project, input, from, heard) => {
+          runTurn: (project, input, from, heard, note) => {
             const files = folders.has(project);
             const list = options.on("askList");
             const more =
               preferenceText(project) + (files ? FOLDER_TEXT : "") + (list ? LIST_TEXT : "");
-            return runTurn(project, input, from, { more, files, list }, heard);
+            return runTurn(project, input, from, { more, files, list, note }, heard);
           },
         }
       : {}),

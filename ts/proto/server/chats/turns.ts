@@ -1,5 +1,6 @@
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
+import { waitingNote } from "./held.ts";
 import { startsTurn } from "./instead.ts";
 import type { ChatLog, TurnMark } from "./log.ts";
 import { turnProgress } from "./progress.ts";
@@ -24,6 +25,8 @@ export type RunTurn = (
   input: readonly ChatEvent[],
   from: TurnMark | null,
   heard: (said: Said) => void,
+  // What the turn is told beside its input: the records that wait after a check.
+  note: string,
 ) => Promise<Turn>;
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
@@ -95,7 +98,13 @@ export function chatTurns(deps: Deps) {
     sent.delete(log.project);
     messages.set(log.project, new Map());
     refused.delete(log.project);
-    const turn = await run(log.project, input, from, (said) => heard(log, said));
+    const turn = await run(
+      log.project,
+      input,
+      from,
+      (said) => heard(log, said),
+      waitingNote(log.events),
+    );
     const { instructions, prompt, resumed, rules } = turn;
     deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });
     log.turns.push({ upTo, conversation: turn.conversation, rules: turn.rules });

@@ -58,6 +58,7 @@ export interface PointNote {
   readonly several?: boolean;
   readonly part?: string | undefined;
   readonly later?: boolean;
+  readonly about?: string | undefined;
   readonly follows?: Followed | undefined;
 }
 
@@ -84,6 +85,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         ...(how.several ? { several: true } : {}),
         ...(how.part !== undefined ? { part: how.part } : {}),
         ...(how.later ? { later: true } : {}),
+        ...(how.about !== undefined ? { about: how.about } : {}),
         ...(how.follows ? { follows: how.follows } : {}),
       }),
     part: (n: PartNote) =>

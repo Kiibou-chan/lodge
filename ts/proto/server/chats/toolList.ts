@@ -61,6 +61,13 @@ function tool(
 
 export const SESSION_TOOLS: readonly SessionTool[] = [
   tool("chat-read", "Reads the whole chat so far.", {}, {}, {}),
+  tool(
+    "chat-checks",
+    "Reads every automatic check of this chat with its ID: what it looked at, what it found, and which records wait for the author because of one.",
+    {},
+    {},
+    {},
+  ),
   tool("spec", "Reads the project's specification by area.", {}, {}, { area: null }),
   tool(
     "search",
@@ -145,6 +152,11 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       several: FLAG,
       part: TEXT,
       later: FLAG,
+      about: {
+        type: "string",
+        description:
+          "The ID of the record of this chat that waits for the author after a check, where this point asks her about it.",
+      },
       preference: PREFERENCE,
     },
   ),

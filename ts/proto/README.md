@@ -875,6 +875,14 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-03 11:17, on a record that a check left unconfirmed: "when a check finds something on a point and leaves it unvonfirmed why is it just unconfirmed and not asked again in the chat to confirm it?"
+  Then, on how: "Could the tool basically \"prompt\" the chat to handle this?", "could the tool provide ids for things such that the session does not have to report it?", and "the session should be able to query everything, every information, every id, every finding and check result if it needs that."
+  - The server keeps which records wait after a check and works out itself when one no longer does: it was replaced, she confirmed it, or an open point carries its ID in `about` (`server/chats/held.ts`).
+  - Each turn's input ends with the records that wait, each with its ID, its finding, and whether a point asks her about it yet.
+  - A reply is sent back once more in a turn while a record waits and no point asks her about it (`server/chats/calls.ts`).
+  - The session reads every check of the chat with `chat-checks`: the checks kept in the chat with their IDs, those of the running turn, and the records that wait.
+  - Tried on a scratch server with a stand-in check, and the wording of the sent-back reply once on a made-up case with a model; not tried in a real turn.
+  - Not built: the page says nothing new at a point that is about a record.
 - 2026-12-03 11:10, on my offer to warn in the page when a chat on file and the chat on the server differ, after a morning's chat was lost at a restart because no chat had been written since the evening before: "shouldn't it just save if they differ?"
   The chat is saved after every change instead of after a pause, and a failed write is shown in the chat's page.
   Why the earlier server had stopped writing was not found.

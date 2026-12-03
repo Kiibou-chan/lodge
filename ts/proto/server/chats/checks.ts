@@ -31,6 +31,8 @@ interface Run {
   readonly verdict: Promise<Verdict>;
   // Whether a record that came out clean has been confirmed with the person's words.
   confirmed?: boolean;
+  // The verdict, once the check has ended.
+  found?: Verdict;
 }
 // A check whose finding stands: the session has not answered it by changing what it wrote.
 interface Standing extends Omit<Run, "verdict" | "confirmed"> {
@@ -129,7 +131,7 @@ function told(standing: readonly Standing[]): string {
           : `- ${NAMES[each.of]} ${each.about} “${each.title}”: ${finding.text}`,
       ),
     ),
-    "Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote; what you added is an open-point with means and no recommendation where a person who uses the project would notice it, and a record of your own without a quote where it only changes how the project is built; where only its reasoning is found wrong, replace it with the same text and a corrected why. A record of your own that a person who uses the project would notice: replace it with a record that keeps only what they would not notice, and open an open-point with means and no recommendation for the rest; where nothing is left, leave the record, since the page shows the finding under it and the author can take it back. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later, and one that recommends where the author decides is opened again with means and without recommended. An entry that is not read on its own: replace its record with a title and a text that are, and the same quote. An entry that belongs in another one: fold it in with merge, with the entry it belongs in as into. A merged record that says more or less than the entries before: replace it with a text that says what they said. A question of hers: answer it in your reply, or take it up as an open point; where she wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point. Then send say again. What the checks still find then is shown to the author.",
+    'Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote; a point you open about a record that keeps its finding carries "about": the record\'s ID, so that her answer reaches it; what you added is an open-point with means and no recommendation where a person who uses the project would notice it, and a record of your own without a quote where it only changes how the project is built; where only its reasoning is found wrong, replace it with the same text and a corrected why. A record of your own that a person who uses the project would notice: replace it with a record that keeps only what they would not notice, and open an open-point with means and no recommendation for the rest; where nothing is left, leave the record, since the page shows the finding under it and the author can take it back. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later, and one that recommends where the author decides is opened again with means and without recommended. An entry that is not read on its own: replace its record with a title and a text that are, and the same quote. An entry that belongs in another one: fold it in with merge, with the entry it belongs in as into. A merged record that says more or less than the entries before: replace it with a text that says what they said. A question of hers: answer it in your reply, or take it up as an open point; where she wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point. Then send say again. What the checks still find then is shown to the author.',
   ].join("\n");
 }
 
@@ -150,7 +152,8 @@ export function turnChecks(
   const begin = (project: string, run: Run) => {
     runsOf(project).push(run);
     const { of, about, title } = run;
-    void run.verdict.then((found) =>
+    void run.verdict.then((found) => {
+      run.found = found;
       traced?.(project, {
         kind: "checked",
         of,
@@ -158,8 +161,8 @@ export function turnChecks(
         title,
         ...found,
         waits: of !== "entries" && of !== "reply" && holds(found),
-      }),
-    );
+      });
+    });
   };
   // Waits for every check, confirms the records that came out clean, and answers what stands.
   const settled = async (log: ChatLog, seeder: Seeder): Promise<readonly Standing[]> => {
@@ -281,6 +284,24 @@ export function turnChecks(
           });
         }
       };
+    },
+    // The checks of the running turn as they stand: each with its verdict once it has one.
+    running: (project: string) =>
+      runsOf(project).map(({ of, about, title, found }) => ({
+        of,
+        about,
+        title,
+        ...(found ?? { outcome: "running" as const, findings: [] }),
+      })),
+    // The records the running turn's checks hold for the person so far; with a seeder, once
+    // every check has ended.
+    async held(log: ChatLog, seeder?: Seeder) {
+      if (seeder) await settled(log, seeder);
+      return runsOf(log.project).flatMap(({ of, about, title, found }) =>
+        found && holds(found) && (of === "record" || of === "merged")
+          ? [{ record: about, title, findings: found.findings.map((each) => each.text) }]
+          : [],
+      );
     },
     // Forgets the checks of a turn that was stopped or rewound away.
     drop: (project: string) => void running.delete(project),

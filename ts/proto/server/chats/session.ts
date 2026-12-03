@@ -172,7 +172,11 @@ export async function sessionCall(
           `the choice "${both}" takes other choices together: leave it out and give "several": true, so that the author takes each one that applies`,
         );
       const later = body["later"] === true;
+      const about = body["about"] == null ? undefined : text("about");
+      if (about !== undefined && !standingRecords(log.events).some((each) => each.record === about))
+        throw new Error(`no record ${about} stands in this chat: "about" names a record of it`);
       const made = tools.openPoint(text("text"), {
+        about,
         choices,
         recommended: recommended as string | undefined,
         why: recommended === undefined ? undefined : text("why"),

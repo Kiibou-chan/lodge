@@ -58,7 +58,17 @@ export async function runTurn(
   project: string,
   input: readonly ChatEvent[],
   from: { readonly conversation: string; readonly rules?: string } | null,
-  { more, files, list }: { readonly more: string; readonly files: boolean; readonly list: boolean },
+  {
+    more,
+    files,
+    list,
+    note = "",
+  }: {
+    readonly more: string;
+    readonly files: boolean;
+    readonly list: boolean;
+    readonly note?: string;
+  },
   heard: (said: Said) => void = () => undefined,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
@@ -69,7 +79,7 @@ export async function runTurn(
     from !== null && !resumed
       ? "This conversation of yours is new, and the chat is not: read it with chat-read first.\n"
       : "";
-  const prompt = `Project: ${project}\n${anew}Turn input:\n${JSON.stringify(input, null, 1)}`;
+  const prompt = `Project: ${project}\n${anew}Turn input:\n${JSON.stringify(input, null, 1)}${note}`;
   const process = Bun.spawn(
     [
       "claude",
