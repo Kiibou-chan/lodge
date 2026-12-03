@@ -26,7 +26,12 @@ const NEEDED: Readonly<Record<NeedOf, string>> = {
   contract: "Its contract is needed",
 };
 
-function Card({ card, hot, onHot }: { readonly card: LaneCard } & Hover) {
+function Card({
+  card,
+  hot,
+  onHot,
+  lit,
+}: { readonly card: LaneCard; readonly lit: boolean | null } & Hover) {
   const { step, number } = card;
   const words = STEP_WORDS[step.state];
   return (
@@ -36,6 +41,8 @@ function Card({ card, hot, onHot }: { readonly card: LaneCard } & Hover) {
       data-lane={step.id}
       data-state={step.state}
       data-hot={hot === step.id ? "" : undefined}
+      data-lit={lit === true ? "" : undefined}
+      data-dim={lit === false ? "" : undefined}
       onMouseEnter={() => onHot(step.id)}
       onMouseLeave={() => onHot(null)}
       onFocus={() => onHot(step.id)}
@@ -140,9 +147,12 @@ function Legend() {
 export function StepLanes({
   planning,
   plan,
+  lit,
 }: {
   readonly planning: Planning;
   readonly plan: Plan;
+  // The rows that stand out, as those working on a picked contract line; null where none is.
+  readonly lit: ReadonlySet<string> | null;
 }) {
   const area = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLElement>(null);
@@ -181,7 +191,7 @@ export function StepLanes({
       {lanes.columns.flatMap((column) =>
         column.map((card) => (
           <div key={card.step.id} style={placed(card.step.id)}>
-            <Card card={card} hot={hot} onHot={setHot} />
+            <Card card={card} hot={hot} onHot={setHot} lit={lit ? lit.has(card.step.id) : null} />
           </div>
         )),
       )}

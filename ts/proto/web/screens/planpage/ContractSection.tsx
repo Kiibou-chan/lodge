@@ -6,6 +6,8 @@ import { PartNotes } from "../../parts/PartNotes.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { needWords } from "../run/words.ts";
 import type { Found } from "./checkFound.ts";
+import { LineTrail } from "./LineTrail.tsx";
+import type { Trail } from "./lineTrail.ts";
 import { PlanSection } from "./PlanSection.tsx";
 import { gateWords } from "./words.ts";
 
@@ -17,11 +19,14 @@ interface Props {
   readonly planning: Planning;
   readonly plan: Plan;
   readonly found: readonly Found[];
+  // The line picked to follow over the page, and what serves it.
+  readonly trail: Trail | null;
+  readonly onPick: (line: number | null) => void;
 }
 // What the plan can do when it is built, line by line: each line with its mark, the entries it
 // comes from, the rows that work on it and how many of them are built, and what a check found;
 // then what another part covers, and what the plan needs of other parts.
-export function ContractSection({ project, planning, plan, found }: Props) {
+export function ContractSection({ project, planning, plan, found, trail, onPick }: Props) {
   const { contract } = plan;
   const numbers = new Map(plan.steps.map((step, at) => [step.id, at + 1]));
   const held = planning.holds(plan.of);
@@ -36,10 +41,24 @@ export function ContractSection({ project, planning, plan, found }: Props) {
           const rows = new Set(line.rows.map((row) => row.step.id)).size;
           const fresh = contract.lines[line.line - 1]?.fresh === true;
           return (
-            <li key={line.line} id={`line-${line.line}`}>
-              <span class="plan-mark">{lineMark(line.line)}</span>
+            <li
+              key={line.line}
+              id={`line-${line.line}`}
+              data-picked={trail?.line === line.line ? "" : undefined}
+              data-bare={rows === 0 ? "" : undefined}
+            >
+              <button
+                type="button"
+                class="plan-mark plan-mark-pick"
+                aria-pressed={trail?.line === line.line}
+                title="Follow this line over the page"
+                onClick={() => onPick(trail?.line === line.line ? null : line.line)}
+              >
+                {lineMark(line.line)}
+              </button>
               <div class="plan-line-body">
                 <p data-fresh={fresh ? "" : undefined}>{line.text}</p>
+                {trail?.line === line.line && <LineTrail trail={trail} numbers={numbers} />}
                 <p class="meta plan-refs">
                   {line.from.length === 0 ? (
                     "Written by the session"

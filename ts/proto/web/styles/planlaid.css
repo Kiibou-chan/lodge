@@ -326,3 +326,50 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.plan-mark-pick {
+  align-self: start;
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+}
+.plan-mark-pick:hover,
+.plan-mark-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.plan-lines li[data-picked] {
+  outline: 1px solid var(--accent);
+  outline-offset: 0.3rem;
+  border-radius: var(--radius);
+}
+.line-trail {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.3rem 0;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--accent);
+}
+.line-trail[data-bare] {
+  border-left-color: var(--tone-question);
+}
+.line-trail-path + .line-trail-path::before {
+  content: "; ";
+}
+.line-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+}
+.lane-card[data-lit],
+.plan-row[data-lit] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.lane-card[data-dim],
+.plan-row[data-dim] {
+  opacity: 0.45;
+}

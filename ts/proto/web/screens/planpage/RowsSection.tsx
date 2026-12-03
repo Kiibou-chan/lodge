@@ -2,12 +2,14 @@ import { Link } from "wouter-preact";
 import { lineMark } from "../../../shared/lines.ts";
 import { type Plan, type Planning, planOn, type Step } from "../../../shared/plans.ts";
 import type { Building } from "../../api/builds.ts";
+import { Button } from "../../parts/Button.tsx";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { count, listed } from "../../parts/count.ts";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { planPagePath, taskPath } from "../../parts/taskPaths.ts";
 import { namedIn, STEP_WORDS } from "../plan/words.ts";
 import { needWords } from "../run/words.ts";
+import type { Trail } from "./lineTrail.ts";
 import { PlanSection } from "./PlanSection.tsx";
 import { StepLanes } from "./StepLanes.tsx";
 import { rowsWords } from "./words.ts";
@@ -17,6 +19,8 @@ interface Props {
   readonly planning: Planning;
   readonly plan: Plan;
   readonly building: Building | null;
+  readonly trail: Trail | null;
+  readonly onPick: (line: number | null) => void;
 }
 
 // What a row needs, each by its number in this plan or by its name and plan elsewhere.
@@ -26,17 +30,23 @@ const needsOf = (planning: Planning, step: Step) =>
     return need.of === "built" ? `${name} built` : needWords(name, need.of);
   });
 
-interface RowProps extends Omit<Props, "plan"> {
+interface RowProps extends Omit<Props, "plan" | "onPick"> {
   readonly step: Step;
   readonly number: number;
 }
-function Row({ project, planning, building, step, number }: RowProps) {
+function Row({ project, planning, building, step, number, trail }: RowProps) {
   const own = step.sub ? planOn(planning.plans, step.id) : undefined;
   const words = STEP_WORDS[step.state];
   const running = building?.running?.step === step.id ? building.running : null;
   const needs = needsOf(planning, step);
   return (
-    <li class="plan-row" id={`row-${step.id}`} data-state={step.state}>
+    <li
+      class="plan-row"
+      id={`row-${step.id}`}
+      data-state={step.state}
+      data-lit={trail?.rows.has(step.id) ? "" : undefined}
+      data-dim={trail && !trail.rows.has(step.id) ? "" : undefined}
+    >
       <p class="plan-row-head">
         <span class="part-number">{number}</span>
         {own ? (
@@ -96,7 +106,18 @@ export function RowsSection(props: Props) {
         <p class="meta">The session names the rows once the contract is accepted.</p>
       ) : (
         <>
-          <StepLanes planning={props.planning} plan={plan} />
+          {props.trail && (
+            <p class="line-picked">
+              <span>
+                Following contract line {lineMark(props.trail.line)}: the rows that work on it stand
+                out.
+              </span>
+              <Button variant="quiet" onClick={() => props.onPick(null)}>
+                Show every row alike
+              </Button>
+            </p>
+          )}
+          <StepLanes planning={props.planning} plan={plan} lit={props.trail?.rows ?? null} />
           <ol class="plan-rows">
             {plan.steps.map((step, at) => (
               <Row key={step.id} {...props} step={step} number={at + 1} />
