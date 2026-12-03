@@ -1,5 +1,6 @@
 // The settings as the server runs with them: the store, what holds where no scope sets a key,
 // and what a plan's own session is told of its areas and of suggesting.
+import { timingFallback } from "../../shared/checkTiming.ts";
 import type { Listed } from "../../shared/planCalls.ts";
 import {
   effortKey,
@@ -27,6 +28,8 @@ const MODEL_OF: Readonly<Record<SessionKind, string>> = {
 };
 const fallback = (key: string) => {
   if (key === SUGGESTIONS_KEY) return "use";
+  const timing = timingFallback(key);
+  if (timing !== null) return timing;
   const kind = SESSION_KINDS.find((each) => key === modelKey(each) || key === effortKey(each));
   return kind !== undefined && key === modelKey(kind) ? MODEL_OF[kind] : null;
 };

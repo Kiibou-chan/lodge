@@ -5,13 +5,15 @@ import {
   CHECKPOINT_KINDS,
   type CheckpointKind,
   type Fresh,
+  type TestFor,
 } from "../../shared/build.ts";
 import type { CodeRule } from "../../shared/codeRules.ts";
 import { type Plan, planOn, plansOf, type Step, stepsOf } from "../../shared/plans.ts";
 import type { ChatEvent } from "../chats/types.ts";
 import type { JudgeAsk } from "./checks/ask.ts";
 import { checkAt } from "./checks/checkpoint.ts";
-import { type Context, checkpointsIn, testsOf } from "./checks/context.ts";
+import { type Context, checkpointsIn, earlierTestsOf } from "./checks/context.ts";
+import type { CheckSettings } from "./checks/settings.ts";
 import type { BuildJournal } from "./journal.ts";
 
 type Body = Readonly<Record<string, unknown>>;
@@ -23,11 +25,22 @@ export interface CallDeps {
   readonly statement: (project: string, record: string) => Promise<string>;
   readonly rules: (project: string) => readonly CodeRule[];
   readonly ask: JudgeAsk | null;
+  // When each judged check runs, and whose an area is, as Settings say.
+  readonly checks: CheckSettings;
 }
 const REPORT_LENGTH = 600;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const texts = (value: unknown) =>
   Array.isArray(value) ? value.map(text).filter((each) => each !== "") : [];
+// The tests a builder named at a "tests" checkpoint, each with whole line numbers from 1.
+const testsFor = (listed: readonly Body[]): readonly TestFor[] =>
+  listed.flatMap((each) => {
+    const name = text(each["name"]);
+    const lines = Array.isArray(each["lines"])
+      ? each["lines"].filter((line): line is number => Number.isInteger(line) && line > 0)
+      : [];
+    return name === "" ? [] : [{ name, lines }];
+  });
 
 // The step a build is of, from the entry that began it.
 export const stepOfRun = (entries: readonly BuildEntry[]) => {
@@ -54,9 +67,6 @@ async function contextFor(
   const id = stepOfRun(entries) ?? "";
   const step = stepsOf(plans).get(id) as Step;
   const plan = planOn(plans, step.under) as Plan;
-  const runs = new Map<string, string | null>();
-  for (const entry of all) if (entry.kind === "began") runs.set(entry.run, entry.step);
-  const others = all.filter((entry) => runs.get(entry.run) !== id);
   const earlier = checkpointsIn(entries).filter(
     (each) => each.id !== point.id && each.point === point.point && each.thing === point.thing,
   );
@@ -82,7 +92,7 @@ async function contextFor(
       const things = file.things.filter((thing) => thing.step === id).map((thing) => thing.name);
       return things.length > 0 ? [{ path: file.path, things }] : [];
     }),
-    earlierTests: [...new Set(testsOf(others))],
+    earlierTests: earlierTestsOf(all, id),
     testCommand: lastSaid(all, "tests-with")?.command ?? null,
     row: { name: step.name, text: step.text, shows: step.shows },
     contract: plan.contract.lines.map((line) => line.text),
@@ -130,12 +140,20 @@ export async function builderCall(deps: CallDeps, body: Body): Promise<{ text: s
         files: texts(body["files"]),
         answers,
         round: points.filter((each) => each.point === kind && each.thing === thing).length + 1,
+        ...(kind === "tests" && Array.isArray(body["tests"])
+          ? { tests: testsFor(body["tests"] as Body[]) }
+          : {}),
       })) as Context["point"];
       let found = entries.flatMap((entry) => (entry.kind === "check" ? entry.found : [])).length;
-      const checked = await checkAt(await contextFor(deps, project, run, point), deps.ask, () => {
-        found += 1;
-        return `f${found}`;
-      });
+      const checked = await checkAt(
+        await contextFor(deps, project, run, point),
+        deps.ask,
+        () => {
+          found += 1;
+          return `f${found}`;
+        },
+        deps.checks.timingOf,
+      );
       for (const check of checked.checks) await add(check);
       return { text: checked.text };
     }

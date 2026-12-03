@@ -14,6 +14,7 @@ export const CHECK_WORDS: Readonly<Record<CheckName, string>> = {
   "earlier-test-files": "Tests of earlier steps unchanged",
   "inside-folder": "Commands kept to the folder",
   "result-ran": "What the result shows was run",
+  "as-planned": "Planned against built",
   "tests-judged": "The tests stand for what was agreed",
   agreed: "Against what was agreed",
   "earlier-work": "Against earlier work",

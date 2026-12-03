@@ -3,6 +3,7 @@
 import { isAbsolute, join, normalize } from "node:path";
 import type { CheckName, Found } from "../../../shared/build.ts";
 import { type Context, checkpointsIn, testerOf, testsOf, writtenIn } from "./context.ts";
+import { asPlanned } from "./planned.ts";
 import { runIn } from "./shell.ts";
 
 // One check's answer before its findings get IDs. failed: it could not be run.
@@ -198,5 +199,11 @@ export async function plainChecks(context: Context): Promise<readonly Checked[]>
   if (context.point.point === "tests") return always;
   const thing = [...always, testFirst(context)];
   if (context.point.point === "thing") return thing;
-  return [...thing, earlierTestFiles(context), insideFolder(context), resultRan(context)];
+  return [
+    ...thing,
+    earlierTestFiles(context),
+    insideFolder(context),
+    resultRan(context),
+    asPlanned(context),
+  ];
 }

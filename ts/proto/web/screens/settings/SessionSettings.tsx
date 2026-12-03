@@ -8,6 +8,7 @@ import { labelOf } from "../../state/marks.ts";
 import { ALL, baseOf, useScope } from "../../state/scope.ts";
 import { SettingStacks } from "../settingstack/SettingStack.tsx";
 import { AreaList } from "./AreaList.tsx";
+import { CheckTimings } from "./CheckTimings.tsx";
 import { SessionKinds } from "./SessionKinds.tsx";
 
 export const SESSIONS_PATH = "/settings/sessions";
@@ -17,15 +18,6 @@ function RulesForCodeMount() {
   return (
     <section class="settings-mount" data-mount="rules-for-code">
       <h2>Rules for code</h2>
-      <p class="meta">Not in this prototype yet.</p>
-    </section>
-  );
-}
-// Where another piece of the prototype puts the checks of a build.
-function ChecksMount() {
-  return (
-    <section class="settings-mount" data-mount="checks">
-      <h2>Checks</h2>
       <p class="meta">Not in this prototype yet.</p>
     </section>
   );
@@ -102,7 +94,9 @@ export function SessionSettings() {
         </>
       )}
       <RulesForCodeMount />
-      <ChecksMount />
+      {loaded.data && (
+        <CheckTimings read={loaded.data} project={scope} pending={action.pending} set={set} />
+      )}
     </div>
   );
 }

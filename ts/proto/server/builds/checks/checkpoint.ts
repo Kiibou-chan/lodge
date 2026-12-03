@@ -6,14 +6,18 @@ import type { JudgeAsk } from "./ask.ts";
 import type { Context } from "./context.ts";
 import { judge } from "./judges.ts";
 import { type Checked, plainChecks } from "./plain.ts";
-import { timingOf } from "./settings.ts";
+import type { CheckSettings } from "./settings.ts";
 
 type CheckEntry = Extract<Fresh, { kind: "check" }>;
+type TimingOf = CheckSettings["timingOf"];
 
 // The judged checks that run at this checkpoint, each with the context it reads. At the call after
 // findings only those that sent the builder something read again. Rules judged at a thing's
 // checkpoint run there too, with only those rules.
-function judgedAt(context: Context): readonly (readonly [JudgedCheck, Context])[] {
+function judgedAt(
+  context: Context,
+  timingOf: TimingOf,
+): readonly (readonly [JudgedCheck, Context])[] {
   const { point, project } = context;
   if (point.round > 1)
     return JUDGED_CHECKS.filter((check) =>
@@ -63,10 +67,11 @@ export async function checkAt(
   context: Context,
   ask: JudgeAsk | null,
   id: () => string,
+  timingOf: TimingOf,
 ): Promise<{ readonly checks: readonly CheckEntry[]; readonly text: string }> {
   const plain = await plainChecks(context);
   const judged = ask
-    ? await Promise.all(judgedAt(context).map(([check, read]) => judge(ask, read, check)))
+    ? await Promise.all(judgedAt(context, timingOf).map(([check, read]) => judge(ask, read, check)))
     : [];
   const entry = (checked: Checked & { cost?: CheckEntry["cost"] }): CheckEntry => ({
     kind: "check",

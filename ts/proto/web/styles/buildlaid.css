@@ -1,0 +1,347 @@
+/* A build's page laid out: the map of what was written, tests by contract line, and checks as a
+   grid; the rest is in buildloop.css. Colour marks what was written and how a check came out. */
+.build-page {
+  max-width: none;
+}
+.build-page > * {
+  max-width: 64rem;
+}
+
+.fit-svg {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.fit-svg > svg {
+  display: block;
+  touch-action: none;
+}
+.fit-svg > svg[data-zoomed] {
+  cursor: grab;
+}
+.fit-svg-tools {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.25rem;
+}
+.fit-svg-tools button {
+  min-width: 1.7rem;
+  padding: 0.1rem 0.4rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.fit-svg-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+[data-mark="written"] {
+  --mark-tone: var(--tone-confirm);
+}
+[data-mark="changed"] {
+  --mark-tone: var(--tone-go);
+}
+[data-mark="untouched"] {
+  --mark-tone: var(--tone-question);
+}
+[data-mark="unplanned"] {
+  --mark-tone: var(--tone-held);
+}
+.built-dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--mark-tone, var(--line));
+  background: var(--mark-tone, transparent);
+}
+[data-mark="untouched"] .built-dot {
+  background: transparent;
+  border-style: dashed;
+}
+.built-row:not([data-mark]) {
+  color: var(--ink-soft);
+}
+.built-row[data-mark] {
+  background: color-mix(in srgb, var(--mark-tone) 10%, var(--surface));
+}
+.built-map {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.built-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: var(--text-small);
+}
+.built-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.built-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.build-changes {
+  display: grid;
+  gap: 0.4rem;
+}
+.build-change-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+}
+
+.builder-chat .chat-flow .log {
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+  padding: 0;
+}
+
+/* Tests by contract line. */
+[data-state="passes"] {
+  --test-tone: var(--tone-confirm);
+}
+[data-state="fails"] {
+  --test-tone: var(--tone-flag);
+}
+[data-state="written"] {
+  --test-tone: var(--ink-soft);
+}
+.test-lines {
+  display: grid;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+}
+.test-line {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  border-left: 3px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+.test-line[data-of-step] {
+  border-left-color: var(--accent);
+}
+.test-line-number {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.test-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  list-style: none;
+  padding: 0;
+}
+.test-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.05rem 0.45rem;
+  font-size: var(--text-small);
+  border: 1px solid color-mix(in srgb, var(--test-tone) 50%, var(--line));
+  border-radius: 1em;
+}
+.test-mark {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--test-tone);
+}
+[data-state="written"] .test-mark {
+  background: transparent;
+  border: 1.5px solid var(--test-tone);
+}
+.test-none {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.test-none[data-of-step] {
+  color: var(--tone-flag);
+  font-weight: 600;
+}
+.test-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+@media (max-width: 40rem) {
+  .test-line {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+  }
+  .test-line > :last-child {
+    grid-column: 2;
+  }
+}
+
+/* Checks as a grid. */
+.check-grid {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.check-grid-scroll {
+  overflow-x: auto;
+}
+.check-grid table {
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+.check-grid th[scope="row"] {
+  padding-right: 0.8rem;
+  font-weight: normal;
+  text-align: left;
+  white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  .check-grid th[scope="row"] {
+    padding-right: 0.4rem;
+    white-space: normal;
+  }
+  .check-grid td.grid-cell {
+    width: 1.45rem;
+  }
+}
+.grid-point {
+  height: 8.5rem;
+  vertical-align: bottom;
+  font-weight: normal;
+}
+.grid-point > span {
+  display: inline-block;
+  max-height: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.grid-point[data-kind="tests"] > span {
+  color: var(--ink-soft);
+}
+.grid-point[data-kind="step"] > span {
+  font-weight: 600;
+}
+[data-outcome="passed"] {
+  --cell-tone: var(--tone-confirm);
+}
+[data-outcome="found"] {
+  --cell-tone: var(--tone-question);
+}
+[data-outcome="failed"] {
+  --cell-tone: var(--tone-flag);
+}
+td.grid-cell {
+  width: 1.9rem;
+  height: 1.7rem;
+  padding: 0;
+  text-align: center;
+}
+.grid-cell button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.grid-cell button:hover,
+.grid-cell button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.grid-mark {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 3px;
+  background: var(--cell-tone, transparent);
+}
+[data-outcome="none"] .grid-mark {
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+td[data-outcome="none"]::after {
+  content: "";
+  display: inline-block;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+.grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+}
+.grid-legend .grid-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.grid-picked {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.grid-found {
+  display: grid;
+  gap: 0.6rem;
+}
+.finding-story {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  list-style: none;
+  padding: 0;
+  font-size: var(--text-small);
+}
+.finding-story li {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1em;
+}
+.finding-story li + li::before {
+  content: "→ ";
+  color: var(--ink-soft);
+}
+.finding-story [data-kind="found"],
+.finding-story [data-kind="again"],
+.finding-story [data-kind="waits"] {
+  border-color: var(--tone-question);
+}
+.finding-story [data-kind="gone"] {
+  border-color: var(--tone-confirm);
+}

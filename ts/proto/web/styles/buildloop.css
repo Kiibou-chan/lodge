@@ -1,0 +1,179 @@
+/* A build's page laid out, continued: the loop as a timeline, pressable ways to see a result, the
+   trail from a record to its tests, rules in use, and a clash of two checks. */
+
+/* The loop as a timeline. */
+.loop-timeline {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.tl-axis {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.tl-time {
+  font-size: 11px;
+  fill: var(--ink-soft);
+}
+.tl-read {
+  fill: var(--ink-soft);
+}
+.tl-write {
+  fill: var(--tone-confirm);
+}
+.tl-run {
+  fill: var(--ink);
+}
+.tl-failed {
+  fill: var(--tone-flag);
+}
+.tl-call {
+  fill: var(--bg);
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+}
+.tl-checkpoint {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+.tl-finding line {
+  stroke: var(--tone-question);
+}
+.tl-finding circle {
+  fill: var(--tone-question);
+}
+.tl-finding text {
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--bg);
+}
+.tl-fix {
+  cursor: pointer;
+}
+.tl-fix rect {
+  fill: color-mix(in srgb, var(--tone-question) 22%, transparent);
+  stroke: var(--tone-question);
+}
+.tl-fix[aria-pressed="true"] rect {
+  fill: color-mix(in srgb, var(--tone-question) 45%, transparent);
+}
+.tl-fix text {
+  font-size: 10px;
+  fill: var(--ink);
+}
+.tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+}
+.loop-timeline .tl-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.tl-fix-detail {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* What exists now: a way to see it is something to press. */
+.shows-press {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0.2rem;
+}
+.build-try .btn code {
+  font-size: 0.95em;
+}
+
+/* The trail from a record to its tests. */
+.record-trail {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.trail-node {
+  display: grid;
+  align-content: start;
+  gap: 0.1rem;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0.3rem 0.5rem;
+  overflow: hidden;
+  font-size: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--trail-tone, var(--line));
+  border-radius: 5px;
+}
+.trail-node[data-kind="record"] {
+  --trail-tone: var(--accent);
+}
+.trail-node[data-kind="row"] {
+  --trail-tone: var(--ink);
+}
+.trail-node[data-kind="test"] {
+  --trail-tone: var(--test-tone);
+}
+.trail-label {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.trail-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Rules for code in use, and a clash of two checks. */
+.rule-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+}
+.rule-card {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.rule-card:not([data-cited]) {
+  color: var(--ink-soft);
+}
+.rule-card[data-cited] {
+  border-left: 3px solid var(--tone-question);
+}
+.rule-cites {
+  font-size: var(--text-small);
+}
+.clash-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.6rem;
+}
+.clash-side {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px dashed var(--tone-question);
+  border-radius: var(--radius);
+}
+.choice-cards .decision-question {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
