@@ -7,6 +7,7 @@ import { sentence } from "../../parts/sentence.ts";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { Threads } from "../../parts/Threads.tsx";
 import { useConfirm } from "../../parts/useConfirm.ts";
+import { RecordWay } from "../recordway/RecordWay.tsx";
 import { openFlags } from "./flags.ts";
 import { Provenance } from "./Provenance.tsx";
 
@@ -79,6 +80,7 @@ export function RecordLevels({ project, shown, onChanged: changed }: Props) {
           </ul>
         </Fold>
       )}
+      <RecordWay project={project} shown={shown} />
       <Provenance project={project} level3={level3} />
       <Threads project={project} about={id} threads={threads} onWritten={changed} />
     </>

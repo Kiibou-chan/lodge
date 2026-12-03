@@ -1,0 +1,377 @@
+/* Drawn views: the records map, git as lanes, a record's way, and where a setting comes from. */
+.drawing-page {
+  height: 100%;
+  overflow-y: auto;
+  padding-bottom: 2rem;
+}
+.drawing-page > p,
+.drawing-page > section {
+  padding: 0 1.25rem;
+  margin-bottom: 0.6rem;
+}
+.drawing-page .screen-head {
+  flex-wrap: wrap;
+}
+.drawing-frame {
+  padding: 0.5rem 1.25rem;
+  overflow-x: auto;
+  min-width: 0;
+}
+.drawing-frame svg {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 12px;
+  fill: var(--ink);
+}
+.drawing-frame [role="button"] {
+  cursor: pointer;
+}
+.drawing-frame [role="button"]:focus-visible {
+  outline: none;
+}
+
+/* The records map. */
+.card-box {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+.map-point .card-box {
+  stroke-dasharray: 4 3;
+}
+.region-box {
+  fill: var(--raised);
+  stroke: none;
+}
+.map-area-head text {
+  fill: var(--ink-soft);
+  font-style: var(--label-style);
+}
+.map-area.folded .region-box {
+  fill: none;
+  stroke: var(--line);
+  stroke-dasharray: 4 3;
+}
+.map-area[data-state="lit"] .region-box {
+  stroke: var(--accent);
+  stroke-dasharray: none;
+}
+.map-record.replaced text {
+  fill: var(--ink-soft);
+  text-decoration: line-through;
+}
+.map-group {
+  font-weight: 600;
+}
+.map-curve {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.map-curve.replaced,
+.map-curve.asks {
+  stroke-dasharray: 4 3;
+  stroke: var(--ink-soft);
+}
+.map-curve.asks {
+  stroke: var(--tone-question);
+}
+[data-state="dim"] {
+  opacity: 0.25;
+}
+.map-curve[data-state="lit"] {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.map-card[data-state="lit"] .card-box,
+.map-card[data-state="picked"] .card-box {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.map-card[data-state="picked"] .card-box {
+  stroke-width: 2.5;
+}
+.mark-built {
+  fill: var(--ink-soft);
+}
+.mark-unbuilt {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.25;
+}
+.mark-point {
+  fill: var(--tone-question);
+  font-weight: 700;
+}
+.map-legend span {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  vertical-align: baseline;
+}
+.map-legend .key-built {
+  background: var(--ink-soft);
+}
+.map-legend .key-unbuilt {
+  border: 1.5px solid var(--ink-soft);
+}
+.map-legend .key-point {
+  width: auto;
+  height: auto;
+  color: var(--tone-question);
+  font-weight: 700;
+}
+.map-legend .key-replaced {
+  width: 1.2rem;
+  height: 0;
+  border-radius: 0;
+  border-top: 1.5px dashed var(--ink-soft);
+  vertical-align: middle;
+}
+.map-detail {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 46rem;
+}
+.map-detail h2 {
+  font-size: 1.1rem;
+}
+.map-detail h3 {
+  font-size: var(--text-small);
+  font-style: var(--label-style);
+  color: var(--ink-soft);
+  font-weight: 400;
+  margin-top: 0.3rem;
+}
+.map-detail ul {
+  display: grid;
+  gap: 0.2rem;
+}
+/* One record's way: stations left to right on one rule, scrolling sideways where they do not fit. */
+.record-way {
+  margin: 0.8rem 0;
+}
+.record-way > ol {
+  display: flex;
+  gap: 1.4rem;
+  overflow-x: auto;
+  padding: 0.6rem 0 0.4rem;
+  background: linear-gradient(var(--line), var(--line)) 0 1.05rem / 100% 1px no-repeat;
+}
+.record-way > ol > li {
+  position: relative;
+  flex: 0 0 13rem;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding-top: 1rem;
+  font-size: var(--text-small);
+}
+.record-way > ol > li::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--ink-soft);
+}
+.record-way > ol > li[data-kind="words"]::before {
+  background: var(--tone-question);
+  border-color: var(--tone-question);
+}
+.record-way > ol > li[data-kind="backs"]::before {
+  background: var(--ink-soft);
+}
+.record-way blockquote {
+  margin: 0;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--tone-question);
+  max-height: 7.5em;
+  overflow: hidden;
+}
+.record-way ul {
+  display: grid;
+  gap: 0.2rem;
+}
+
+/* Where a setting comes from: its levels as a stack, nearest at the top, the one that holds marked. */
+.setting-stacks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0.6rem 0;
+}
+.setting-stack ol {
+  display: grid;
+  gap: 2px;
+  margin-top: 0.3rem;
+  border-left: 2px solid var(--line);
+  padding-left: 0.5rem;
+}
+.setting-stack > ol > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-small);
+}
+.stack-level {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.stack-level {
+  cursor: pointer;
+}
+.setting-stack li[data-empty] .stack-level {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-soft);
+}
+.setting-stack li[data-holds] .stack-level {
+  border-color: var(--accent);
+  border-width: 2px;
+  font-weight: 600;
+}
+.stack-value {
+  white-space: nowrap;
+}
+.stack-holds {
+  color: var(--accent);
+  font-weight: 600;
+}
+.stack-choices {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.3rem 0 0.4rem;
+}
+
+/* Git as lanes, with the list for reading beside it, or under it on a narrow screen. */
+.lanes-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
+  gap: 1rem;
+  padding-right: 1.25rem;
+}
+@media (max-width: 900px) {
+  .lanes-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 1.25rem;
+  }
+}
+.lane-rail line {
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+}
+.lane-rail.kept line {
+  stroke-dasharray: 4 3;
+}
+.lane-label {
+  fill: var(--ink-soft);
+  font-style: var(--label-style);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.lane-join {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+}
+.lane-join.stopped {
+  stroke: var(--tone-flag);
+  stroke-dasharray: 4 3;
+}
+.lane-mark circle {
+  fill: var(--ink-soft);
+}
+.lane-mark.stopped circle {
+  fill: var(--bg);
+  stroke: var(--tone-flag);
+  stroke-width: 2;
+}
+.lane-mark path {
+  stroke: var(--tone-flag);
+  stroke-width: 1.5;
+}
+.lane-dot .dot {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.lane-dot.kept .dot {
+  stroke: var(--ink-soft);
+  stroke-dasharray: 2 2;
+}
+.lane-dot[data-state="picked"] .dot {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.lanes-legend span {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+}
+.lanes-legend .key-kept {
+  border: 2px dashed var(--ink-soft);
+}
+.lanes-legend .key-stopped {
+  border-color: var(--tone-flag);
+}
+.lanes-list {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  font-size: var(--text-small);
+}
+.lane-entry {
+  display: grid;
+  gap: 0.3rem;
+}
+.lane-entry h3 {
+  font-size: 1rem;
+}
+.lane-commits {
+  display: grid;
+  gap: 0.15rem;
+  list-style: decimal;
+  padding-left: 1.4rem;
+}
+.lane-commits button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lane-commits button.on {
+  color: var(--accent);
+  font-weight: 600;
+}
+.lanes-changes {
+  margin-top: 0.8rem;
+}
+
+.drawing-frame [role="button"]:focus-visible .card-box,
+.drawing-frame [role="button"]:focus-visible .region-box {
+  stroke: var(--accent);
+  stroke-width: 2;
+}

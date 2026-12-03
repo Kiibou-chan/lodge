@@ -24,12 +24,12 @@ export function StepChanges({ project, step }: Props) {
   return (
     <details class="step-changes" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary class="label">What the step changed</summary>
-      {open && <Commits project={project} step={step} />}
+      {open && <StepCommits project={project} step={step} />}
     </details>
   );
 }
 
-function Commits({ project, step }: Props) {
+export function StepCommits({ project, step }: Props) {
   const changes = useLoad(
     () => readChanges(project, step),
     [project, step],

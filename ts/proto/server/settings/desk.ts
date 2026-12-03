@@ -25,6 +25,7 @@ import {
 } from "../../shared/sessions.ts";
 import { chainOf, type Place, scopeKey, settingAlong } from "./chain.ts";
 import type { KeptSettings } from "./keep.ts";
+import { stackAlong } from "./stack.ts";
 
 interface Deps {
   readonly kept: KeptSettings;
@@ -153,6 +154,12 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
           }))
         : [],
   });
+  // Every level of each key a place can set, with the one that holds.
+  const stacks = (place: Place) =>
+    keysAt(place).map((key) => ({
+      key,
+      levels: stackAlong(settings, key, linksOf(place), fallbackOf(key)),
+    }));
   return {
     settingOf,
     areasOf,
@@ -165,6 +172,7 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
     },
     async answer(operation: string, body: Body): Promise<unknown> {
       if (operation === "settings-read") return read(placeIn(body));
+      if (operation === "setting-stack") return stacks(placeIn(body));
       if (operation === "setting-set") await set(body);
       else if (operation === "area-add") await addArea(body);
       else return undefined;
