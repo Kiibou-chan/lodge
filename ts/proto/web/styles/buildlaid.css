@@ -1,0 +1,119 @@
+/* A build's page laid out: the map of what was written, tests by contract line, checks as a grid,
+   the loop as a timeline, choices as cards, the trail from a record, and the rules in use. Colour
+   marks what was written and how a check came out. */
+.build-page {
+  max-width: none;
+}
+.build-page > * {
+  max-width: 64rem;
+}
+
+.fit-svg {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.fit-svg > svg {
+  display: block;
+  touch-action: none;
+}
+.fit-svg > svg[data-zoomed] {
+  cursor: grab;
+}
+.fit-svg-tools {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.25rem;
+}
+.fit-svg-tools button {
+  min-width: 1.7rem;
+  padding: 0.1rem 0.4rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.fit-svg-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+[data-mark="written"] {
+  --mark-tone: var(--tone-confirm);
+}
+[data-mark="changed"] {
+  --mark-tone: var(--tone-go);
+}
+[data-mark="untouched"] {
+  --mark-tone: var(--tone-question);
+}
+[data-mark="unplanned"] {
+  --mark-tone: var(--tone-held);
+}
+.built-dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--mark-tone, var(--line));
+  background: var(--mark-tone, transparent);
+}
+[data-mark="untouched"] .built-dot {
+  background: transparent;
+  border-style: dashed;
+}
+.built-row:not([data-mark]) {
+  color: var(--ink-soft);
+}
+.built-row[data-mark] {
+  background: color-mix(in srgb, var(--mark-tone) 10%, var(--surface));
+}
+.built-map {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.built-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: var(--text-small);
+}
+.built-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.built-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.build-changes {
+  display: grid;
+  gap: 0.4rem;
+}
+.build-change-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+}
+
+.builder-chat .chat-flow .log {
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+  padding: 0;
+}

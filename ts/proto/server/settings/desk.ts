@@ -10,6 +10,8 @@ import {
   type OwnedArea,
   type Owner,
 } from "../../shared/areas.ts";
+import { JUDGED_CHECKS } from "../../shared/build.ts";
+import { TIMINGS, timingFallback, timingKey } from "../../shared/checkTiming.ts";
 import type { Listed } from "../../shared/planCalls.ts";
 import {
   EFFORTS,
@@ -47,6 +49,7 @@ const slug = (name: string) =>
 function choicesOf(key: string): readonly string[] | null {
   if (key === SUGGESTIONS_KEY) return SUGGESTION_USES;
   if (key.startsWith(AREA_PREFIX)) return OWNERS;
+  if (timingFallback(key) !== null) return TIMINGS;
   for (const kind of SESSION_KINDS) {
     if (key === modelKey(kind)) return MODELS;
     if (key === effortKey(kind)) return EFFORTS;
@@ -59,7 +62,7 @@ const sessionKeys = (kinds: readonly SessionKind[]) =>
 function keysAt(place: Place): readonly string[] {
   if (place.row !== undefined) return sessionKeys(["building"]);
   if (place.plan !== undefined) return sessionKeys(["planning", "building"]);
-  return [...sessionKeys(SESSION_KINDS), SUGGESTIONS_KEY];
+  return [...sessionKeys(SESSION_KINDS), SUGGESTIONS_KEY, ...JUDGED_CHECKS.map(timingKey)];
 }
 const placeIn = (body: Body): Place => ({
   project: typeof body["project"] === "string" ? body["project"] : null,

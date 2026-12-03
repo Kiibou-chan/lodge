@@ -1,5 +1,6 @@
 // One build of a step as the server keeps it and the page reads it: what the builder did, called,
 // and chose, and what lodge checked at each checkpoint.
+import type { CodeRule } from "./codeRules.ts";
 
 // tests: the tests of one thing of the shape are written and fail. thing: the thing is written.
 // step: the step is done.
@@ -14,7 +15,8 @@ type PlainCheck =
   | "size"
   | "earlier-test-files"
   | "inside-folder"
-  | "result-ran";
+  | "result-ran"
+  | "as-planned";
 export type JudgedCheck = "tests-judged" | "agreed" | "earlier-work" | "rules-choices";
 export type CheckName = PlainCheck | JudgedCheck;
 export const JUDGED_CHECKS: readonly JudgedCheck[] = [
@@ -42,6 +44,13 @@ export interface Found {
   readonly about?: "clash" | "hers";
   // The choice a finding about the author's say is about.
   readonly choice?: string;
+  // The rule for code a finding cites, by its ID.
+  readonly rule?: string;
+}
+// One test the builder wrote, with the lines of the plan's contract it stands for, counted from 1.
+export interface TestFor {
+  readonly name: string;
+  readonly lines: readonly number[];
 }
 // What a model call cost: tokens of every kind, and dollars where the command line says.
 export interface Cost {
@@ -71,6 +80,8 @@ export type BuildEntry = { readonly at: string } & (
       readonly answers: Readonly<Record<string, string>>;
       // 1 at the first call of a checkpoint, 2 at the call after its findings.
       readonly round: number;
+      // At "tests": each test written, with the contract lines it stands for.
+      readonly tests?: readonly TestFor[];
     }
   | {
       readonly kind: "check";
@@ -147,6 +158,13 @@ export interface Change {
   readonly against: "shape" | "own" | "test" | "outside";
 }
 
+// A judge's finding that stands against what a check without a model keeps as it is, for the
+// author to settle.
+export interface Clash {
+  readonly judged: Extract<Waiting, { kind: "finding" }>;
+  readonly plain: { readonly check: CheckName; readonly text: string };
+}
+
 // A build as its page shows it.
 export interface BuildView {
   readonly run: string;
@@ -176,4 +194,10 @@ export interface BuildView {
     readonly output: string;
     readonly ended: boolean;
   } | null;
+  // What the step works from: its records with their statements, and the rules for code in force
+  // now; and the test files of earlier steps.
+  readonly records: readonly { readonly id: string; readonly text: string }[];
+  readonly rules: readonly CodeRule[];
+  readonly earlierTests: readonly string[];
+  readonly clashes: readonly Clash[];
 }

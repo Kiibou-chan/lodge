@@ -50,6 +50,17 @@ export const testsOf = (entries: readonly BuildEntry[], thing?: string | null) =
     .filter((entry) => entry.point === "tests" && (thing === undefined || entry.thing === thing))
     .flatMap((entry) => entry.files);
 
+// The test files that builds of other steps named at their checkpoints, from every entry of a
+// project.
+export function earlierTestsOf(
+  all: readonly (BuildEntry & { readonly run: string })[],
+  step: string,
+): readonly string[] {
+  const steps = new Map<string, string>();
+  for (const entry of all) if (entry.kind === "began") steps.set(entry.run, entry.step);
+  return [...new Set(testsOf(all.filter((entry) => steps.get(entry.run) !== step)))];
+}
+
 const TEST_PATH =
   /(^|\/)(tests?|__tests__|spec)\/|\.(test|spec)\.[a-z]+$|(^|\/)test_[^/]+$|_test\.[a-z]+$/u;
 // Whether a file is a test: by its name, or as named at a "tests" checkpoint of the build.

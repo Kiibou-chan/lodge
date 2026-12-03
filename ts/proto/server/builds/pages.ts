@@ -5,7 +5,7 @@ import type { Fresh } from "../../shared/build.ts";
 import { isCall } from "../../shared/planCalls.ts";
 import { planningOf, plansOf, stepsOf } from "../../shared/plans.ts";
 import { builderCall, type CallDeps, lastSaid, stepOfRun } from "./calls.ts";
-import { areaOwner } from "./checks/settings.ts";
+import { earlierTestsOf } from "./checks/context.ts";
 import { runIn } from "./checks/shell.ts";
 import { BUILDER_MODEL } from "./runner.ts";
 import { projectStarts } from "./starts.ts";
@@ -97,7 +97,12 @@ export function buildPages(deps: Deps) {
       lines,
       starts: starting ? { command: starting.command, address: starting.address } : null,
       running: starts.state(project),
-      hers: (area) => areaOwner(project, area) === "author",
+      hers: (area) => deps.checks.areaOwner(project, area) === "author",
+      records: await Promise.all(
+        (step?.records ?? []).map(async (id) => ({ id, text: await deps.statement(project, id) })),
+      ),
+      rules: deps.rules(project),
+      earlierTests: earlierTestsOf(journal.all(project), began.step),
     };
   };
   // How many things of a build wait for the author once it ends.

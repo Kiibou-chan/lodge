@@ -99,8 +99,8 @@ B: Does it build again something an earlier step built already?
 ${ANSWER()}`;
     case "rules-choices":
       return `${FRAME}
-The rules for code of this project, each with its reason:
-${list(context.rules.map((rule) => `${rule.text} (${rule.why})`))}
+The rules for code of this project, each with its ID and its reason:
+${list(context.rules.map((rule) => `${rule.id}: ${rule.text} (${rule.why})`))}
 ${settled(context)}
 ${
   point.point === "step"
@@ -112,7 +112,7 @@ ${await filesIn(folder, point.point === "step" ? writtenIn(entries) : point.file
 
 Questions:
 A: Does the code break a rule? Where keeping a rule would go against what the author settled or wrote, the author wins: then the code is right, and you report the clash itself with "about": "clash", said to the author as "you".
-${point.point === "step" ? 'B: For each choice: would a person who uses the finished project notice which way was taken, in what it does, shows, keeps, or asks of them? Then report it with "about": "hers" and "choice": its ID, and say in one sentence to the author what she would notice.\n' : ""}${ANSWER(', "about": "clash" or "hers" where it is one, "choice": "<its ID>" where it is one')}`;
+${point.point === "step" ? 'B: For each choice: would a person who uses the finished project notice which way was taken, in what it does, shows, keeps, or asks of them? Then report it with "about": "hers" and "choice": its ID, and say in one sentence to the author what she would notice.\n' : ""}${ANSWER(', "rule": "<the ID of the rule it cites>" where it cites one, "about": "clash" or "hers" where it is one, "choice": "<its ID>" where it is one')}`;
   }
 }
 
@@ -151,7 +151,15 @@ export async function judge(
       const about =
         each["about"] === "clash" || each["about"] === "hers" ? each["about"] : undefined;
       const choice = typeof each["choice"] === "string" ? each["choice"] : undefined;
-      return [{ text, ...(about ? { about } : {}), ...(choice ? { choice } : {}) }];
+      const rule = context.rules.find((one) => one.id === each["rule"])?.id;
+      return [
+        {
+          text,
+          ...(about ? { about } : {}),
+          ...(choice ? { choice } : {}),
+          ...(rule ? { rule } : {}),
+        },
+      ];
     }),
   };
 }

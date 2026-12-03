@@ -10,6 +10,7 @@ import type {
   Waiting,
 } from "../../shared/build.ts";
 import { type CheckpointEntry, checkpointsIn, testerOf, writtenIn } from "./checks/context.ts";
+import { clashesIn } from "./clashes.ts";
 
 type CheckEntry = Extract<BuildEntry, { kind: "check" }>;
 type ChoiceEntry = Extract<BuildEntry, { kind: "choice" }>;
@@ -34,6 +35,9 @@ export interface Seen {
   readonly running: BuildView["running"];
   // Whether a choice in this area is the author's, where her areas say so.
   readonly hers: (area: string) => boolean;
+  readonly records: BuildView["records"];
+  readonly rules: BuildView["rules"];
+  readonly earlierTests: BuildView["earlierTests"];
 }
 
 const keyOf = (point: CheckpointEntry) => `${point.point}:${point.thing ?? ""}`;
@@ -148,6 +152,7 @@ export function buildView(seen: Seen): BuildView {
   const lastPoint = checkpointsIn(entries).at(-1);
   const began = entries.find((entry) => entry.kind === "began");
   const result = entries.findLast((entry) => entry.kind === "result");
+  const waiting = waitingIn(seen, checks);
   return {
     run: seen.run,
     step: seen.step,
@@ -159,7 +164,7 @@ export function buildView(seen: Seen): BuildView {
     doing: ended === null ? seen.doing : null,
     report: ended?.text ?? null,
     judging: judgingShare(entries),
-    waiting: waitingIn(seen, checks),
+    waiting,
     choices: entries.filter((entry): entry is ChoiceEntry => entry.kind === "choice"),
     result: result?.kind === "result" ? result : null,
     checks: lastPoint ? checks.filter((check) => check.checkpoint === lastPoint.id) : [],
@@ -167,5 +172,9 @@ export function buildView(seen: Seen): BuildView {
     stretches: stretchesOf(entries),
     starts: seen.starts,
     running: seen.running,
+    records: seen.records,
+    rules: seen.rules,
+    earlierTests: seen.earlierTests,
+    clashes: clashesIn(waiting, seen.earlierTests),
   };
 }

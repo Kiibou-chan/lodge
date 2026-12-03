@@ -42,6 +42,17 @@ export const BUILDER_TOOLS: readonly SessionTool[] = [
         type: "boolean",
         description: "True for a thing of your own that the shape of the code did not foresee.",
       },
+      tests: {
+        type: "array",
+        description:
+          "At kind tests: each test you wrote by its name, with the lines of the contract it stands for, counted from 1; none where it stands for what the step builds only.",
+        items: {
+          type: "object",
+          properties: { name: TEXT, lines: { type: "array", items: { type: "integer" } } },
+          required: ["name", "lines"],
+          additionalProperties: false,
+        },
+      },
       answers: {
         type: "array",
         description: "At the call after findings: what you did about each, or why it stands.",

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { plansOf, stepsOf } from "../shared/plans.ts";
 import index from "../web/index.html";
 import { judgeAsk } from "./builds/checks/ask.ts";
+import { checkSettings } from "./builds/checks/settings.ts";
 import { buildDesk } from "./builds/desk.ts";
 import { copyPath } from "./builds/git.ts";
 import { buildJournal } from "./builds/journal.ts";
@@ -203,6 +204,7 @@ const pages = buildPages({
   statement,
   rules: codeRules.inForce,
   ask: judgeAsk(standIn, live),
+  checks: checkSettings(settings),
   back: (project, step, text) =>
     builds.answer("build-back", { project, step, text }) ?? Promise.resolve(),
   ok: (project, step) => builds.answer("build-ok", { project, step }) ?? Promise.resolve(),
