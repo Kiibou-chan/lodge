@@ -234,7 +234,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
   const why = chats.notYet(operation, body);
   if (why !== null) throw new Error(why);
   const response = (await world.asPerson(operation, body)) as Response;
-  if (response.ok) chats.touched(body["project"] as string);
+  if (response.ok) await chats.touched(body["project"] as string);
   if (response.ok && WITNESSED.has(operation))
     chats.witness(operation, body, ((await response.clone().json()) as { result: unknown }).result);
   if (operation !== "waiting-across" || !response.ok) return response;

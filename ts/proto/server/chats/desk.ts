@@ -24,8 +24,6 @@ import type { Answer, Chat, ChatEvent, LookUp } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
 
 const AGENT = "claude-code";
-// How long the desk waits after a change before it writes a chat to its file.
-const SAVE_MS = 800;
 // The local date, as a new project's default name carries it.
 const slug = (name: string) =>
   name
@@ -90,7 +88,9 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   });
   // The projects made here, whose chats are kept between runs.
   const made = new Set<string>();
-  const saves = new Map<string, ReturnType<typeof setTimeout>>();
+  // The write of each chat that runs or ran last, and why the last write of a chat failed.
+  const writing = new Map<string, Promise<void>>();
+  const unsaved = new Map<string, string>();
   // The earlier names of projects that a rename moved, each with the name it has now.
   const moved = new Map<string, string>();
   const nameOf = (project: string) => moved.get(project) ?? project;
@@ -110,21 +110,22 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       rows: await deps.rows.take(project),
     });
   };
-  // Writes a kept chat to its file once what changes it has gone quiet.
-  const touched = (project: string) => {
-    if (!made.has(project)) return;
-    clearTimeout(saves.get(project));
-    saves.set(
-      project,
-      setTimeout(
-        () =>
-          // A chat that is not written is lost at the next start, so a failure is said aloud.
-          void save(project).catch((error: unknown) =>
-            console.error(`lodge prototype: the chat of ${project} was NOT saved:`, error),
-          ),
-        SAVE_MS,
-      ),
-    );
+  // Writes a kept chat to its file after a change: one write of a chat after the other, and no
+  // timer between the change and the write.
+  const touched = (project: string): Promise<void> => {
+    if (!made.has(project)) return Promise.resolve();
+    const written = (writing.get(project) ?? Promise.resolve())
+      .then(() => save(project))
+      .then(
+        () => void unsaved.delete(project),
+        (error: unknown) => {
+          // A chat that is not written is lost at the next start, so the page says so.
+          unsaved.set(project, error instanceof Error ? error.message : String(error));
+          console.error(`lodge prototype: the chat of ${project} was NOT saved:`, error);
+        },
+      );
+    writing.set(project, written);
+    return written;
   };
   const view = (log: ChatLog): Chat => {
     const status = turns.status(log.project);
@@ -136,6 +137,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       seen: [...log.seen],
       // The person's events the chat can go back to.
       rewindable: [...log.marks.keys()],
+      ...(unsaved.has(log.project) ? { unsaved: true } : {}),
       ...(status !== undefined
         ? { state: "working", status, turn: turns.progress(log.project) }
         : waits > 0
@@ -195,9 +197,9 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     await deps.moved?.(old, name);
     if (made.delete(old)) {
       made.add(name);
-      clearTimeout(saves.get(old));
+      unsaved.delete(old);
       await deps.keep.drop(old);
-      touched(name);
+      await touched(name);
     }
     return name;
   };

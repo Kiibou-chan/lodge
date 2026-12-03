@@ -143,6 +143,12 @@ export function ChatScreen({ project, chooser }: Props) {
           </button>
         </span>
         {chooser && <div class="chat-chooser">{chooser}</div>}
+        {read?.unsaved && (
+          <p class="error chat-unsaved" role="alert">
+            This chat is not saved. Anything written since the last save is lost if the prototype
+            restarts. Copy what you need to keep.
+          </p>
+        )}
       </header>
       <aside class="chat-side chat-outline" aria-label="Outline of the chat">
         <ChatOutline chat={chat} onGo={goTo} />

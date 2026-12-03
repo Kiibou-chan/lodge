@@ -745,3 +745,7 @@ summary.check-head {
   right: 0;
   left: auto;
 }
+.chat-unsaved {
+  flex-basis: 100%;
+  margin: 0;
+}

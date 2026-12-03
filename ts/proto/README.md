@@ -450,6 +450,8 @@ From her first real chat (2026-11-30): "some of the questions should be settled 
   lodge's server has no such operation, and its events cannot be deleted; the prototype lifts that rule on its own database.
 - **A chat of a project made in the prototype is kept between runs**, with the project as it stood (`server/chats/keep.ts`), in the cache folder of the machine and never in the repository.
   The made-up projects and their chats start anew with every run.
+  The chat is written to its file after every change, one write after the other and with no timer between the change and the write.
+  Where a write fails the chat's page says "This chat is not saved" until a write works again.
 - **A rename gives the project its new name as its address** (her, 2026-11-30: "I don't like it that the address is the first temporary one").
   lodge's server has no rename, since a project's name is its key, so the prototype makes the project anew under the new name and moves its rows over; the earlier name still leads to it.
   Going back to before a rename gives the project its earlier name, label, and address again (her, 2026-11-30: "so a rename can't be rewound currently?").
@@ -872,6 +874,9 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-03 11:10, on my offer to warn in the page when a chat on file and the chat on the server differ, after a morning's chat was lost at a restart because no chat had been written since the evening before: "shouldn't it just save if they differ?"
+  The chat is saved after every change instead of after a pause, and a failed write is shown in the chat's page.
+  Why the earlier server had stopped writing was not found.
 - 2026-12-03 10:54, on a long answer to an open point that scrolled in one line: "when writing a long answer to a question I would like to be able to see the whole written answer (wrapped) and not scrolled."
   The field wraps and grows with what is written; Enter still sends the answers, and Shift with Enter starts a new line.
 - 2026-12-03 10:45, on a record held although she had said what it says: "could it be that the checker does not get previous context? Because I did say some of these things in a message before."
