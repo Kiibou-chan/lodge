@@ -137,7 +137,7 @@ const WHOLE = "whole-plan";
 
 function Legend() {
   return (
-    <figcaption class="plan-legend lanes-legend">
+    <figcaption class="plan-legend">
       <span>
         Each row stands right of the rows it waits for; rows one above another can be built at the
         same time.

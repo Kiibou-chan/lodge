@@ -77,9 +77,9 @@ export function DataBoxes() {
   if (error) return <p class="meta">The data structures were not drawn: {error}</p>;
   if (!laid)
     return (
-      <p class="meta" ref={ref}>
-        Drawing the data structures…
-      </p>
+      <div class="shape-map" ref={ref}>
+        <p class="meta">Drawing the data structures…</p>
+      </div>
     );
   const dot = `data-dot-${plan.of}`;
   const drawn = links.map((link) => graph.held[Number(link.id)]?.how);

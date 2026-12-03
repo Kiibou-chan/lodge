@@ -104,10 +104,13 @@
   border-style: dashed;
 }
 
-.lanes {
+/* figure.lanes: the class .lanes is also Running's, with two columns. */
+figure.lanes {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
   margin: 0;
+  padding: 0;
 }
 .lanes-measure {
   display: flex;

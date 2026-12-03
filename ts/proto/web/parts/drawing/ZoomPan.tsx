@@ -31,7 +31,7 @@ const clamped = (at: number, drawing: number, room: number) =>
 // zoomed and moved: buttons, Ctrl or Cmd and the wheel, and dragging. Zoomed in, the box grows in
 // height up to most of the window before the drawing moves inside it.
 export function ZoomPan({ room, width, height, children }: Props) {
-  const fit = Math.min(1, room / width);
+  const fit = room > 0 ? Math.min(1, room / width) : 1;
   const fitted = Math.ceil(height * fit);
   const highAt = (scale: number) =>
     Math.round(Math.max(fitted, Math.min(height * scale, window.innerHeight * TALLEST)));
