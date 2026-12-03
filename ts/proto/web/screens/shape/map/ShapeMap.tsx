@@ -12,7 +12,8 @@ import { edgeBox, edgeNames, fileBox, folds, hidden, mapBoxes } from "./mapBoxes
 
 // The shape as a map: files as cards in columns, each left of what it uses, with a curved line
 // from each name to what it uses and the names of other plans and outside the code at the edge.
-// Where the columns are wider than the room, they wrap into bands one under another.
+// Where the columns are wider than the room, they stand in bands one under another, and a line
+// between bands runs beside the files it joins.
 export function ShapeMap() {
   const { graph, plan, pick, step, lit } = useShape();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
