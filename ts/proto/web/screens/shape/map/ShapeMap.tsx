@@ -3,7 +3,7 @@ import { useLaidOut } from "../boxes/useLaidOut.ts";
 import { inStep, useShape } from "../context.ts";
 import { press } from "../press.ts";
 import { MapEdge, MapFile } from "./MapBox.tsx";
-import { edgeBox, edgeNames, fileBox, folds, type MapLink, mapBoxes } from "./mapBoxes.ts";
+import { edgeBox, edgeNames, fileBox, folds, hidden, type MapLink, mapBoxes } from "./mapBoxes.ts";
 
 // The shape as a map: files as cards in columns, each left of what it uses, with a curved line
 // from each name to what it uses and the names of other plans and outside the code at the edge.
@@ -11,7 +11,7 @@ export function ShapeMap() {
   const { graph, pick, setPick, step } = useShape();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const picked = pick?.kind === "name" ? pick.key : null;
-  const { boxes, links } = useMemo(() => mapBoxes(graph, open, picked), [graph, open, picked]);
+  const { boxes, links } = useMemo(() => mapBoxes(graph, open), [graph, open]);
   const { laid, error } = useLaidOut(boxes, links);
   const folded = folds(graph);
   if (error) return <p class="meta">The map was not drawn: {error}</p>;
@@ -43,7 +43,7 @@ export function ShapeMap() {
         <svg width={laid.width} height={laid.height} aria-label="Map of the shape">
           {links.map((link) => {
             const d = laid.paths.get(link.id);
-            if (!d) return null;
+            if (!d || link.lines.every((line) => hidden(graph, line, picked))) return null;
             const state = lineState(link);
             const first = link.lines[0];
             return (

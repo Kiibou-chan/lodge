@@ -30,8 +30,9 @@ const widthFor = (texts: readonly string[]) =>
     Math.min(300, Math.max(150, Math.max(...texts.map((text) => text.length)) * CHAR + 48)),
   );
 
-// A line to a hub is drawn only while the hub or the name it comes from is picked.
-const hidden = (graph: ShapeGraph, line: Line, picked: string | null) =>
+// A line to a hub is drawn only while the hub or the name it comes from is picked. It is laid out
+// all the same, so that picking moves nothing.
+export const hidden = (graph: ShapeGraph, line: Line, picked: string | null) =>
   graph.hubs.has(line.to) && picked !== line.to && picked !== line.from;
 
 // The names at the edge that a line of the map reaches; one that only a field's type names is left
@@ -42,7 +43,6 @@ export const edgeNames = (graph: ShapeGraph) =>
 export function mapBoxes(
   graph: ShapeGraph,
   open: ReadonlySet<string>,
-  picked: string | null,
 ): { readonly boxes: readonly Box[]; readonly links: readonly MapLink[] } {
   const folded = folds(graph);
   const shut = (path: string) => folded && !open.has(path);
@@ -77,7 +77,6 @@ export function mapBoxes(
   };
   const links = new Map<string, { from: End; to: End; lines: Line[] }>();
   for (const line of graph.lines) {
-    if (hidden(graph, line, picked)) continue;
     const from = endOf(line.from);
     const to = endOf(line.to);
     const id = from.row === null && to.row === null ? `${from.box}>${to.box}` : line.key;
