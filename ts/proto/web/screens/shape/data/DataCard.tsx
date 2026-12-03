@@ -22,9 +22,16 @@ const pillOf = (name: Name) =>
 export function DataCard({ name, height }: { readonly name: Name; readonly height: number }) {
   const { graph, pick, setPick } = useShape();
   const picked = pick?.kind === "name" && pick.key === name.key;
-  const lines = new Set(
-    graph.held.filter((line) => line.from === name.key).map((line) => line.field),
+  const lines = new Map(
+    graph.held
+      .filter((line) => line.from === name.key)
+      .map((line) => [line.field, graph.names.get(line.to)?.bare ?? line.to]),
   );
+  // A type that names a thing as path:name or plan:path:name shows the thing's bare name.
+  const typeText = (field: string, type: string) => {
+    const bare = lines.get(field);
+    return bare === undefined ? type : type.replace(/[\w.-]+:[^\s,]+/, bare);
+  };
   const pill = pillOf(name);
   return (
     <foreignObject width={CARD_WIDTH} height={height}>
@@ -55,7 +62,7 @@ export function DataCard({ name, height }: { readonly name: Name; readonly heigh
                 <code>{field.name}</code>
                 {field.type && (
                   <span class="data-type" data-line={lines.has(field.name) || undefined}>
-                    {field.type}
+                    {typeText(field.name, field.type)}
                   </span>
                 )}
                 {name.state === "changed" && field.state && (

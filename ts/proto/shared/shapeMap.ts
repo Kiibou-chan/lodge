@@ -75,7 +75,7 @@ const HOWS = ["uses", "takes", "returns"] as const;
 
 // The order of files from user to used: a ring of files is cut at the first line that closes it,
 // and each file then stands one column right of the furthest file that uses it.
-function columnsOf(paths: readonly string[], edges: readonly (readonly [string, string])[]) {
+export function columnsOf(paths: readonly string[], edges: readonly (readonly [string, string])[]) {
   const out = new Map(paths.map((path) => [path, [] as string[]]));
   for (const [from, to] of edges) if (from !== to) out.get(from)?.push(to);
   const state = new Map<string, "open" | "done">();

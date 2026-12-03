@@ -31,15 +31,18 @@ export interface Laid {
   readonly paths: ReadonlyMap<string, string>;
 }
 
+// How far a line between two rows of one box reaches out to its left, at most.
+const SIDE = 24;
 const OPTIONS = {
   "elk.algorithm": "layered",
   "elk.direction": "RIGHT",
   "elk.edgeRouting": "SPLINES",
   // A line that runs against the order the boxes are given in is the one turned round.
   "elk.layered.cycleBreaking.strategy": "MODEL_ORDER",
+  "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
   "elk.spacing.nodeNode": "28",
   "elk.layered.spacing.nodeNodeBetweenLayers": "72",
-  "elk.padding": "[top=12,left=12,bottom=12,right=12]",
+  "elk.padding": `[top=12,left=${12 + SIDE},bottom=12,right=12]`,
 };
 
 let elk: Promise<Elk> | null = null;
@@ -106,8 +109,24 @@ function pathOf(edge: ElkEdge): string {
     .join(" ");
 }
 
-// Lays out the boxes, given in the order from left to right that the lines should follow.
+// A line between two rows of one box, as a bracket on the box's left side.
+function bracketOf(box: Box, at: { x: number; y: number }, link: Link): string {
+  const top = at.y + middle(box, link.from.row);
+  const bottom = at.y + middle(box, link.to.row);
+  const out = Math.min(SIDE, 8 + Math.abs(bottom - top) / 6);
+  const f = (n: number) => n.toFixed(1);
+  return `M ${f(at.x)} ${f(top)} C ${f(at.x - out)} ${f(top)}, ${f(at.x - out)} ${f(bottom)}, ${f(at.x)} ${f(bottom)}`;
+}
+
+// Lays out the boxes. Where boxes have columns, a line to a box in the same column or one further
+// left leaves its box on the left and enters the other on the right, so that it runs backwards
+// between the columns instead of round the whole drawing.
 export async function layOut(boxes: readonly Box[], links: readonly Link[]): Promise<Laid> {
+  const byId = new Map(boxes.map((box) => [box.id, box]));
+  const back = (link: Link) =>
+    (byId.get(link.to.box)?.column ?? Number.POSITIVE_INFINITY) <=
+    (byId.get(link.from.box)?.column ?? Number.NEGATIVE_INFINITY);
+  const across = links.filter((link) => link.from.box !== link.to.box);
   const graph = await (await loaded()).layout({
     id: "root",
     layoutOptions: {
@@ -115,18 +134,21 @@ export async function layOut(boxes: readonly Box[], links: readonly Link[]): Pro
       "elk.partitioning.activate": String(boxes.some((box) => box.column !== undefined)),
     },
     children: boxes.map(nodeOf),
-    edges: links.map((link) => ({
+    edges: across.map((link) => ({
       id: link.id,
-      sources: [portId(link.from, "out")],
-      targets: [portId(link.to, "in")],
+      sources: [portId(link.from, back(link) ? "in" : "out")],
+      targets: [portId(link.to, back(link) ? "out" : "in")],
     })),
   });
-  return {
-    width: graph.width ?? 0,
-    height: graph.height ?? 0,
-    at: new Map(
-      (graph.children ?? []).map((node) => [node.id, { x: node.x ?? 0, y: node.y ?? 0 }]),
-    ),
-    paths: new Map((graph.edges ?? []).map((edge) => [edge.id, pathOf(edge)])),
-  };
+  const at = new Map(
+    (graph.children ?? []).map((node) => [node.id, { x: node.x ?? 0, y: node.y ?? 0 }]),
+  );
+  const paths = new Map((graph.edges ?? []).map((edge) => [edge.id, pathOf(edge)]));
+  for (const link of links) {
+    const box = byId.get(link.from.box);
+    const place = at.get(link.from.box);
+    if (link.from.box === link.to.box && box && place)
+      paths.set(link.id, bracketOf(box, place, link));
+  }
+  return { width: graph.width ?? 0, height: graph.height ?? 0, at, paths };
 }

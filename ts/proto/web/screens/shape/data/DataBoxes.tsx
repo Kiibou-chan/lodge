@@ -1,6 +1,6 @@
 import { useMemo } from "preact/hooks";
 import { dataNames } from "../../../../shared/shapeData.ts";
-import type { Name, ShapeGraph } from "../../../../shared/shapeMap.ts";
+import { columnsOf, type Name, type ShapeGraph } from "../../../../shared/shapeMap.ts";
 import { shapeFindings } from "../../../../shared/shapePaths.ts";
 import { bareName } from "../../../../shared/shapeRefs.ts";
 import { listed } from "../../../parts/count.ts";
@@ -22,6 +22,30 @@ function structures(graph: ShapeGraph): readonly Name[] {
   return [...data, ...new Map(held.map((name) => [name.key, name])).values()];
 }
 
+// Each card's column: a structure stands left of what it holds, and one that refers to another by
+// its ID does not move it. Cards without a line fill the columns in turn, at least two of them.
+function columnsFor(names: readonly Name[], links: readonly Link[], graph: ShapeGraph) {
+  const holds = links.flatMap((link) => {
+    const line = graph.held[Number(link.id)];
+    return line && line.how !== "id" ? [[link.from.box, link.to.box] as const] : [];
+  });
+  const column = columnsOf(
+    names.map((name) => name.key),
+    holds,
+  );
+  const linked = new Set(links.flatMap((link) => [link.from.box, link.to.box]));
+  const lone = names.filter((name) => !linked.has(name.key));
+  const wide = Math.max(
+    2,
+    Math.ceil(Math.sqrt(lone.length)),
+    ...[...linked].map((key) => (column.get(key) ?? 0) + 1),
+  );
+  lone.forEach((name, at) => {
+    column.set(name.key, at % wide);
+  });
+  return column;
+}
+
 // The data structures of the shape as cards, with a curved line from each field that holds or
 // names another structure to that structure's head.
 export function DataBoxes() {
@@ -29,12 +53,6 @@ export function DataBoxes() {
   const names = useMemo(() => structures(graph), [graph]);
   const { boxes, links } = useMemo(() => {
     const shown = new Set(names.map((name) => name.key));
-    const boxes: Box[] = names.map((name) => ({
-      id: name.key,
-      width: CARD_WIDTH,
-      head: headOf(name),
-      rows: name.fields.map(() => FIELD),
-    }));
     const links: (Link & { readonly id: string })[] = graph.held.flatMap((line, at) => {
       const from = graph.names.get(line.from);
       const row = from?.fields.findIndex((field) => field.name === line.field) ?? -1;
@@ -42,13 +60,23 @@ export function DataBoxes() {
         ? [{ id: String(at), from: { box: line.from, row }, to: { box: line.to, row: null } }]
         : [];
     });
+    const column = columnsFor(names, links, graph);
+    const boxes: Box[] = names.map((name) => ({
+      id: name.key,
+      width: CARD_WIDTH,
+      head: headOf(name),
+      rows: name.fields.map(() => FIELD),
+      column: column.get(name.key) ?? 0,
+    }));
     return { boxes, links };
   }, [graph, names]);
   const { laid, error } = useLaidOut(boxes, links);
   if (error) return <p class="meta">The data structures were not drawn: {error}</p>;
   if (!laid) return <p class="meta">Drawing the data structures…</p>;
   const dot = `data-dot-${plan.of}`;
-  const ids = graph.held.some((line) => line.how === "id");
+  const drawn = links.map((link) => graph.held[Number(link.id)]?.how);
+  const ids = drawn.includes("id");
+  const holds = drawn.some((how) => how !== undefined && how !== "id");
   const unused = shapeFindings(plan, graph).data;
   return (
     <div class="shape-map">
@@ -103,21 +131,26 @@ export function DataBoxes() {
           })}
         </svg>
       </div>
-      <p class="meta shape-legend">
-        <svg width="28" height="8" aria-hidden="true">
-          <path class="legend-holds" d="M 0 4 H 28" />
-        </svg>{" "}
-        Holds it
-        {ids && (
-          <>
-            {" "}
-            <svg width="28" height="8" aria-hidden="true">
-              <path class="legend-id" d="M 0 4 H 28" />
-            </svg>{" "}
-            Refers to it by its ID
-          </>
-        )}
-      </p>
+      {(holds || ids) && (
+        <p class="meta shape-legend">
+          {holds && (
+            <>
+              <svg width="28" height="8" aria-hidden="true">
+                <path class="legend-holds" d="M 0 4 H 28" />
+              </svg>{" "}
+              Holds it{" "}
+            </>
+          )}
+          {ids && (
+            <>
+              <svg width="28" height="8" aria-hidden="true">
+                <path class="legend-id" d="M 0 4 H 28" />
+              </svg>{" "}
+              Refers to it by its ID
+            </>
+          )}
+        </p>
+      )}
       {unused.length > 0 && (
         <p class="meta">
           No name takes, returns, or holds {listed(unused.map((name) => bareName(name.name)))}.
