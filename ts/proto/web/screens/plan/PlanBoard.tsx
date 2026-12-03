@@ -8,11 +8,11 @@ import {
   startBuilding,
   stopBuilding,
 } from "../../api/builds.ts";
-import { Age } from "../../parts/Age.tsx";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { StepBar } from "../../parts/RunSteps.tsx";
+import { clock, stamp } from "../../parts/stamp.ts";
 import { chatPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { ChatView } from "../chat/view.ts";
@@ -160,7 +160,10 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
           {here ? (
             <>
               <span data-tone="go">
-                A builder is working on “{here.name}” · <Age at={running?.since ?? ""} />
+                A builder has been working on “{here.name}” since{" "}
+                <time dateTime={running?.since} title={stamp(running?.since ?? "")}>
+                  {clock(running?.since ?? "")}
+                </time>
               </span>
               <Button
                 disabled={action.pending}

@@ -63,6 +63,12 @@ export function planWords(planning: Planning, plan: Plan): { text: string; tone?
   if (run?.next?.state === "waits")
     return { text: `${taskName(run.next)} waits for you`, tone: "start" };
   if (run?.paused && run.next !== null) return { text: "Planning paused" };
-  if (run && run.next !== null && built === 0) return { text: "Being planned" };
-  return { text: `${built} of ${going} steps built` };
+  // A step that waits for her look is built, and says so beside the count.
+  const looks = steps.filter((step) => step.state === "look").length;
+  if (run && run.next !== null && built + looks === 0) return { text: "Being planned" };
+  if (looks === 0) return { text: `${built} of ${going} steps built` };
+  return {
+    text: `${built + looks} of ${going} steps built, ${looks} ${looks === 1 ? "waits" : "wait"} for your look`,
+    tone: "question",
+  };
 }
