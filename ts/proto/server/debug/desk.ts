@@ -34,6 +34,8 @@ export function debugDesk(keep: DebugKeep, now: () => string = () => new Date().
       const project = about.getStore();
       if (project !== undefined) note(project, noted);
     },
+    // The project of the operation that runs; null outside one.
+    here: (): string | null => about.getStore() ?? null,
     // Runs an operation as one about a project's chat.
     within: <T>(project: string | null, run: () => T): T =>
       project === null ? run() : about.run(project, run),

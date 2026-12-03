@@ -1,0 +1,174 @@
+// The settings that say how a run is done, and who decides the detail questions of each area:
+// read with what each scope inherits, set or cleared one at a time.
+import {
+  ADDED_OWNER,
+  AREA_PREFIX,
+  type Area,
+  areaKey,
+  BUILT_IN_AREAS,
+  DEFAULT_OWNERS,
+  type OwnedArea,
+  type Owner,
+} from "../../shared/areas.ts";
+import type { Listed } from "../../shared/planCalls.ts";
+import {
+  EFFORTS,
+  effortKey,
+  MODELS,
+  modelKey,
+  type Ran,
+  SESSION_KINDS,
+  type SessionKind,
+  type Setting,
+  SUGGESTION_USES,
+  SUGGESTIONS_KEY,
+} from "../../shared/sessions.ts";
+import { chainOf, type Place, scopeKey, settingAlong } from "./chain.ts";
+import type { KeptSettings } from "./keep.ts";
+
+interface Deps {
+  readonly kept: KeptSettings;
+  readonly save: (settings: KeptSettings) => Promise<void>;
+  // A project's chat, which says where a plan or a row stands.
+  readonly events: (project: string) => readonly Listed[];
+  // What holds where no scope sets a key.
+  readonly fallback: (key: string) => string | null;
+}
+type Body = Readonly<Record<string, unknown>>;
+const OWNERS: readonly Owner[] = ["author", "session"];
+const DEFAULT_USE = "use";
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, "-")
+    .replace(/^-|-$/gu, "");
+
+// The values a key takes; null for a key there is not.
+function choicesOf(key: string): readonly string[] | null {
+  if (key === SUGGESTIONS_KEY) return SUGGESTION_USES;
+  if (key.startsWith(AREA_PREFIX)) return OWNERS;
+  for (const kind of SESSION_KINDS) {
+    if (key === modelKey(kind)) return MODELS;
+    if (key === effortKey(kind)) return EFFORTS;
+  }
+  return null;
+}
+const sessionKeys = (kinds: readonly SessionKind[]) =>
+  kinds.flatMap((kind) => [modelKey(kind), effortKey(kind)]);
+// The keys a scope can set: a row says how it is built, a plan how it is planned and built.
+function keysAt(place: Place): readonly string[] {
+  if (place.row !== undefined) return sessionKeys(["building"]);
+  if (place.plan !== undefined) return sessionKeys(["planning", "building"]);
+  return [...sessionKeys(SESSION_KINDS), SUGGESTIONS_KEY];
+}
+const placeIn = (body: Body): Place => ({
+  project: typeof body["project"] === "string" ? body["project"] : null,
+  plan: typeof body["plan"] === "string" ? body["plan"] : undefined,
+  row: typeof body["row"] === "string" ? body["row"] : undefined,
+});
+
+export function settingDesk({ kept, save, events, fallback }: Deps) {
+  let settings = kept;
+  const linksOf = (place: Place) => {
+    const use =
+      place.row === undefined
+        ? DEFAULT_USE
+        : settingOf(SUGGESTIONS_KEY, { project: place.project }).value;
+    return chainOf(place, place.project === null ? [] : events(place.project), use === "use");
+  };
+  const defaultOwner = (id: string) =>
+    DEFAULT_OWNERS[id] ?? (id.startsWith("a-") ? ADDED_OWNER : "session");
+  const fallbackOf = (key: string) =>
+    key.startsWith(AREA_PREFIX) ? defaultOwner(key.slice(AREA_PREFIX.length)) : fallback(key);
+  // The value of a key at a place, and where it came from.
+  const settingOf = (key: string, place: Place): Setting =>
+    settingAlong(settings, key, linksOf(place), fallbackOf(key));
+  // What would hold at a place if it set nothing itself.
+  const aboveOf = (key: string, place: Place): Setting =>
+    settingAlong(settings, key, linksOf(place).slice(1), fallbackOf(key));
+  const ownOf = (key: string, place: Place) => settings.values[scopeKey(place)]?.[key] ?? null;
+  const areaList = (project: string | null): readonly Area[] => [
+    ...BUILT_IN_AREAS,
+    ...(settings.areas["all"] ?? []),
+    ...(project === null ? [] : (settings.areas[project] ?? [])),
+  ];
+  // The areas of a project with who decides each one's questions.
+  const areasOf = (project: string | null): readonly OwnedArea[] =>
+    areaList(project).map((area) => ({
+      ...area,
+      owner: settingOf(areaKey(area.id), { project }).value as Owner,
+      added: area.id.startsWith("a-"),
+    }));
+  const write = async (next: KeptSettings) => {
+    settings = next;
+    await save(settings);
+  };
+  const set = async (body: Body) => {
+    const place = placeIn(body);
+    const key = String(body["key"]);
+    const choices = choicesOf(key);
+    const here = key.startsWith(AREA_PREFIX)
+      ? place.plan === undefined &&
+        place.row === undefined &&
+        areaList(place.project).some((area) => areaKey(area.id) === key)
+      : keysAt(place).includes(key);
+    if (choices === null || !here) throw new Error(`No setting “${key}” is set here.`);
+    const value = body["value"];
+    if (value !== null && !choices.includes(String(value)))
+      throw new Error(`“${String(value)}” is not a value of this setting: ${choices.join(", ")}.`);
+    const scope = scopeKey(place);
+    const { [key]: _gone, ...rest } = settings.values[scope] ?? {};
+    await write({
+      ...settings,
+      values: {
+        ...settings.values,
+        [scope]: value === null ? rest : { ...rest, [key]: String(value) },
+      },
+    });
+  };
+  const addArea = async (body: Body) => {
+    const project = placeIn(body).project;
+    const name = typeof body["name"] === "string" ? body["name"].trim() : "";
+    if (name === "") throw new Error("Write the area's name, and add it again.");
+    const id = `a-${slug(name)}`;
+    if (areaList(project).some((area) => area.id === id || area.name === name))
+      throw new Error(`An area “${name}” is there already.`);
+    const at = project ?? "all";
+    const what = typeof body["what"] === "string" ? body["what"].trim() : "";
+    await write({
+      ...settings,
+      areas: { ...settings.areas, [at]: [...(settings.areas[at] ?? []), { id, name, what }] },
+    });
+  };
+  const read = (place: Place) => ({
+    values: Object.fromEntries(
+      keysAt(place).map((key) => [key, { own: ownOf(key, place), above: aboveOf(key, place) }]),
+    ),
+    areas:
+      place.plan === undefined && place.row === undefined
+        ? areasOf(place.project).map((area) => ({
+            ...area,
+            own: ownOf(areaKey(area.id), place),
+            above: aboveOf(areaKey(area.id), place),
+          }))
+        : [],
+  });
+  return {
+    settingOf,
+    areasOf,
+    // What a session of a kind runs with at a place.
+    ranWith(kind: SessionKind, place: Place): Ran {
+      return {
+        model: settingOf(modelKey(kind), place).value ?? "sonnet",
+        effort: settingOf(effortKey(kind), place).value,
+      };
+    },
+    async answer(operation: string, body: Body): Promise<unknown> {
+      if (operation === "settings-read") return read(placeIn(body));
+      if (operation === "setting-set") await set(body);
+      else if (operation === "area-add") await addArea(body);
+      else return undefined;
+      return read(placeIn(body));
+    },
+  };
+}

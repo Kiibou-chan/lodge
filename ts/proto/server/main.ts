@@ -19,6 +19,7 @@ import { optionDesk } from "./options/desk.ts";
 import { optionKeep } from "./options/keep.ts";
 import { preferenceDesk } from "./preferences/desk.ts";
 import { preferenceKeep } from "./preferences/keep.ts";
+import { questionRuleDesk } from "./questions/rule.ts";
 import { sampleDesk } from "./samples.ts";
 import { sectionDesk } from "./sections/desk.ts";
 import { sectionKeep } from "./sections/keep.ts";
@@ -26,6 +27,7 @@ import { seedProject } from "./seed/agent.ts";
 import { seed } from "./seed/index.ts";
 import { sessionDesk } from "./sessions/desk.ts";
 import { runAsSession } from "./sessions/runs.ts";
+import { sessionSettings } from "./settings/sessions.ts";
 import { openWorld } from "./world.ts";
 import { writingDesk } from "./writing/desk.ts";
 
@@ -42,10 +44,11 @@ const standIn = process.env["LODGE_PROTO_ASK"];
 const debug = debugDesk(debugKeep);
 const checked = (asked: Parameters<Parameters<typeof noting>[1]>[0]) =>
   debug.noteHere({ kind: "check", ...asked });
+const settings = await sessionSettings((project) => chats.events(project));
 const checkAsk = standIn
   ? noting(askCommand(standIn.split(" ")), checked)
   : process.env["LODGE_PROTO_SESSION"] === "claude"
-    ? askClaude(checked)
+    ? askClaude(checked, () => settings.ranWith("checks", { project: debug.here() }))
     : null;
 const live = process.env["LODGE_PROTO_SESSION"] === "claude";
 const preferences = preferenceDesk({
@@ -136,7 +139,18 @@ const chats = chatDesk(
             const list = thread === null && options.on("askList");
             const more =
               preferenceText(project) + (files ? FOLDER_TEXT : "") + (list ? LIST_TEXT : "");
-            return runTurn(project, input, from, { more, files, list, note, thread }, heard);
+            const ran = settings.ranWith(thread === null ? "chat" : "planning", {
+              project,
+              plan: thread ?? undefined,
+            });
+            const told = thread === null ? note : note + settings.planNote(project);
+            return runTurn(
+              project,
+              input,
+              from,
+              { more, files, list, note: told, thread, ran },
+              heard,
+            );
           },
         }
       : {}),
@@ -170,7 +184,9 @@ const builds = buildDesk({
   },
   label: (project) => marks.label(project) ?? project,
   live,
+  ran: (project, step) => settings.ranWith("building", { project, row: step.id }),
 });
+const questionRules = questionRuleDesk({ events: chats.events, keepAsRule: undefined });
 for (const project of chats.projects()) builds.settle(project);
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
@@ -249,6 +265,8 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     marks.answer(operation, body) ??
     (await preferences.answer(operation, body)) ??
     (await options.answer(operation, body)) ??
+    (await settings.answer(operation, body)) ??
+    (await questionRules.answer(operation, body)) ??
     (await debug.answer(operation, body)) ??
     (await folders.answer(operation, body)) ??
     (await builds.answer(operation, body)) ??

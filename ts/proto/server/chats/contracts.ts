@@ -2,6 +2,7 @@
 // the code for a plan's steps, and the decisions it notes in either or in a plan.
 import type { ContractLine, Elsewhere, ShapeFile } from "../../shared/planCalls.ts";
 import { type Plan, planningOf, planOn, stepsOf } from "../../shared/plans.ts";
+import { decidedQuestion, questionsTooEarly, waysIn } from "../questions/calls.ts";
 import type { ChatLog } from "./log.ts";
 import { planOf } from "./planning.ts";
 import { partOf, recordsOf } from "./roadmap.ts";
@@ -135,10 +136,9 @@ export function contractCall(log: ChatLog, body: Body): unknown {
         (!Array.isArray(touches) || touches.some((row) => !rows.has(String(row))))
       )
         throw new Error('"touches" names the rows that depend on the decision, by their IDs');
-      const dropped = listIn(body, "dropped", "decide").map((way) => ({
-        text: textIn(way, "text", "a way in dropped"),
-        why: textIn(way, "why", "a way in dropped"),
-      }));
+      const dropped = waysIn(body, "dropped", "decide");
+      const question =
+        body["question"] == null ? undefined : decidedQuestion(log, of, body["question"]);
       const made = log.put({
         ...call,
         tool: "decide",
@@ -148,6 +148,7 @@ export function contractCall(log: ChatLog, body: Body): unknown {
         why: textIn(body, "why", "decide"),
         ...(touches !== undefined ? { touches: touches as string[] } : {}),
         ...(dropped.length > 0 ? { dropped } : {}),
+        ...(question !== undefined ? { question } : {}),
       });
       return { decision: made.id };
     }
@@ -167,6 +168,8 @@ export function proposeContract(log: ChatLog, body: Body) {
         ? `the author has not started the plan of “${thing.name}”: a part's contract is proposed when she plans the part, and until then it stands as you wrote it`
         : `the subpart “${thing.name}” has no plan yet: its contract is proposed once the plan it is in has its go`,
     );
+  const early = questionsTooEarly(log, plan.of);
+  if (early !== null) throw new Error(early);
   const contract = contracts.get(thing.id) ?? plan.contract;
   if (contract.lines.length === 0)
     throw new Error(`“${thing.name}” has no contract yet: write it with contract first`);

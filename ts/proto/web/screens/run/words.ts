@@ -19,6 +19,7 @@ export const LEVEL_WORDS = {
   contract: "Contract",
   plan: "Plan",
   shape: "Shape of the code",
+  questions: "Detail questions",
 } as const;
 
 // Whether a plan is of a part or of a subpart, as a sentence names it.

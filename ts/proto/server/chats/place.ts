@@ -20,6 +20,8 @@ const PLAN_ONLY: readonly string[] = [
   "shape",
   "decide",
   "plan-read",
+  "question",
+  "questions-ready",
 ];
 const GATED: readonly string[] = ["contract", "plan", "shape"];
 

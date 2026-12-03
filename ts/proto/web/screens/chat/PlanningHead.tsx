@@ -4,6 +4,7 @@ import { planOn } from "../../../shared/plans.ts";
 import { count } from "../../parts/count.ts";
 import { planPagePath } from "../../parts/taskPaths.ts";
 import { PlanBoard } from "../plan/PlanBoard.tsx";
+import { QuestionList } from "../questions/QuestionList.tsx";
 import { HoldChips, NeedsLine } from "../run/Needs.tsx";
 import { RunCard } from "../run/RunCard.tsx";
 import type { ChatView } from "./view.ts";
@@ -39,6 +40,7 @@ export function PlanningHead({ chat, of, onChanged }: Props) {
         <HoldChips planning={planning} of={of} />
       </p>
       <RunCard chat={chat} of={of} onChanged={onChanged} />
+      <QuestionList project={project} planning={planning} of={of} onChanged={onChanged} />
       {rows.length > 0 && plan.proposal === null && (
         <PlanBoard project={project} planning={planning} plan={plan} onChanged={onChanged} bare />
       )}

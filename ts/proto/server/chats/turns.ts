@@ -131,6 +131,7 @@ export function chatTurns(deps: Deps) {
     real.delete(log.key);
     await deps.ended?.(log);
     ends(log.key);
+    log.put({ kind: "call", by: "session", tool: "ran", ...turn.ran });
     if (failed !== null) deps.traced?.(log.project, { kind: "failed", text: failed });
     if (failed !== null)
       says(log, `The session did not reply: ${failed}\nSend your message again.`);

@@ -10,6 +10,7 @@ import {
   type Step,
   stepsOf,
 } from "../../shared/plans.ts";
+import type { Ran } from "../../shared/sessions.ts";
 import type { ChatEvent, Fresh } from "../chats/types.ts";
 import { type BuildRun, runBuild } from "./runner.ts";
 
@@ -24,6 +25,8 @@ interface Deps {
   readonly label: (project: string) => string;
   // Whether builders are real here; without it nothing can be built.
   readonly live: boolean;
+  // The model and effort a step is built with; the builder's own default without it.
+  readonly ran?: (project: string, step: Step) => Ran;
 }
 interface Running {
   readonly step: string;
@@ -121,11 +124,17 @@ export function buildDesk(deps: Deps) {
       run: null,
     };
     running.set(project, now);
-    deps.note(project, { ...builder, tool: "build", step: step.id });
+    const ran = deps.ran?.(project, step);
+    deps.note(project, { ...builder, tool: "build", step: step.id, ...(ran ? { ran } : {}) });
     const brief = await briefOf(deps, project, plans(project), step);
-    const run = await runBuild(folder, brief, (status) => {
-      now.status = status;
-    });
+    const run = await runBuild(
+      folder,
+      brief,
+      (status) => {
+        now.status = status;
+      },
+      ran,
+    );
     now.run = run;
     void run.ended.then((ended) => {
       // A builder that was stopped or rewound away is no longer the one that runs.

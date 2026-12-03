@@ -52,6 +52,26 @@ const ENTRIES: Property = {
     additionalProperties: false,
   },
 };
+const WAYS: Property = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: { text: TEXT, why: TEXT },
+    required: ["text", "why"],
+    additionalProperties: false,
+  },
+};
+const SUGGESTS: Property = {
+  type: "object",
+  description: "The model and the effort you suggest for building this row, with why.",
+  properties: {
+    model: { type: "string", enum: ["haiku", "sonnet", "opus"] },
+    effort: { type: "string", enum: ["low", "medium", "high", "xhigh", "max"] },
+    why: TEXT,
+  },
+  required: ["why"],
+  additionalProperties: false,
+};
 const EXTENDS: Property = {
   type: ["string", "null"],
   description:
@@ -178,7 +198,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       about: {
         type: "string",
         description:
-          "The ID of the record of this chat that waits for the author after a check, or of the part of the proposed roadmap that a check still finds something about, where this point asks her about it.",
+          "The ID of the record of this chat that waits for the author after a check, or of the part of the proposed roadmap that a check still finds something about, or of a detail question she decides, where this point asks her about it.",
       },
       preference: PREFERENCE,
     },
@@ -277,8 +297,30 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       "step",
       "Names one row of a plan: a step that is built directly, or with sub a subpart.",
       { of: TEXT, name: TEXT, text: TEXT },
-      { shows: TEXT, sub: FLAG, records: TEXTS, needs: NEEDS, look: FLAG, lines: LINES },
+      {
+        shows: TEXT,
+        sub: FLAG,
+        records: TEXTS,
+        needs: NEEDS,
+        look: FLAG,
+        lines: LINES,
+        suggests: SUGGESTS,
+      },
     ),
+    where: "plan",
+  },
+  {
+    ...tool(
+      "question",
+      "Names one detail question of a plan, with the ways to answer it and the one you would pick.",
+      { of: TEXT, area: TEXT, text: TEXT, ways: WAYS, pick: { type: "integer", minimum: 0 } },
+    ),
+    where: "plan",
+  },
+  {
+    ...tool("questions-ready", "Says that the list of a plan's detail questions is complete.", {
+      of: TEXT,
+    }),
     where: "plan",
   },
   {
@@ -318,19 +360,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
         text: TEXT,
         why: TEXT,
       },
-      {
-        touches: TEXTS,
-        dropped: {
-          type: "array",
-          description: "The ways you considered and did not take, each with why not.",
-          items: {
-            type: "object",
-            properties: { text: TEXT, why: TEXT },
-            required: ["text", "why"],
-            additionalProperties: false,
-          },
-        },
-      },
+      { touches: TEXTS, dropped: WAYS, question: TEXT },
     ),
     where: "plan",
   },
@@ -355,6 +385,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
         needs: NEEDS,
         look: FLAG,
         lines: LINES,
+        suggests: SUGGESTS,
       },
     ),
     where: "plan",

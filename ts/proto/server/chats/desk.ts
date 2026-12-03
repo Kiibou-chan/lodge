@@ -6,6 +6,7 @@ import { planningOf } from "../../shared/plans.ts";
 import { runOf } from "../../shared/run.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Followed } from "../preferences/types.ts";
+import { questionAct } from "../questions/calls.ts";
 import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { sessionCalls } from "./calls.ts";
@@ -218,7 +219,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       if (next?.state !== "doing") continue;
       const log = threadOf(base, plan.of);
       if (turns.status(log.key) !== undefined) continue;
-      const written = next.level === "plan" ? plan.steps.length > 0 : plan[next.level].state;
+      const written =
+        next.level === "plan"
+          ? plan.steps.length > 0
+          : next.level === "questions"
+            ? planning.questions(plan.of).stage
+            : plan[next.level].state;
       const state = `${next.level}:${written}`;
       if (tried.get(log.key) === state) continue;
       tried.set(log.key, state);
@@ -533,6 +539,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       }
       default:
         return (
+          questionAct(at, operation, body, hears) ??
           offerAct(log, operation, body, deps.preferences?.add) ??
           roadmapAct(log, deps.seeders.get(log.project), operation, body)
         );
@@ -545,6 +552,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     const threadOfEvent = (id: unknown) =>
       log.events.find((event) => event.id === id)?.thread ?? null;
     if (operation === "chat-act") return [threadOfEvent(body["item"])];
+    if (operation === "chat-question-sort" || operation === "chat-questions-confirm")
+      return [typeof body["thread"] === "string" ? body["thread"] : null];
     if (operation === "chat-respond")
       return (body["answers"] as Answer[]).map((answer) => threadOfEvent(answer.point));
     return everyThread(log);

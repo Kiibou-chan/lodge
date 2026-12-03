@@ -1,4 +1,4 @@
-import { SpellCheck, Tag, Workflow } from "lucide-preact";
+import { SlidersHorizontal, SpellCheck, Tag, Workflow } from "lucide-preact";
 import { Link } from "wouter-preact";
 import { PREFERENCES_PATH, PreferenceIcon } from "../../parts/preferences.ts";
 import { labelOf } from "../../state/marks.ts";
@@ -8,6 +8,7 @@ import { FolderEditor } from "./FolderEditor.tsx";
 import { MarkEditor } from "./MarkEditor.tsx";
 import { NameEditor } from "./NameEditor.tsx";
 import { PreferenceSettings } from "./PreferenceSettings.tsx";
+import { SESSIONS_PATH, SessionSettings } from "./SessionSettings.tsx";
 
 const TABS = [
   {
@@ -23,6 +24,13 @@ const TABS = [
     what: "How sessions work with you",
     path: PREFERENCES_PATH,
     icon: PreferenceIcon,
+  },
+  {
+    id: "sessions",
+    label: "Sessions and areas",
+    what: "Models, effort, and which questions are yours",
+    path: SESSIONS_PATH,
+    icon: SlidersHorizontal,
   },
   {
     id: "rules",
@@ -101,6 +109,7 @@ export function SettingsScreen({ tab, rule }: Props) {
       </nav>
       {tab === "project" && <ProjectSettings />}
       {tab === "preferences" && <PreferenceSettings />}
+      {tab === "sessions" && <SessionSettings />}
       {tab === "rules" && <RulesScreen marked={rule} />}
       {tab === "workflow" && <WorkflowSettings />}
     </section>
