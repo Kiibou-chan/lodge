@@ -1053,6 +1053,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-03 14:39, on a builder that reads and writes files and has no shell: "it's quite problematic that a builder has no shell or anything. Builders need to be able to run freely and execute code and tests, etc."
 - 2026-12-03 14:37, after the planning chats were built, on what she wants to think about next; nothing of it is built or mocked:
   - On a plan: "I would like to think about what a plan actually has as data, and what I can see about that. What plan and build sessions report."
   - On her say in details: "Currently \"Only\" UI needs mocking, but maybe I want to talk through detail questions first and have an influence on that (as I do have opinions on things)."
