@@ -390,7 +390,19 @@ button.map-head:hover {
 
 .shape-paths {
   display: grid;
-  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  align-items: start;
+  gap: 0.7rem 1.2rem;
+}
+.shape-paths > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.shape-path {
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 .shape-path > header {
   display: flex;

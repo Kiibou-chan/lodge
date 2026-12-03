@@ -180,15 +180,21 @@ function planOf(boxes: readonly Box[], links: readonly Link[]): Plan {
   return plan;
 }
 
-// Lays out the boxes in their columns. A line between two rows of one column is a loop on the
-// left side of the column, for one box, or on its right, between two boxes.
-export async function layOut(boxes: readonly Box[], links: readonly Link[]): Promise<Laid> {
+// Lays out the boxes in their columns, wrapped into bands near the ratio `wrap` of width to
+// height where it is given. A line between two rows of one column is a loop on the left side of
+// the column, for one box, or on its right, between two boxes.
+export async function layOut(
+  boxes: readonly Box[],
+  links: readonly Link[],
+  wrap?: number,
+): Promise<Laid> {
   const plan = planOf(boxes, links);
   const laid = await elkLayOut({
     nodes: plan.nodes,
     edges: plan.edges,
     routing: "polyline",
     padding: { top: 12, left: 12 + SIDE, bottom: 12, right: 12 + SIDE },
+    ...(wrap === undefined ? {} : { wrap }),
   });
   const place = (id: string) => laid.nodes.get(id);
   const strokes: Stroke[] = plan.strokes.map((stroke) => ({

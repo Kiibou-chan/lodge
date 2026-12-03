@@ -135,22 +135,27 @@ function WholeBox({ needs }: { readonly needs: Lanes["whole"] }) {
 
 const WHOLE = "whole-plan";
 
-function Legend() {
+// The kinds of line drawn, and the mark of a line a row works on only in part where one is.
+function Legend({
+  kinds,
+  parts,
+}: {
+  readonly kinds: ReadonlySet<NeedOf>;
+  readonly parts: boolean;
+}) {
   return (
     <figcaption class="plan-legend">
-      <span>
-        Each row stands right of the rows it waits for; rows one above another can be built at the
-        same time.
-      </span>
-      {(Object.keys(NEED_WORDS) as NeedOf[]).map((of) => (
-        <span key={of} class="lanes-key">
-          <svg width="28" height="8" aria-hidden="true">
-            <path d="M 0 4 L 28 4" stroke-dasharray={DASH[of]} />
-          </svg>
-          {NEED_WORDS[of]}
-        </span>
-      ))}
-      <span>* only part of the line</span>
+      {(Object.keys(NEED_WORDS) as NeedOf[])
+        .filter((of) => kinds.has(of))
+        .map((of) => (
+          <span key={of} class="lanes-key">
+            <svg width="28" height="8" aria-hidden="true">
+              <path d="M 0 4 L 28 4" stroke-dasharray={DASH[of]} />
+            </svg>
+            {NEED_WORDS[of]}
+          </span>
+        ))}
+      {parts && <span>* only part of the line</span>}
     </figcaption>
   );
 }
@@ -158,7 +163,8 @@ function Legend() {
 // The rows laid out by what they wait for, by elkjs: from left to right, each row right of every
 // row it needs, and what the whole plan and single rows need of other parts at the left edge. A
 // line runs from what is needed to the row that needs it, round the cards between them; it says
-// its kind by its dashes. Downwards on a narrow screen.
+// its kind by its dashes. Downwards on a narrow screen. Nothing where no row needs anything, as
+// the rows' list says all the drawing would.
 export function StepLanes({
   planning,
   plan,
@@ -179,7 +185,7 @@ export function StepLanes({
     ...lanes.columns.flatMap((column) => column.map((card) => card.step.id)),
   ];
   const laid = useLaneLayout(area, frame, lanes, boxes);
-  if (plan.steps.length === 0) return null;
+  if (lanes.ties.length === 0) return null;
   const placed = (key: string) => {
     const at = laid?.at.get(key);
     return laid
@@ -259,7 +265,10 @@ export function StepLanes({
           {cards}
         </>
       )}
-      <Legend />
+      <Legend
+        kinds={new Set(lanes.ties.map((tie) => tie.of))}
+        parts={plan.steps.some((step) => step.lines.some(({ part }) => part !== undefined))}
+      />
     </figure>
   );
 }
