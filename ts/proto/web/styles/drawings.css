@@ -147,6 +147,56 @@
   display: grid;
   gap: 0.2rem;
 }
+/* One record's way: stations left to right on one rule, scrolling sideways where they do not fit. */
+.record-way {
+  margin: 0.8rem 0;
+}
+.record-way > ol {
+  display: flex;
+  gap: 1.4rem;
+  overflow-x: auto;
+  padding: 0.6rem 0 0.4rem;
+  background: linear-gradient(var(--line), var(--line)) 0 1.05rem / 100% 1px no-repeat;
+}
+.record-way > ol > li {
+  position: relative;
+  flex: 0 0 13rem;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding-top: 1rem;
+  font-size: var(--text-small);
+}
+.record-way > ol > li::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--ink-soft);
+}
+.record-way > ol > li[data-kind="words"]::before {
+  background: var(--tone-question);
+  border-color: var(--tone-question);
+}
+.record-way > ol > li[data-kind="backs"]::before {
+  background: var(--ink-soft);
+}
+.record-way blockquote {
+  margin: 0;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--tone-question);
+  max-height: 7.5em;
+  overflow: hidden;
+}
+.record-way ul {
+  display: grid;
+  gap: 0.2rem;
+}
+
 .drawing-frame [role="button"]:focus-visible .card-box,
 .drawing-frame [role="button"]:focus-visible .region-box {
   stroke: var(--accent);
