@@ -180,7 +180,11 @@
 .point-choices[data-means] .choice-words {
   display: grid;
 }
-.points-form input {
+.points-form .growing-field {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
   width: 100%;
   padding: 0.35rem 0.6rem;
   font-size: inherit;

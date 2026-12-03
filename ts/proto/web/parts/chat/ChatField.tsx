@@ -1,9 +1,10 @@
 import { ArrowUp, Square } from "lucide-preact";
 import type { ComponentChildren } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useRef } from "preact/hooks";
 import { Failure } from "../Failure.tsx";
 import { useRemembered } from "../Memory.tsx";
 import { useAction } from "../useAction.ts";
+import { useGrow } from "../useGrow.ts";
 
 // The field grows with what is written up to this many lines, then scrolls.
 const MAX_LINES = 8;
@@ -41,15 +42,7 @@ export function ChatField({
   const input = useRef<HTMLTextAreaElement>(null);
   const ready = text.trim() !== "";
   const stops = working && !ready && onStop !== undefined;
-  useLayoutEffect(() => {
-    const field = input.current;
-    if (!field) return;
-    field.style.height = "auto";
-    const line = Number.parseFloat(getComputedStyle(field).lineHeight);
-    const most = line * MAX_LINES;
-    field.style.height = `${Math.min(field.scrollHeight, most)}px`;
-    field.classList.toggle("overflowing", field.scrollHeight > most);
-  }, [text]);
+  useGrow(input, text, MAX_LINES);
   const send = () => {
     if (!ready || action.pending) return;
     const words = text.trim();

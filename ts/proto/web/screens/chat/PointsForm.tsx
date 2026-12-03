@@ -2,6 +2,7 @@ import { type Answer, respondInChat } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
+import { GrowingField } from "../../parts/GrowingField.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { useAction } from "../../parts/useAction.ts";
@@ -113,12 +114,11 @@ export function PointsForm({ project, points, parts, onChanged }: Props) {
                   </p>
                 )}
                 <PartNotes notes={point.notes} />
-                <input
-                  type="text"
+                <GrowingField
                   value={draft.own}
                   placeholder={point.choices.length > 0 ? "Add your own words…" : "Answer…"}
-                  aria-label={`Answer to: ${point.text}`}
-                  onInput={(event) => set({ ...draft, own: event.currentTarget.value })}
+                  label={`Answer to: ${point.text}`}
+                  onInput={(own) => set({ ...draft, own })}
                 />
               </div>
             </li>

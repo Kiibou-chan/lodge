@@ -872,6 +872,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-03 10:54, on a long answer to an open point that scrolled in one line: "when writing a long answer to a question I would like to be able to see the whole written answer (wrapped) and not scrolled."
+  The field wraps and grows with what is written; Enter still sends the answers, and Shift with Enter starts a new line.
 - 2026-12-03 10:45, on a record held although she had said what it says: "could it be that the checker does not get previous context? Because I did say some of these things in a message before."
   It did not: the check read only the part of her words the session named as the record's source, 52 characters of a message of 557.
   The check of a record in her words now reads everything she wrote in the chat, her messages and her answers, with that part marked.
