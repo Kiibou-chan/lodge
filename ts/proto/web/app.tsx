@@ -4,6 +4,7 @@ import { Frame } from "./frame/Frame.tsx";
 import { PLACES } from "./frame/places.ts";
 import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
+import { LanesScreen } from "./screens/lanes/LanesScreen.tsx";
 import { LogScreen } from "./screens/log/LogScreen.tsx";
 import { PlanPage } from "./screens/planpage/PlanPage.tsx";
 import { RecordMapScreen } from "./screens/recordmap/RecordMapScreen.tsx";
@@ -59,6 +60,9 @@ export function App() {
               <Route path="/records/:id?">
                 {(params) => <RecordsScreen project={scope} id={params.id} />}
               </Route>
+              <Route path="/board/git">
+                <LanesScreen project={scope} />
+              </Route>
               <Route path="/board/:task?">
                 {(params) => <BoardScreen project={scope} task={params.task} />}
               </Route>
@@ -79,6 +83,9 @@ export function App() {
           </Route>
           <Route path="/records/:project?/:id?">
             {(params) => <RecordsScreen project={params.project} id={params.id} />}
+          </Route>
+          <Route path="/board/:project/git">
+            {(params) => <LanesScreen project={params.project} />}
           </Route>
           <Route path="/board/:project?/:task?">
             {(params) => <BoardScreen project={params.project} task={params.task} />}

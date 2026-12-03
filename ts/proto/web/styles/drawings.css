@@ -259,6 +259,117 @@ button.stack-level {
   padding: 0.3rem 0 0.4rem;
 }
 
+/* Git as lanes, with the list for reading beside it, or under it on a narrow screen. */
+.lanes-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
+  gap: 1rem;
+  padding-right: 1.25rem;
+}
+@media (max-width: 900px) {
+  .lanes-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 1.25rem;
+  }
+}
+.lane-rail line {
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+}
+.lane-rail.kept line {
+  stroke-dasharray: 4 3;
+}
+.lane-label {
+  fill: var(--ink-soft);
+  font-style: var(--label-style);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.lane-join {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+}
+.lane-join.stopped {
+  stroke: var(--tone-flag);
+  stroke-dasharray: 4 3;
+}
+.lane-mark circle {
+  fill: var(--ink-soft);
+}
+.lane-mark.stopped circle {
+  fill: var(--bg);
+  stroke: var(--tone-flag);
+  stroke-width: 2;
+}
+.lane-mark path {
+  stroke: var(--tone-flag);
+  stroke-width: 1.5;
+}
+.lane-dot .dot {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.lane-dot.kept .dot {
+  stroke: var(--ink-soft);
+  stroke-dasharray: 2 2;
+}
+.lane-dot[data-state="picked"] .dot {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.lanes-legend span {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+}
+.lanes-legend .key-kept {
+  border: 2px dashed var(--ink-soft);
+}
+.lanes-legend .key-stopped {
+  border-color: var(--tone-flag);
+}
+.lanes-list {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  font-size: var(--text-small);
+}
+.lane-entry {
+  display: grid;
+  gap: 0.3rem;
+}
+.lane-entry h3 {
+  font-size: 1rem;
+}
+.lane-commits {
+  display: grid;
+  gap: 0.15rem;
+  list-style: decimal;
+  padding-left: 1.4rem;
+}
+.lane-commits button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lane-commits button.on {
+  color: var(--accent);
+  font-weight: 600;
+}
+.lanes-changes {
+  margin-top: 0.8rem;
+}
+
 .drawing-frame [role="button"]:focus-visible .card-box,
 .drawing-frame [role="button"]:focus-visible .region-box {
   stroke: var(--accent);

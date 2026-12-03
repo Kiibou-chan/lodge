@@ -108,6 +108,7 @@ function finished(
   const order = standing({ events }).parts.map((part) => part.id);
   const rank = (part: string) => (order.includes(part) ? order.indexOf(part) : order.length);
   return [...lanes.values()]
+    .filter((lane) => lane.commits.length + lane.merges.length + lane.kept.size > 0)
     .sort((a, b) => rank(a.part) - rank(b.part))
     .map((lane) => {
       const merged = lane.merges.findLast((each) => each.outcome === "merged")?.order ?? -1;
