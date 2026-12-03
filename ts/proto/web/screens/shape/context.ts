@@ -27,6 +27,9 @@ export interface ShapeState {
   readonly lit: Lit | null;
   // What changed since the shape's go, where it changed after one.
   readonly changes: ShapeChanges | null;
+  // What the plan check found about the names and files, by path and name, where the page shows
+  // the check's findings in full elsewhere; null where it does not.
+  readonly checked: ReadonlyMap<string, readonly string[]> | null;
 }
 const Shape = createContext<ShapeState | null>(null);
 export const ShapeProvider = Shape.Provider;

@@ -6,10 +6,10 @@ import type { Building } from "../../api/builds.ts";
 import { Button } from "../../parts/Button.tsx";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { count, listed } from "../../parts/count.ts";
-import { PartNotes } from "../../parts/PartNotes.tsx";
 import { planPagePath, taskPath } from "../../parts/taskPaths.ts";
 import { namedIn, STEP_WORDS } from "../plan/words.ts";
 import { needWords } from "../run/words.ts";
+import { CheckMark } from "../shape/CheckMark.tsx";
 import type { Trail } from "./lineTrail.ts";
 import { NeedKind } from "./NeedKind.tsx";
 import { PlanSection } from "./PlanSection.tsx";
@@ -67,6 +67,7 @@ function Row({ project, planning, plan, building, step, number, trail, onChanged
         <span class="step-chip" data-tone={words.tone} data-done={words.done ? "" : undefined}>
           {step.sub && step.state === "building" ? "Being built" : words.text}
         </span>
+        <CheckMark texts={step.notes} />
         {standIn.length > 0 && (
           <span class="step-chip" data-tone="held" title={`Stands in for ${listed(standIn)}`}>
             Built against a stand-in
@@ -108,7 +109,6 @@ function Row({ project, planning, plan, building, step, number, trail, onChanged
             />
           </p>
         ))}
-      <PartNotes notes={step.notes} />
       {running && (
         <p class="step-running" data-tone="go">
           {running.status}

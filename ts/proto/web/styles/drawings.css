@@ -421,13 +421,15 @@ button.stack-level {
 .zoom-view {
   position: relative;
   overflow: hidden;
+}
+.zoom-view[data-wide] {
   cursor: grab;
   touch-action: pan-y;
 }
-.zoom-view[data-zoomed] {
+.zoom-view[data-wide][data-zoomed] {
   touch-action: none;
 }
-.zoom-view:active {
+.zoom-view[data-wide]:active {
   cursor: grabbing;
 }
 .zoom-content {

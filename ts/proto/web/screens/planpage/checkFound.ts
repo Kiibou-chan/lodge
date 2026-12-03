@@ -1,6 +1,7 @@
 import { lineMark } from "../../../shared/lines.ts";
 import { type About, planFindings } from "../../../shared/planCheck.ts";
 import type { Plan } from "../../../shared/plans.ts";
+import { fileAnchor } from "../shape/CheckMark.tsx";
 
 // One thing the plan check found, as the page shows it: what it is about, where that stands on
 // the page, and whether a model found it or a plain check did.
@@ -24,9 +25,12 @@ const where = (about: About, plan: Plan): { label: string; href: string } => {
       };
     }
     case "name":
-      return { label: `${about.name} in ${about.path}`, href: "#plan-check-shape" };
+      return {
+        label: `${about.name} in ${about.path}`,
+        href: `#${fileAnchor(plan.of, about.path)}`,
+      };
     case "file":
-      return { label: about.path, href: "#plan-check-shape" };
+      return { label: about.path, href: `#${fileAnchor(plan.of, about.path)}` };
   }
 };
 

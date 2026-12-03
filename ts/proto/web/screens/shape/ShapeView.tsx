@@ -6,6 +6,7 @@ import { shapeGraph } from "../../../shared/shapeMap.ts";
 import { litBy } from "../../../shared/shapePaths.ts";
 import { SubpartsView } from "../subparts/SubpartsView.tsx";
 import { ChangesLine } from "./ChangesLine.tsx";
+import { type Checked, checkedNames } from "./CheckMark.tsx";
 import { type Pick, ShapeProvider, type StepPick } from "./context.ts";
 import { DataBoxes } from "./data/DataBoxes.tsx";
 import { ShapeMap } from "./map/ShapeMap.tsx";
@@ -31,10 +32,13 @@ interface Props {
   // A line of the plan's contract, counted from 1, picked outside the shape: the views light what
   // serves it.
   readonly line?: number | null;
+  // What the plan check finds, where the page shows it in full: the views then mark where each
+  // finding stands instead of saying it again.
+  readonly checked?: readonly Checked[];
 }
 // The shape of the code of one plan: the views that draw it, the subparts, the map, the data
 // structures, and the paths, which share one pick and one step, and under them the list by file.
-export function ShapeView({ plan, chat, line = null }: Props) {
+export function ShapeView({ plan, chat, line = null, checked }: Props) {
   const plans = chat.planning.plans;
   const graph = useMemo(() => shapeGraph(plan, plans), [plan, plans]);
   const { views, first } = viewsOf(graph, plan);
@@ -73,6 +77,7 @@ export function ShapeView({ plan, chat, line = null }: Props) {
     rowId,
     lit,
     changes,
+    checked: checked ? checkedNames(checked) : null,
   };
   const files = plan.shape.files.length > 0;
   return (

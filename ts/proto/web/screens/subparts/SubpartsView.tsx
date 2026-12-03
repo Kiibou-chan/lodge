@@ -14,6 +14,10 @@ import { crossingWords } from "./words.ts";
 const LABEL_CHAR = 6.6;
 const LEAST_GAP = 64;
 const MOST_GAP = 260;
+// Below this room the stages stand one under another, with room above each for the labels.
+const NARROW = 640;
+const DOWN_GAP = 40;
+const LABEL_HIGH = 16;
 
 interface Props {
   readonly project: string;
@@ -21,13 +25,27 @@ interface Props {
   readonly plans: readonly Plan[];
 }
 // A plan of subparts as a map: the subparts as cards in stages from left to right by what they
-// need of each other, a line from a subpart to each one that needs it with the names that cross,
+// need of each other (from top to bottom on a narrow screen), a line from a subpart to each one that needs it with the names that cross,
 // and under it the plan's contract line by line with who carries each.
 export function SubpartsView({ project, plan, plans }: Props) {
   const subparts = useMemo(() => subpartsOf(plan, plans), [plan, plans]);
   const [line, setLine] = useState<number | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const { ref, width } = useWidth<HTMLDivElement>();
+  const down = width < NARROW;
+  // Each line's place among the lines into the same subpart, so that their labels stand one above
+  // another when the stages stand one under another.
+  const nth = useMemo(() => {
+    const seen = new Map<string, number>();
+    return new Map(
+      subparts.crossings.map((crossing) => {
+        const at = seen.get(crossing.to) ?? 0;
+        seen.set(crossing.to, at + 1);
+        return [`${crossing.from}>${crossing.to}` as string, at] as const;
+      }),
+    );
+  }, [subparts]);
+  const most = Math.max(1, ...[...nth.values()].map((at) => at + 1));
   const input = useMemo(
     (): LayoutInput => ({
       nodes: subparts.cards.map((card) => ({
@@ -44,16 +62,19 @@ export function SubpartsView({ project, plan, plans }: Props) {
       routing: "polyline",
       apart: false,
       nodeGap: 24,
+      direction: down ? "down" : "right",
       // Room for the widest label, which stands before the subpart its line points to.
-      columnGap: Math.min(
-        MOST_GAP,
-        Math.max(
-          LEAST_GAP,
-          ...subparts.crossings.map((each) => crossingWords(each).length * LABEL_CHAR + 40),
-        ),
-      ),
+      columnGap: down
+        ? DOWN_GAP + most * LABEL_HIGH
+        : Math.min(
+            MOST_GAP,
+            Math.max(
+              LEAST_GAP,
+              ...subparts.crossings.map((each) => crossingWords(each).length * LABEL_CHAR + 40),
+            ),
+          ),
     }),
-    [subparts],
+    [subparts, down, most],
   );
   const { laid, error } = useLayout(input);
   const carries = (id: string) =>
@@ -81,7 +102,12 @@ export function SubpartsView({ project, plan, plans }: Props) {
                 <g key={id} class="sub-line" data-near={near || undefined}>
                   <path class="sub-line-ink" d={d} marker-end={`url(#${arrow})`} />
                   {end && (
-                    <text class="sub-line-label" x={end.x - 12} y={end.y - 6} text-anchor="end">
+                    <text
+                      class="sub-line-label"
+                      x={down ? end.x + 8 : end.x - 12}
+                      y={down ? end.y - 10 - (nth.get(id) ?? 0) * LABEL_HIGH : end.y - 6}
+                      text-anchor={down ? "start" : "end"}
+                    >
                       {crossingWords(crossing)}
                     </text>
                   )}

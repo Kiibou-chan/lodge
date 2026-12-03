@@ -147,3 +147,64 @@
   align-items: baseline;
   gap: 0.2rem 0.6rem;
 }
+
+/* "Say something about this" shows on a line, a row, or a decision while it is pointed at or
+   holds the focus, and stays once the thing is in the chat box; always where nothing hovers. */
+.plan-lines > li,
+.plan-row {
+  position: relative;
+}
+.plan-line-body > .say-about,
+.plan-row > .say-about {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--bg);
+}
+.plan-row > .say-about {
+  top: 0.45rem;
+  right: 0.6rem;
+  background: var(--surface);
+}
+@media (hover: hover) {
+  .plan-lines > :where(li):not(:hover, :focus-within) .say-about:not(:disabled),
+  .plan-row:not(:hover, :focus-within) > .say-about:not(:disabled),
+  .decision-card:not(:hover, :focus-within) .say-about:not(:disabled) {
+    opacity: 0;
+  }
+}
+
+/* A finding of the plan check, said in full in the box at the top, marked where it stands. */
+.check-mark {
+  display: inline-block;
+  padding: 0 0.4rem;
+  font-size: var(--text-small);
+  color: var(--tone-question);
+  border: 1px solid var(--tone-question);
+  border-radius: 1em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.check-mark:hover {
+  background: color-mix(in srgb, var(--tone-question) 12%, transparent);
+}
+
+/* A section's state chip stands apart from its heading. */
+.plan-section > h2,
+.shape-page > h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.6rem;
+}
+
+/* The shape of the code on a page of its own. */
+.shape-page {
+  height: 100%;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--gap);
+  padding: var(--pad);
+  padding-top: 0.75rem;
+}

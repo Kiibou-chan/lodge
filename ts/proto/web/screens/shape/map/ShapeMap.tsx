@@ -12,13 +12,14 @@ import { edgeBox, edgeNames, fileBox, folds, hidden, mapBoxes } from "./mapBoxes
 
 // The shape as a map: files as cards in columns, each left of what it uses, with a curved line
 // from each name to what it uses and the names of other plans and outside the code at the edge.
+// Where the columns are wider than the room, they wrap into bands one under another.
 export function ShapeMap() {
   const { graph, plan, pick, step, lit } = useShape();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const picked = pick?.kind === "name" ? pick.key : null;
   const { boxes, links } = useMemo(() => mapBoxes(graph, open), [graph, open]);
-  const { laid, error } = useLaidOut(boxes, links);
   const { ref, width } = useWidth<HTMLDivElement>();
+  const { laid, error } = useLaidOut(boxes, links, width);
   const folded = folds(graph);
   if (error) return <p class="meta">The map was not drawn: {error}</p>;
   const widths = new Map(boxes.map((box) => [box.id, box.width]));
