@@ -32,6 +32,17 @@ const NEEDS: Property = {
     additionalProperties: false,
   },
 };
+const LINES: Property = {
+  type: "array",
+  description:
+    "The lines of the plan's contract this row works on: line, its place in the contract from 1, and part, a few words naming which part of the line where the row does only a part.",
+  items: {
+    type: "object",
+    properties: { line: { type: "integer", minimum: 1 }, part: TEXT },
+    required: ["line"],
+    additionalProperties: false,
+  },
+};
 const ENTRIES: Property = {
   type: "array",
   items: {
@@ -266,7 +277,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       "step",
       "Names one row of a plan: a step that is built directly, or with sub a subpart.",
       { of: TEXT, name: TEXT, text: TEXT },
-      { shows: TEXT, sub: FLAG, records: TEXTS, needs: NEEDS, look: FLAG },
+      { shows: TEXT, sub: FLAG, records: TEXTS, needs: NEEDS, look: FLAG, lines: LINES },
     ),
     where: "plan",
   },
@@ -307,7 +318,27 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
         text: TEXT,
         why: TEXT,
       },
-      { touches: TEXTS },
+      {
+        touches: TEXTS,
+        dropped: {
+          type: "array",
+          description: "The ways you considered and did not take, each with why not.",
+          items: {
+            type: "object",
+            properties: { text: TEXT, why: TEXT },
+            required: ["text", "why"],
+            additionalProperties: false,
+          },
+        },
+      },
+    ),
+    where: "plan",
+  },
+  {
+    ...tool(
+      "plan-read",
+      "Says what you read to work out this plan, in place of what you said before.",
+      { of: TEXT, records: TEXTS, contracts: TEXTS, shapes: TEXTS, files: TEXTS },
     ),
     where: "plan",
   },
@@ -316,7 +347,15 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       "step-edit",
       "Changes a step in place that has no go yet.",
       { step: TEXT },
-      { name: TEXT, text: TEXT, shows: TEXT, records: TEXTS, needs: NEEDS, look: FLAG },
+      {
+        name: TEXT,
+        text: TEXT,
+        shows: TEXT,
+        records: TEXTS,
+        needs: NEEDS,
+        look: FLAG,
+        lines: LINES,
+      },
     ),
     where: "plan",
   },

@@ -1,4 +1,4 @@
-import type { MustWait, Need } from "../../shared/planCalls.ts";
+import type { LineNote, MustWait, Need } from "../../shared/planCalls.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Progress } from "./progress.ts";
@@ -157,6 +157,8 @@ type Call =
       readonly value: string;
       // What a check of a plan still found when the proposal was made, each on one step.
       readonly notes?: readonly StepNote[];
+      // What it still found about the lines of the plan's contract, each by its place.
+      readonly lineNotes?: readonly LineNote[];
       // The records of the part that a proposed plan leaves unbuilt.
       readonly leaves?: readonly string[];
       // Why a contract, a plan, or a shape waits for her where she did not choose to look.

@@ -48,7 +48,7 @@ const nextWords = (task: RunTask | null) => {
   if (task.level === "contract")
     return `Next is the contract of ${thing}: read it against the records, tighten it with contract where it is rough, ask what only the author can settle, and propose it.`;
   if (task.level === "plan")
-    return `Next is the plan of ${thing}: name its rows with step, "of": "${task.of}", each with what it needs of other rows and parts, write the contract of each subpart, and propose the plan.`;
+    return `Next is the plan of ${thing}: name its rows with step, "of": "${task.of}", each with the contract lines it works on and what it needs of other rows and parts, write the contract of each subpart, and propose the plan.`;
   return `Next is the shape of the code for ${thing}: write it with shape and propose it.`;
 };
 
@@ -139,7 +139,8 @@ export function threadNote(log: ChatLog, of: string): string {
     ...run.tasks.map((task) => `- Its ${NAMES[task.level]}: ${STANDS[task.state](task)}.`),
     plan.contract.lines.length > 0 ? "Its contract as it stands:" : "It has no contract yet.",
     ...plan.contract.lines.map(
-      (line) => `- ${line.text} (from ${line.from.join(", ") || "none, so yours"})`,
+      (line, at) =>
+        `- line ${at + 1}: ${line.text} (from ${line.from.join(", ") || "none, so yours"})`,
     ),
     `It may build the records: ${recordsFor(log, plan).join(", ") || "none"}. Read each with show.`,
     plan.steps.length > 0

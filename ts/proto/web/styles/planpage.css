@@ -1,0 +1,126 @@
+/* The page of one plan: a head with the section links, the box of what waits, then one section
+   each for the contract, the rows, the shape of the code, the questions, and what was read. */
+.plan-page {
+  height: 100%;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--gap);
+  padding: var(--pad);
+  padding-top: 0.75rem;
+}
+.plan-page-head {
+  display: grid;
+  gap: 0.4rem;
+}
+.plan-page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.plan-page-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: var(--text-small);
+}
+.plan-more > summary {
+  cursor: pointer;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.plan-wait {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone-go);
+  border-radius: var(--radius);
+}
+.plan-wait-item {
+  display: grid;
+  gap: 0.35rem;
+}
+.plan-section {
+  display: grid;
+  gap: 0.5rem;
+  scroll-margin-top: 0.75rem;
+}
+.plan-section h3 {
+  font-size: 1em;
+}
+.plan-lines,
+.plan-rows,
+.plan-decisions {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-lines > li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0.6rem;
+  scroll-margin-top: 0.75rem;
+}
+.plan-mark {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.plan-line-body,
+.plan-row,
+.plan-decisions > li {
+  display: grid;
+  gap: 0.25rem;
+}
+.plan-refs,
+.plan-needs,
+.plan-row-lines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.6rem;
+}
+.plan-row {
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.plan-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.plan-decisions > li[data-state="open"] {
+  border-left: 3px solid var(--tone-question);
+  padding-left: 0.6rem;
+}
+.decision-dropped {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.plan-read {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+.plan-read > div {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: 0.6rem;
+}
+.plan-read dt {
+  color: var(--ink-soft);
+}
+.plan-read dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin: 0;
+}

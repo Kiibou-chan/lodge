@@ -51,6 +51,7 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   contract: "no",
   shape: "no",
   decide: "no",
+  "plan-read": "no",
   overturn: "no",
   waits: "no",
   "run-pause": "no",

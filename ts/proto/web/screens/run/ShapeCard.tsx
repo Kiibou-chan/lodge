@@ -2,6 +2,7 @@ import { Shapes } from "lucide-preact";
 import { planOn } from "../../../shared/plans.ts";
 import type { ChatView, Proposed } from "../chat/view.ts";
 import { GateLine } from "./GateLine.tsx";
+import { ShapeFiles } from "./ShapeFiles.tsx";
 
 interface Props {
   readonly chat: ChatView;
@@ -13,7 +14,6 @@ interface Props {
 export function ShapeCard({ chat, item, onChanged }: Props) {
   const plan = planOn(chat.planning.plans, item.value);
   if (!plan) return null;
-  const steps = new Map(plan.steps.map((step, at) => [step.id, `${at + 1}, ${step.name}`]));
   return (
     <GateLine
       project={chat.project}
@@ -25,26 +25,7 @@ export function ShapeCard({ chat, item, onChanged }: Props) {
       held={null}
       onChanged={onChanged}
     >
-      <ul class="shape-files">
-        {plan.shape.files.map((file) => (
-          <li key={file.path}>
-            <p>
-              <code>{file.path}</code>{" "}
-              <span class="tag">{file.state === "new" ? "New" : "Changed"}</span>
-            </p>
-            <ul>
-              {file.things.map((thing) => (
-                <li key={thing.name}>
-                  <code>{thing.name}</code> <span>{thing.text}</span>
-                  {thing.step && steps.has(thing.step) && (
-                    <span class="meta"> · written by step {steps.get(thing.step)}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
+      <ShapeFiles plan={plan} />
     </GateLine>
   );
 }

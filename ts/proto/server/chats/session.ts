@@ -1,4 +1,5 @@
-import { planningOf, type StepNote } from "../../shared/plans.ts";
+import type { PlanNote } from "../../shared/planCalls.ts";
+import { planningOf } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import { restsOn, wordsOf } from "./answered.ts";
 import { combining } from "./choices.ts";
@@ -8,6 +9,7 @@ import type { ChatLog } from "./log.ts";
 import { needsIn } from "./needs.ts";
 import { entriesIn, sameSubject } from "./noting.ts";
 import { planCall, proposePlan } from "./planning.ts";
+import { planReadCall } from "./planRead.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
@@ -61,7 +63,7 @@ export async function sessionCall(
   body: Body,
   findings: readonly Finding[] = [],
   follows?: Followed,
-  notes: readonly StepNote[] = [],
+  notes: readonly PlanNote[] = [],
 ): Promise<unknown> {
   const tool = body["tool"];
   const text = (name: string) => {
@@ -399,7 +401,7 @@ export async function sessionCall(
       return {};
     }
     default: {
-      const planned = planCall(log, body) ?? contractCall(log, body);
+      const planned = planCall(log, body) ?? contractCall(log, body) ?? planReadCall(log, body);
       if (planned !== undefined) return planned;
       throw new Error(`no tool "${String(tool)}"`);
     }

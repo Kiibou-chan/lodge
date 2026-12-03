@@ -5,7 +5,7 @@ import { count } from "../../parts/count.ts";
 import { Fold } from "../../parts/Fold.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
-import { planningPath, taskPath } from "../../parts/taskPaths.ts";
+import { planningPath, planPagePath, taskPath } from "../../parts/taskPaths.ts";
 import { ContractLines } from "../run/ContractLines.tsx";
 import { HoldChips, NeedsLine } from "../run/Needs.tsx";
 import { STEP_WORDS } from "./words.ts";
@@ -56,8 +56,8 @@ export function SubRow({ project, step, number, planning, plain, children }: Pro
             <NeedsLine planning={planning} needs={step.needs} />
             {planned && (
               <p class="meta">
-                Planned in its own chat.{" "}
-                <Link href={planningPath(project, step.id)}>Open planning</Link>
+                <Link href={planPagePath(project, step.id)}>Open plan</Link> · Planned in its own
+                chat. <Link href={planningPath(project, step.id)}>Open planning</Link>
               </p>
             )}
             {contract && contract.lines.length > 0 && (
