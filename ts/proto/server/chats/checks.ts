@@ -62,6 +62,38 @@ function writtenFrom(events: Events, from: number) {
   }
   return { said, made };
 }
+const EARLIER = 6;
+interface Found {
+  readonly id: string;
+  readonly title: string;
+  readonly statement: string;
+  readonly quote: { readonly text: string } | null;
+}
+// The decisions the person made in the project that a search finds for a record, without the ones
+// this chat wrote and without bare confirmations: each as a line, with her words where it has them.
+async function earlierBy(
+  log: ChatLog,
+  seeder: Seeder,
+  { title, text }: { readonly title: string; readonly text: string },
+): Promise<readonly string[]> {
+  const own = new Set(
+    calls(log.events).flatMap((call) => (call.tool === "add" ? call.record : [])),
+  );
+  const found = (await seeder
+    .agent("search", {
+      query: `${title} ${text}`,
+      filters: { kind: "decision", decidedBy: seeder.who },
+      limit: EARLIER + own.size,
+    })
+    .catch(() => ({ items: [] }))) as unknown as { readonly items: readonly Found[] };
+  return found.items
+    .filter((each) => !own.has(each.id) && !each.title.startsWith("Confirms "))
+    .slice(0, EARLIER)
+    .map(
+      ({ title: named, statement, quote }) =>
+        `${named}: ${statement}${quote ? ` (her words: “${quote.text}”)` : ""}`,
+    );
+}
 // What the person wrote since the session's last reply, and what the session made since.
 const sinceReply = (events: Events) =>
   writtenFrom(
@@ -144,7 +176,13 @@ export function turnChecks(checkers: Checkers | undefined) {
   };
   return {
     on: checkers !== undefined,
-    record(log: ChatLog, record: string, asked: Omit<RecordAsked, "said">, words: string) {
+    record(
+      log: ChatLog,
+      seeder: Seeder,
+      record: string,
+      asked: Omit<RecordAsked, "said" | "earlier">,
+      words: string,
+    ) {
       if (!checkers) return;
       runsOf(log.project).push({
         of: "record",
@@ -152,7 +190,9 @@ export function turnChecks(checkers: Checkers | undefined) {
         title: asked.title,
         quote: asked.quote,
         words,
-        verdict: checkers.record({ ...asked, said: writtenFrom(log.events, 0).said }),
+        verdict: earlierBy(log, seeder, asked).then((earlier) =>
+          checkers.record({ ...asked, said: writtenFrom(log.events, 0).said, earlier }),
+        ),
       });
     },
     assumed(log: ChatLog, record: string, asked: AssumedAsked) {
@@ -243,6 +283,7 @@ export function turnChecks(checkers: Checkers | undefined) {
       const found = await checkers.record({
         quote: last.quote,
         said: writtenFrom(log.events, 0).said,
+        earlier: await earlierBy(log, seeder, { title, text }),
         title,
         text,
         asked: [],

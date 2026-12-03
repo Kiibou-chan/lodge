@@ -875,7 +875,9 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-03 10:45, on a record held although she had said what it says: "could it be that the checker does not get previous context? Because I did say some of these things in a message before."
   It did not: the check read only the part of her words the session named as the record's source, 52 characters of a message of 557.
   The check of a record in her words now reads everything she wrote in the chat, her messages and her answers, with that part marked.
-  Tried on two made-up records, not in a real chat.
+  Asked whether it should get everything or a tool to read more (10:48), the agent's answer: everything she wrote in the chat, since her longest chat holds about 1,200 characters of her own and "said nowhere" cannot be judged from a search, and a search only for what lies outside the chat; her answer: "Yes".
+  The check is also given up to six decisions she made in the project before, found by lodge's search for the record's title and text and filtered to her; the search runs before the check, so the check stays one call without tools.
+  Tried on made-up records, and the search on the imported project; not in a real chat.
 - 2026-12-03 10:37, on the Specification tab at the imported project's size: "specs with many entries still are mostly then just a list of entries with little structure there. Could that be improved somehow?"
   The entries carry no structure to show: in the largest area 47 of 53 stand at the top level, and "rests on" is all there is.
   Asked where the structure should come from (SECT-1), after a mock of sections inside an area against more areas: "A, sections".

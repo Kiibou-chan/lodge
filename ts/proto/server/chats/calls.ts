@@ -148,6 +148,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
       const settles = new Set(body["settles"] as string[] | undefined);
       checks.record(
         log,
+        seeder,
         result.record,
         {
           quote,

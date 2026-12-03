@@ -21,6 +21,8 @@ export async function seedProject(w: World, project: string) {
     w,
     project,
     agent,
+    // The name of the signed-in person.
+    who: w.person,
     // The ID of the first record the drafts add: the decision, when it is listed first.
     add: async (...drafts: readonly Draft[]) => firstId(await agent("add", { drafts })),
     ask: async (ref: string, by: string, text: string, raises = "question") =>
