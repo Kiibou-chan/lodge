@@ -1,6 +1,7 @@
 import type { Name } from "../../../shared/shapeMap.ts";
 import { bareName, thingKey } from "../../../shared/shapeRefs.ts";
 import { count } from "../../parts/count.ts";
+import { CheckMark, fileAnchor } from "./CheckMark.tsx";
 import { inStep, touching, useShape } from "./context.ts";
 import { KINDS, SINCE, STATES, typeWords } from "./words.ts";
 
@@ -16,7 +17,7 @@ function Signature({ name }: { readonly name: Name }) {
 
 function Row({ name, number }: { readonly name: Name; readonly number: number | null }) {
   const shape = useShape();
-  const { graph, pick, setPick, rowId, changes } = shape;
+  const { graph, pick, setPick, rowId, changes, checked } = shape;
   const since = changes?.added.has(name.key)
     ? "new"
     : changes?.changed.has(name.key)
@@ -52,6 +53,7 @@ function Row({ name, number }: { readonly name: Name; readonly number: number | 
         </span>
         <span class="shape-row-text">{name.text}</span>
       </button>
+      <CheckMark texts={checked?.get(`${name.path}|${name.name}`)} />
       {name.fields.length > 0 && (
         <ul class="shape-fields">
           {name.fields.map((field) => (
@@ -85,7 +87,7 @@ function Removed({ names }: { readonly names: readonly { readonly name: string }
 
 // The shape as a list: a block for each file with a row for each name in it.
 export function ShapeList() {
-  const { plan, graph, step, changes } = useShape();
+  const { plan, graph, step, changes, checked } = useShape();
   const removed = changes?.removed ?? [];
   const paths = new Set(plan.shape.files.map((file) => file.path));
   const gone = [...new Set(removed.map((each) => each.path))].filter((path) => !paths.has(path));
@@ -101,9 +103,10 @@ export function ShapeList() {
         const shown = names.filter((name) => inStep(step, name.step));
         if (shown.length === 0) return null;
         return (
-          <section key={file.path} class="shape-file">
+          <section key={file.path} class="shape-file" id={fileAnchor(plan.of, file.path)}>
             <header>
               <code>{file.path}</code>
+              <CheckMark texts={checked?.get(file.path)} />
               <span class="tag">{file.state === "new" ? "New" : "Changed"}</span>
               <span class="meta">
                 {shown.length === names.length

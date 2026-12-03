@@ -2,9 +2,9 @@ import { lineMark, linesOf } from "../../../shared/lines.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { count } from "../../parts/count.ts";
-import { PartNotes } from "../../parts/PartNotes.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { needWords } from "../run/words.ts";
+import { CheckMark } from "../shape/CheckMark.tsx";
 import type { Found } from "./checkFound.ts";
 import { LineTrail } from "./LineTrail.tsx";
 import type { Trail } from "./lineTrail.ts";
@@ -67,7 +67,19 @@ export function ContractSection({
                 {lineMark(line.line)}
               </button>
               <div class="plan-line-body">
-                <p data-fresh={fresh ? "" : undefined}>{line.text}</p>
+                <p data-fresh={fresh ? "" : undefined}>
+                  {line.text}{" "}
+                  <CheckMark
+                    texts={found
+                      .filter(
+                        (each) =>
+                          each.about.kind === "line" &&
+                          each.about.line === line.line &&
+                          !(rows === 0 && each.by === "plain" && each.text === UNWORKED),
+                      )
+                      .map((each) => each.text)}
+                  />
+                </p>
                 {trail?.line === line.line && <LineTrail trail={trail} numbers={numbers} />}
                 <p class="meta plan-refs">
                   {line.from.length === 0 ? (
@@ -106,16 +118,6 @@ export function ContractSection({
                     label: `Contract line ${lineMark(line.line)}`,
                     text: line.text,
                   }}
-                />
-                <PartNotes
-                  notes={found
-                    .filter(
-                      (each) =>
-                        each.about.kind === "line" &&
-                        each.about.line === line.line &&
-                        !(rows === 0 && each.by === "plain" && each.text === UNWORKED),
-                    )
-                    .map((each) => each.text)}
                 />
               </div>
             </li>

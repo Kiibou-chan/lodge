@@ -42,12 +42,16 @@ function Node({ node }: { readonly node: PathNode }) {
 // For each entry, the tree of names it reaches, headed by how it starts and the lines of the
 // contract it serves.
 export function ShapePaths() {
-  const { graph, plan } = useShape();
+  const { graph, plan, checked } = useShape();
   const { paths, unreached, empty } = useMemo(
     () => pathsOf(graph, plan.shape.entries),
     [graph, plan.shape.entries],
   );
-  const unserved = useMemo(() => shapeFindings(plan, graph).lines, [plan, graph]);
+  // Said by the plan check where the page shows its findings.
+  const unserved = useMemo(
+    () => (checked ? [] : shapeFindings(plan, graph).lines),
+    [plan, graph, checked],
+  );
   const contract = plan.contract.lines;
   const bare = (key: string) => graph.names.get(key)?.bare ?? key;
   return (
@@ -78,7 +82,9 @@ export function ShapePaths() {
           No path serves line {each.line} of the contract: {each.text}
         </p>
       ))}
-      {unreached.length > 0 && <p class="meta">No path reaches {listed(unreached.map(bare))}.</p>}
+      {!checked && unreached.length > 0 && (
+        <p class="meta">No path reaches {listed(unreached.map(bare))}.</p>
+      )}
       {empty.length > 0 && (
         <p class="meta">
           {listed(empty.map((entry) => entry.name))} {empty.length === 1 ? "reaches" : "reach"}{" "}

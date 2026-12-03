@@ -26,20 +26,3 @@ export function CheckBox({ found }: { readonly found: readonly Found[] }) {
     </div>
   );
 }
-
-// What the check finds in the shape of the code, beside the shape: each name or file with what
-// was found.
-export function ShapeFound({ found }: { readonly found: readonly Found[] }) {
-  const shape = found.filter((each) => each.about.kind === "name" || each.about.kind === "file");
-  if (shape.length === 0) return null;
-  return (
-    <div class="part-note" id="plan-check-shape">
-      <span class="label">Plan check</span>
-      {shape.map((each) => (
-        <p key={`${each.label}|${each.text}`}>
-          <code>{each.label}</code>: {each.text}
-        </p>
-      ))}
-    </div>
-  );
-}

@@ -3,7 +3,6 @@ import type { Plan } from "../../../shared/plans.ts";
 import { shapePagePath } from "../../parts/taskPaths.ts";
 import type { ChatView } from "../chat/view.ts";
 import { ShapeView } from "../shape/ShapeView.tsx";
-import { ShapeFound } from "./CheckBox.tsx";
 import type { Found } from "./checkFound.ts";
 import { PlanSection } from "./PlanSection.tsx";
 import { gateWords } from "./words.ts";
@@ -25,8 +24,7 @@ export function ShapeSection({ chat, plan, found, line = null }: Props) {
     <PlanSection id="plan-shape" stands={only ? null : gateWords(plan.shape)}>
       {files || subparts ? (
         <>
-          {files && <ShapeFound found={found} />}
-          <ShapeView plan={plan} chat={chat} line={line} />
+          <ShapeView plan={plan} chat={chat} line={line} checked={found} />
           {files && (
             <p class="meta">
               <Link href={shapePagePath(chat.project, plan.of)}>
