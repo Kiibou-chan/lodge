@@ -1,7 +1,7 @@
 // Lays out cards with a head and rows, and lines from a row or a head to another, through the
-// shared elkjs layout: each card is a node whose head and rows are its children, each with a port
-// on either side, so that a line starts and ends at its row. Lines that share an end run as one
-// trunk for most of their way.
+// shared elkjs layout: each card is a node with a port on either side of its head and of each row,
+// so that a line starts and ends at its row. Lines that share an end run as one trunk for most of
+// their way.
 
 import { curveThrough, loopOf } from "../../../parts/drawing/routes.ts";
 import {
@@ -52,31 +52,33 @@ const SIDE = 24;
 const partId = (end: End) => `${end.box}|${end.row ?? "head"}`;
 const portId = (end: End, side: "east" | "west") => `${partId(end)}|${side}`;
 
-function part(end: End, width: number, height: number): LayoutNode {
-  return {
-    id: partId(end),
-    width,
-    height,
-    ports: [
-      { id: portId(end, "east"), side: "east", x: width, y: height / 2 },
-      { id: portId(end, "west"), side: "west", x: 0, y: height / 2 },
-    ],
-  };
+// Where a part of a box (its head, or a row) stands, from the box's top.
+export function partOf(box: Box, row: number | null) {
+  if (row === null) return { y: 0, height: box.head };
+  const above = box.rows.slice(0, row).reduce((sum, height) => sum + height, 0);
+  return { y: box.head + above, height: box.rows[row] ?? 0 };
 }
-// A box without rows is one node, which keeps its head's ports. Boxes stand in the even columns
-// of the layout, junctions in the odd ones between them.
+
+// Boxes stand in the even columns of the layout, junctions in the odd ones between them.
 function nodeOf(box: Box): LayoutNode {
-  const head = part({ box: box.id, row: null }, box.width, box.head);
-  if (box.rows.length === 0) return { ...head, id: box.id, column: box.column * 2 };
+  const ends: End[] = [
+    { box: box.id, row: null },
+    ...box.rows.map((_, row) => ({ box: box.id, row })),
+  ];
   return {
     id: box.id,
     width: box.width,
-    height: 0,
+    height: box.rows.reduce((sum, height) => sum + height, box.head),
     column: box.column * 2,
-    children: [
-      head,
-      ...box.rows.map((height, row) => part({ box: box.id, row }, box.width, height)),
-    ],
+    ports: ends.flatMap((end) => {
+      const { y, height } = partOf(box, end.row);
+      return (["east", "west"] as const).map((side) => ({
+        id: portId(end, side),
+        side,
+        x: side === "east" ? box.width : 0,
+        y: y + height / 2,
+      }));
+    }),
   };
 }
 
@@ -180,34 +182,42 @@ function planOf(boxes: readonly Box[], links: readonly Link[]): Plan {
   return plan;
 }
 
-// Lays out the boxes in their columns, wrapped into bands near the ratio `wrap` of width to
-// height where it is given. A line between two rows of one column is a loop on the left side of
-// the column, for one box, or on its right, between two boxes.
+// Lays out the boxes in their columns. A line between two rows of one box is a loop on its left
+// side, and a line between two boxes of one column a loop on the column's right. A band of a
+// larger drawing starts `top` further down, and keeps a box no line joins in its column instead
+// of beside the rest.
 export async function layOut(
   boxes: readonly Box[],
   links: readonly Link[],
-  wrap?: number,
+  band?: { readonly top: number },
 ): Promise<Laid> {
   const plan = planOf(boxes, links);
+  const top = band?.top ?? 0;
   const laid = await elkLayOut({
     nodes: plan.nodes,
     edges: plan.edges,
     routing: "polyline",
-    padding: { top: 12, left: 12 + SIDE, bottom: 12, right: 12 + SIDE },
-    ...(wrap === undefined ? {} : { wrap }),
+    apart: band === undefined,
+    padding: { top: 12 + top, left: 12 + SIDE, bottom: 12, right: 12 + SIDE },
   });
-  const place = (id: string) => laid.nodes.get(id);
+  const byId = new Map(boxes.map((box) => [box.id, box]));
+  const place = (end: End) => {
+    const box = byId.get(end.box);
+    const placed = laid.nodes.get(end.box);
+    if (!box || !placed) return undefined;
+    const { y, height } = partOf(box, end.row);
+    return { x: placed.x, y: placed.y + y, width: placed.width, height };
+  };
   const strokes: Stroke[] = plan.strokes.map((stroke) => ({
     ...stroke,
     d: (laid.edges.get(stroke.id) ?? [])
       .map((route) => curveThrough([route.start, ...route.bends, route.end]))
       .join(" "),
   }));
-  const column = new Map(boxes.map((box) => [box.id, box.column]));
   for (const link of links) {
-    const from = place(partId(link.from));
-    const to = place(partId(link.to));
-    if (!from || !to || column.get(link.from.box) !== column.get(link.to.box)) continue;
+    const from = place(link.from);
+    const to = place(link.to);
+    if (!from || !to || byId.get(link.from.box)?.column !== byId.get(link.to.box)?.column) continue;
     const same = link.from.box === link.to.box;
     const x = same ? from.x : Math.max(from.x + from.width, to.x + to.width);
     strokes.push({
@@ -223,7 +233,7 @@ export async function layOut(
     height: laid.height,
     at: new Map(
       boxes.flatMap((box) => {
-        const placed = place(box.id);
+        const placed = laid.nodes.get(box.id);
         return placed ? [[box.id, { x: placed.x, y: placed.y }] as const] : [];
       }),
     ),
