@@ -385,6 +385,9 @@ button.stack-level {
   gap: 0.25rem 0.5rem;
   margin-bottom: 0.4rem;
 }
+.zoom-pan {
+  min-width: 0;
+}
 .zoom-view {
   position: relative;
   overflow: hidden;

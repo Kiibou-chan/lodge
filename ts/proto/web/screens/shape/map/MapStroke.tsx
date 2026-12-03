@@ -11,16 +11,21 @@ interface Props {
   readonly picked: boolean;
   readonly step: boolean;
 }
-// One stroke of the map. Pressing a line picks it; pressing a trunk picks the name it leads to.
+// One stroke of the map. Pressing a line picks it; pressing a trunk picks the name it leads to,
+// or for a trunk between two files, the name its first line comes from.
 export function MapStroke({ stroke, lines, arrow, picked, step }: Props) {
   const { graph, setPick } = useShape();
   const bare = (key: string) => graph.names.get(key)?.bare ?? key;
   const first = lines[0];
   if (!first) return null;
   const many = lines.length > 1;
-  const words = many
-    ? `${lines.length} lines to ${bare(first.to)}`
-    : `${bare(first.from)} ${first.how} ${bare(first.to)}`;
+  const one = lines.every((line) => line.to === first.to);
+  const fileOf = (key: string) => graph.names.get(key)?.path ?? bare(key);
+  const words = !many
+    ? `${bare(first.from)} ${first.how} ${bare(first.to)}`
+    : one
+      ? `${lines.length} lines to ${bare(first.to)}`
+      : `${lines.length} lines from ${fileOf(first.from)} to ${fileOf(first.to)}`;
   return (
     // biome-ignore lint/a11y/useSemanticElements: SVG has no button element.
     <g
@@ -34,7 +39,7 @@ export function MapStroke({ stroke, lines, arrow, picked, step }: Props) {
       {...press(() =>
         setPick(
           many
-            ? { kind: "name", key: first.to }
+            ? { kind: "name", key: one ? first.to : first.from }
             : { kind: "line", from: first.from, to: first.to, words: first.how },
         ),
       )}

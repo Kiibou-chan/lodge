@@ -1,7 +1,7 @@
 // Lays out cards with a head and rows, and lines from a row or a head to another, through the
 // shared elkjs layout: each card is a node whose head and rows are its children, each with a port
-// on either side, so that a line starts and ends at its row. Lines that end at the same place
-// from the same side run as one trunk from a junction beside the nearest of their starts.
+// on either side, so that a line starts and ends at its row. Lines that share an end run as one
+// trunk for most of their way.
 
 import { curveThrough, loopOf } from "../../../parts/drawing/routes.ts";
 import {
@@ -86,66 +86,96 @@ interface Plan {
   readonly strokes: Omit<Stroke, "d">[];
 }
 
-// The edges to give elkjs for the lines between columns. A line to a box further left is given
-// turned round, from the right of its end to the left of its start, so that it runs between the
-// columns instead of round the whole drawing.
+// The lines of a group by the row at one of their ends.
+function byEnd(group: readonly Link[], end: (link: Link) => End) {
+  const ends = new Map<string, { end: End; links: string[] }>();
+  for (const link of group) {
+    const kept = ends.get(partId(end(link))) ?? { end: end(link), links: [] };
+    kept.links.push(link.id);
+    ends.set(partId(end(link)), kept);
+  }
+  return [...ends.values()];
+}
+
+// The edges to give elkjs for the lines between columns, all running from left to right: a line
+// to a box further left is given turned round, from the right of its end to the left of its start,
+// so that it runs between the columns instead of round the whole drawing. Lines to one row join
+// at a junction beside the nearest of their starts. Lines back from one box to another run as one
+// trunk between a junction beside each box.
 function planOf(boxes: readonly Box[], links: readonly Link[]): Plan {
   const column = new Map(boxes.map((box) => [box.id, box.column]));
   const col = (end: End) => column.get(end.box) ?? 0;
   const groups = new Map<string, Link[]>();
   for (const link of links) {
     if (col(link.from) === col(link.to)) continue;
-    const key = `${partId(link.to)}|${col(link.to) < col(link.from) ? "back" : "on"}`;
+    const key =
+      col(link.to) < col(link.from)
+        ? `back|${link.from.box}|${link.to.box}`
+        : `on|${partId(link.to)}`;
     groups.set(key, [...(groups.get(key) ?? []), link]);
   }
   const plan: Plan = { nodes: boxes.map(nodeOf), edges: [], strokes: [] };
+  const draw = (id: string, from: string, to: string, stroke: Omit<Stroke, "d" | "id">) => {
+    plan.edges.push({ id, from, to });
+    plan.strokes.push({ id, ...stroke });
+  };
+  const junction = (id: string, at: number) => {
+    plan.nodes.push({ id, width: 1, height: 1, column: at });
+    return id;
+  };
   for (const [key, group] of groups) {
     const first = group[0];
     if (!first) continue;
-    const back = col(first.to) < col(first.from);
+    const all = group.map((link) => link.id);
+    const back = key.startsWith("back");
     if (group.length === 1) {
-      plan.edges.push(
-        back
-          ? { id: first.id, from: portId(first.to, "east"), to: portId(first.from, "west") }
-          : { id: first.id, from: portId(first.from, "east"), to: portId(first.to, "west") },
-      );
-      plan.strokes.push({
-        id: first.id,
-        links: [first.id],
-        head: back ? "start" : "end",
-        tail: back ? "end" : "start",
-      });
+      if (back)
+        draw(first.id, portId(first.to, "east"), portId(first.from, "west"), {
+          links: all,
+          head: "start",
+          tail: "end",
+        });
+      else
+        draw(first.id, portId(first.from, "east"), portId(first.to, "west"), {
+          links: all,
+          head: "end",
+          tail: "start",
+        });
       continue;
     }
-    const starts = group.map((link) => col(link.from));
-    const junction = `junction|${key}`;
-    const nearest = back ? Math.min(...starts) * 2 - 1 : Math.max(...starts) * 2 + 1;
-    plan.nodes.push({ id: junction, width: 1, height: 1, column: nearest });
-    const trunk = `trunk|${key}`;
-    plan.edges.push(
-      back
-        ? { id: trunk, from: portId(first.to, "east"), to: junction }
-        : { id: trunk, from: junction, to: portId(first.to, "west") },
-    );
-    plan.strokes.push({
-      id: trunk,
-      links: group.map((link) => link.id),
-      head: back ? "start" : "end",
-      tail: null,
-    });
-    for (const link of group) {
-      plan.edges.push(
-        back
-          ? { id: link.id, from: junction, to: portId(link.from, "west") }
-          : { id: link.id, from: portId(link.from, "east"), to: junction },
+    if (!back) {
+      const near = junction(
+        `junction|${key}`,
+        Math.max(...group.map((link) => col(link.from))) * 2 + 1,
       );
-      plan.strokes.push({
-        id: link.id,
-        links: [link.id],
-        head: null,
-        tail: back ? "end" : "start",
-      });
+      draw(`trunk|${key}`, near, portId(first.to, "west"), { links: all, head: "end", tail: null });
+      for (const from of byEnd(group, (link) => link.from))
+        draw(`branch|${key}|${partId(from.end)}`, portId(from.end, "east"), near, {
+          links: from.links,
+          head: null,
+          tail: "start",
+        });
+      continue;
     }
+    const target = junction(`junction|${key}|to`, col(first.to) * 2 + 1);
+    const source =
+      col(first.from) - col(first.to) > 1
+        ? junction(`junction|${key}|from`, col(first.from) * 2 - 1)
+        : target;
+    if (source !== target)
+      draw(`trunk|${key}`, target, source, { links: all, head: null, tail: null });
+    for (const to of byEnd(group, (link) => link.to))
+      draw(`branch|${key}|${partId(to.end)}`, portId(to.end, "east"), target, {
+        links: to.links,
+        head: "start",
+        tail: null,
+      });
+    for (const from of byEnd(group, (link) => link.from))
+      draw(`branch|${key}|${partId(from.end)}`, source, portId(from.end, "west"), {
+        links: from.links,
+        head: null,
+        tail: "end",
+      });
   }
   return plan;
 }
