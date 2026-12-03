@@ -1,6 +1,12 @@
 import { Link } from "wouter-preact";
-import type { Plan } from "../../../shared/plans.ts";
-import { acceptStep, sendBack, startBuilding, stopBuilding } from "../../api/builds.ts";
+import { type Plan, type Planning, planOn } from "../../../shared/plans.ts";
+import {
+  acceptStep,
+  type Building,
+  sendBack,
+  startBuilding,
+  stopBuilding,
+} from "../../api/builds.ts";
 import { Age } from "../../parts/Age.tsx";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
@@ -8,45 +14,84 @@ import { Failure } from "../../parts/Failure.tsx";
 import { StepBar } from "../../parts/RunSteps.tsx";
 import { chatPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
+import type { ChatView } from "../chat/view.ts";
 import { type StepActs, StepRow } from "./StepRow.tsx";
+import { SubRow } from "./SubRow.tsx";
 import { useBuilding } from "./useBuilding.ts";
-import { planWords } from "./words.ts";
+import { builtSteps, planWords } from "./words.ts";
 
 interface Props {
   readonly project: string;
-  // Every plan of the project, since a step may come after a step of another part's plan.
-  readonly plans: readonly Plan[];
+  // Everything planned in the project, since a row may come after a row of another plan.
+  readonly planning: Planning;
   readonly plan: Plan;
   readonly onChanged: () => void;
-  // The one step to show, on that step's own page; without it every step.
+  // The one step to show, on that step's own page; without it every row.
   readonly only?: string;
   // Whether the place around the board says how far the plan is already.
   readonly bare?: boolean;
 }
 const BAR = { built: "done", building: "doing", look: "doing", asks: "doing" } as const;
 
-// The steps of a plan in order, without anything to press: as a proposal shows them.
-export function StepList({ project, plans, plan }: Omit<Props, "onChanged" | "only">) {
+interface RowsProps extends Pick<Props, "project" | "planning" | "plan"> {
+  readonly only?: string | undefined;
+  readonly building: Building | null;
+  readonly acts?: StepActs | undefined;
+  readonly plain?: boolean;
+}
+// The rows of a plan in order: each step, and each subpart with the rows of its own plan in it.
+function Rows(props: RowsProps) {
+  const { project, planning, plan, only, building, acts, plain } = props;
   return (
     <ol class="steps">
-      {plan.steps.map((step, at) => (
-        <StepRow
-          key={step.id}
-          project={project}
-          plans={plans}
-          step={step}
-          number={at + 1}
-          building={null}
-          plain={plan.steps.every((each) => each.state === "draft")}
-        />
-      ))}
+      {plan.steps.map((step, at) => {
+        if (only !== undefined && step.id !== only) return null;
+        const inner = step.sub ? planOn(planning.plans, step.id) : undefined;
+        return step.sub ? (
+          <SubRow
+            key={step.id}
+            project={project}
+            step={step}
+            number={at + 1}
+            contract={planning.contracts.get(step.id)}
+            parts={planning.names}
+            plain={plain === true}
+          >
+            {inner && inner.steps.length > 0 && <Rows {...props} plan={inner} only={undefined} />}
+          </SubRow>
+        ) : (
+          <StepRow
+            key={step.id}
+            project={project}
+            plans={planning.plans}
+            step={step}
+            number={at + 1}
+            building={building}
+            acts={acts}
+            plain={plain === true}
+          />
+        );
+      })}
     </ol>
+  );
+}
+
+// The rows of a plan in order, without anything to press: as a proposal shows them.
+export function StepList({ chat, plan }: { readonly chat: ChatView; readonly plan: Plan }) {
+  return (
+    <Rows
+      project={chat.project}
+      planning={chat.planning}
+      plan={plan}
+      building={null}
+      plain={plan.steps.every((each) => each.state === "draft")}
+    />
   );
 }
 
 // One part's plan: how far it is, what the person does next about it, and its steps in order,
 // each with how its building stands. While a builder works the page follows it.
-export function PlanBoard({ project, plans, plan, onChanged, only, bare }: Props) {
+export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Props) {
   const action = useAction("The builder was not started or stopped");
   const live = plan.state === "building";
   const { building, reload } = useBuilding(project, live, onChanged);
@@ -61,17 +106,20 @@ export function PlanBoard({ project, plans, plan, onChanged, only, bare }: Props
     back: (step, text) => done(sendBack(project, step, text)),
     accept: (step) => done(acceptStep(project, step)),
   };
-  const ready = plan.steps.filter((step) => step.state === "ready");
-  const yours = plan.steps.filter((step) => step.state === "asks" || step.state === "look");
+  // The steps builders build under this plan, in its subparts as well.
+  const steps = builtSteps(planning.plans, plan);
+  const ready = steps.filter((step) => step.state === "ready");
+  const yours = steps.filter((step) => step.state === "asks" || step.state === "look");
   const running = building?.running ?? null;
-  const here = running && plan.steps.find((step) => step.id === running.step);
+  const here = running && steps.find((step) => step.id === running.step);
+  const going = steps.some((step) => step.state !== "draft");
   return (
     <section class="plan-board" data-state={plan.state}>
       <p class="plan-stands">
-        {!bare && <strong>{planWords(plan)}</strong>}
-        {plan.state === "building" && (
+        {!bare && <strong>{planWords(planning, plan).text}</strong>}
+        {going && plan.state === "building" && (
           <StepBar
-            steps={plan.steps.map((step) => ({
+            steps={steps.map((step) => ({
               text: step.id,
               state: BAR[step.state as keyof typeof BAR] ?? "todo",
             }))}
@@ -79,13 +127,13 @@ export function PlanBoard({ project, plans, plan, onChanged, only, bare }: Props
         )}
         {plan.state === "planning" && (
           <span class="meta">
-            The session works out this part's plan in the chat, and asks you its open points.{" "}
+            The session works out this plan in the chat, and asks you its open points.{" "}
             <Link href={chatPath(project)}>Open the chat</Link>
           </span>
         )}
         {plan.state === "proposed" && (
           <span class="meta">
-            {count(plan.steps.filter((step) => step.state === "draft").length, "step")} proposed.{" "}
+            {count(plan.steps.filter((step) => step.state === "draft").length, "row")} proposed.{" "}
             <Link href={chatPath(project)}>Answer in the chat</Link>
           </span>
         )}
@@ -95,7 +143,7 @@ export function PlanBoard({ project, plans, plan, onChanged, only, bare }: Props
           </span>
         )}
       </p>
-      {plan.state === "building" && building && (
+      {going && plan.state === "building" && building && (
         <div class="plan-build">
           {here ? (
             <>
@@ -141,28 +189,19 @@ export function PlanBoard({ project, plans, plan, onChanged, only, bare }: Props
         </div>
       )}
       {plan.leaves.length > 0 && plan.state === "proposed" && (
-        <p class="meta">
-          This plan builds nothing of {count(plan.leaves.length, "entry", "entries")} of the part.
-        </p>
+        <p class="meta">This plan leaves out {count(plan.leaves.length, "entry", "entries")}.</p>
       )}
       {plan.steps.length === 0 ? (
         plan.state !== "planning" && <p class="meta">This plan has no steps.</p>
       ) : (
-        <ol class="steps">
-          {plan.steps.map((step, at) =>
-            only !== undefined && step.id !== only ? null : (
-              <StepRow
-                key={step.id}
-                project={project}
-                plans={plans}
-                step={step}
-                number={at + 1}
-                building={building}
-                acts={plan.state === "building" || plan.state === "built" ? acts : undefined}
-              />
-            ),
-          )}
-        </ol>
+        <Rows
+          project={project}
+          planning={planning}
+          plan={plan}
+          only={only}
+          building={building}
+          acts={plan.state === "building" || plan.state === "built" ? acts : undefined}
+        />
       )}
     </section>
   );

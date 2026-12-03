@@ -1,7 +1,8 @@
-import type { StepNote } from "../../shared/plans.ts";
+import { planningOf, type StepNote } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import { restsOn, wordsOf } from "./answered.ts";
 import { combining } from "./choices.ts";
+import { contractCall, proposeContract, proposeShape } from "./contracts.ts";
 import { type Held, heldOf, standingHeld, standingRecords } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
 import { entriesIn, sameSubject } from "./noting.ts";
@@ -14,7 +15,13 @@ import type { Finding, Proposable } from "./types.ts";
 
 type Tools = ReturnType<typeof sessionTools>;
 type Body = Readonly<Record<string, unknown>>;
-const PROPOSABLE: readonly string[] = ["task-new", "roadmap", "plan"] satisfies Proposable[];
+const PROPOSABLE: readonly string[] = [
+  "task-new",
+  "roadmap",
+  "plan",
+  "contract",
+  "shape",
+] satisfies Proposable[];
 const slug = (title: string) =>
   title
     .toLowerCase()
@@ -31,6 +38,12 @@ export function roadmapTooEarly(log: ChatLog): string | null {
   }
   const { ofPoint } = standing(log);
   const apart = waitingPoints(log.events).filter((each) => !ofPoint.has(each.id));
+  const { contracts } = planningOf(log.events);
+  const bare = standing(log).parts.filter(
+    (part) => part.state === "proposed" && !contracts.get(part.id)?.lines.length,
+  );
+  if (apart.length === 0 && bare.length > 0)
+    return `${bare.map((part) => `${part.id} “${part.name}”`).join(", ")} ${bare.length === 1 ? "has" : "have"} no contract: write what each part can do when it is built with contract, "of" the part's ID, each line with the records it comes from; the author reads a part's contract when she plans the part, and the check of the roadmap reads them now`;
   if (apart.length === 0) return null;
   const one = apart.length === 1;
   return `${apart.map((each) => each.id).join(", ")} ${one ? "waits" : "wait"} for a part's plan and ${one ? "belongs" : "belong"} to no part: give each to its part with place, in "points"`;
@@ -230,7 +243,8 @@ export async function sessionCall(
           e.kind === "call" &&
           e.tool === "propose" &&
           e.id === id &&
-          (e.operation === "task-new" || e.operation === "plan") &&
+          e.operation !== "roadmap" &&
+          e.operation !== "project-rename" &&
           !closed.has(id),
       );
       if (!waits) throw new Error(`no proposed plan ${id} waits for the author's answer`);
@@ -245,6 +259,8 @@ export async function sessionCall(
       if (!PROPOSABLE.includes(operation))
         throw new Error(`propose takes the operations ${PROPOSABLE.join(", ")}`);
       if (operation === "plan") return { id: proposePlan(log, body, notes).id };
+      if (operation === "contract") return { id: proposeContract(log, body).id };
+      if (operation === "shape") return { id: proposeShape(log, body).id };
       // A project's first plan is the plan of a part, which the author starts on the roadmap.
       if (
         operation === "task-new" &&
@@ -369,7 +385,7 @@ export async function sessionCall(
       return {};
     }
     default: {
-      const planned = planCall(log, body);
+      const planned = planCall(log, body) ?? contractCall(log, body);
       if (planned !== undefined) return planned;
       throw new Error(`no tool "${String(tool)}"`);
     }

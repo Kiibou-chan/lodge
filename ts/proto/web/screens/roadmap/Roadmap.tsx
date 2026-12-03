@@ -1,4 +1,5 @@
 import { Link, useLocation } from "wouter-preact";
+import { planOn } from "../../../shared/plans.ts";
 import {
   addPart,
   addTodo,
@@ -87,8 +88,8 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       records={records.filter((each) => each.part === part.id || each.also.includes(part.id))}
       points={points.filter((point) => point.part === part.id)}
       group={groups.find((group) => group.task.id === part.task)}
-      plan={chat.plans.find((plan) => plan.part === part.id)}
-      plans={chat.plans}
+      plan={planOn(chat.plans, part.id)}
+      planning={chat.planning}
       onChanged={onChanged}
       views={views}
       open={open.includes(part.id)}

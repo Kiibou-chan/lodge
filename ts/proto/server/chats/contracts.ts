@@ -1,0 +1,217 @@
+// The calls of a session beside a plan's rows: the contract of a part or subpart, the shape of
+// the code for a plan's steps, and the decisions it notes in either or in a plan.
+import type { ContractLine, Elsewhere, ShapeFile } from "../../shared/planCalls.ts";
+import { type Plan, planningOf, planOn, stepsOf } from "../../shared/plans.ts";
+import type { ChatLog } from "./log.ts";
+import { planOf } from "./planning.ts";
+import { partOf, recordsOf } from "./roadmap.ts";
+import { standing } from "./standing.ts";
+
+type Body = Readonly<Record<string, unknown>>;
+const call = { kind: "call", by: "session" } as const;
+const LEVELS = ["contract", "plan", "shape"] as const;
+
+const textIn = (from: Body, name: string, of: string) => {
+  const value = from[name];
+  if (typeof value !== "string" || value.trim() === "")
+    throw new Error(`${of} needs "${name}" as text`);
+  return value.trim();
+};
+const listIn = (from: Body, name: string, of: string): readonly Body[] => {
+  const value = from[name] ?? [];
+  if (!Array.isArray(value) || value.some((each) => typeof each !== "object" || each === null))
+    throw new Error(`${of} takes "${name}" as a list`);
+  return value as Body[];
+};
+
+// What a contract is of: a part of the roadmap, or a subpart that a plan names. With the part it
+// belongs to, or a refusal.
+function thingOf(log: ChatLog, id: unknown) {
+  const { plans } = planningOf(log.events);
+  const row = stepsOf(plans).get(String(id));
+  if (row && !row.sub)
+    throw new Error(
+      `“${row.name}” is a step: a contract is of a part or of a subpart, and a step says what it builds in its own text`,
+    );
+  const part = partOf(log, row ? row.part : id);
+  return { id: row?.id ?? part.id, name: row?.name ?? part.name, part };
+}
+
+function linesOf(log: ChatLog, part: ReturnType<typeof partOf>, body: Body) {
+  const own = recordsOf(log, part).map((each) => each.ref);
+  const lines = listIn(body, "lines", "contract").map((line): ContractLine => {
+    const from = line["from"] ?? [];
+    if (!Array.isArray(from) || from.some((each) => typeof each !== "string"))
+      throw new Error('a line of a contract takes "from" as a list of record IDs');
+    const apart = (from as string[]).filter((ref) => !own.includes(ref));
+    if (apart.length > 0)
+      throw new Error(
+        `${apart.join(", ")} ${apart.length === 1 ? "is no record" : "are no records"} of the part “${part.name}”: a line names in "from" the records of its part it comes from, which are ${own.join(", ") || "none"}; a line that comes from none is yours, with an empty "from"`,
+      );
+    return { text: textIn(line, "text", "a line of a contract"), from: from as string[] };
+  });
+  if (lines.length === 0)
+    throw new Error('a contract has at least one line: give "lines", each with "text" and "from"');
+  return lines;
+}
+
+// The calls of a session that write a contract, a shape of the code, or a decision. Answers
+// undefined for any other tool.
+export function contractCall(log: ChatLog, body: Body): unknown {
+  switch (body["tool"]) {
+    case "contract": {
+      const thing = thingOf(log, body["of"]);
+      const parts = standing(log).parts;
+      const elsewhere = listIn(body, "elsewhere", "contract").map((each): Elsewhere => {
+        const other = parts.find((part) => part.id === each["part"]);
+        if (!other || other.id === thing.part.id)
+          throw new Error(
+            `"elsewhere" names what another part covers, with "part" the ID of that part: one of ${parts
+              .filter((part) => part.id !== thing.part.id)
+              .map((part) => part.id)
+              .join(", ")}`,
+          );
+        return { text: textIn(each, "text", "an entry of elsewhere"), part: other.id };
+      });
+      const before = planningOf(log.events).contracts.get(thing.id);
+      const made = log.put({
+        ...call,
+        tool: "contract",
+        of: thing.id,
+        lines: linesOf(log, thing.part, body),
+        ...(elsewhere.length > 0 ? { elsewhere } : {}),
+      });
+      return {
+        id: made.id,
+        ...(before?.state === "accepted"
+          ? {
+              note: `the contract of “${thing.name}” had its go: propose it again, and say in your reply which line changed and why`,
+            }
+          : {}),
+      };
+    }
+    case "shape": {
+      const plan = planOf(log, body["of"]);
+      const direct = plan.steps.filter((step) => !step.sub);
+      if (direct.length === 0)
+        throw new Error(
+          `the plan of “${plan.name}” has no step that is built directly: a shape of the code is written for the plan whose steps builders build`,
+        );
+      const files = listIn(body, "files", "shape").map((file): ShapeFile => {
+        const state = file["state"];
+        if (state !== "new" && state !== "changed")
+          throw new Error('a file of a shape has "state": "new" or "changed"');
+        return {
+          path: textIn(file, "path", "a file of a shape"),
+          state,
+          things: listIn(file, "things", "a file of a shape").map((thing) => {
+            const step = thing["step"];
+            if (step !== undefined && !direct.some((each) => each.id === step))
+              throw new Error(
+                `${String(step)} is no step of the plan of “${plan.name}”: "step" names the step that writes the thing, one of ${direct.map((each) => each.id).join(", ")}`,
+              );
+            return {
+              name: textIn(thing, "name", "a thing of a shape"),
+              text: textIn(thing, "text", "a thing of a shape"),
+              ...(typeof step === "string" ? { step } : {}),
+            };
+          }),
+        };
+      });
+      if (files.length === 0)
+        throw new Error('a shape of the code has at least one file in "files"');
+      return { id: log.put({ ...call, tool: "shape", of: plan.of, files }).id };
+    }
+    case "decide": {
+      const level = body["level"] as (typeof LEVELS)[number];
+      if (!LEVELS.includes(level))
+        throw new Error(`decide takes "level": one of ${LEVELS.join(", ")}`);
+      const thing = level === "contract" ? thingOf(log, body["of"]) : planOf(log, body["of"]);
+      const of = "of" in thing ? thing.of : thing.id;
+      const rows = stepsOf(planningOf(log.events).plans);
+      const touches = body["touches"];
+      if (
+        touches !== undefined &&
+        (!Array.isArray(touches) || touches.some((row) => !rows.has(String(row))))
+      )
+        throw new Error('"touches" names the rows that depend on the decision, by their IDs');
+      const made = log.put({
+        ...call,
+        tool: "decide",
+        of,
+        level,
+        text: textIn(body, "text", "decide"),
+        why: textIn(body, "why", "decide"),
+        ...(touches !== undefined ? { touches: touches as string[] } : {}),
+      });
+      return { decision: made.id };
+    }
+    default:
+      return undefined;
+  }
+}
+
+// Puts the proposal of a contract, in place of an earlier one that still waits.
+export function proposeContract(log: ChatLog, body: Body) {
+  const thing = thingOf(log, body["value"]);
+  const { plans, contracts } = planningOf(log.events);
+  const plan = planOn(plans, thing.id);
+  if (!plan)
+    throw new Error(
+      thing.id === thing.part.id
+        ? `the author has not started the plan of “${thing.name}”: a part's contract is proposed when she plans the part, and until then it stands as you wrote it`
+        : `the subpart “${thing.name}” has no plan yet: its contract is proposed once the plan it is in has its go`,
+    );
+  const contract = contracts.get(thing.id) ?? plan.contract;
+  if (contract.lines.length === 0)
+    throw new Error(`“${thing.name}” has no contract yet: write it with contract first`);
+  if (contract.state === "accepted")
+    throw new Error(
+      `the contract of “${thing.name}” has its go already, and nothing in it changed`,
+    );
+  if (contract.proposal !== null)
+    log.put({ ...call, tool: "retract", proposal: contract.proposal });
+  return log.put({
+    ...call,
+    tool: "propose",
+    operation: "contract",
+    title: `Contract of “${thing.name}”`,
+    text: typeof body["text"] === "string" ? body["text"] : "",
+    value: thing.id,
+    ...(contract.hers ? { must: "change" as const } : {}),
+  });
+}
+
+// Why the shape of the code of a plan cannot be proposed yet; null where it can.
+function shapeTooEarly(plan: Plan): string | null {
+  if (plan.proposal !== null || plan.steps.some((step) => step.state === "draft"))
+    return `the plan of “${plan.name}” has rows without a go: the shape of the code is proposed once the plan is accepted`;
+  if (plan.shape.files.length === 0)
+    return `“${plan.name}” has no shape of the code yet: write it with shape first`;
+  if (plan.shape.state === "accepted")
+    return `the shape of the code for “${plan.name}” has its go already, and nothing in it changed`;
+  const written = new Set(
+    plan.shape.files.flatMap((file) => file.things.flatMap((thing) => thing.step ?? [])),
+  );
+  const bare = plan.steps.filter((step) => !step.sub && !written.has(step.id));
+  if (bare.length === 0) return null;
+  return `no thing of the shape is written by ${bare.map((step) => `${step.id} “${step.name}”`).join(", ")}: name in "step" of each thing the step that writes it, so that every step writes something`;
+}
+
+// Puts the proposal of a shape of the code, in place of an earlier one that still waits.
+export function proposeShape(log: ChatLog, body: Body) {
+  const plan = planOf(log, body["value"]);
+  const early = shapeTooEarly(plan);
+  if (early !== null) throw new Error(early);
+  if (plan.shape.proposal !== null)
+    log.put({ ...call, tool: "retract", proposal: plan.shape.proposal });
+  return log.put({
+    ...call,
+    tool: "propose",
+    operation: "shape",
+    title: `Shape of the code for “${plan.name}”`,
+    text: typeof body["text"] === "string" ? body["text"] : "",
+    value: plan.of,
+    ...(plan.shape.hers ? { must: "change" as const } : {}),
+  });
+}

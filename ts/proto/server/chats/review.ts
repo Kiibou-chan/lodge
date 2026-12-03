@@ -1,3 +1,4 @@
+import { planningOf } from "../../shared/plans.ts";
 import type { Seeder } from "../seed/agent.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
@@ -24,6 +25,7 @@ export async function reviewRoadmap(
     return (shown?.["level1"] as { statement?: string } | undefined)?.statement ?? title;
   };
   const names = new Map(parts.map((part) => [part.id, part.name]));
+  const { contracts } = planningOf(log.events);
   const listed = parts.filter((part) => part.state === "on" || part.state === "proposed");
   if (!listed.some((part) => part.state === "proposed")) return { outcome: "clean", findings: [] };
   return judge(
@@ -34,6 +36,7 @@ export async function reviewRoadmap(
         name: part.name,
         text: part.text,
         fresh: part.state === "proposed",
+        contract: (contracts.get(part.id)?.lines ?? []).map((line) => line.text),
         records: await Promise.all(
           recordsOf(log, part).map(async (each) => ({
             text: await statement(each.ref, each.title),

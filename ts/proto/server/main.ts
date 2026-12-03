@@ -269,7 +269,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     const choice = seeded.writing.choices.get(item.thread ?? "");
     return choice ? { ...item, choice } : item;
   });
-  const all = [...asked, ...samples.items()] as { at: string }[];
+  const all = [...asked, ...samples.items(), ...chats.waiting()] as { at: string }[];
   all.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return Response.json({ result: all });
 }

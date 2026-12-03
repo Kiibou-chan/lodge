@@ -1,7 +1,15 @@
 // The building of a project's plans: one builder at a time in a project, on the steps that are
 // ready, in the order of the plans. What a builder does is kept as calls in the project's chat,
 // so that a rewind takes it back and the page reads it from the same list as the plan.
-import { type Plan, plansOf, readySteps, type Step, stepsOf } from "../../shared/plans.ts";
+import {
+  type Plan,
+  planningOf,
+  planOn,
+  plansOf,
+  readySteps,
+  type Step,
+  stepsOf,
+} from "../../shared/plans.ts";
 import type { ChatEvent, Fresh } from "../chats/types.ts";
 import { type BuildRun, runBuild } from "./runner.ts";
 
@@ -29,7 +37,12 @@ const builder = { kind: "call", by: "session" } as const;
 
 // What a builder is handed: the step, what is recorded for it, and what was built before.
 async function briefOf(deps: Deps, project: string, plans: readonly Plan[], step: Step) {
-  const plan = plans.find((each) => each.part === step.part) as Plan;
+  const plan = planOn(plans, step.under) as Plan;
+  const writes = plan.shape.files.flatMap((file) =>
+    file.things
+      .filter((thing) => thing.step === step.id)
+      .map((thing) => `- ${file.path} (${file.state}): ${thing.name}, ${thing.text}`),
+  );
   const all = stepsOf(plans);
   const records = await Promise.all(step.records.map((id) => deps.statement(project, id)));
   const reported = (each: Step) => each.runs.findLast((run) => run.kind === "built");
@@ -39,10 +52,18 @@ async function briefOf(deps: Deps, project: string, plans: readonly Plan[], step
   );
   return [
     `Project: ${deps.label(project)}`,
-    `Part: ${plan.partName}`,
+    `Part: ${planOn(plans, step.part)?.name ?? plan.name}`,
+    ...(plan.parent !== null ? [`Subpart: ${plan.name}`] : []),
+    "",
+    `What “${plan.name}” can do when all of it is built:`,
+    ...plan.contract.lines.map((line) => `- ${line.text}`),
+    "",
     `Step to build: ${step.name}`,
     `What it builds: ${step.text}`,
     `Done when: ${step.shows}`,
+    "",
+    "The shape of the code agreed for this step, which you keep to:",
+    ...(writes.length > 0 ? writes : ["- (none)"]),
     "",
     "What is recorded for this step:",
     ...(records.length > 0 ? records.map((text) => `- ${text}`) : ["- (nothing)"]),
@@ -124,7 +145,9 @@ export function buildDesk(deps: Deps) {
   const next = (project: string) => {
     if (!going.has(project) || running.has(project)) return;
     const all = plans(project);
-    const [step] = readySteps(all);
+    // The steps of a part whose planning the author paused are not started.
+    const { paused } = planningOf(deps.events(project));
+    const [step] = readySteps(all).filter((each) => !paused.has(each.part));
     // Nothing ready is a pause while a step waits for the author, and the end once all is built.
     if (!step) {
       if (all.every((plan) => plan.state !== "building")) going.delete(project);

@@ -205,6 +205,8 @@ export function wayBack(events: Events, target: ChatEvent): Way {
       if (!target.accept || proposal?.kind !== "call" || proposal.tool !== "propose")
         return { kind: "none" };
       if (proposal.operation === "task-new") return refused(NO_PLANS);
+      if (proposal.operation !== "roadmap" && proposal.operation !== "project-rename")
+        return { kind: "none" };
       if (proposal.operation === "project-rename") {
         if (target.before === undefined) return { kind: "none" };
         return renamed() ? RENAMED : { kind: "rename", label: target.before };

@@ -2,6 +2,8 @@
 // made up unless a real one is started; what its calls write and what its proposals make are
 // real records and tasks.
 
+import { planningOf } from "../../shared/plans.ts";
+import { runOf } from "../../shared/run.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { ProjectRows } from "../rows.ts";
@@ -90,6 +92,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     turns,
     checks,
     preferences: deps.preferences?.inForce,
+    accept: (log, proposal) => answer(log, proposal, true, "session"),
   });
   // The projects made here, whose chats are kept between runs.
   const made = new Set<string>();
@@ -218,7 +221,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       return null;
     }
     // The parts are in the chat's list already; her yes is what puts them on the roadmap.
-    if (proposal.operation === "roadmap") return null;
+    // A contract and a shape of the code are in the list as well.
+    if (["roadmap", "contract", "shape"].includes(proposal.operation)) return null;
     const seeder = deps.seeders.get(log.project);
     if (!seeder)
       throw new Error(
@@ -232,7 +236,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     });
     return task["id"] as string;
   };
-  const answer = async (log: ChatLog, id: string, accept: boolean) => {
+  const answer = async (
+    log: ChatLog,
+    id: string,
+    accept: boolean,
+    by: "person" | "session" = "person",
+  ) => {
     const proposal = unanswered(log).find((each) => each.id === id);
     if (!proposal) return {};
     const before =
@@ -249,7 +258,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     const now = logOf(log.project);
     now.put({
       kind: "call",
-      by: "person",
+      by,
       tool: "answer",
       proposal: id,
       accept,
@@ -258,7 +267,18 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       ...(before !== undefined ? { before } : {}),
     });
     touched(now.project);
+    // Her go for a contract, a plan, or a shape of the code is followed by the next task of the
+    // part's planning, which the session takes up at once.
+    if (by === "person" && accept && goesOn(now, proposal)) turns.start(now, "");
     return {};
+  };
+  // Whether a part's planning has a further task after this proposal's go, and is not paused.
+  const goesOn = (log: ChatLog, proposal: Proposal) => {
+    if (!deps.runTurn || !["contract", "plan", "shape"].includes(proposal.operation)) return false;
+    const planning = planningOf(log.events);
+    const part = planning.plans.find((plan) => plan.of === proposal.value)?.part ?? proposal.value;
+    const run = runOf(planning, part);
+    return run !== null && !run.paused && run.next !== null;
   };
   // Gives a project the name the person typed, and notes it in the chat. Answers with the name
   // its addresses use afterwards.
@@ -431,6 +451,24 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           }) ?? roadmapAct(log, seeder, operation, body)
         );
       }
+      // Resuming a part's planning and overturning a decision are answered by a turn.
+      case "chat-run-resume":
+        return hears(
+          log,
+          { kind: "call", by: "person", tool: "run-resume", part: String(body["part"]) },
+          "",
+        );
+      case "chat-overturn": {
+        const decision = planningOf(log.events).decisions.find(
+          (each) => each.id === body["decision"] && !each.overturned,
+        );
+        if (!decision) throw new Error("This decision is no longer there. Reload the page.");
+        return hears(
+          log,
+          { kind: "call", by: "person", tool: "overturn", decision: decision.id },
+          "",
+        );
+      }
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);
         return Promise.resolve({});
@@ -482,6 +520,25 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       log.put(event);
       touched(log.project);
     },
+    // What waits for the person's go in the chats: each contract, plan, and shape of the code a
+    // session proposed, as an item of the waiting list.
+    waiting: () =>
+      [...logs.values()].flatMap((log) =>
+        unanswered(log)
+          .filter((proposal) => ["contract", "plan", "shape"].includes(proposal.operation))
+          .map((proposal) => ({
+            kind: "proposal",
+            project: log.project,
+            proposal: proposal.id,
+            question: `The ${proposal.title.charAt(0).toLowerCase()}${proposal.title.slice(1)} waits for you`,
+            options: [],
+            about: null,
+            task: null,
+            by: AGENT,
+            at: proposal.at,
+            answers: [],
+          })),
+      ),
     // The projects whose chats are kept here.
     projects: () => [...logs.keys()],
     // Brings back the chats kept from earlier runs, each with its project as it stood.

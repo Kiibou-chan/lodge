@@ -1,5 +1,5 @@
 import { Link } from "wouter-preact";
-import { plansOf } from "../../../shared/plans.ts";
+import { planningOf } from "../../../shared/plans.ts";
 import { readChat } from "../../api/chat.ts";
 import { readSteps, readTask, readViews, type TaskView } from "../../api/tasks.ts";
 import { Failure } from "../../parts/Failure.tsx";
@@ -59,10 +59,10 @@ export function TaskPage({ project, id }: Props) {
   const view = loaded.data;
   // A plan the session worked out for a part, or one step of such a plan, is read from the chat.
   const chat = useLoad(() => readChat(project), [project]);
-  const plans = chat.data ? plansOf(chat.data.events) : [];
-  const plan = plans.find(
-    (each) => each.task === id || each.steps.some((step) => step.task === id),
-  );
+  const planning = planningOf(chat.data?.events ?? []);
+  const plan =
+    planning.plans.find((each) => each.task === id) ??
+    planning.plans.find((each) => each.steps.some((step) => step.task === id));
   const step = plan?.steps.find((each) => each.task === id);
   if (loaded.error) return <Failure of={loaded} page />;
   if (!view) return null;
@@ -95,7 +95,7 @@ export function TaskPage({ project, id }: Props) {
           {plan ? (
             <PlanBoard
               project={project}
-              plans={plans}
+              planning={planning}
               plan={plan}
               onChanged={chat.reload}
               {...(step ? { only: step.id } : {})}

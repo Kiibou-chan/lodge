@@ -15,6 +15,7 @@ function needOf(item: WaitingItem): Need["id"] {
       return item.session === null ? "asked" : "stopped";
     case "start":
     case "go":
+    case "proposal":
       return "stopped";
     case "started":
       return "know";

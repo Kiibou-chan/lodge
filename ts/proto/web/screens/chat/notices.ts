@@ -36,8 +36,16 @@ export function noticeOf(call: Call, title: string): string | null {
         later: `You moved the part “${title}” to later.`,
         dropped: `You dropped the part “${title}”.`,
       }[call.state];
-    case "part-plan":
-      return `You started the plan of the part “${title}”.`;
+    case "run-pause":
+      return `You paused the planning of “${title}” after its current task.`;
+    case "run-resume":
+      return `You resumed the planning of “${title}”.`;
+    case "waits":
+      return call.part === undefined
+        ? "You changed where the session waits for you, for every part."
+        : `You changed where the session waits for you in “${title}”.`;
+    case "overturn":
+      return "You overturned a decision of the session. It plans again what depends on it.";
     case "todo":
       return call.by === "person"
         ? `You added the to-do “${call.text}”.`

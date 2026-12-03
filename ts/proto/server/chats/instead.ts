@@ -12,7 +12,9 @@ export const startsTurn = (event: ChatEvent) =>
   (event.kind === "message" ||
     event.tool === "respond" ||
     event.tool === "ask-instead" ||
-    event.tool === "part-plan");
+    event.tool === "part-plan" ||
+    event.tool === "run-resume" ||
+    event.tool === "overturn");
 
 const ASKED = {
   title: (title: string) => `Asked instead: ${title}`,

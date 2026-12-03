@@ -1,4 +1,12 @@
-import { type Plan, plansOf, ringWith, type StepNote, stepsOf } from "../../shared/plans.ts";
+import {
+  type Plan,
+  planningOf,
+  planOn,
+  plansOf,
+  ringWith,
+  type StepNote,
+  stepsOf,
+} from "../../shared/plans.ts";
 import type { Seeder } from "../seed/agent.ts";
 import type { ChatLog } from "./log.ts";
 import { askedNow } from "./points.ts";
@@ -21,23 +29,37 @@ const textsOf = (body: Body, name: string) => {
   return value as string[];
 };
 
-// The plan the author started for a part, or a refusal: she starts each plan on the roadmap.
-function planOf(log: ChatLog, id: unknown): Plan {
-  const part = partOf(log, id);
-  const plan = plansOf(log.events).find((each) => each.part === part.id);
-  if (!plan)
+// The plan of a part or of a subpart, by its ID, or a refusal: the author starts each part's plan
+// on the roadmap, and a subpart has a plan once the plan above it has a go.
+export function planOf(log: ChatLog, id: unknown): Plan {
+  const plans = plansOf(log.events);
+  const plan = planOn(plans, String(id));
+  if (plan) return plan;
+  const row = [...stepsOf(plans).values()].find((each) => each.id === id);
+  if (row)
     throw new Error(
-      `the author has not started the plan of “${part.name}”: she does that on the roadmap, and steps are named only for a part whose plan she started`,
+      row.sub
+        ? `the subpart “${row.name}” has no plan yet: the plan it is in needs its go first`
+        : `“${row.name}” is a step, which is built directly and has no plan of its own`,
     );
-  return plan;
+  const part = partOf(log, id);
+  throw new Error(
+    `the author has not started the plan of “${part.name}”: she does that on the roadmap, and rows are named only for a part whose plan she started`,
+  );
 }
-// The records a step names, which are records of its part, or a refusal.
+// What a plan may build: the records of its part for a part's plan, and the records its subpart
+// names for a subpart's.
+export function recordsFor(log: ChatLog, plan: Plan): readonly string[] {
+  const row = stepsOf(plansOf(log.events)).get(plan.of);
+  return row ? row.records : recordsOf(log, partOf(log, plan.part)).map((each) => each.ref);
+}
+// The records a row names, which are records its plan may build, or a refusal.
 function recordsIn(log: ChatLog, plan: Plan, named: readonly string[]) {
-  const own = recordsOf(log, partOf(log, plan.part)).map((each) => each.ref);
+  const own = recordsFor(log, plan);
   const apart = named.filter((id) => !own.includes(id));
   if (apart.length > 0)
     throw new Error(
-      `${apart.join(", ")} ${apart.length === 1 ? "is no record" : "are no records"} of the part “${plan.partName}”: a step names records of its own part, which are ${own.join(", ") || "none"}`,
+      `${apart.join(", ")} ${apart.length === 1 ? "is no record" : "are no records"} that “${plan.name}” builds: a row names records of its own plan, which are ${own.join(", ") || "none"}`,
     );
   return named;
 }
@@ -63,21 +85,28 @@ function draftOf(log: ChatLog, id: unknown) {
     throw new Error(
       `the step “${step.name}” has the author's go and is not changed here: say in your reply what should change, and name a further step where the plan needs one`,
     );
-  return { step, plan: plans.find((each) => each.part === step.part) as Plan };
+  return { step, plan: planOn(plans, step.under) as Plan };
 }
 
 // The calls of a session that work out a part's plan. Answers undefined for any other tool.
 export function planCall(log: ChatLog, body: Body): unknown {
   switch (body["tool"]) {
     case "step": {
-      const plan = planOf(log, body["part"]);
+      const plan = planOf(log, body["of"] ?? body["part"]);
+      if (plan.contract.state !== "accepted")
+        throw new Error(
+          `the contract of “${plan.name}” has no go yet: write it with contract and propose it, and name rows once it is accepted`,
+        );
+      const sub = body["sub"] === true;
       const made = log.put({
         ...call,
         tool: "step",
         part: plan.part,
+        ...(plan.of !== plan.part ? { under: plan.of } : {}),
+        ...(sub ? { sub } : {}),
         name: textOf(body, "name"),
         text: textOf(body, "text"),
-        shows: textOf(body, "shows"),
+        shows: sub ? "" : textOf(body, "shows"),
         records: recordsIn(log, plan, textsOf(body, "records")),
         after: afterIn(log, textsOf(body, "after"), null),
         ...(body["look"] === true ? { look: true } : {}),
@@ -113,11 +142,14 @@ export function planCall(log: ChatLog, body: Body): unknown {
   }
 }
 
-// Why a part's plan cannot be proposed yet; null where it can. `leaves` are the records the
-// session says the plan leaves unbuilt.
+// Why a plan cannot be proposed yet; null where it can. `leaves` are the records the session says
+// the plan leaves unbuilt.
 export function planTooEarly(log: ChatLog, plan: Plan, leaves: readonly string[]): string | null {
-  if (!plan.steps.some((step) => step.state === "draft"))
-    return "no step of this plan waits for the author's go: name its steps with step first";
+  if (plan.contract.state !== "accepted")
+    return `the contract of “${plan.name}” has no go yet: propose it first, and the plan once it is accepted`;
+  const fresh = plan.steps.filter((step) => step.state === "draft");
+  if (fresh.length === 0)
+    return "no row of this plan waits for a go: name its steps and subparts with step first";
   const { ofPoint } = standing(log);
   // A point of no part may be about this plan as well.
   const open = askedNow(log.events).filter(
@@ -125,79 +157,55 @@ export function planTooEarly(log: ChatLog, plan: Plan, leaves: readonly string[]
   );
   if (open.length > 0) {
     const one = open.length === 1;
-    return `${open.map((each) => each.id).join(", ")} ${one ? "is" : "are"} asked now and not settled, and ${one ? "its answer" : "their answers"} could change the steps: propose the plan in a turn after ${one ? "it is" : "they are"} settled, and end this turn without it`;
+    return `${open.map((each) => each.id).join(", ")} ${one ? "is" : "are"} asked now and not settled, and ${one ? "its answer" : "their answers"} could change the rows: propose the plan in a turn after ${one ? "it is" : "they are"} settled, and end this turn without it`;
   }
+  const { contracts } = planningOf(log.events);
+  const bare = fresh.filter((row) => row.sub && !contracts.get(row.id)?.lines.length);
+  if (bare.length > 0)
+    return `${bare.map((row) => `${row.id} “${row.name}”`).join(", ")} ${bare.length === 1 ? "is a subpart" : "are subparts"} without a contract: write what each can do when it is built with contract, "of" its ID, before you propose the plan`;
   const built = new Set([...plan.steps.flatMap((step) => step.records), ...leaves]);
-  const unbuilt = recordsOf(log, partOf(log, plan.part)).filter((each) => !built.has(each.ref));
+  const unbuilt = recordsFor(log, plan).filter((ref) => !built.has(ref));
   if (unbuilt.length === 0) return null;
-  return `no step builds ${unbuilt.map((each) => `${each.ref} “${each.title}”`).join(", ")}: name each in "records" of the step that builds it, or of several where each builds a portion; a record this plan builds nothing of goes into "leaves" of the proposal, and the page then says so`;
+  return `no row builds ${unbuilt.join(", ")}: name each in "records" of the row that builds it, or of several where each builds a portion; a record this plan builds nothing of goes into "leaves" of the proposal, and the page then says so`;
 }
 
-// Puts the proposal of a part's plan, in place of an earlier one that still waits.
+// Puts the proposal of a plan's rows, in place of an earlier one that still waits.
 export function proposePlan(log: ChatLog, body: Body, notes: readonly StepNote[]) {
   const plan = planOf(log, body["value"]);
   const leaves = recordsIn(log, plan, textsOf(body, "leaves"));
   const early = planTooEarly(log, plan, leaves);
   if (early !== null) throw new Error(early);
   if (plan.proposal !== null) log.put({ ...call, tool: "retract", proposal: plan.proposal });
+  const must = plan.hers ? "change" : notes.length > 0 ? "problem" : null;
   return log.put({
     ...call,
     tool: "propose",
     operation: "plan",
-    title: `Plan for “${plan.partName}”`,
+    title: `Plan for “${plan.name}”`,
     text: textOf(body, "text"),
-    value: plan.part,
+    value: plan.of,
     ...(notes.length > 0 ? { notes } : {}),
     ...(leaves.length > 0 ? { leaves } : {}),
+    ...(must ? { must } : {}),
   });
 }
 
-// The author's go for a part's plan: each step without one becomes a task under the plan's.
-// Answers with the task of each step.
-export async function acceptPlan(seeder: Seeder, log: ChatLog, part: string) {
-  const plan = planOf(log, part);
+// The go for a plan: each row without a task becomes one under the plan of its part, since
+// lodge's tasks nest one level deep and a subpart cannot hold tasks of its own. Answers with the
+// task of each row.
+export async function acceptPlan(seeder: Seeder, log: ChatLog, of: string) {
+  const plan = planOf(log, of);
+  const root = planOn(plansOf(log.events), plan.part)?.task ?? null;
   const tasks: Record<string, string> = {};
-  for (const step of plan.steps.filter((each) => each.state === "draft")) {
+  for (const step of plan.steps.filter((each) => each.state === "draft" && each.task === null)) {
     const made = await seeder.agent("task-new", {
       title: step.name,
-      text: `${step.text}\nDone when: ${step.shows}`,
+      text: step.sub ? step.text : `${step.text}\nDone when: ${step.shows}`,
       kind: "task",
-      parent: plan.task,
+      ...(root !== null ? { parent: root } : {}),
       assignee: null,
     });
     tasks[step.id] = made["id"] as string;
   }
   return { plan: plan.task, tasks };
-}
-
-const STANDS = {
-  planning: "not proposed yet",
-  proposed: "proposed, and it waits for her go",
-  building: "has her go, and its steps are being built",
-  built: "built",
-} as const;
-// What a turn is told at its start about the plans the author started; empty where there is none.
-export function planningNote(log: ChatLog): string {
-  const plans = plansOf(log.events).filter((plan) => plan.state !== "built");
-  if (plans.length === 0) return "";
-  const { ofPoint } = standing(log);
-  const asked = askedNow(log.events);
-  return [
-    "",
-    "Plans of parts that the author started:",
-    ...plans.map((plan) => {
-      const records = recordsOf(log, partOf(log, plan.part)).map((each) => each.ref);
-      const open = asked.filter((point) => ofPoint.get(point.id) === plan.part);
-      return [
-        `- Part ${plan.part} “${plan.partName}”: ${STANDS[plan.state]}.`,
-        `Its records: ${records.join(", ") || "none"}.`,
-        open.length > 0 ? `Asked now for it: ${open.map((point) => point.id).join(", ")}.` : "",
-        plan.steps.length > 0
-          ? `Its steps: ${plan.steps.map((step) => `${step.id} “${step.name}” (${step.state})`).join(", ")}.`
-          : "It has no steps yet.",
-      ]
-        .filter(Boolean)
-        .join(" ");
-    }),
-  ].join("\n");
 }

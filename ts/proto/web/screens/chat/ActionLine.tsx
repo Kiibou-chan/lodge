@@ -1,14 +1,15 @@
 import { Zap } from "lucide-preact";
 import { Link } from "wouter-preact";
-import type { Plan } from "../../../shared/plans.ts";
 import { answerProposal } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
+import { ContractCard } from "../run/ContractCard.tsx";
+import { ShapeCard } from "../run/ShapeCard.tsx";
 import { PlanLine } from "./PlanLine.tsx";
-import type { Proposed } from "./view.ts";
+import type { ChatView, Proposed } from "./view.ts";
 
 const OUTCOME = {
   asks: "Waiting for your answer",
@@ -20,10 +21,8 @@ const OUTCOME = {
 const ROADMAP = { ...OUTCOME, done: "Accepted", declined: "Declined" } as const;
 
 interface Props {
-  readonly project: string;
+  readonly chat: ChatView;
   readonly item: Proposed;
-  // The plans of the project's parts, for a proposed plan's steps.
-  readonly plans: readonly Plan[];
   readonly onChanged: () => void;
   // Brings the roadmap beside the chat into view.
   readonly onRoadmap: () => void;
@@ -33,7 +32,8 @@ interface Props {
 // start, since it stands beside the chat as it is now and takes her answer there. So is a
 // proposal to rename the project from before names were suggested beside the chat: it never asks.
 export function ActionLine(props: Props) {
-  const { project, item, onChanged, onRoadmap } = props;
+  const { chat, item, onChanged, onRoadmap } = props;
+  const { project } = chat;
   const action = useAction("The proposal was not answered");
   const answer = (accept: boolean) =>
     action.run(async () => {
@@ -41,8 +41,10 @@ export function ActionLine(props: Props) {
       onChanged();
     });
   const { operation } = item;
-  if (operation === "plan")
-    return <PlanLine project={project} item={item} plans={props.plans} onChanged={onChanged} />;
+  if (operation === "plan") return <PlanLine chat={chat} item={item} onChanged={onChanged} />;
+  if (operation === "contract")
+    return <ContractCard chat={chat} item={item} onChanged={onChanged} />;
+  if (operation === "shape") return <ShapeCard chat={chat} item={item} onChanged={onChanged} />;
   if (item.state !== "asks" || operation !== "task-new")
     return (
       <p class="action-line" id={item.id}>

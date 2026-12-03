@@ -1,5 +1,5 @@
 import { Link } from "wouter-preact";
-import type { Plan, Run, Step } from "../../../shared/plans.ts";
+import { type Plan, planOn, type Run, type Step, stepsOf } from "../../../shared/plans.ts";
 import type { Building } from "../../api/builds.ts";
 import { Age } from "../../parts/Age.tsx";
 import { Button } from "../../parts/Button.tsx";
@@ -65,9 +65,16 @@ function LastReport({ step }: { readonly step: Step }) {
 // One step of a plan: what it builds, how one sees that it is built, what it comes after, and
 // once it has the go how its building stands, with what the person can do about it.
 export function StepRow({ project, plans, step, number, building, acts, plain }: Props) {
-  const words = STEP_WORDS[step.state];
+  // A step that only the shape of the code holds back says so.
+  const shapeless =
+    step.state === "waits" &&
+    planOn(plans, step.under)?.shape.state !== "accepted" &&
+    step.after.every((id) => stepsOf(plans).get(id)?.state === "built");
+  const words = shapeless
+    ? { text: "Waits for the shape of the code", done: true as const, tone: undefined }
+    : STEP_WORDS[step.state];
   const running = building?.running?.step === step.id ? building.running : null;
-  const after = step.after.flatMap((id) => namedIn(plans, step.part, id) ?? []);
+  const after = step.after.flatMap((id) => namedIn(plans, step.under, id) ?? []);
   const sent = step.runs.findLast((run) => run.kind === "back");
   const accepted = step.state !== "draft";
   const busy = acts?.action.pending === true || building?.running != null;
@@ -84,6 +91,7 @@ export function StepRow({ project, plans, step, number, building, acts, plain }:
             ) : (
               <span class="step-name">{step.name}</span>
             )}
+            <span class="tag">Step</span>
             {step.look && step.state !== "built" && step.state !== "look" && (
               <span class="tag" title="You look at what was built before the steps after it start.">
                 You look at it first

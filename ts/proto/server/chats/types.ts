@@ -1,3 +1,4 @@
+import type { MustWait } from "../../shared/planCalls.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Progress } from "./progress.ts";
@@ -11,7 +12,7 @@ interface Placed {
   readonly by: "person" | "session";
 }
 // The operation a proposal would run on her yes.
-export type Proposable = "project-rename" | "task-new" | "roadmap" | "plan";
+export type Proposable = "project-rename" | "task-new" | "roadmap" | "plan" | "contract" | "shape";
 // Whether a part is on the list, parked for later, or not done at all.
 export type PartStanding = "on" | "later" | "dropped";
 // One thing a check found about a part of a proposed roadmap, as a sentence.
@@ -156,6 +157,8 @@ type Call =
       readonly notes?: readonly StepNote[];
       // The records of the part that a proposed plan leaves unbuilt.
       readonly leaves?: readonly string[];
+      // Why a contract, a plan, or a shape waits for her where she did not choose to look.
+      readonly must?: MustWait;
     }
   // The session suggests a name for the project, with one sentence on why. A later suggestion
   // takes its place, and so does a name the person gives the project herself.

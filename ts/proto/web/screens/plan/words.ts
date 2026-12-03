@@ -1,10 +1,13 @@
-import type { Plan, Step } from "../../../shared/plans.ts";
+import type { Plan, Planning, Step } from "../../../shared/plans.ts";
+import { runOf } from "../../../shared/run.ts";
+import { taskName } from "../run/words.ts";
 
-// How a step stands, as its chip says it, with the chip's tone.
+// How a row stands, as its chip says it, with the chip's tone.
 export const STEP_WORDS: Readonly<
   Record<Step["state"], { readonly text: string; readonly tone?: string; readonly done?: true }>
 > = {
   draft: { text: "Proposed", tone: "start" },
+  planning: { text: "Being planned", tone: "start" },
   waits: { text: "Waits for earlier steps", done: true },
   ready: { text: "Ready to build" },
   building: { text: "Building", tone: "go" },
@@ -13,43 +16,53 @@ export const STEP_WORDS: Readonly<
   built: { text: "Built", done: true },
 };
 
-// What still holds back a step that comes after one in this state; nothing once it is built.
+// What still holds back a row that comes after one in this state; nothing once it is built.
 const HOLDS: Readonly<Partial<Record<Step["state"], string>>> = {
   draft: "not accepted yet",
+  planning: "not planned yet",
   waits: "not built yet",
   ready: "not built yet",
   building: "being built",
   asks: "needs your answer",
   look: "waiting for your look",
 };
-// A step as another step names it: by its name, with its part where that is another one, and
-// with what still holds it back.
-export function namedIn(plans: readonly Plan[], part: string, id: string) {
+// A row as another row names it: by its number and name, with its plan where that is another one,
+// and with what still holds it back.
+export function namedIn(plans: readonly Plan[], under: string, id: string) {
   for (const plan of plans) {
     const at = plan.steps.findIndex((step) => step.id === id);
     const step = plan.steps[at];
     if (step)
       return {
         id,
-        text: plan.part === part ? `${at + 1} ${step.name}` : `${step.name} (${plan.partName})`,
+        text: plan.of === under ? `${at + 1} ${step.name}` : `${step.name} (${plan.name})`,
         holds: HOLDS[step.state] ?? null,
       };
   }
   return null;
 }
 
-// How far a plan is, in a few words.
-export function planWords(plan: Plan): string {
-  const built = plan.steps.filter((step) => step.state === "built").length;
-  const going = plan.steps.filter((step) => step.state !== "draft").length;
-  switch (plan.state) {
-    case "planning":
-      return "Being planned";
-    case "proposed":
-      return "Plan waiting for your answer";
-    case "built":
-      return "Built";
-    default:
-      return `${built} of ${going} steps built`;
-  }
+// A plan with the plans of the subparts under it, at any depth.
+function within(plans: readonly Plan[], plan: Plan): readonly Plan[] {
+  const inside = [plan];
+  for (const each of plans)
+    if (each.parent !== null && inside.some((above) => above.of === each.parent)) inside.push(each);
+  return inside;
+}
+// The steps that builders build under a plan, at any depth.
+export const builtSteps = (plans: readonly Plan[], plan: Plan): readonly Step[] =>
+  within(plans, plan).flatMap((each) => each.steps.filter((step) => !step.sub));
+
+// How far a part's plan is, in a few words, with the tone of a chip that says it.
+export function planWords(planning: Planning, plan: Plan): { text: string; tone?: string } {
+  const run = runOf(planning, plan.part);
+  const steps = builtSteps(planning.plans, plan);
+  const built = steps.filter((step) => step.state === "built").length;
+  const going = steps.filter((step) => step.state !== "draft").length;
+  if (plan.state === "built") return { text: "Built" };
+  if (run?.next?.state === "waits")
+    return { text: `${taskName(run.next)} waits for you`, tone: "start" };
+  if (run?.paused && run.next !== null) return { text: "Planning paused" };
+  if (run && run.next !== null && built === 0) return { text: "Being planned" };
+  return { text: `${built} of ${going} steps built` };
 }

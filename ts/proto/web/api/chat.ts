@@ -1,3 +1,4 @@
+import type { Level, MustWait } from "../../shared/planCalls.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import { call } from "./client.ts";
 
@@ -7,7 +8,7 @@ interface Placed {
   readonly by: "person" | "session";
 }
 // The operation a proposal would run on the person's yes.
-export type Proposable = "project-rename" | "task-new" | "roadmap" | "plan";
+export type Proposable = "project-rename" | "task-new" | "roadmap" | "plan" | "contract" | "shape";
 // The person's answer to one open point.
 // Whether a part is on the list, parked for later, or not done at all.
 export type PartStanding = "on" | "later" | "dropped";
@@ -144,6 +145,8 @@ type Call =
       readonly notes?: readonly StepNote[];
       // The records of the part that a proposed plan leaves unbuilt.
       readonly leaves?: readonly string[];
+      // Why a contract, a plan, or a shape waits for her where she did not choose to look.
+      readonly must?: MustWait;
     }
   | {
       readonly tool: "answer";
@@ -315,6 +318,17 @@ export const setPart = (project: string, part: string, state: PartStanding) =>
   call("chat-part-set", { project, part, state });
 export const planPart = (project: string, part: string) =>
   call<{ readonly task: string }>("chat-part-plan", { project, part });
+// Where the session waits for her: in one part's planning, or with no part in every part's.
+export const setWaits = (project: string, part: string | null, at: readonly Level[]) =>
+  call("chat-waits", { project, part, at });
+// Pauses a part's planning after the task that runs, or resumes it.
+export const pauseRun = (project: string, part: string) =>
+  call("chat-run-pause", { project, part });
+export const resumeRun = (project: string, part: string) =>
+  call("chat-run-resume", { project, part });
+// Overturns a decision of the session: what depends on it is planned again.
+export const overturn = (project: string, decision: string) =>
+  call("chat-overturn", { project, decision });
 export const addTodo = (project: string, text: string, part: string | null) =>
   call("chat-todo-add", { project, text, part });
 export const setTodoDone = (project: string, todo: string, done: boolean) =>

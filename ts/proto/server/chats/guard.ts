@@ -1,5 +1,7 @@
+import { planningOf } from "../../shared/plans.ts";
 import { startsTurn } from "./instead.ts";
 import { askedNow } from "./points.ts";
+import { standing } from "./standing.ts";
 import type { ChatEvent } from "./types.ts";
 
 type Events = readonly ChatEvent[];
@@ -35,6 +37,22 @@ export function notYet(
     const written = ofTurn(events);
     if ((body["ids"] as readonly string[]).some((id) => written.has(id)))
       return `${WORKING} Confirm the record when its turn has finished.`;
+  }
+  // A contract is accepted once the points asked for its part are answered.
+  const contract = events.find(
+    (event) =>
+      event.kind === "call" &&
+      event.tool === "propose" &&
+      event.id === body["item"] &&
+      event.operation === "contract",
+  );
+  if (operation === "chat-act" && body["accept"] === true && contract) {
+    const { ofPoint } = standing({ events });
+    const planning = planningOf(events);
+    const value = contract.kind === "call" && contract.tool === "propose" ? contract.value : "";
+    const part = planning.plans.find((plan) => plan.of === value)?.part ?? value;
+    if (askedNow(events).some((point) => ofPoint.get(point.id) === part))
+      return "Answer the open points of this part first: the answers may change the contract.";
   }
   const roadmap = events.some(
     (event) =>

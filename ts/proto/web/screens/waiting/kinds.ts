@@ -7,6 +7,7 @@ import {
   type LucideIcon,
   MessageCircleQuestion,
   Radio,
+  Route,
 } from "lucide-preact";
 import type { Held, WaitingItem, WaitingKind } from "../../api/types.ts";
 
@@ -18,6 +19,7 @@ interface KindView {
 }
 export const KINDS: Readonly<Record<WaitingKind, KindView>> = {
   thread: { label: "Thread", icon: MessageCircleQuestion, tone: "question" },
+  proposal: { label: "Planning", icon: Route, tone: "start" },
   "decision to confirm": { label: "To confirm", icon: CheckCheck, tone: "confirm" },
   "held draft": { label: "Draft held back", icon: FileClock, tone: "held" },
   go: { label: "Go", icon: CircleArrowRight, tone: "go" },
@@ -30,6 +32,8 @@ function idOf(item: WaitingItem): string {
   switch (item.kind) {
     case "thread":
       return item.thread;
+    case "proposal":
+      return `proposal-${item.proposal}`;
     case "decision to confirm":
       return item.decision;
     case "held draft":

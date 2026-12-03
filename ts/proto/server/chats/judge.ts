@@ -8,6 +8,8 @@ interface JudgedPart {
   readonly text: string;
   // Whether the proposal asks the go for it; the others are on the roadmap already.
   readonly fresh: boolean;
+  // The lines of its contract: what it can do when it is built.
+  readonly contract: readonly string[];
   // Its records, each with the names of the other parts it belongs to as well.
   readonly records: readonly { readonly text: string; readonly also: readonly string[] }[];
   // Its open points; one that waits is asked when the part is planned, and not before.
@@ -27,6 +29,7 @@ A finding is one plain sentence in British English that names parts by their nam
 const label = (at: number) => `P${at + 1}`;
 const body = (part: JudgedPart) =>
   [
+    ...part.contract.map((text) => `  Contract line: ${text}`),
     ...part.records.map(
       ({ text, also }, at) =>
         `  R${at + 1}${also.length > 0 ? `, shared with ${also.map((name) => `"${name}"`).join(" and ")}` : ""}: ${text}`,
@@ -53,6 +56,8 @@ Questions about ${label(at)} only:
 A: Is there a record under this part that this part builds nothing of, so that it belongs to another part alone? Or a record that this part and another part each build a portion of, and that is not marked as shared with that part? Then the finding says which part it should be shared with.
 B: Does the part's line claim something that none of its records backs and none of its open questions asks about?
 C: Does the part's line say something about another part, about a record, or about the roadmap, where it should say only what this part is?
+D: Does a line of the part's contract say something that none of its records backs and none of its open questions asks about? Or does a contract line say what another part in the list does, so that it belongs to that part's contract?
+E: Does a record of the part say something the part has to do that no line of its contract covers?
 
 ${ANSWER}`;
 // Asks about the roadmap as a whole: whether a part holds unrelated things. What a part needs of another is

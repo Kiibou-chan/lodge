@@ -135,3 +135,176 @@ a.step-name:hover {
     flex-wrap: wrap;
   }
 }
+.subpart {
+  border-left-color: var(--accent);
+}
+.subpart > details > .step-body > .steps {
+  margin-top: 0.2rem;
+}
+.contract-lines {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.contract-lines li {
+  display: list-item;
+}
+.contract-lines .meta {
+  display: block;
+}
+.contract-lines [data-fresh] > span:first-child {
+  border-bottom: 1px dashed var(--tone-question);
+}
+.contract-fold summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+.contract-fold[open] {
+  display: grid;
+  gap: 0.3rem;
+}
+.gate-line {
+  align-items: flex-start;
+}
+.gate-line .action-text {
+  gap: 0.4rem;
+}
+.gate-must {
+  color: var(--tone-question);
+}
+.gate-done > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.gate-done > summary:hover span:first-of-type {
+  text-decoration: underline;
+}
+.gate-body {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0.2rem 1.4rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.shape-files {
+  display: grid;
+  gap: 0.45rem;
+}
+.shape-files ul {
+  display: grid;
+  gap: 0.15rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.shape-files ul li {
+  display: list-item;
+}
+.run-card {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.run-card > header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.run-waits > summary,
+.run-decisions > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.run-change,
+.run-decisions > summary {
+  text-decoration: underline;
+}
+.run-tasks {
+  display: grid;
+  gap: 0.15rem;
+}
+.run-tasks li[data-state="todo"] {
+  color: var(--ink-soft);
+}
+.run-tasks li[data-state="waits"] {
+  color: var(--tone-question);
+}
+.run-tasks li[data-state="doing"] {
+  color: var(--tone-go);
+}
+.run-task-name {
+  font-weight: 600;
+  color: var(--ink);
+}
+.run-tasks a {
+  text-decoration: underline;
+}
+.run-paused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+.waits-panel {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.waits-panel fieldset {
+  display: grid;
+  gap: 0.2rem;
+  border: 0;
+  padding: 0;
+}
+.waits-panel legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.2rem;
+}
+.waits-panel label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.decisions {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.decisions ul {
+  display: grid;
+  gap: 0.45rem;
+}
+.decisions ul li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.decision-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.75rem;
+}
+.decision-ask {
+  display: grid;
+  gap: 0.35rem;
+}

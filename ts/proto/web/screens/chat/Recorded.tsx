@@ -16,6 +16,15 @@ const PROPOSAL: Readonly<Record<Proposed["state"], string>> = {
   withdrawn: "Withdrawn by the session",
 };
 
+// How a proposal ended: a contract, a plan, or a shape of the code says whose go it got.
+const GATE = { declined: "Not accepted", withdrawn: "Replaced by a newer proposal" } as const;
+const outcomeOf = (proposal: Proposed) => {
+  if (!["contract", "plan", "shape"].includes(proposal.operation) || proposal.state === "asks")
+    return PROPOSAL[proposal.state];
+  if (proposal.state !== "done") return GATE[proposal.state];
+  return proposal.by === "session" ? "Decided by the session" : "Accepted by you";
+};
+
 interface Props {
   readonly chat: ChatView;
   readonly records: ReadonlyMap<string, Shown>;
@@ -142,7 +151,7 @@ export function Recorded({ chat, records, picked, onPick, onGo, onChanged }: Pro
                   <Zap size={14} aria-hidden="true" />
                   <span>
                     {proposal.title}
-                    <span class="meta"> · {PROPOSAL[proposal.state]}</span>
+                    <span class="meta"> · {outcomeOf(proposal)}</span>
                   </span>
                 </button>
               </li>

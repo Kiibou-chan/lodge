@@ -921,14 +921,75 @@ Problems found, and what was done:
 - **Looking at a step**: "Accept the step" asks her to look, and the page gives her the builder's words on how; it starts nothing and shows nothing of the result.
 - **A builder's question is answered at the step, and no record is made of the answer**, although it may be a decision about the product.
   The other way would be that it reaches her as an open point in the chat.
-- **Nothing of planning or building shows under Waiting**, where the rest that waits for her is listed.
+- **Of building, nothing shows under Waiting**: a step that waits for her look or her answer is on the roadmap alone. A contract, a plan, or a shape of the code that waits for her is listed there.
 - **A part with a face**: the session plans a mock as the first step with her look on it; the builder writes it as a file like any step, and the page does not show it.
 - **Review**: no reviewer reads what a builder wrote, and no fix round exists; her look is the only check.
 - **One folder, no branches**: every builder writes into the project's folder, which is why one runs at a time.
-- **A plan after her go** takes further steps and no change to a step; the session cannot reopen a built step.
+- **A plan after her go** takes further rows and no change to a row, unless she overturns a decision the session noted: the rows that depend on it lose their go, and a built one is built again.
 - **Two plans at once** share the one chat; their turns come one after another.
 - **Not in lodge**: a plan's steps, their order, and the builders are the prototype's; the plan and each step are real tasks, which stand at the first step of lodge's workflow and are not moved.
 - Not checked on a phone's width beyond the narrow pane the page was reviewed in, and not checked in a project without a folder beyond the line that says so.
+
+## Contracts, levels, and where the session waits: what is there
+
+Built on 2026-12-03 from a discussion with the author and mocks she saw in the conversation; her words are under "The author's reactions".
+What she settled: plans nest to any depth, a part or subpart has a contract that its plan is planned against, a part's contract is written roughly in the first chat and accepted when she plans the part, the roadmap's proposal stays as it was, and who gives each go adapts to what she wants.
+The rest is the agent's choice.
+
+### What is built
+
+- **A contract** (`shared/planCalls.ts`, `server/chats/contracts.ts`, `web/screens/run/ContractCard.tsx`): what a part or subpart can do when it is built, as lines.
+  The session words each line and names the entries it comes from; a line from no entry shows as "written by the session".
+  What a reader could expect of the part that another part covers is named with that part.
+  Open points stay open points of the part and are not written into the contract.
+- **Contracts before the roadmap**: the session writes each part's contract before it proposes the roadmap, and a proposal is refused while a part has none.
+  The check of the roadmap reads the contract lines beside the entries and asks two more questions: whether a line is backed, and whether an entry is covered (`server/chats/judge.ts`).
+  The roadmap's proposal shows the parts with one line each, as before.
+  The roadmap page shows a part's contract in a fold and a chip "Contract not accepted yet" until she accepted it.
+  The session is told to ask a gap before the roadmap only where its answer could change which parts there are, their order, or which part a line belongs to; any other gap waits as an open point of its part (`SESSION-CHAT.md`, "The roadmap").
+- **Levels of a plan** (`shared/plans.ts`): a plan's rows are steps, which a builder builds directly, or subparts, which get a contract and a plan of their own, to any depth.
+  A step under a subpart waits for what the subpart comes after, and a subpart is built when its rows are.
+  The plan's card and the roadmap tag each row "Step" or "Subpart", and the roadmap shows a subpart's rows inside it.
+- **The shape of the code** (`web/screens/run/ShapeCard.tsx`): for each plan with steps, the files that will be written or changed, with the modules, classes, and functions in each, one line each, and the step that writes each.
+  No step is built before its plan's shape has a go, and a builder is handed the shape for its step and the contract it builds towards.
+- **A run** (`shared/run.ts`, `web/screens/run/RunCard.tsx`): "Plan this part" puts one card in the chat that lists each contract, plan, and shape of the code of the part as a task with how it stands, and what each task made appears below as its own card.
+  The card has "Pause after the current task" and "Resume".
+- **Where the session waits** (`web/screens/run/WaitsPanel.tsx`): she ticks the places, of the contract, the plan, the shape of the code, and every built step, for one part or for every part; a project starts with the contract alone.
+  At a place she ticked, the proposal waits for her go; elsewhere the session gives the go itself, the card says "Decided by the session", and the session goes on to the next task in the same turn.
+  After her go the session takes up the next task without a message from her.
+  Whatever she ticked, three things wait for her: a question only she can settle, which is an open point; a problem the session could not fix, which is a plan the check still finds something in; and a change to something she accepted.
+- **Decisions** (`web/screens/run/Decisions.tsx`): where the session gives a go itself it notes each decision she could have made differently, with its reason.
+  The run card lists them, those with the most rows depending on them first, each with "Overturn".
+  Overturning takes the go from what depends on the decision and starts a turn in which the session works that task again.
+- **Waiting** lists a contract, a plan, or a shape of the code that waits for her, with a link to it in the chat.
+
+### What was played, and what it showed
+
+On a scratch server with the made-up project "Seed shelf", first by hand through the session's calls and then with a real session, the checks answered by a stand-in that finds nothing.
+
+1. **A part with no place ticked**: the session tightened the contract, gave its go, named three steps, gave its go, wrote the shape of the code, gave its go, and noted two decisions, in one turn.
+   It added a contract line of its own, a message when a search matches nothing, and noted that as a decision.
+2. **A part with the contract ticked and a point that waited**: the session asked the point and one of its own and proposed nothing; after the answers it asked a third; after that answer it proposed the contract, which waited.
+   Her go started the next turn, in which the plan and the shape got the session's go.
+3. **Overturning a decision**: the session asked what she wants instead, as an open point with two choices.
+4. **Subparts** were played by hand only: the real session planned each small part with steps alone, as its instructions say for a part that three to seven steps cover.
+
+Found while playing, and fixed:
+- lodge's tasks nest one level deep, so a subpart cannot hold tasks: every row at any depth is a task under its part's plan (`server/chats/planning.ts`).
+- A step that only the shape of the code holds back said "Waits for earlier steps"; it says "Waits for the shape of the code".
+- After an overturn the run card said "being worked out now" while a point was asked; it says how many points are asked below.
+- An overturned decision in a plan left the shape of the code accepted although it rests on the plan; the shape loses its go with it.
+
+### Not built, and open
+
+- **What a part builds on** is not on the contract's card: the roadmap has an order, and no record of which part needs which.
+- **A line that moves to another part** is the session's to carry out with two contract calls and, where the other part is built, an open point; the page has no notice of its own for it.
+- **A contract changed after its part is partly built** waits for her as a change to something she accepted; that it needs a further step is left to the session.
+- **A turn that ends early**: where the session ends a turn before the part's last task without a proposal that waits, the run card still says "being worked out now", and nothing starts the next turn but a message from her.
+- **Pausing** takes effect when the session next proposes something; a turn that runs is not cut short.
+- **Contracts and shapes are no tasks of the project**: only a plan's rows are, so a line of the run card is a task in the card's words alone.
+- **Real runs with subparts, with the real checks, and with builders reading a shape** were not made; the plan check's new question on contract lines was not tried on a model.
+- Not looked at on a phone's width.
 
 ## Not there yet
 
@@ -936,6 +997,19 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-03 13:00 to 13:24, on planning a part, before anything of it was built:
+  - On levels: "We established earlier that plans can live at different levels. For bigger projects a plan for a part might split it into subparts first which get their own individual plans on the detail level. For smaller parts they can be planned for implementation directly."
+    Asked how deep (LEVEL-1), she took any depth.
+  - On what a plan is planned against: "when something is to be planned there should be some kind of contract written down what the part can do when it is planned. Otherwise what is it that is planned against?"
+  - On when: "It feels like for roadmap parts the contract should be settled, at least roughly, during its \"planning\", so in the initial chat."
+  - On her go: "I feel like I would confirm a roadmaps shape without having looked at each parts contract. I would do that in the next step then before or when starting a plan step."
+    Asked whether the roadmap's proposal should show the contracts, she said "as now".
+  - On the roadmap check reading contracts: "this increases what the roadmap check does and possibly exposes more questions that need to be answered before the roadmap can be written down. Which is fine, but it should not become too much I guess?"
+  - On what she sees after "Plan this part": "depending on the level of the planning again different information shown could be interesting, even if planning is more autonomous.", and "for code I would find it interesting to talk about and see the rough shape of what would be built (e.g. what classes/modules/functions an so on) without the specific code."
+  - On who decides: "sometimes I might want planning to happen completely autonomously with the agent settling decisions and sometimes I might want to have a closer look during the process. That should be adaptive. to what I want."
+  - On the mock's words: "\"Stop after the current task\", right? Not the next stop. Generally the usage of \"stop\" in there feels weird."
+    The places are where the session waits, her button pauses, and "stop" is kept for halting.
+  Built under "Contracts, levels, and where the session waits"; she has not seen it built.
 - 2026-12-03 12:14, on planning and building: "I think that part is currently quite.. poorly thought out in the UI at least and probably in a lot of interactions.", and "form some expectations on how all of that should work for different scenarios and play them through on scratch projects with a real (cheap) agent interacting with the page/server. Note down the problems you find and fix them to make a first draft of a better UI for all of this."
   A first draft of planning as steps the session works out in the chat, and of building by real builders, is under "Planning and building a part"; all of it is the agent's choice and waits for her.
 - 2026-12-02 15:08, on trying the list's new field: "i'll test it myself"

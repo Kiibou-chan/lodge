@@ -1,4 +1,5 @@
-import { type Plan, plansOf } from "../../../shared/plans.ts";
+import type { MustWait } from "../../../shared/planCalls.ts";
+import { type Plan, type Planning, planningOf } from "../../../shared/plans.ts";
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
 import { CHANGES, type CheckRun, checksOf } from "./checks.ts";
 import { extendedIn, heldOf } from "./entries.ts";
@@ -61,6 +62,8 @@ export interface Point {
 }
 // A quiet line on something that happened beside the conversation.
 type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
+// The planning of a part, where the person started it.
+type Started = Placed & { readonly kind: "run"; readonly part: string };
 // What the session looked up outside the chat, one after another, as one line that opens.
 export type LookedUp = Placed & {
   readonly kind: "looked-up";
@@ -146,6 +149,9 @@ export type Proposed = Placed & {
   readonly clean: boolean;
   // Whether the turn that proposed it still runs.
   readonly running: boolean;
+  // Who answered it, and why it waits for her where she did not choose to look.
+  readonly by: "person" | "session" | null;
+  readonly must: MustWait | null;
   // Whether a roadmap waits for open points that are asked now: an answer could change its parts.
   // The server reads the same from the same list (server/chats/points.ts).
   readonly blocked: boolean;
@@ -168,6 +174,7 @@ type ChatItem =
   | Said
   | Answered
   | Noticed
+  | Started
   | LookedUp
   | Recorded
   | Proposed
@@ -181,6 +188,7 @@ export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
   readonly roadmap: Roadmap;
   // The plans of the project's parts, in the order they were started.
   readonly plans: readonly Plan[];
+  readonly planning: Planning;
   // The name the session suggests for the project, while it waits for her: the latest
   // suggestion, unless she has named the project or kept its name since. The server reads the
   // same from the same list (server/chats/naming.ts).
@@ -236,6 +244,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     if (event.tool === "reopen") answers.delete(event.proposal);
   }
   const roadmap = roadmapOf(events);
+  const planning = planningOf(events);
   const checks = checksOf(events);
   const names = new Map(roadmap.parts.map((part) => [part.id, part.name]));
   const todos = new Map(roadmap.todos.map((todo) => [todo.id, todo.text]));
@@ -250,7 +259,10 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
       (event.kind === "message" ||
         event.tool === "respond" ||
         event.tool === "ask-instead" ||
-        event.tool === "part-plan")
+        event.tool === "part-plan" ||
+        event.tool === "run-resume" ||
+        event.tool === "overturn" ||
+        event.tool === "answer")
     )
       lastOwn = items.length;
     if (event.kind === "message") {
@@ -412,9 +424,14 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           changed: answer ? 0 : (checks.changed.get(id) ?? 0),
           running: false,
           blocked: false,
+          by: answer?.by ?? null,
+          must: event.must ?? null,
         });
         break;
       }
+      case "part-plan":
+        items.push({ kind: "run", id, at, part: event.part });
+        break;
       case "answer":
         break;
       case "check":
@@ -465,7 +482,8 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     }),
     points: listed,
     roadmap,
-    plans: plansOf(events),
+    plans: planning.plans,
+    planning,
     suggested,
     offered,
   };

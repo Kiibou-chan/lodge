@@ -195,14 +195,78 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
   tool(
     "propose",
     "Asks for the author's yes before something with an effect happens.",
-    { operation: { type: "string", enum: ["roadmap", "plan", "task-new"] }, text: TEXT },
-    { title: TEXT, value: TEXT, leaves: TEXTS },
+    {
+      operation: { type: "string", enum: ["roadmap", "contract", "plan", "shape", "task-new"] },
+    },
+    { text: TEXT, title: TEXT, value: TEXT, leaves: TEXTS },
+  ),
+  tool(
+    "contract",
+    "Writes the contract of a part or of a subpart, in place of the one before.",
+    {
+      of: TEXT,
+      lines: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { text: TEXT, from: TEXTS },
+          required: ["text", "from"],
+          additionalProperties: false,
+        },
+      },
+    },
+    {
+      elsewhere: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { text: TEXT, part: TEXT },
+          required: ["text", "part"],
+          additionalProperties: false,
+        },
+      },
+    },
   ),
   tool(
     "step",
-    "Names one step of the plan of a part whose plan the author started.",
-    { part: TEXT, name: TEXT, text: TEXT, shows: TEXT },
-    { records: TEXTS, after: TEXTS, look: FLAG },
+    "Names one row of a plan: a step that is built directly, or with sub a subpart.",
+    { of: TEXT, name: TEXT, text: TEXT },
+    { shows: TEXT, sub: FLAG, records: TEXTS, after: TEXTS, look: FLAG },
+  ),
+  tool("shape", "Writes the shape of the code for the steps of one plan.", {
+    of: TEXT,
+    files: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          path: TEXT,
+          state: { type: "string", enum: ["new", "changed"] },
+          things: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { name: TEXT, text: TEXT, step: TEXT },
+              required: ["name", "text"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["path", "state", "things"],
+        additionalProperties: false,
+      },
+    },
+  }),
+  tool(
+    "decide",
+    "Notes one decision you made that the author could have made differently.",
+    {
+      of: TEXT,
+      level: { type: "string", enum: ["contract", "plan", "shape"] },
+      text: TEXT,
+      why: TEXT,
+    },
+    { touches: TEXTS },
   ),
   tool(
     "step-edit",
@@ -211,7 +275,9 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     { name: TEXT, text: TEXT, shows: TEXT, records: TEXTS, after: TEXTS, look: FLAG },
   ),
   tool("step-drop", "Takes back a step that has no go yet.", { step: TEXT }),
-  tool("withdraw-proposal", "Takes back a plan you proposed.", { proposal: TEXT }),
+  tool("withdraw-proposal", "Takes back a contract, plan, or shape you proposed.", {
+    proposal: TEXT,
+  }),
   tool("suggest-name", "Suggests a name for the project.", { name: TEXT }, { text: TEXT }),
   tool("suggest-preference", "Suggests a working preference for the author to keep.", {
     text: TEXT,

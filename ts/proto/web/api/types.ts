@@ -60,8 +60,12 @@ export type FlagItem = Common & {
 };
 export type StartItem = Start & { readonly kind: "start"; readonly reason: "no-runner" | "held" };
 export type StartedItem = Start & { readonly kind: "started"; readonly session: string };
+// A contract, a plan, or a shape of the code that a project's chat proposed and that waits for
+// the person's go there.
+type ProposalItem = Common & { readonly kind: "proposal"; readonly proposal: string };
 export type WaitingItem =
   | ThreadItem
+  | ProposalItem
   | ConfirmItem
   | HeldItem
   | GoItem

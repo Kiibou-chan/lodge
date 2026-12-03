@@ -5,7 +5,9 @@ import { type Ask, findingsIn, JSON_ONLY, sentence } from "./asking.ts";
 // steps in their order.
 interface JudgedPlan {
   readonly project: string;
-  readonly part: { readonly name: string; readonly text: string };
+  // The part or subpart the plan is of, with the lines of its contract.
+  readonly part: { readonly name: string; readonly text: string; readonly sub: boolean };
+  readonly contract: readonly string[];
   // The statements of the part's records, by what holds each.
   readonly records: readonly { readonly id: string; readonly text: string }[];
   readonly steps: readonly {
@@ -13,6 +15,8 @@ interface JudgedPlan {
     readonly name: string;
     readonly text: string;
     readonly shows: string;
+    // Whether the row is a subpart, which gets a plan of its own later.
+    readonly sub: boolean;
     readonly records: readonly string[];
     // The names of the steps it comes after, with the part of each that is another part's.
     readonly after: readonly string[];
@@ -24,20 +28,23 @@ interface JudgedPlan {
 // answer cannot be read.
 export type PlanJudge = (plan: JudgedPlan) => Promise<readonly StepNote[] | null>;
 
-const prompt = ({ project, part, records, steps }: JudgedPlan) => {
+const prompt = ({ project, part, contract, records, steps }: JudgedPlan) => {
   const label = new Map(records.map((record, at) => [record.id, `R${at + 1}`]));
-  return `The project is called "${project}". One part of it, "${part.name}", is planned: ${part.text}
-The plan splits the part into steps. Each step is built by one builder in one sitting, after the steps it names as coming before it. A step may leave things to later steps, and it may come after steps of other parts.
+  return `The project is called "${project}". One ${part.sub ? "subpart of a part" : "part"} of it, "${part.name}", is planned: ${part.text}
+The plan splits it into rows. A row is a step, which one builder builds in one sitting, or a subpart, which is planned further on its own later and says here only what it can do when it is built. A row comes after the rows it names as coming before it. A step may leave things to later rows, and a row may come after rows of other plans.
 
-What is recorded for the part:
+Its contract, which says what it can do when every row is built:
+${contract.map((line) => `- ${line}`).join("\n") || "(none)"}
+
+What is recorded for it:
 ${records.map((record) => `${label.get(record.id)}: ${record.text}`).join("\n") || "(nothing)"}
 
 The steps, in order:
 ${steps
   .map(
     (step, at) =>
-      `S${at + 1} "${step.name}"${step.fresh ? "" : " (has the go already)"}: ${step.text}
-  Done when: ${step.shows}
+      `S${at + 1} "${step.name}"${step.sub ? " (a subpart)" : ""}${step.fresh ? "" : " (has the go already)"}: ${step.text}
+  Done when: ${step.sub ? "(a subpart has none)" : step.shows}
   Builds: ${step.records.map((id) => label.get(id) ?? id).join(", ") || "no record"}
   Comes after: ${step.after.map((name) => `"${name}"`).join(", ") || "nothing"}`,
   )
@@ -47,7 +54,8 @@ Questions, about the steps that do not have the go yet:
 A: Does a step need something that no step it comes after builds and that the project does not have yet? Then the finding names the step it should come after, or what is missing.
 B: Does a step say it builds something that no record of the part says and that no other step needs?
 C: Is a step's "Done when" something nobody could check by looking at the result or running it?
-D: Does a record say something that none of the steps that build it covers?
+D: Does a record say something that none of the rows that build it covers?
+E: Does a line of the contract stay unbuilt, because no row builds it?
 
 ${JSON_ONLY}: {"findings": [{"step": "<S number>", "finding": "<one sentence>"}]}.
 An empty list means nothing is wrong. Report only what you are sure of, and nothing about wording.

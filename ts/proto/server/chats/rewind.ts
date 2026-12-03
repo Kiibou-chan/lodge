@@ -1,4 +1,4 @@
-import { type PlanCall, plansOf } from "../../shared/plans.ts";
+import { plansOf } from "../../shared/plans.ts";
 import type { ProjectRows } from "../rows.ts";
 import type { ChatLog } from "./log.ts";
 import type { ChatEvent, Fresh } from "./types.ts";
@@ -10,7 +10,10 @@ interface Deps {
   readonly witness: (operation: string, body: Record<string, unknown>, result: unknown) => void;
 }
 
-type Built = Extract<ChatEvent, { tool: Exclude<PlanCall["tool"], "step"> }>;
+type Built = Extract<
+  ChatEvent,
+  { tool: "build" | "built" | "build-back" | "build-stop" | "step-ok" }
+>;
 const BUILDING: readonly string[] = ["build", "built", "build-back", "build-stop", "step-ok"];
 // What builders did, and what the person told them, from `index` on, for the steps that had her
 // go before it: a rewind of the chat does not take the building back, whose files stay.

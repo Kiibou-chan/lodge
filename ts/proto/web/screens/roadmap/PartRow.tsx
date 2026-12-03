@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical } from "lucide-preact";
 import { useState } from "preact/hooks";
-import type { Plan } from "../../../shared/plans.ts";
+import type { Plan, Planning } from "../../../shared/plans.ts";
 import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
+import { Fold } from "../../parts/Fold.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { sentence } from "../../parts/sentence.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
@@ -13,6 +14,7 @@ import type { Part } from "../chat/parts.ts";
 import type { Held, Point } from "../chat/view.ts";
 import { PlanBoard } from "../plan/PlanBoard.tsx";
 import { planWords } from "../plan/words.ts";
+import { ContractLines } from "../run/ContractLines.tsx";
 import { type PartFields, PartForm } from "./PartForm.tsx";
 import { PartHolds, type Placing } from "./PartHolds.tsx";
 import type { DragOrder } from "./useDragOrder.ts";
@@ -39,7 +41,7 @@ interface Props {
   readonly group: TaskGroup | undefined;
   // Its plan as the session worked it out, with every plan of the project beside it.
   readonly plan: Plan | undefined;
-  readonly plans: readonly Plan[];
+  readonly planning: Planning;
   readonly onChanged: () => void;
   readonly views: Views;
   readonly open: boolean;
@@ -56,14 +58,10 @@ function standingOf({
   group,
   views,
   plan,
-}: Pick<Props, "part" | "group" | "views" | "plan">) {
+  planning,
+}: Pick<Props, "part" | "group" | "views" | "plan" | "planning">) {
   if (part.state === "proposed") return { text: "Proposed", done: false, tone: "start" };
-  if (plan)
-    return {
-      text: planWords(plan),
-      done: plan.state === "built",
-      tone: plan.state === "proposed" ? "start" : undefined,
-    };
+  if (plan) return { tone: undefined, ...planWords(planning, plan), done: plan.state === "built" };
   if (!group)
     return part.state === "on" ? { text: "Not planned", done: true, tone: undefined } : null;
   const step = stepOf(group.task, views);
@@ -83,6 +81,10 @@ export function PartRow(props: Props) {
   const bare = records.length + points.length === 0;
   // A check's findings belong to the proposal, and go with the person's answer to it.
   const checked = part.state === "proposed" ? part.notes : [];
+  const contract = props.planning.contracts.get(part.id);
+  const lines = contract?.lines.length ?? 0;
+  // A part with as many open points as contract lines is mostly open.
+  const mostlyOpen = points.length >= 2 && points.length >= lines;
   return (
     <li
       class="part"
@@ -122,6 +124,11 @@ export function PartRow(props: Props) {
             .filter(Boolean)
             .join(" · ")}
         </span>
+        {listed && lines > 0 && contract?.state !== "accepted" && (
+          <span class="step-chip" data-done="">
+            Contract not accepted yet
+          </span>
+        )}
         {standing && (
           <span
             class="step-chip"
@@ -145,6 +152,17 @@ export function PartRow(props: Props) {
           ) : (
             part.text !== "" && <p>{part.text}</p>
           )}
+          {contract && lines > 0 && (
+            <Fold name={`contract/${part.id}`} class="contract-fold">
+              <summary>Contract, {count(lines, "line")}</summary>
+              <ContractLines contract={contract} parts={props.planning.names} />
+            </Fold>
+          )}
+          {mostlyOpen && !plan && (
+            <p class="meta" data-tone="question">
+              Much of this part is still open. The session asks about it when you plan the part.
+            </p>
+          )}
           <PartNotes notes={checked} />
           {bare && listed && (
             <p class="meta">
@@ -154,7 +172,7 @@ export function PartRow(props: Props) {
           {plan ? (
             <PlanBoard
               project={project}
-              plans={props.plans}
+              planning={props.planning}
               plan={plan}
               onChanged={props.onChanged}
               bare
@@ -169,8 +187,8 @@ export function PartRow(props: Props) {
                   Plan this part
                 </Button>
                 <span class="meta">
-                  The session works out this part's plan in the chat and asks you its open points.
-                  Nothing is built until you accept the plan.
+                  The session shows you this part's contract in the chat and asks you its open
+                  points, then plans it. Nothing is built until the plan is accepted.
                 </span>
               </p>
             )

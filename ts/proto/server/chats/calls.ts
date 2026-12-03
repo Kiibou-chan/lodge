@@ -1,4 +1,4 @@
-import { plansOf } from "../../shared/plans.ts";
+import { planOn, plansOf } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { restsOn } from "./answered.ts";
@@ -13,6 +13,7 @@ import type { PlanJudge } from "./planJudge.ts";
 import { planTooEarly } from "./planning.ts";
 import { planSentBack, reviewPlan } from "./planReview.ts";
 import { reviewRoadmap, sentBack } from "./review.ts";
+import { afterProposal, sessionGives } from "./runNotes.ts";
 import { roadmapTooEarly, sessionCall } from "./session.ts";
 import { standing } from "./standing.ts";
 import { sessionTools } from "./tools.ts";
@@ -50,13 +51,15 @@ interface Deps {
   readonly planJudge?: PlanJudge | undefined;
   // The working preferences a session of a project works under.
   readonly preferences?: ((project: string) => readonly Followed[]) | undefined;
+  // Gives the session's own go for a contract, a plan, or a shape of the code it proposed.
+  readonly accept: (log: ChatLog, proposal: string) => Promise<unknown>;
 }
 const textOf = (body: Body, name: string) => (typeof body[name] === "string" ? body[name] : "");
 
 // The calls of a real session in a project's chat, with the checks around them: a roadmap is
 // checked before it is proposed, records and open points beside the turn, and the reply last.
 export function sessionCalls(deps: Deps) {
-  const { seeders, label, turns, checks, judge, planJudge, preferences } = deps;
+  const { seeders, label, turns, checks, judge, planJudge, preferences, accept } = deps;
   const inForce = (log: ChatLog) => preferences?.(log.project) ?? [];
   // The preference a call names as followed; a refusal where it names none in force.
   const followed = (log: ChatLog, body: Body): Followed | undefined => {
@@ -127,7 +130,7 @@ export function sessionCalls(deps: Deps) {
   // is sent back first, which a turn's proposal is once. Nothing where the proposal is refused
   // anyway, or no check is set up.
   const planning = async (log: ChatLog, seeder: Seeder, body: Body) => {
-    const plan = plansOf(log.events).find((each) => each.part === body["value"]);
+    const plan = planOn(plansOf(log.events), String(body["value"]));
     const leaves = Array.isArray(body["leaves"]) ? (body["leaves"] as string[]) : [];
     if (!planJudge || !plan || planTooEarly(log, plan, leaves) !== null) return { notes: [] };
     turns.note(log.project, "Checking the plan");
@@ -139,7 +142,7 @@ export function sessionCalls(deps: Deps) {
       plan,
     ).finally(() => turns.note(log.project, "Working"));
     if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
-    if (notes && notes.length > 0 && turns.first(log.project, `plan ${plan.part}`))
+    if (notes && notes.length > 0 && turns.first(log.project, `plan ${plan.of}`))
       return { error: planSentBack(plan, notes) };
     return { notes: notes ?? [] };
   };
@@ -169,7 +172,18 @@ export function sessionCalls(deps: Deps) {
       checked.findings,
       follows,
       planned.notes,
-    )) as { record?: string; point?: string; quote?: string };
+    )) as { record?: string; point?: string; quote?: string; id?: string };
+    // A contract, a plan, or a shape of the code gets the session's own go where the author does
+    // not wait at it, and the session is told which it was.
+    const proposal = log.events.find(
+      (event) => event.kind === "call" && event.tool === "propose" && event.id === result.id,
+    );
+    if (tool === "propose" && proposal?.kind === "call" && proposal.tool === "propose") {
+      if (proposal.operation === "roadmap" || proposal.operation === "task-new") return result;
+      const given = sessionGives(log, proposal);
+      if (given) await accept(log, proposal.id);
+      return { ...result, next: afterProposal(log, proposal, given) };
+    }
     const whole = { title: textOf(body, "title"), text: textOf(body, "text") };
     if (tool === "merge" && result.record !== undefined) {
       const folded = new Set([body["into"], ...(body["entries"] as string[])]);

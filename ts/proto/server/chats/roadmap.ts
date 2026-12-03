@@ -1,3 +1,4 @@
+import { LEVELS, type Level } from "../../shared/planCalls.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { standingHeld } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
@@ -139,6 +140,22 @@ export function roadmapAct(
           return { task: id };
         });
     }
+    // Where the session waits for her: in one part's planning, or in every part's.
+    case "chat-waits": {
+      const at = body["at"];
+      if (!Array.isArray(at) || at.some((level) => !LEVELS.includes(level as Level)))
+        throw new Error("This choice could not be read. Reload the page.");
+      return done(
+        log.put({
+          ...call,
+          tool: "waits",
+          ...(body["part"] == null ? {} : { part: partOf(log, body["part"]).id }),
+          levels: LEVELS.filter((level) => at.includes(level)),
+        }),
+      );
+    }
+    case "chat-run-pause":
+      return done(log.put({ ...call, tool: "run-pause", part: partOf(log, body["part"]).id }));
     case "chat-name-dismiss": {
       const waits = suggestedName(log.events);
       if (!waits || waits.id !== body["suggestion"])

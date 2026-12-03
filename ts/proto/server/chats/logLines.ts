@@ -282,6 +282,13 @@ export function lines(events: readonly ChatEvent[]) {
                 now: proposal.value,
               }
             : { action, verb: `Declined the name “${proposal.value}”` };
+        if (proposal.operation === "contract" || proposal.operation === "shape") {
+          const what = proposal.operation === "contract" ? "contract" : "shape of the code";
+          return {
+            action,
+            verb: `${call.accept ? "Accepted" : "Declined"} the ${what} of “${parts.get(proposal.value)?.name ?? steps.get(proposal.value) ?? ""}”`,
+          };
+        }
         if (proposal.operation === "plan") {
           for (const [id, task] of Object.entries(call.tasks ?? {})) stepTasks.set(id, task);
           return {

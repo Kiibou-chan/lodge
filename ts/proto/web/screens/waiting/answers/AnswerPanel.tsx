@@ -1,4 +1,6 @@
+import { Link } from "wouter-preact";
 import type { Held, WaitingItem } from "../../../api/types.ts";
+import { chatPath } from "../../../parts/taskPaths.ts";
 import { ConfirmAnswer } from "./ConfirmAnswer.tsx";
 import { GoAnswer } from "./GoAnswer.tsx";
 import { HeldAnswer } from "./HeldAnswer.tsx";
@@ -11,6 +13,14 @@ interface Props {
 }
 export function AnswerPanel({ item, held }: Props) {
   switch (item.kind) {
+    case "proposal":
+      return (
+        <p>
+          <Link class="btn btn-primary" href={`${chatPath(item.project)}#${item.proposal}`}>
+            Open in the chat
+          </Link>
+        </p>
+      );
     case "thread":
       return <ThreadAnswer item={item} />;
     case "decision to confirm":

@@ -7,6 +7,7 @@ import type { Shown } from "../../api/records.ts";
 import { Entry, Notice } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
 import { stamp } from "../../parts/stamp.ts";
+import { RunCard } from "../run/RunCard.tsx";
 import { ActionLine } from "./ActionLine.tsx";
 import { AssumedLine } from "./AssumedLine.tsx";
 import { blocksOf } from "./blocks.ts";
@@ -172,6 +173,12 @@ export function ChatFlow(props: Props) {
             </div>
           </li>
         );
+      case "run":
+        return (
+          <li key={item.id}>
+            <RunCard chat={chat} part={item.part} onChanged={onChanged} />
+          </li>
+        );
       case "checked":
         return (
           <li key={item.id}>
@@ -187,13 +194,7 @@ export function ChatFlow(props: Props) {
       default:
         return (
           <li key={item.id}>
-            <ActionLine
-              project={project}
-              item={item}
-              plans={chat.plans}
-              onChanged={onChanged}
-              onRoadmap={onRoadmap}
-            />
+            <ActionLine chat={chat} item={item} onChanged={onChanged} onRoadmap={onRoadmap} />
           </li>
         );
     }
