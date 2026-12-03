@@ -8,7 +8,7 @@ const EVERY_MS = 2000;
 // is told when a builder starts or ends, since the plans' steps have changed then.
 export function useBuilding(project: string, live: boolean, onChanged: () => void) {
   const loaded = usePolled(() => readBuilding(project), [project], EVERY_MS, live);
-  const step = loaded.data?.running?.step ?? null;
+  const step = loaded.data?.runs.map((run) => run.step).join(" ") ?? null;
   const before = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (before.current !== undefined && before.current !== step) onChanged();

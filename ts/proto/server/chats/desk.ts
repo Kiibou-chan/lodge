@@ -4,6 +4,7 @@
 
 import { planningOf } from "../../shared/plans.ts";
 import { runOf } from "../../shared/run.ts";
+import { takenBackIn, visible } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Followed } from "../preferences/types.ts";
 import { questionAct } from "../questions/calls.ts";
@@ -78,7 +79,8 @@ const calls = <T extends string>(log: ChatLog, tool: T) =>
       event.kind === "call" && event.tool === tool,
   );
 const unanswered = (log: ChatLog) => {
-  const answered = new Set<string>();
+  // A proposal that was taken back waits for nothing.
+  const answered = new Set<string>(takenBackIn(log.events).hidden);
   for (const event of log.events) {
     if (event.kind !== "call") continue;
     if (event.tool === "answer" || event.tool === "retract") answered.add(event.proposal);
@@ -162,7 +164,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     return {
       project: log.project,
       agent: AGENT,
-      events: log.events,
+      events: visible(log.events),
       threads: threadsOf(log),
       seen: [...log.seen],
       // The person's events the chat can go back to.
@@ -602,6 +604,19 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       const log = logOf(project);
       log.put(event);
       touched(log.project);
+    },
+    // Whether a session works in the chat of one of these plans.
+    busy: (project: string, threads: readonly string[]) => working(logOf(project), threads),
+    // Lets a plan's chat go on after something of it was taken back: its turns from the event at
+    // `from` on are forgotten, every one where it is 0, and a turn starts where `start` says so.
+    restart(project: string, thread: string, from: number, start: boolean) {
+      const base = logOf(project);
+      const log = threadOf(base, thread);
+      turns.halt(log);
+      log.turns.splice(0, log.turns.length, ...log.turns.filter((turn) => turn.upTo <= from));
+      tried.delete(log.key);
+      touched(base.project);
+      if (start) advance(base);
     },
     // What waits for the person's go in the chats: each contract, plan, and shape of the code a
     // session proposed, as an item of the waiting list.

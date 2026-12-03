@@ -4,6 +4,7 @@ import { planOn } from "../../../shared/plans.ts";
 import { count } from "../../parts/count.ts";
 import { planPagePath } from "../../parts/taskPaths.ts";
 import { PlanBoard } from "../plan/PlanBoard.tsx";
+import { PlanMore } from "../plan/PlanMore.tsx";
 import { QuestionList } from "../questions/QuestionList.tsx";
 import { HoldChips, NeedsLine } from "../run/Needs.tsx";
 import { RunCard } from "../run/RunCard.tsx";
@@ -28,6 +29,7 @@ export function PlanningHead({ chat, of, onChanged }: Props) {
     );
   const lines = plan.contract.lines.length;
   const rows = plan.steps.filter((step) => step.state !== "draft");
+  const board = rows.length > 0 && plan.proposal === null;
   return (
     <div class="planning-head">
       <p class="meta">
@@ -41,8 +43,10 @@ export function PlanningHead({ chat, of, onChanged }: Props) {
       </p>
       <RunCard chat={chat} of={of} onChanged={onChanged} />
       <QuestionList project={project} planning={planning} of={of} onChanged={onChanged} />
-      {rows.length > 0 && plan.proposal === null && (
+      {board ? (
         <PlanBoard project={project} planning={planning} plan={plan} onChanged={onChanged} bare />
+      ) : (
+        <PlanMore project={project} plan={plan} building={null} onChanged={onChanged} turn={0} />
       )}
     </div>
   );

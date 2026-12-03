@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { type Plan, type Planning, planOn } from "../../../shared/plans.ts";
 import {
@@ -15,6 +16,7 @@ import { StepBar } from "../../parts/RunSteps.tsx";
 import { chatPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { ChatView } from "../chat/view.ts";
+import { PlanMore } from "./PlanMore.tsx";
 import { type StepActs, StepRow } from "./StepRow.tsx";
 import { SubRow } from "./SubRow.tsx";
 import { useBuilding } from "./useBuilding.ts";
@@ -95,6 +97,13 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
   const action = useAction("The builder was not started or stopped");
   const live = plan.state === "building";
   const { building, reload } = useBuilding(project, live, onChanged);
+  // Counts what was taken back here, so that the earlier runs read again.
+  const [turn, setTurn] = useState(0);
+  const changed = () => {
+    setTurn((n) => n + 1);
+    reload();
+    onChanged();
+  };
   const done = async (change: Promise<unknown>) => {
     await change;
     reload();
@@ -105,12 +114,14 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
     build: (step) => done(startBuilding(project, step)),
     back: (step, text) => done(sendBack(project, step, text)),
     accept: (step) => done(acceptStep(project, step)),
+    stop: (step) => done(stopBuilding(project, step)),
+    changed,
   };
   // The steps builders build under this plan, in its subparts as well.
   const steps = builtSteps(planning.plans, plan);
   const ready = steps.filter((step) => step.state === "ready");
   const yours = steps.filter((step) => step.state === "asks" || step.state === "look");
-  const running = building?.running ?? null;
+  const running = building?.runs.find((run) => steps.some((step) => step.id === run.step));
   const here = running && steps.find((step) => step.id === running.step);
   const going = steps.some((step) => step.state !== "draft");
   return (
@@ -152,13 +163,11 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
               </span>
               <Button
                 disabled={action.pending}
-                onClick={() => void action.run(() => done(stopBuilding(project)))}
+                onClick={() => void action.run(() => done(stopBuilding(project, null)))}
               >
-                Stop the builder
+                Stop every builder
               </Button>
             </>
-          ) : running ? (
-            <span class="meta">A builder is working on a step of another part.</span>
           ) : !building.live ? (
             <span class="meta">
               Builders do not run here: this prototype was started without a real session.
@@ -187,6 +196,15 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
           )}
           <Failure of={action} />
         </div>
+      )}
+      {only === undefined && (
+        <PlanMore
+          project={project}
+          plan={plan}
+          building={building}
+          onChanged={changed}
+          turn={turn}
+        />
       )}
       {plan.leaves.length > 0 && plan.state === "proposed" && (
         <p class="meta">This plan leaves out {count(plan.leaves.length, "entry", "entries")}.</p>

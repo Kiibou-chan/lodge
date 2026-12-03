@@ -1,0 +1,108 @@
+.takeback-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  margin: 12vh auto auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 2);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+.takeback-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.takeback-body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem;
+}
+.takeback-body h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.takeback-also ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1.2rem;
+}
+.takeback-keep {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.takeback-acts,
+.earlier-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.more-menu {
+  position: relative;
+  display: inline-block;
+}
+.more-menu > summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+  list-style: none;
+}
+.more-menu > summary::after {
+  content: " ▾";
+}
+.more-menu ul {
+  position: absolute;
+  z-index: 5;
+  min-width: 12rem;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.15);
+}
+.more-menu button {
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.more-menu button:hover,
+.more-menu button:focus-visible {
+  background: var(--line);
+}
+.earlier-runs ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.earlier-runs li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+.plan-merge {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid var(--tone-question);
+}
+.plan-merge [data-tone] {
+  color: var(--tone);
+}
+.step-diff {
+  max-height: 20rem;
+  overflow: auto;
+  font-size: 0.8rem;
+}

@@ -28,6 +28,7 @@ import { seed } from "./seed/index.ts";
 import { sessionDesk } from "./sessions/desk.ts";
 import { runAsSession } from "./sessions/runs.ts";
 import { sessionSettings } from "./settings/sessions.ts";
+import { takeBackDesk } from "./takeback/desk.ts";
 import { openWorld } from "./world.ts";
 import { writingDesk } from "./writing/desk.ts";
 
@@ -188,6 +189,13 @@ const builds = buildDesk({
 });
 const questionRules = questionRuleDesk({ events: chats.events, keepAsRule: undefined });
 for (const project of chats.projects()) builds.settle(project);
+const takeBacks = takeBackDesk({
+  events: chats.events,
+  note: chats.note,
+  folder: folders.folderOf,
+  builds,
+  chats,
+});
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 const sections = sectionDesk({
@@ -270,6 +278,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await debug.answer(operation, body)) ??
     (await folders.answer(operation, body)) ??
     (await builds.answer(operation, body)) ??
+    (await takeBacks.answer(operation, body)) ??
     (await chats.answer(operation, body)) ??
     (await decisions.answer(operation, body)) ??
     (await sections.answer(operation, body));

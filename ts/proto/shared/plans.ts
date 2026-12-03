@@ -18,6 +18,7 @@ import {
   type Way,
 } from "./planCalls.ts";
 import { type QuestionList, questionsOf } from "./questions.ts";
+import { visible } from "./takeback.ts";
 
 export type { PlanCall, StepNote } from "./planCalls.ts";
 
@@ -262,7 +263,7 @@ export function planningOf(events: readonly Listed[]): Planning {
     if (!keep) change(id, (each) => ({ ...each, accepted: false, by: null }));
     if (step.sub) for (const inner of under(id)) reopen(inner.id, at, keep);
   };
-  for (const event of events) {
+  for (const event of visible(events)) {
     const { id, at } = event;
     if (isCall(event, "part"))
       parts.set(id, { name: event.name, text: event.text, needs: event.needs ?? [] });

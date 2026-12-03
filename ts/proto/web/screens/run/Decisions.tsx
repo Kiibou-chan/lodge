@@ -5,6 +5,7 @@ import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { useAction } from "../../parts/useAction.ts";
+import { MoreMenu } from "../takeback/MoreMenu.tsx";
 import { LEVEL_WORDS } from "./words.ts";
 
 // How many decisions the list shows before the person asks for the rest.
@@ -76,6 +77,11 @@ export function Decisions({ project, planning, of, onChanged }: Props) {
                   Overturn
                 </Button>
               )}
+              <MoreMenu
+                project={project}
+                things={[{ what: { kind: "decision", decision: decision.id }, name: "it" }]}
+                onChanged={onChanged}
+              />
             </p>
             {asked === decision.id && (
               <div class="decision-ask">
