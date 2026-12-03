@@ -25,6 +25,10 @@
   border-radius: var(--radius);
   background: var(--surface);
 }
+.build-box,
+.build-waiting {
+  scroll-margin-top: 0.75rem;
+}
 .build-box[data-tone="go"] {
   --tone: var(--tone-go);
   display: flex;

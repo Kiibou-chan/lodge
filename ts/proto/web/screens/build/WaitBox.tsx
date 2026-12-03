@@ -2,13 +2,14 @@ import type { BuildView, Clash, Waiting } from "../../../shared/build.ts";
 import { keepItem, sendItem } from "../../api/buildPage.ts";
 import { sendBack, stopBuilding } from "../../api/builds.ts";
 import { Button } from "../../parts/Button.tsx";
-import { SayAbout } from "../../parts/chat/chatRefs.tsx";
+import { RefChips, SayAbout, useChatRefs, withRefs } from "../../parts/chat/chatRefs.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { Markdown } from "../../parts/Markdown.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { useAction } from "../../parts/useAction.ts";
+import { BUILD_BOX, waitingAt } from "./boxPlaces.ts";
 import { CHECK_WORDS, reportBody } from "./words.ts";
 
 interface Props {
@@ -59,7 +60,7 @@ function WaitingItem({
   const action = useAction("Your answer was not sent");
   const done = (sent: Promise<unknown>) => sent.then(onChanged);
   return (
-    <li class="build-waiting">
+    <li class="build-waiting" id={waitingAt(item.id)}>
       <Memory at={`waiting/${item.id}`}>
         {item.kind === "choice" ? (
           <>
@@ -130,9 +131,10 @@ function WaitingItem({
 export function WaitBox({ project, view, onChanged }: Props) {
   const stopping = useAction("The builder was not stopped");
   const answering = useAction("Your answer was not sent");
+  const refs = useChatRefs();
   if (view.outcome === "running")
     return (
-      <section class="build-box" data-tone="go">
+      <section class="build-box" id={BUILD_BOX} data-tone="go">
         <p class="step-running">{view.doing ?? "Starting"}</p>
         <Button
           disabled={stopping.pending}
@@ -147,16 +149,21 @@ export function WaitBox({ project, view, onChanged }: Props) {
     );
   if (view.outcome === "asks")
     return (
-      <section class="build-box" data-tone="question">
+      <section class="build-box" id={BUILD_BOX} data-tone="question">
         <h2>The builder asks you</h2>
         <Markdown text={reportBody(view.report ?? "")} />
         <Memory at={`asks/${view.run}`}>
+          <RefChips />
           <TextForm
             label="Your answer to the builder"
             submit="Send the answer"
             action={answering}
             primary
-            onSubmit={(text) => sendBack(project, view.step.id, text).then(onChanged)}
+            onSubmit={async (text) => {
+              await sendBack(project, view.step.id, withRefs(refs?.refs ?? [], text));
+              refs?.clear();
+              onChanged();
+            }}
           />
         </Memory>
         <Failure of={answering} />
@@ -164,7 +171,7 @@ export function WaitBox({ project, view, onChanged }: Props) {
     );
   if (view.waiting.length === 0) return null;
   return (
-    <section class="build-box" data-tone="question">
+    <section class="build-box" id={BUILD_BOX} data-tone="question">
       <h2>
         {view.waiting.length === 1
           ? "1 thing waits for you"

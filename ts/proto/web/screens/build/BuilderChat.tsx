@@ -6,6 +6,8 @@ import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { RefChips, useChatRefs, withRefs } from "../../parts/chat/chatRefs.tsx";
 import { Entry, Notice } from "../../parts/chat/Entry.tsx";
 import { SessionDot } from "../../parts/chat/SessionDot.tsx";
+import { OnPageLink } from "../../parts/OnPageLink.tsx";
+import { BUILD_BOX } from "./boxPlaces.ts";
 import { buildPath, reportBody } from "./words.ts";
 
 // How the builder of the step stands, as the head of its chat column says it.
@@ -24,7 +26,8 @@ interface Props {
   readonly onChanged: () => void;
 }
 // The chat between the author and the step's builders: what each builder asked or reported, what
-// she sent back, and a box that answers the builder or sends the step back with a note.
+// she sent back, and a box that sends the step back with a note. While the builder asks, the box at
+// the top of the page takes her answer, and the chat points there.
 export function BuilderChat({ project, step, view, onChanged }: Props) {
   const refs = useChatRefs();
   const running = view.outcome === "running";
@@ -67,23 +70,29 @@ export function BuilderChat({ project, step, view, onChanged }: Props) {
           </ol>
         )}
       </div>
-      <ChatField
-        placeholder={
-          view.outcome === "asks" ? "Answer the builder…" : "Send the step back with a note…"
-        }
-        quiet
-        working={running}
-        above={<RefChips />}
-        onSend={async (text) => {
-          await sendBack(project, step.id, withRefs(refs?.refs ?? [], text));
-          refs?.clear();
-          onChanged();
-        }}
-        onStop={async () => {
-          await stopBuilding(project, step.id);
-          onChanged();
-        }}
-      />
+      {view.outcome === "asks" ? (
+        <p class="chat-in-box meta">
+          <OnPageLink to={BUILD_BOX}>
+            The builder's question waits for your answer at the top of the page
+          </OnPageLink>
+        </p>
+      ) : (
+        <ChatField
+          placeholder="Send the step back with a note…"
+          quiet
+          working={running}
+          above={<RefChips />}
+          onSend={async (text) => {
+            await sendBack(project, step.id, withRefs(refs?.refs ?? [], text));
+            refs?.clear();
+            onChanged();
+          }}
+          onStop={async () => {
+            await stopBuilding(project, step.id);
+            onChanged();
+          }}
+        />
+      )}
     </div>
   );
 }

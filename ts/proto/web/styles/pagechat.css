@@ -94,6 +94,11 @@
 .chat-column .chat-field {
   min-width: 0;
 }
+.chat-column > .chat-in-box {
+  margin: 0;
+  padding: 0.6rem var(--gap);
+  border-top: 1px solid var(--line);
+}
 .chat-column > .turn-pinned {
   padding: 0.5rem var(--gap) 0;
 }
