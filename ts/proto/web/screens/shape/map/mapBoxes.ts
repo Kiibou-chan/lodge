@@ -34,6 +34,11 @@ const widthFor = (texts: readonly string[]) =>
 const hidden = (graph: ShapeGraph, line: Line, picked: string | null) =>
   graph.hubs.has(line.to) && picked !== line.to && picked !== line.from;
 
+// The names at the edge that a line of the map reaches; one that only a field's type names is left
+// to the data view.
+export const edgeNames = (graph: ShapeGraph) =>
+  graph.edge.filter((key) => graph.lines.some((line) => line.to === key || line.from === key));
+
 export function mapBoxes(
   graph: ShapeGraph,
   open: ReadonlySet<string>,
@@ -48,15 +53,18 @@ export function mapBoxes(
       width: widthFor([...bares.map((bare) => `${bare} Used by 10`), file.path]),
       head: shut(file.path) ? TALL_HEAD : HEAD,
       rows: shut(file.path) ? [] : file.names.map(() => ROW),
+      column: file.column,
     };
   });
-  for (const key of graph.edge) {
+  const last = Math.max(0, ...graph.files.map((file) => file.column)) + 1;
+  for (const key of edgeNames(graph)) {
     const name = graph.names.get(key);
     boxes.push({
       id: edgeBox(key),
       width: widthFor([name?.bare ?? "", `From ${name?.planName ?? ""}, not built`]),
       head: TALL_HEAD,
       rows: [],
+      column: last,
     });
   }
   const endOf = (key: string): End => {

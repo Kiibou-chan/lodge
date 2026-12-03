@@ -10,6 +10,8 @@ export interface Box {
   // The height of the head, and of each row under it.
   readonly head: number;
   readonly rows: readonly number[];
+  // The column it stands in, counted from the left; absent where the layout chooses.
+  readonly column?: number;
 }
 // One end of a line: a row of a box, or the box's head where `row` is null.
 export interface End {
@@ -60,7 +62,10 @@ function nodeOf(box: Box): ElkNode {
     id: box.id,
     width: box.width,
     height: box.head + box.rows.reduce((sum, height) => sum + height, 0),
-    layoutOptions: { "elk.portConstraints": "FIXED_POS" },
+    layoutOptions: {
+      "elk.portConstraints": "FIXED_POS",
+      ...(box.column === undefined ? {} : { "elk.partitioning.partition": String(box.column) }),
+    },
     ports: ends.flatMap((row) => [
       {
         id: portId({ box: box.id, row }, "out"),
@@ -105,7 +110,10 @@ function pathOf(edge: ElkEdge): string {
 export async function layOut(boxes: readonly Box[], links: readonly Link[]): Promise<Laid> {
   const graph = await (await loaded()).layout({
     id: "root",
-    layoutOptions: OPTIONS,
+    layoutOptions: {
+      ...OPTIONS,
+      "elk.partitioning.activate": String(boxes.some((box) => box.column !== undefined)),
+    },
     children: boxes.map(nodeOf),
     edges: links.map((link) => ({
       id: link.id,

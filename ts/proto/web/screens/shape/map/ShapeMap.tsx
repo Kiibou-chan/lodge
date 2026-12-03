@@ -3,7 +3,7 @@ import { useLaidOut } from "../boxes/useLaidOut.ts";
 import { inStep, useShape } from "../context.ts";
 import { press } from "../press.ts";
 import { MapEdge, MapFile } from "./MapBox.tsx";
-import { edgeBox, fileBox, folds, type MapLink, mapBoxes } from "./mapBoxes.ts";
+import { edgeBox, edgeNames, fileBox, folds, type MapLink, mapBoxes } from "./mapBoxes.ts";
 
 // The shape as a map: files as cards in columns, each left of what it uses, with a curved line
 // from each name to what it uses and the names of other plans and outside the code at the edge.
@@ -84,7 +84,7 @@ export function ShapeMap() {
               )
             );
           })}
-          {graph.edge.map((key) => {
+          {edgeNames(graph).map((key) => {
             const at = laid.at.get(edgeBox(key));
             return (
               at && (
