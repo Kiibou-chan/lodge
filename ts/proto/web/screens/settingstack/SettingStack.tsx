@@ -9,6 +9,8 @@ import {
 } from "../../../shared/sessions.ts";
 import { readStacks, type SettingStack, type StackLevel } from "../../api/drawings.ts";
 import { type SettingPlace, setSetting } from "../../api/settings.ts";
+import { Button } from "../../parts/Button.tsx";
+import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { useLoad } from "../../parts/useLoad.ts";
@@ -161,9 +163,22 @@ function Stack({
   );
 }
 
+// Whether only the prototype's default gives the setting a value.
+const defaultOnly = (stack: SettingStack) =>
+  stack.levels.every((level) => level.value === null || level.from.kind === "default");
+
+// What the settings that only the default gives a value are called in one line.
+function restWords(plain: number, others: boolean, all: boolean) {
+  const holds = `hold${plain === 1 ? "s" : ""} the prototype's default`;
+  if (all) return `${count(plain, "setting")} of these ${holds}.`;
+  return `${others ? "The other " : ""}${count(plain, "setting")} ${holds}, set at no level.`;
+}
+
 // Each setting of a place as a stack of the levels it is looked up at, nearest first, with the
-// level whose value holds marked; a level is set or cleared where it stands.
+// level whose value holds marked; a level is set or cleared where it stands. The settings that only
+// the default gives a value are one line until asked for.
 export function SettingStacks({ place, seen, onChanged }: Props) {
+  const [all, setAll] = useState(false);
   const loaded = useLoad(
     () => readStacks(place),
     [place.project, place.plan, place.row, seen],
@@ -176,13 +191,28 @@ export function SettingStacks({ place, seen, onChanged }: Props) {
       loaded.reload();
       onChanged?.();
     });
+  const stacks = loaded.data ?? [];
+  const plain = stacks.filter(defaultOnly).length;
+  const shown = all ? stacks : stacks.filter((stack) => !defaultOnly(stack));
   return (
-    <div class="setting-stacks">
+    <>
       <Failure of={loaded} />
       <Failure of={action} />
-      {loaded.data?.map((stack) => (
-        <Stack key={stack.key} stack={stack} place={place} pending={action.pending} set={set} />
-      ))}
-    </div>
+      {shown.length > 0 && (
+        <div class="setting-stacks">
+          {shown.map((stack) => (
+            <Stack key={stack.key} stack={stack} place={place} pending={action.pending} set={set} />
+          ))}
+        </div>
+      )}
+      {plain > 0 && (
+        <p class="meta stack-rest">
+          {restWords(plain, shown.length > 0, all)}{" "}
+          <Button variant="quiet" onClick={() => setAll(!all)}>
+            {all ? "Show only the settings set somewhere" : "Show their levels"}
+          </Button>
+        </p>
+      )}
+    </>
   );
 }
