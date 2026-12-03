@@ -1,7 +1,8 @@
 import type { BuildView, Found } from "../../../shared/build.ts";
-import type { CodeRuleKind } from "../../../shared/codeRules.ts";
+import type { CodeRule, CodeRuleKind } from "../../../shared/codeRules.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { count } from "../../parts/count.ts";
+import { Fold } from "../../parts/Fold.tsx";
 
 const KIND_WORDS: Readonly<Record<CodeRuleKind, string>> = {
   architecture: "Architecture",
@@ -9,11 +10,12 @@ const KIND_WORDS: Readonly<Record<CodeRuleKind, string>> = {
   code: "How code is written",
 };
 
-// The rules for code in force for the build, each with the findings that cite it; the cited ones
-// first.
-export function RulesInUse({ view }: { readonly view: BuildView }) {
-  if (view.rules.length === 0)
-    return <p class="meta">No rule for code is in force for this project.</p>;
+const sayAbout = (rule: CodeRule) => (
+  <SayAbout about={{ key: `rule-${rule.id}`, label: "Rule for code", text: rule.text }} />
+);
+
+// The rules a finding of this build cites, by the findings that cite them.
+function citesOf(view: BuildView): ReadonlyMap<string, readonly Found[]> {
   const cites = new Map<string, Found[]>();
   for (const stretch of view.stretches)
     if (stretch.kind === "checkpoint")
@@ -21,40 +23,57 @@ export function RulesInUse({ view }: { readonly view: BuildView }) {
         for (const found of check.found)
           if (found.rule !== undefined && !cites.get(found.rule)?.some((f) => f.id === found.id))
             cites.set(found.rule, [...(cites.get(found.rule) ?? []), found]);
-  const rules = [...view.rules].sort(
-    (a, b) => (cites.get(b.id)?.length ?? 0) - (cites.get(a.id)?.length ?? 0),
-  );
+  return cites;
+}
+
+// The rules for code in force for the build: the ones a finding cites as cards with their
+// findings, the rest folded to one line, a line each.
+export function RulesInUse({ view }: { readonly view: BuildView }) {
+  if (view.rules.length === 0)
+    return <p class="meta">No rule for code is in force for this project.</p>;
+  const cites = citesOf(view);
+  const cited = view.rules.filter((rule) => cites.has(rule.id));
+  const rest = view.rules.filter((rule) => !cites.has(rule.id));
   return (
     <>
-      <p class="meta">
-        {count(view.rules.length, "rule")} in force now, {cites.size} cited by a finding of this
-        build.
-      </p>
-      <ul class="rule-cards">
-        {rules.map((rule) => {
-          const cited = cites.get(rule.id) ?? [];
-          return (
-            <li key={rule.id} class="rule-card" data-cited={cited.length > 0 || undefined}>
+      {cited.length > 0 && (
+        <ul class="rule-cards">
+          {cited.map((rule) => (
+            <li key={rule.id} class="rule-card">
               <p class="meta">
                 <span class="tag">{KIND_WORDS[rule.kind]}</span>{" "}
                 {rule.when === "thing" ? "Judged at each thing" : "Judged at the step's end"}
                 {rule.project !== null && " · this project's own"}
               </p>
               <p>{rule.text}</p>
-              {cited.length > 0 && (
-                <ul class="rule-cites">
-                  {cited.map((found) => (
-                    <li key={found.id}>{found.text}</li>
-                  ))}
-                </ul>
-              )}
-              <SayAbout
-                about={{ key: `rule-${rule.id}`, label: "Rule for code", text: rule.text }}
-              />
+              <ul class="rule-cites">
+                {(cites.get(rule.id) ?? []).map((found) => (
+                  <li key={found.id}>{found.text}</li>
+                ))}
+              </ul>
+              {sayAbout(rule)}
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
+      {rest.length > 0 && (
+        <Fold name="rules-rest" class="rule-rest">
+          <summary class="meta">
+            {cited.length > 0
+              ? `${count(rest.length, "other rule")} in force, cited by no finding`
+              : `${count(rest.length, "rule")} in force, cited by no finding of this build`}
+          </summary>
+          <ul class="rule-lines">
+            {rest.map((rule) => (
+              <li key={rule.id} class="rule-line">
+                <span class="tag">{KIND_WORDS[rule.kind]}</span>
+                <span>{rule.text}</span>
+                {sayAbout(rule)}
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
     </>
   );
 }

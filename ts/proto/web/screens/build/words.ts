@@ -5,6 +5,9 @@ import { projectPath } from "../../state/scope.ts";
 export const buildPath = (project: string, step: string, run: string) =>
   projectPath("board", project, `/build/${step}/${run}`);
 
+// A builder's last message without its first word, BUILT or ASKS, which says how it ended.
+export const reportBody = (text: string) => text.replace(/^(BUILT|ASKS)\s*\n?/u, "").trim() || text;
+
 // What each check asks, as a heading of its line.
 export const CHECK_WORDS: Readonly<Record<CheckName, string>> = {
   "tests-run": "The tests, run by lodge",

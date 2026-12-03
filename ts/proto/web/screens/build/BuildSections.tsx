@@ -3,11 +3,14 @@ import { useMemo } from "preact/hooks";
 import type { BuildView } from "../../../shared/build.ts";
 import type { Plan, Step } from "../../../shared/plans.ts";
 import { readChanges } from "../../api/takeback.ts";
+import { listed } from "../../parts/count.ts";
+import { Fold } from "../../parts/Fold.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
 import { BuiltMap } from "./BuiltMap.tsx";
 import { Changes } from "./Changes.tsx";
 import { CheckGrid } from "./CheckGrid.tsx";
 import { ChoiceCards } from "./ChoiceCards.tsx";
+import { gridOf } from "./checkGrid.ts";
 import { diffsOf } from "./diff.ts";
 import { HowItWent } from "./HowItWent.tsx";
 import { LoopTimeline } from "./LoopTimeline.tsx";
@@ -15,6 +18,8 @@ import { RecordTrail } from "./RecordTrail.tsx";
 import { ResultCard } from "./ResultCard.tsx";
 import { RulesInUse } from "./RulesInUse.tsx";
 import { TestsByLine } from "./TestsByLine.tsx";
+import { stepTests } from "./testLines.ts";
+import { timelineOf } from "./timeline.ts";
 import { WaitBox } from "./WaitBox.tsx";
 
 interface Props {
@@ -27,23 +32,57 @@ interface Props {
   readonly onChanged: () => void;
 }
 
-function Section({
-  title,
-  children,
-}: {
+interface Part {
   readonly title: string;
-  readonly children: ComponentChildren;
-}) {
+  readonly body: ComponentChildren;
+  // Whether it says nothing yet, so that it folds away with the others that do not.
+  readonly empty: boolean;
+}
+
+function Section({ part }: { readonly part: Part }) {
   return (
     <section class="build-section">
-      <h2>{title}</h2>
-      {children}
+      <h2>{part.title}</h2>
+      {part.body}
     </section>
   );
 }
 
-// The build's page under its head: what waits or runs, the result, then the build laid out
-// against its plan, and how it went to read.
+// Parts read together, side by side where the page is wide; one that says nothing is left out.
+function Pair({ parts }: { readonly parts: readonly Part[] }) {
+  const shown = parts.filter((part) => !part.empty);
+  if (shown.length === 0) return null;
+  return (
+    <div class="build-pair">
+      {shown.map((part) => (
+        <Section key={part.title} part={part} />
+      ))}
+    </div>
+  );
+}
+
+// The parts that say nothing yet, folded to one line that names them.
+function NothingYet({ parts }: { readonly parts: readonly Part[] }) {
+  const empty = parts.filter((part) => part.empty);
+  if (empty.length === 0) return null;
+  const names = empty.map((part) => part.title.charAt(0).toLowerCase() + part.title.slice(1));
+  return (
+    <Fold name="nothing-yet" class="build-nothing build-read">
+      <summary class="meta">Nothing yet in {listed(names)}</summary>
+      <ul>
+        {empty.map((part) => (
+          <li key={part.title}>
+            <p class="label">{part.title}</p>
+            {part.body}
+          </li>
+        ))}
+      </ul>
+    </Fold>
+  );
+}
+
+// The build's page under its head: what waits or runs and the result, then the build laid out
+// against its plan with the parts read together side by side, and how it went to read.
 export function BuildSections({ project, view, plan, plans, step, onChanged }: Props) {
   const running = view.outcome === "running";
   const changes = useLoad(
@@ -52,39 +91,59 @@ export function BuildSections({ project, view, plan, plans, step, onChanged }: P
   );
   const diffs = useMemo(() => diffsOf(changes.data ?? []), [changes.data]);
   const how = <HowItWent view={view} open={running} />;
+  const tests: Part | null = plan && {
+    title: "Tests by contract line",
+    body: <TestsByLine view={view} plan={plan} step={step} />,
+    empty: stepTests(view, plan, step).empty,
+  };
+  const trailed = tests && !tests.empty ? <Section part={tests} /> : null;
+  const trail: Part | null =
+    plan && step
+      ? {
+          title: "From a record to its tests",
+          body: <RecordTrail view={view} plan={plan} step={step} side={trailed} />,
+          empty: view.records.length === 0,
+        }
+      : null;
+  const checks: Part = {
+    title: "Checks at each checkpoint",
+    body: <CheckGrid view={view} />,
+    empty: gridOf(view).columns.length === 0,
+  };
+  const loop: Part = {
+    title: "The builder's loop",
+    body: <LoopTimeline view={view} diffs={diffs} />,
+    empty: timelineOf(view, 0).marks.length === 0,
+  };
+  const choices: Part = {
+    title: "The builder's choices",
+    body: <ChoiceCards view={view} />,
+    empty: view.choices.length === 0,
+  };
+  const rules: Part = {
+    title: "Rules for code in use",
+    body: <RulesInUse view={view} />,
+    empty: view.rules.length === 0,
+  };
+  const all = [tests, trail, checks, loop, choices, rules].filter(
+    (part): part is Part => part !== null,
+  );
   return (
     <>
       <WaitBox project={project} view={view} onChanged={onChanged} />
       {running && how}
       <ResultCard project={project} view={view} onChanged={onChanged} />
       {plan && (
-        <Section title="Planned against built">
+        <section class="build-section">
+          <h2>Planned against built</h2>
           <BuiltMap view={view} plan={plan} plans={plans} />
-        </Section>
+        </section>
       )}
-      {plan && (
-        <Section title="Tests by contract line">
-          <TestsByLine view={view} plan={plan} step={step} />
-        </Section>
-      )}
-      <Section title="Checks at each checkpoint">
-        <CheckGrid view={view} />
-      </Section>
-      <Section title="The builder's loop">
-        <LoopTimeline view={view} diffs={diffs} />
-      </Section>
-      <Section title="The builder's choices">
-        <ChoiceCards view={view} />
-      </Section>
-      {plan && step && (
-        <Section title="From a record to its tests">
-          <RecordTrail view={view} plan={plan} step={step} />
-        </Section>
-      )}
-      <Section title="Rules for code in use">
-        <RulesInUse view={view} />
-      </Section>
+      {trail && !trail.empty ? <Section part={trail} /> : tests && <Pair parts={[tests]} />}
+      <Pair parts={[checks, loop]} />
+      <Pair parts={[choices, rules]} />
       <Changes view={view} diffs={diffs} />
+      <NothingYet parts={all} />
       {!running && how}
     </>
   );

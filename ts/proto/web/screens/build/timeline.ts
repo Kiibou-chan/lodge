@@ -39,13 +39,25 @@ function markOf(entry: BuildEntry): Omit<TimeMark, "x"> | null {
   }
 }
 
-export function timelineOf(view: BuildView) {
+// The line stretched to the length it has: minutes are spread to fill it, and marks closer than
+// the gap are pushed apart, which can make the line longer than it was given.
+export function timelineOf(view: BuildView, across: number) {
+  let perMinute = PER_MINUTE;
+  let laid = laidAt(view, perMinute);
+  for (let tries = 0; tries < 6 && across > 0 && Math.abs(laid.width - across) > 1; tries++) {
+    perMinute *= across / laid.width;
+    laid = laidAt(view, perMinute);
+  }
+  return { marks: laid.marks, fixes: fixesOf(view, laid.pointAt), width: laid.width };
+}
+
+function laidAt(view: BuildView, perMinute: number) {
   const start = Date.parse(view.began);
   const marks: TimeMark[] = [];
   const pointAt = new Map<string, number>();
   let last = -GAP;
   const place = (at: string) => {
-    last = Math.max(((Date.parse(at) - start) / 60000) * PER_MINUTE, last + GAP);
+    last = Math.max(((Date.parse(at) - start) / 60000) * perMinute, last + GAP);
     return last;
   };
   for (const stretch of view.stretches) {
@@ -70,7 +82,7 @@ export function timelineOf(view: BuildView) {
       marks.push({ ...mark, kind: failed ? "failed" : mark.kind, x: place(entry.at) });
     }
   }
-  return { marks, fixes: fixesOf(view, pointAt), width: last + GAP };
+  return { marks, pointAt, width: last + GAP };
 }
 
 // Each checkpoint whose checks found something and that came round again: the writes between.

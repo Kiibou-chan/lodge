@@ -113,7 +113,7 @@ function PlainStretch({ stretch, at }: { readonly stretch: Plain; readonly at: n
 // work folded between them.
 export function HowItWent({ view, open }: { readonly view: BuildView; readonly open: boolean }) {
   return (
-    <Fold name="how" open={open} class="build-section build-how">
+    <Fold name="how" open={open} class="build-section build-how build-read">
       <summary>
         <h2>How it went</h2>
       </summary>

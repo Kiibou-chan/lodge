@@ -1,5 +1,6 @@
 // The tests of a build by the line of the contract each stands for, and whether each passes now.
 import type { BuildEntry, BuildView } from "../../../shared/build.ts";
+import type { Plan, Step } from "../../../shared/plans.ts";
 
 // passes or fails: as lodge ran it at the thing's or the step's latest checkpoint. written: not
 // run since its checkpoint "tests", where it failed as it should.
@@ -52,7 +53,7 @@ export function testsOf(view: BuildView): readonly TestOf[] {
 }
 
 // Each line of the contract with its tests; `loose` holds the tests that stand for no line.
-export function byLine(
+function byLine(
   lines: readonly { readonly text: string }[],
   stepLines: readonly number[],
   tests: readonly TestOf[],
@@ -64,4 +65,15 @@ export function byLine(
     tests: tests.filter((test) => test.lines.includes(at + 1)),
   }));
   return { rows, loose: tests.filter((test) => test.lines.length === 0) };
+}
+
+// The lines of a build's tests: `mine` the step's lines and the lines with a test, `rest` the
+// lines of other steps with none; empty while the builder has named no test and the step no line.
+export function stepTests(view: BuildView, plan: Plan, step: Step | undefined) {
+  const tests = testsOf(view);
+  const own = (step?.lines ?? []).filter((each) => each.part === undefined).map((l) => l.line);
+  const { rows, loose } = byLine(plan.contract.lines, own, tests);
+  const mine = rows.filter((row) => row.ofStep || row.tests.length > 0);
+  const rest = rows.filter((row) => !row.ofStep && row.tests.length === 0);
+  return { mine, rest, loose, empty: tests.length === 0 && mine.length === 0 };
 }

@@ -9,7 +9,7 @@ import { Markdown } from "../../parts/Markdown.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { useAction } from "../../parts/useAction.ts";
-import { CHECK_WORDS } from "./words.ts";
+import { CHECK_WORDS, reportBody } from "./words.ts";
 
 interface Props {
   readonly project: string;
@@ -149,7 +149,7 @@ export function WaitBox({ project, view, onChanged }: Props) {
     return (
       <section class="build-box" data-tone="question">
         <h2>The builder asks you</h2>
-        <Markdown text={view.report ?? ""} />
+        <Markdown text={reportBody(view.report ?? "")} />
         <Memory at={`asks/${view.run}`}>
           <TextForm
             label="Your answer to the builder"

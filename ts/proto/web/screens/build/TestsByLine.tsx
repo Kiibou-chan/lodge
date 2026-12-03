@@ -1,6 +1,6 @@
 import type { BuildView } from "../../../shared/build.ts";
 import type { Plan, Step } from "../../../shared/plans.ts";
-import { byLine, type LineTests, type TestOf, type TestState, testsOf } from "./testLines.ts";
+import { type LineTests, stepTests, type TestOf, type TestState } from "./testLines.ts";
 
 const STATE_WORDS: Readonly<Record<TestState, string>> = {
   passes: "Passes",
@@ -51,12 +51,8 @@ interface Props {
 // Each line of the plan's contract with the tests that stand for it and whether they pass: the
 // lines the step works on first, a line of the step with no test marked.
 export function TestsByLine({ view, plan, step }: Props) {
-  const tests = testsOf(view);
-  const own = (step?.lines ?? []).filter((each) => each.part === undefined).map((l) => l.line);
-  const { rows, loose } = byLine(plan.contract.lines, own, tests);
-  const mine = rows.filter((row) => row.ofStep || row.tests.length > 0);
-  const rest = rows.filter((row) => !row.ofStep && row.tests.length === 0);
-  if (tests.length === 0 && mine.length === 0)
+  const { mine, rest, loose, empty } = stepTests(view, plan, step);
+  if (empty)
     return <p class="meta">The builder has named no tests yet. They show here once it does.</p>;
   return (
     <div class="tests-by-line">

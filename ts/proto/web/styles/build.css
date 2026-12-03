@@ -32,13 +32,25 @@
   align-items: center;
   justify-content: space-between;
 }
+.build-box:not(:has(> ul)) {
+  max-width: 64rem;
+}
+/* What waits stands side by side where the page is wide; a clash of two checks takes a row. */
 .build-box > ul {
   display: grid;
-  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 0.9rem 1.5rem;
+  list-style: none;
+  padding: 0;
 }
 .build-waiting {
   display: grid;
+  align-content: start;
   gap: 0.3rem;
+}
+.build-waiting:has(.clash-sides) {
+  grid-column: 1 / -1;
 }
 .build-dropped {
   font-size: var(--text-small);

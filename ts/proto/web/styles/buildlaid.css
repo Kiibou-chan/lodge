@@ -3,43 +3,40 @@
 .build-page {
   max-width: none;
 }
-.build-page > * {
+/* Text to read keeps a line length; drawings and parts side by side take the page's width. */
+.build-page > :is(.crumbs, .build-head, .build-read) {
   max-width: 64rem;
 }
-
-.fit-svg {
-  position: relative;
-  display: grid;
+.build-page > * {
   min-width: 0;
 }
-.fit-svg > svg {
-  display: block;
-  touch-action: none;
+
+/* A drawing with what belongs to it beside it; Beside.tsx sets the columns when both fit. */
+.build-beside {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem 1.5rem;
+  min-width: 0;
 }
-.fit-svg > svg[data-zoomed] {
-  cursor: grab;
+.build-beside-drawing {
+  min-width: 0;
 }
-.fit-svg-tools {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
-  z-index: 1;
-  display: flex;
-  gap: 0.25rem;
+/* Parts read together, side by side where each has room. */
+.build-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  align-items: start;
+  gap: var(--gap) 2rem;
 }
-.fit-svg-tools button {
-  min-width: 1.7rem;
-  padding: 0.1rem 0.4rem;
-  font-size: var(--text-small);
-  color: var(--ink-soft);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  cursor: pointer;
+.build-pair > * {
+  min-width: 0;
 }
-.fit-svg-tools button:disabled {
-  opacity: 0.4;
-  cursor: default;
+.build-nothing > ul {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  list-style: none;
+  padding: 0;
 }
 
 [data-mark="written"] {
@@ -72,16 +69,17 @@
 .built-row[data-mark] {
   background: color-mix(in srgb, var(--mark-tone) 10%, var(--surface));
 }
-.built-map {
+.built-side {
   display: grid;
-  gap: 0.4rem;
-  min-width: 0;
+  align-content: start;
+  gap: 0.6rem;
 }
 .built-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 1rem;
-  font-size: var(--text-small);
+  list-style: none;
+  padding: 0;
 }
 .built-count {
   display: inline-flex;
@@ -89,11 +87,10 @@
   gap: 0.35rem;
 }
 .built-picked {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding: 0.5rem 0.7rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);

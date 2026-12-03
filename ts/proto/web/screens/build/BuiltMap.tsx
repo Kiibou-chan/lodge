@@ -4,9 +4,10 @@ import { MARKS, type Mark, markCounts } from "../../../shared/buildPlanned.ts";
 import type { Plan } from "../../../shared/plans.ts";
 import { shapeGraph } from "../../../shared/shapeMap.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
+import { ZoomPan } from "../../parts/drawing/ZoomPan.tsx";
 import { useLaidOut } from "../shape/boxes/useLaidOut.ts";
 import { fileBox, HEAD, ROW } from "../shape/map/mapBoxes.ts";
-import { FitSvg } from "./FitSvg.tsx";
+import { Beside } from "./Beside.tsx";
 import { builtMap, UNPLANNED_BOX } from "./mapMarks.ts";
 
 const MARK_WORDS: Readonly<Record<Mark, string>> = {
@@ -15,6 +16,7 @@ const MARK_WORDS: Readonly<Record<Mark, string>> = {
   untouched: "Not touched",
   unplanned: "Written but not planned",
 };
+const OTHER = "Another step's";
 
 interface Row {
   readonly key: string;
@@ -50,7 +52,7 @@ function Card({
             style={{ height: `${ROW}px` }}
             data-mark={row.mark ?? undefined}
             aria-pressed={picked === row.key}
-            title={`${row.name}${row.mark ? ` · ${MARK_WORDS[row.mark]}` : " · Another step's"}`}
+            title={`${row.name} · ${row.mark ? MARK_WORDS[row.mark] : OTHER}`}
             onClick={() => onPick(row)}
           >
             <span class="built-dot" aria-hidden="true" />
@@ -62,6 +64,54 @@ function Card({
   );
 }
 
+// The count of each mark the map shows, and the picked name with what the build did with it.
+function Side({
+  counts,
+  others,
+  pick,
+}: {
+  readonly counts: Readonly<Record<Mark, number>>;
+  readonly others: boolean;
+  readonly pick: Row | null;
+}) {
+  return (
+    <div class="built-side">
+      <ul class="built-legend">
+        {MARKS.filter((mark) => counts[mark] > 0).map((mark) => (
+          <li key={mark} class="built-count" data-mark={mark}>
+            <span class="built-dot" aria-hidden="true" />
+            {MARK_WORDS[mark]} <strong>{counts[mark]}</strong>
+          </li>
+        ))}
+        {others && (
+          <li class="built-count meta">
+            <span class="built-dot" aria-hidden="true" />
+            {OTHER}
+          </li>
+        )}
+      </ul>
+      {pick ? (
+        <div class="built-picked">
+          <p>
+            <code>{pick.name}</code>{" "}
+            <span class="tag">{pick.mark ? MARK_WORDS[pick.mark] : OTHER}</span>
+          </p>
+          {pick.text && <p class="meta">{pick.text}</p>}
+          <SayAbout
+            about={{
+              key: `name-${pick.key}`,
+              label: "Name",
+              text: `${pick.name}${pick.mark ? ` (${MARK_WORDS[pick.mark].toLowerCase()})` : ""}`,
+            }}
+          />
+        </div>
+      ) : (
+        <p class="meta">Select a name on the map to see it here.</p>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   readonly view: BuildView;
   readonly plan: Plan;
@@ -69,7 +119,7 @@ interface Props {
 }
 // What the build wrote laid over the map of its plan's shape of the code: each name of the step
 // written, changed, or not touched, the names of other steps quiet, and the names the builder
-// added of its own in a box of their own; a count of each mark under it.
+// added of its own in a box of their own; beside it a count of each mark and the picked name.
 export function BuiltMap({ view, plan, plans }: Props) {
   const graph = useMemo(() => shapeGraph(plan, plans), [plan, plans]);
   const entries = useMemo(
@@ -85,7 +135,6 @@ export function BuiltMap({ view, plan, plans }: Props) {
   );
   const { laid, error } = useLaidOut(map.boxes, map.links);
   const [pick, setPick] = useState<Row | null>(null);
-  const counts = markCounts(map.against);
   if (graph.files.length === 0)
     return <p class="meta">The plan has no shape of the code to lay the build over.</p>;
   if (error) return <p class="meta">The map was not drawn: {error}</p>;
@@ -95,80 +144,58 @@ export function BuiltMap({ view, plan, plans }: Props) {
     const name = graph.names.get(key);
     return { key, name: name?.bare ?? key, mark: map.markOf(key), text: name?.text ?? "" };
   };
-  return (
-    <div class="built-map">
-      <p class="built-legend">
-        {MARKS.map((mark) => (
-          <span key={mark} class="built-count" data-mark={mark}>
-            <span class="built-dot" aria-hidden="true" />
-            {MARK_WORDS[mark]} <strong>{counts[mark]}</strong>
-          </span>
-        ))}
-        <span class="built-count meta">
-          <span class="built-dot" aria-hidden="true" />
-          Another step's
-        </span>
-      </p>
-      {laid ? (
-        <FitSvg width={laid.width} height={laid.height} label="What the build wrote, on the map">
-          {laid.strokes.map((stroke) => (
-            <path key={stroke.id} class="map-line-ink" d={stroke.d} />
-          ))}
-          {graph.files.map((file) => {
-            const at = laid.at.get(fileBox(file.path));
-            return (
-              at && (
-                <g key={file.path} transform={`translate(${at.x} ${at.y})`}>
-                  <Card
-                    head={file.path}
-                    rows={file.names.map(rowOf)}
-                    width={widths.get(fileBox(file.path)) ?? 0}
-                    picked={pick?.key ?? null}
-                    onPick={onPick}
-                  />
-                </g>
-              )
-            );
-          })}
-          {(() => {
-            const at = laid.at.get(UNPLANNED_BOX);
-            return (
-              at && (
-                <g transform={`translate(${at.x} ${at.y})`}>
-                  <Card
-                    head="Not in the plan"
-                    rows={map.against.unplanned.map((name) => ({
-                      key: `unplanned:${name.name}`,
-                      name: name.name,
-                      mark: "unplanned",
-                      text: name.files.join(", "),
-                    }))}
-                    width={widths.get(UNPLANNED_BOX) ?? 0}
-                    picked={pick?.key ?? null}
-                    onPick={onPick}
-                  />
-                </g>
-              )
-            );
-          })()}
-        </FitSvg>
-      ) : (
-        <p class="meta">Drawing the map…</p>
-      )}
-      {pick && (
-        <div class="built-picked">
-          <code>{pick.name}</code>
-          <span class="tag">{pick.mark ? MARK_WORDS[pick.mark] : "Another step's"}</span>
-          {pick.text && <span class="meta">{pick.text}</span>}
-          <SayAbout
-            about={{
-              key: `name-${pick.key}`,
-              label: "Name",
-              text: `${pick.name}${pick.mark ? ` (${MARK_WORDS[pick.mark].toLowerCase()})` : ""}`,
-            }}
+  const others = graph.files.some((file) => file.names.some((key) => map.markOf(key) === null));
+  const card = (id: string, head: string, rows: readonly Row[]) => {
+    const at = laid?.at.get(id);
+    return (
+      at && (
+        <g key={id} transform={`translate(${at.x} ${at.y})`}>
+          <Card
+            head={head}
+            rows={rows}
+            width={widths.get(id) ?? 0}
+            picked={pick?.key ?? null}
+            onPick={onPick}
           />
-        </div>
-      )}
-    </div>
+        </g>
+      )
+    );
+  };
+  return (
+    <Beside
+      need={laid?.width ?? null}
+      side={<Side counts={markCounts(map.against)} others={others} pick={pick} />}
+    >
+      {(room) =>
+        laid ? (
+          <ZoomPan room={room} width={laid.width} height={laid.height}>
+            <svg
+              width={laid.width}
+              height={laid.height}
+              aria-label="What the build wrote, on the map"
+            >
+              {laid.strokes.map((stroke) => (
+                <path key={stroke.id} class="map-line-ink" d={stroke.d} />
+              ))}
+              {graph.files.map((file) =>
+                card(fileBox(file.path), file.path, file.names.map(rowOf)),
+              )}
+              {card(
+                UNPLANNED_BOX,
+                "Not in the plan",
+                map.against.unplanned.map((name) => ({
+                  key: `unplanned:${name.name}`,
+                  name: name.name,
+                  mark: "unplanned",
+                  text: name.files.join(", "),
+                })),
+              )}
+            </svg>
+          </ZoomPan>
+        ) : (
+          <p class="meta">Drawing the map…</p>
+        )
+      }
+    </Beside>
   );
 }

@@ -6,10 +6,7 @@ import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { RefChips, useChatRefs, withRefs } from "../../parts/chat/chatRefs.tsx";
 import { Entry, Notice } from "../../parts/chat/Entry.tsx";
 import { SessionDot } from "../../parts/chat/SessionDot.tsx";
-import { buildPath } from "./words.ts";
-
-// The first line of a builder's last message says how it ended; the page shows the rest.
-const body = (text: string) => text.replace(/^(BUILT|ASKS)\s*\n?/u, "").trim() || text;
+import { buildPath, reportBody } from "./words.ts";
 
 // How the builder of the step stands, as the head of its chat column says it.
 export function BuilderState({ view }: { readonly view: BuildView }) {
@@ -48,7 +45,7 @@ export function BuilderChat({ project, step, view, onChanged }: Props) {
       case "built":
       case "asks":
       case "failed":
-        return <Entry project={project} by="session" text={body(run.text)} at={run.at} />;
+        return <Entry project={project} by="session" text={reportBody(run.text)} at={run.at} />;
       case "stopped":
         return <Notice text="The builder was stopped" at={run.at} />;
       case "accepted":

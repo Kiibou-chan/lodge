@@ -21,7 +21,7 @@ interface Props {
 export function Changes({ view, diffs }: Props) {
   if (view.changes.length === 0) return null;
   return (
-    <section class="build-section">
+    <section class="build-section build-read">
       <h2>Changes against the shape of the code</h2>
       <ul class="build-changes">
         {view.changes.map((change) => {

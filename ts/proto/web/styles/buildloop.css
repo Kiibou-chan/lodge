@@ -12,7 +12,7 @@
   stroke-width: 2;
 }
 .tl-time {
-  font-size: 11px;
+  font-size: 12px;
   fill: var(--ink-soft);
 }
 .tl-read {
@@ -44,7 +44,7 @@
   fill: var(--tone-question);
 }
 .tl-finding text {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   fill: var(--bg);
 }
@@ -59,7 +59,7 @@
   fill: color-mix(in srgb, var(--tone-question) 45%, transparent);
 }
 .tl-fix text {
-  font-size: 10px;
+  font-size: 12px;
   fill: var(--ink);
 }
 .tl-legend {
@@ -123,7 +123,7 @@
   --trail-tone: var(--test-tone);
 }
 .trail-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 .trail-text {
@@ -148,16 +148,40 @@
   padding: 0.5rem 0.7rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-.rule-card:not([data-cited]) {
-  color: var(--ink-soft);
-}
-.rule-card[data-cited] {
   border-left: 3px solid var(--tone-question);
+  border-radius: var(--radius);
 }
 .rule-cites {
   font-size: var(--text-small);
+}
+.rule-rest + .rule-cards,
+.rule-cards + .rule-rest {
+  margin-top: 0.5rem;
+}
+.rule-lines {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.4rem;
+  list-style: none;
+  padding: 0;
+  color: var(--ink-soft);
+}
+.rule-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+  padding: 0.15rem 0;
+}
+/* One way to say something about a rule shows on the line under the pointer or the focus. */
+@media (hover: hover) {
+  .rule-line .say-about {
+    opacity: 0;
+  }
+  .rule-line:hover .say-about,
+  .rule-line:focus-within .say-about {
+    opacity: 1;
+  }
 }
 .clash-sides {
   display: grid;

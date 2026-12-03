@@ -6,6 +6,7 @@ import { Failure } from "../../parts/Failure.tsx";
 import { Markdown } from "../../parts/Markdown.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { ShowsStep } from "./ShowsStep.tsx";
+import { reportBody } from "./words.ts";
 
 interface Props {
   readonly project: string;
@@ -103,14 +104,14 @@ export function ResultCard({ project, view, onChanged }: Props) {
   const { result } = view;
   if (!result)
     return view.report && view.outcome !== "asks" ? (
-      <section class="build-section">
+      <section class="build-section build-read">
         <h2>The builder's report</h2>
-        <Markdown text={view.report} />
+        <Markdown text={reportBody(view.report)} />
       </section>
     ) : null;
   const { shows } = result;
   return (
-    <section class="build-section">
+    <section class="build-section build-read">
       <h2>What exists now</h2>
       <Markdown text={result.text} />
       {shows.kind === "look" ? (
