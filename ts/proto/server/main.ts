@@ -12,6 +12,7 @@ import { initialChats } from "./chats/seed.ts";
 import { debugDesk } from "./debug/desk.ts";
 import { debugKeep } from "./debug/keep.ts";
 import { decisionDesk } from "./decisions.ts";
+import { drawingDesk } from "./drawings/desk.ts";
 import { folderDesk } from "./folders/desk.ts";
 import { folderKeep } from "./folders/keep.ts";
 import { markDesk } from "./marks.ts";
@@ -204,6 +205,7 @@ const sections = sectionDesk({
   ask: checkAsk ?? undefined,
   areas: async (project) => ((await ask("spec", { project, area: null })) as [0, 0, never])[2],
 });
+const drawings = drawingDesk(chats.events);
 const decisions = decisionDesk(ask, world.person, (project, actor) =>
   world.projects.storeFor(project, actor),
 );
@@ -279,6 +281,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await folders.answer(operation, body)) ??
     (await builds.answer(operation, body)) ??
     (await takeBacks.answer(operation, body)) ??
+    drawings.answer(operation, body) ??
     (await chats.answer(operation, body)) ??
     (await decisions.answer(operation, body)) ??
     (await sections.answer(operation, body));
