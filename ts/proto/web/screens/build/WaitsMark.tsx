@@ -4,13 +4,22 @@ import { waitingAt } from "./boxPlaces.ts";
 
 const WORDS = "Waits for you";
 
-// The mark on a choice or a finding that waits for the author. The box at the top lists what waits
-// unless the builder runs or asks, and there the mark is a link to the thing in the box.
-export function WaitsMark({ view, id }: { readonly view: BuildView; readonly id: string }) {
+interface Props {
+  readonly view: BuildView;
+  readonly id: string;
+}
+// The words that a choice or a finding waits for the author. The box at the top lists what waits
+// unless the builder runs or asks, and there the words are a link to the thing in the box.
+export function WaitsLink({ view, id }: Props) {
   const listed = view.outcome !== "running" && view.outcome !== "asks";
+  return listed ? <OnPageLink to={waitingAt(id)}>{WORDS}</OnPageLink> : WORDS;
+}
+
+// The same words as a chip, for a card.
+export function WaitsMark(props: Props) {
   return (
     <span class="step-chip" data-tone="question">
-      {listed ? <OnPageLink to={waitingAt(id)}>{WORDS}</OnPageLink> : WORDS}
+      <WaitsLink {...props} />
     </span>
   );
 }

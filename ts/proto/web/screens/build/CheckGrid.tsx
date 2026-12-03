@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import type { BuildView, CheckName } from "../../../shared/build.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { type Column, gridOf, storyOf } from "./checkGrid.ts";
+import { WaitsLink } from "./WaitsMark.tsx";
 import { CHECK_WORDS, OUTCOME_WORDS, pointWords } from "./words.ts";
 
 const NOT_RUN = "Not run";
@@ -68,7 +69,7 @@ function Picked({
               <ol class="finding-story">
                 {storyOf(view, columns, at, check, found).map((step) => (
                   <li key={step.kind} data-kind={step.kind}>
-                    {step.text}
+                    {step.kind === "waits" ? <WaitsLink view={view} id={found.id} /> : step.text}
                   </li>
                 ))}
               </ol>
