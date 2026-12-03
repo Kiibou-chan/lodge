@@ -2,7 +2,7 @@ import type { Area, Summary } from "../../api/records.ts";
 import { byPart, NO_PART } from "../../parts/byPart.ts";
 import { count } from "../../parts/count.ts";
 import type { GroupBy } from "../../parts/GroupSwitch.tsx";
-import { awaiting } from "./periods.ts";
+import { awaiting } from "./flags.ts";
 import type { Placings } from "./placing.ts";
 
 // The entries of the specification that are read together: one area, or one part of the roadmap.
@@ -40,11 +40,15 @@ export function groupsOf(areas: readonly Area[], { parts, of }: Placings, by: Gr
   );
 }
 
-const has = (group: Group, entry: string) => group.rows.some((row) => row.entry.id === entry);
-// The group whose page shows an entry: the one the person last read where it has the entry.
+// The group whose page shows a record: the one the person last read where it has the record,
+// or else the first that has it.
+export const holderOf = <G extends { readonly key: string }>(
+  groups: readonly G[],
+  last: string,
+  has: (group: G) => boolean,
+) => groups.find((group) => group.key === last && has(group)) ?? groups.find(has);
 export const groupOf = (groups: readonly Group[], entry: string, last: string) =>
-  groups.find((group) => group.key === last && has(group, entry)) ??
-  groups.find((group) => has(group, entry));
+  holderOf(groups, last, (group) => group.rows.some((row) => row.entry.id === entry));
 
 // What a group's heading says about it wherever it is named.
 export function factsOf(group: Group): string {

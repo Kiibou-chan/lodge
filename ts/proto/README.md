@@ -73,7 +73,7 @@ A look is a set of CSS variables selected by `data-look` and `data-scheme` on th
 
 ## Step 2: what is there
 
-- Records, per project: the areas of the specification or the decisions newest first, beside the open area or record.
+- Records, per project: the areas of the specification or the groups of its decisions, beside the open group's page.
   An area's page shows its entries together, each with its whole statement and indented under the one it rests on; an entry unfolds in place, with what it still asks, the decisions behind it, where it comes from, and its threads (`screens/records/AreaPage.tsx`, `AreaEntry.tsx`, `RecordLevels.tsx`).
   Grouped by part, the list has the parts of the roadmap and each has the same kind of page.
   A link to an entry opens its area's page with the entry unfolded; a decision still has a page of its own.
@@ -262,7 +262,7 @@ What is built:
 - The kind filter is gone, since the groups do its work; J and K move through the rows on the page.
 - Which need a kind belongs to is the prototype's own table (`screens/waiting/needs.ts`); the server does not say whether a session is stopped behind a thread question.
 
-- **Records** has the same groups ("then the same treatment for the records page"): decisions under "Await you", then the ones in effect by when they were made (Today, This week, This month, Earlier), then "No longer in effect", folded at first; a specification's areas are a list of their own, each with how many entries it has and how many wait for her, and no longer fold.
+- **Records** lists groups ("then the same treatment for the records page"): a specification's areas, each with how many entries it has and how many wait for her, and the decisions in the groups described under her reaction of 2026-12-03.
   Search results stay one flat list.
 - The group heading, the fold, and "N more" are one part (`parts/group/`), used by both places.
 
@@ -872,6 +872,17 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-03 10:13, on Records > Decisions: "It makes sense to me to have something to view decisions, but currently it reads like a log and is not very informative."
+  At 10:17: "Before you mock both, review the general records page with specs and decisions and consider if this shape makes sense in total.", and at 10:20: "I think when reconsidering this whole design we should also look at a project with more entries. Like the imported lodge project."
+  On the imported project (348 decisions) grouping by who decided alone gave one page of 274, and grouping by area alone one page of 248, so the list is mixed; mocked in the conversation, her answer: "Yes, build it".
+  - **Decisions has the shape of Specification**: a list of groups at the left, the open group's decisions together at the right with their statements, and a decision unfolds in place as an entry does.
+  - **The groups**: "Waiting for you", "Yours", then under "About the product" the agents' decisions by the area whose entries they made or changed ("No entry" last), then under "About the build" the agents' decisions by the task or plan they were made in ("No task" last), then "No longer in effect".
+    A decision that changed entries of two areas stands under both.
+  - **A decision's row** says how far it stands ("Yours", "Confirmed by you", "Not confirmed", or what it waits for), who decided it, "Rewritten once" where it replaced an earlier one, how many entries it changed, and its age; opened, it names those entries first.
+  - **A confirmation is not a row.** The decision it confirms says "Confirmed by you"; a link to the confirmation still opens it on a page of its own.
+  - **Each tab reopens what was last open under it**, and the tab follows what is open ("it might make sense to link an open spec to the spec list and vice versa"), so a link from an entry to a decision shows the Decisions list, and switching back shows the entry again.
+  - The server has no read that gives a decision's entries and task for a whole project, so the prototype's server loads the project's records itself for this list.
+  - Not there: the earlier versions of a rewritten decision are not folded under it, the question a decision answered is only beside the chat, her own decisions do not name the entries agents wrote from them, and in a project made in a chat "Yours" is empty because her answers are recorded as the session's decisions that she confirmed.
 - 2026-12-02 18:48, on the records page: "would it make more sense to just list the areas and have a page for each area that shows the entries there together? Because at least as it currently is each entry is very small and they make sense together".
   Asked what an entry on that page opens into (AREA-1), with both ways mocked, she took "A, in place".
 - 2026-12-02 18:42, asked how a record with a clean check should stand (CONF-1): "I do want to be able to confirm things just through answering questions. But the confirmed record should not overstate that and importantly not put provenance to me when the words did not come from me."

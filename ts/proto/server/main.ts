@@ -8,6 +8,7 @@ import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
 import { debugDesk } from "./debug/desk.ts";
 import { debugKeep } from "./debug/keep.ts";
+import { decisionDesk } from "./decisions.ts";
 import { folderDesk } from "./folders/desk.ts";
 import { folderKeep } from "./folders/keep.ts";
 import { markDesk } from "./marks.ts";
@@ -147,6 +148,9 @@ const chats = chatDesk(
 await chats.resume();
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
+const decisions = decisionDesk(ask, world.person, (project, actor) =>
+  world.projects.storeFor(project, actor),
+);
 
 // What the person does to a record or in a thread, which a chat notes when it is about its own.
 const WITNESSED = new Set(["confirm", "ask", "reply", "close"]);
@@ -209,7 +213,8 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await options.answer(operation, body)) ??
     (await debug.answer(operation, body)) ??
     (await folders.answer(operation, body)) ??
-    (await chats.answer(operation, body));
+    (await chats.answer(operation, body)) ??
+    (await decisions.answer(operation, body));
   if (sampled !== undefined && operation === "chat-rewind") await rewound(sent["project"]);
   if (sampled !== undefined) return Response.json({ result: sampled });
   if (operation === "launch-read") return Response.json({ result: await briefFor(body) });

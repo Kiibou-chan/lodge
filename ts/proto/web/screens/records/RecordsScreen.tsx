@@ -1,7 +1,7 @@
 import { useEffect } from "preact/hooks";
 import { Redirect, useLocation } from "wouter-preact";
 import { readChat } from "../../api/chat.ts";
-import { listProjects, readOutline, readTimeline, searchRecords } from "../../api/records.ts";
+import { listProjects, readDecisions, readOutline, searchRecords } from "../../api/records.ts";
 import { failureText } from "../../parts/Failure.tsx";
 import { type GroupBy, GroupSwitch } from "../../parts/GroupSwitch.tsx";
 import { Memory, useRemembered } from "../../parts/Memory.tsx";
@@ -10,10 +10,13 @@ import { recordPath } from "../../parts/RecordLink.tsx";
 import { Split } from "../../parts/Split.tsx";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
+import { person } from "../../state/person.ts";
 import { useScope } from "../../state/scope.ts";
 import { AreaList } from "./AreaList.tsx";
 import { AreaPage } from "./AreaPage.tsx";
-import { DecisionGroups } from "./DecisionGroups.tsx";
+import { DecisionList } from "./DecisionList.tsx";
+import { DecisionPage } from "./DecisionPage.tsx";
+import { decisionGroupOf, decisionGroupsOf, isDecisionGroupKey } from "./decisionGroups.ts";
 import { groupOf, groupsOf, isGroupKey } from "./groups.ts";
 import { placingsOf } from "./placing.ts";
 import { RecordList } from "./RecordList.tsx";
@@ -26,8 +29,8 @@ interface Props {
   readonly project: string | undefined;
   readonly id: string | undefined;
 }
-// A project's records: the areas of the specification or the decisions, beside the open area or
-// record. An entry of the specification opens on its area's page.
+// A project's records: the areas of the specification or the groups of its decisions, beside the
+// open group's page. An entry or a decision opens on the page of its group.
 export function RecordsScreen({ project, id }: Props) {
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);
@@ -43,7 +46,7 @@ export function RecordsScreen({ project, id }: Props) {
   );
   const placings = placingsOf(chat.data ?? null);
   const [by, setBy] = useRemembered<GroupBy>("records/by", "area");
-  const timeline = useLoad(() => (name ? readTimeline(name) : Promise.resolve(null)), [name]);
+  const decided = useLoad(() => (name ? readDecisions(name) : Promise.resolve([])), [name]);
   const found = useLoad(
     () => (name && wanted ? searchRecords(name, wanted) : Promise.resolve([])),
     [name, wanted],
@@ -51,22 +54,34 @@ export function RecordsScreen({ project, id }: Props) {
   );
   const grouping = placings.parts.length > 0 ? by : "area";
   const groups = groupsOf(outline.data ?? [], placings, grouping);
-  // The group she last read, which an entry of two parts opens in.
+  const deciding = decisionGroupsOf(decided.data ?? [], outline.data ?? [], person.value);
+  // The groups she last read, which a record of two groups opens in.
   const [last, setLast] = useRemembered(`records/group/${name}`, "");
+  const [lastDeciding, setLastDeciding] = useRemembered(`records/deciding/${name}`, "");
   const group =
     id === undefined
       ? undefined
       : (groups.find((each) => each.key === id) ?? groupOf(groups, id, last));
+  const decisions =
+    id === undefined || group
+      ? undefined
+      : (deciding.find((each) => each.key === id) ?? decisionGroupOf(deciding, id, lastDeciding));
   // What was last open under each tab, which switching back to the tab opens again.
   const kept = {
     Specification: useRemembered(`records/open/${name}/specification`, ""),
     Decisions: useRemembered(`records/open/${name}/decisions`, ""),
   } as const;
   // The tab that lists what is open: an area or an entry is the specification's.
-  const owner: Tab = id === undefined ? tab : group ? "Specification" : "Decisions";
+  const owner: Tab =
+    id === undefined
+      ? tab
+      : group || isGroupKey(id) || (!decisions && id.startsWith("s-"))
+        ? "Specification"
+        : "Decisions";
   useEffect(() => {
     if (group && group.key !== last) setLast(group.key);
-    if (!outline.data) return;
+    if (decisions && decisions.key !== lastDeciding) setLastDeciding(decisions.key);
+    if (!outline.data || !decided.data) return;
     if (owner !== tab) setTab(owner);
     const [was, keep] = kept[owner];
     if (was !== (id ?? "")) keep(id ?? "");
@@ -76,9 +91,14 @@ export function RecordsScreen({ project, id }: Props) {
   if (scope && project !== scope) return <Redirect to={recordPath(scope)} />;
   if (project === undefined) return first ? <Redirect to={recordPath(first)} /> : null;
   const openId = id ?? null;
+  // A record that stands in no group, such as a confirmation, has a page of its own.
+  const isRecord = openId !== null && !isGroupKey(openId) && !isDecisionGroupKey(openId);
+  const titles = new Map(
+    (outline.data ?? []).flatMap((area) => area.placed.map(({ entry }) => [entry.id, entry.title])),
+  );
   const reloadLists = () => {
     outline.reload();
-    timeline.reload();
+    decided.reload();
   };
   const list = (
     <>
@@ -134,20 +154,15 @@ export function RecordsScreen({ project, id }: Props) {
           )
         : tab === "Specification"
           ? outline.data && <AreaList project={project} groups={groups} open={group?.key ?? null} />
-          : timeline.data && (
-              <DecisionGroups
-                project={project}
-                records={timeline.data.items}
-                more={timeline.data.more}
-                openId={openId}
-              />
+          : decided.data && (
+              <DecisionList project={project} groups={deciding} open={decisions?.key ?? null} />
             )}
     </>
   );
   return (
     <Split
       name="records"
-      open={openId !== null && (group !== undefined || !isGroupKey(openId))}
+      open={openId !== null && (group !== undefined || decisions !== undefined || isRecord)}
       list={list}
       detail={
         group ? (
@@ -161,17 +176,31 @@ export function RecordsScreen({ project, id }: Props) {
               onChanged={reloadLists}
             />
           </Memory>
-        ) : openId && !isGroupKey(openId) ? (
+        ) : decisions ? (
+          <Memory key={decisions.key} at={`area/${project}/${decisions.key}`}>
+            <DecisionPage
+              project={project}
+              group={decisions}
+              all={decided.data ?? []}
+              me={person.value}
+              openId={openId === decisions.key ? null : openId}
+              entries={titles}
+              onChanged={reloadLists}
+            />
+          </Memory>
+        ) : openId && isRecord ? (
           <Memory key={openId} at={`record/${project}/${openId}`}>
             <RecordPage project={project} id={openId} onChanged={reloadLists} />
           </Memory>
         ) : (
           <p class="empty">
-            {wanted || tab === "Decisions"
+            {wanted
               ? "Choose a record."
-              : grouping === "part"
-                ? "Choose a part of the roadmap to see its entries."
-                : "Choose an area to see its entries."}
+              : tab === "Decisions"
+                ? "Choose a group to see its decisions."
+                : grouping === "part"
+                  ? "Choose a part of the roadmap to see its entries."
+                  : "Choose an area to see its entries."}
           </p>
         )
       }

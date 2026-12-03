@@ -62,8 +62,21 @@ const LIST_LIMIT = 100;
 export const listProjects = () => call<readonly string[]>("projects");
 export const readOutline = async (project: string) =>
   (await call<readonly [string, unknown, readonly Area[]]>("spec", { project, area: null }))[2];
-export const readTimeline = (project: string) =>
-  call<Listed>("timeline", { project, limit: LIST_LIMIT });
+// A decision with what ties it to the rest of the project.
+export interface Decided extends Summary {
+  // The specification entries it made or changed.
+  readonly entries: readonly string[];
+  // The task or plan it was made in.
+  readonly task: string | null;
+  readonly confirmable: boolean;
+  // How many earlier decisions it stands in place of.
+  readonly rewrites: number;
+  // The decision this one only confirms, and the decision that confirms this one.
+  readonly confirms: string | null;
+  readonly confirmedBy: string | null;
+}
+export const readDecisions = async (project: string) =>
+  (await call<{ readonly items: readonly Decided[] }>("decisions-placed", { project })).items;
 export const searchRecords = async (project: string, query: string) =>
   (await call<Listed>("search", { project, query, filters: { status: "any" }, limit: LIST_LIMIT }))
     .items;

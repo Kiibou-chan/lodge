@@ -118,7 +118,7 @@
 }
 
 /* An area's page: its entries one under the other, an open one with its record under it. */
-.area-page .rows {
+.group-page .rows {
   margin-top: 0.8rem;
 }
 .entry-detail {
@@ -127,4 +127,29 @@
   margin: 0.2rem 0 0.9rem calc(1.5rem + var(--depth, 0) * 1.1rem);
   padding-left: 0.9rem;
   border-left: 2px solid var(--line);
+}
+
+/* The groups of the decisions in the list: a count at the end of each row, and a heading over the
+   groups of one kind. */
+.group-list > .label {
+  padding: 0.9rem var(--gap) 0.2rem;
+}
+.group-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+/* A decision's line of facts, and what an open one names first. */
+.entry-text .row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.7rem;
+}
+.standing {
+  color: var(--tone);
+}
+.made {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
 }
