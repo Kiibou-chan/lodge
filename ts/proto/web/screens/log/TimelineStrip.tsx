@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import type { BackPoint, TimelineEntry } from "../../api/timeline.ts";
+import { useWidth } from "../../parts/drawing/useWidth.ts";
 import { type Mark, stripOf } from "./strip.ts";
 
 // The rows of the strip: the points to go back to on top, then the author's entries, then the
@@ -44,53 +45,54 @@ function Shape({ mark }: { readonly mark: Mark }) {
   );
 }
 
-// The log along a line of time, which scrolls sideways and opens at its end.
+// The log along a line of time across the width, which scrolls sideways where it is longer and
+// then opens at its end; the rows' names stay at the left while it scrolls.
 export function TimelineStrip({ entries, back, picked, onPick }: Props) {
-  const { marks, labels, width } = stripOf(entries, back);
-  const box = useRef<HTMLDivElement>(null);
+  const { ref: box, width: room } = useWidth<HTMLDivElement>();
+  const { marks, labels, width } = stripOf(entries, back, room);
   useEffect(() => {
     if (box.current) box.current.scrollLeft = box.current.scrollWidth;
-  }, [width]);
+  }, [box, width]);
   return (
-    <div class="strip" ref={box}>
-      <svg width={width} height={HEIGHT}>
-        <title>The log along a line of time</title>
-        <text class="strip-band" x={4} y={YOU_Y - 12}>
-          You
-        </text>
-        <text class="strip-band" x={4} y={SESSION_Y - 12}>
-          Sessions
-        </text>
-        <line class="strip-axis" x1={0} x2={width} y1={LABEL_Y - 12} y2={LABEL_Y - 12} />
-        {labels.map((label) => (
-          <text key={`${label.x}`} class="strip-tick" x={label.x} y={LABEL_Y}>
-            {label.text}
-          </text>
-        ))}
-        {marks.map((mark) => {
-          const on = picked?.kind === mark.kind && picked.id === idOf(mark);
-          return (
-            // biome-ignore lint/a11y/useSemanticElements: an SVG shape cannot be a button element
-            <g
-              key={`${mark.kind}-${idOf(mark)}`}
-              role="button"
-              tabIndex={0}
-              aria-label={labelOf(mark)}
-              aria-pressed={on}
-              class={on ? "strip-pick on" : "strip-pick"}
-              onClick={() => onPick(on ? null : { kind: mark.kind, id: idOf(mark) })}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                onPick(on ? null : { kind: mark.kind, id: idOf(mark) });
-              }}
-            >
-              <title>{labelOf(mark)}</title>
-              <Shape mark={mark} />
-            </g>
-          );
-        })}
-      </svg>
+    <div class="strip-frame">
+      <div class="strip-bands" aria-hidden="true">
+        <span style={{ top: `${YOU_Y - 24}px` }}>You</span>
+        <span style={{ top: `${SESSION_Y - 24}px` }}>Sessions</span>
+      </div>
+      <div class="strip" ref={box}>
+        <svg width={width} height={HEIGHT}>
+          <title>The log along a line of time</title>
+          <line class="strip-axis" x1={0} x2={width} y1={LABEL_Y - 12} y2={LABEL_Y - 12} />
+          {labels.map((label) => (
+            <text key={`${label.x}`} class="strip-tick" x={label.x} y={LABEL_Y}>
+              {label.text}
+            </text>
+          ))}
+          {marks.map((mark) => {
+            const on = picked?.kind === mark.kind && picked.id === idOf(mark);
+            return (
+              // biome-ignore lint/a11y/useSemanticElements: an SVG shape cannot be a button element
+              <g
+                key={`${mark.kind}-${idOf(mark)}`}
+                role="button"
+                tabIndex={0}
+                aria-label={labelOf(mark)}
+                aria-pressed={on}
+                class={on ? "strip-pick on" : "strip-pick"}
+                onClick={() => onPick(on ? null : { kind: mark.kind, id: idOf(mark) })}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  onPick(on ? null : { kind: mark.kind, id: idOf(mark) });
+                }}
+              >
+                <title>{labelOf(mark)}</title>
+                <Shape mark={mark} />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
     </div>
   );
 }

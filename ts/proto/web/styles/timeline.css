@@ -5,19 +5,37 @@
   overflow-y: auto;
   padding-bottom: var(--gap);
 }
-.strip {
-  overflow-x: auto;
+.strip-frame {
+  position: relative;
   margin: 0 0.75rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
 }
+.strip {
+  overflow-x: auto;
+}
+.strip-bands {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.strip-bands span {
+  position: absolute;
+  left: 0;
+  padding: 0 0.4rem 0 0.3rem;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
 .strip svg {
   display: block;
 }
-.strip-band,
 .strip-tick {
-  font-size: 11px;
+  font-size: 12px;
   fill: var(--ink-soft);
 }
 .strip-axis {
@@ -88,6 +106,9 @@
 }
 .strip-legend {
   padding-top: 0.25rem;
+}
+.strip-hint {
+  padding: 0.5rem 0.75rem;
 }
 .timeline-changes {
   display: grid;
