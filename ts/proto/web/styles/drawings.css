@@ -264,18 +264,49 @@ button.stack-level {
   padding: 0.3rem 0 0.4rem;
 }
 
-/* Git as lanes, with the list for reading beside it, or under it on a narrow screen. */
+/* Git as lanes: each row's name at its left, the drawing beside it, and the list for reading under
+   both, its lanes side by side. */
 .lanes-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
-  gap: 1rem;
-  padding-right: 1.25rem;
+  grid-template-columns: clamp(6rem, 28%, 16rem) minmax(0, 1fr);
+  padding: 0 1.25rem;
+  margin-bottom: 1rem;
 }
-@media (max-width: 900px) {
-  .lanes-body {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0 1.25rem;
-  }
+.lanes-names {
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+.lanes-row {
+  display: flex;
+  align-items: center;
+  padding-right: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.lanes-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--text-small);
+  line-height: 1.3;
+}
+.lanes-track {
+  min-width: 0;
+  overflow-x: auto;
+}
+.lanes-track svg {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+.lanes-track [role="button"] {
+  cursor: pointer;
+}
+.lanes-track [role="button"]:focus-visible {
+  outline: none;
+}
+.lane-row-rule {
+  stroke: var(--line);
 }
 .lane-rail line {
   stroke: var(--ink-soft);
@@ -283,14 +314,6 @@ button.stack-level {
 }
 .lane-rail.kept line {
   stroke-dasharray: 4 3;
-}
-.lane-label {
-  fill: var(--ink-soft);
-  font-style: var(--label-style);
-  paint-order: stroke;
-  stroke: var(--bg);
-  stroke-width: 4px;
-  stroke-linejoin: round;
 }
 .lane-join {
   fill: none;
@@ -341,8 +364,10 @@ button.stack-level {
 }
 .lanes-list {
   display: grid;
-  gap: 1rem;
-  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem 1.5rem;
+  align-items: start;
+  padding: 0 1.25rem;
   font-size: var(--text-small);
 }
 .lane-entry {
@@ -359,6 +384,7 @@ button.stack-level {
   padding-left: 1.4rem;
 }
 .lane-commits button {
+  vertical-align: top;
   padding: 0;
   border: 0;
   background: none;
