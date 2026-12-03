@@ -81,6 +81,9 @@ export function App() {
           <Route path="/settings/preferences">
             <SettingsScreen tab="preferences" />
           </Route>
+          <Route path="/settings/sessions">
+            <SettingsScreen tab="sessions" />
+          </Route>
           <Route path="/settings/workflow">
             <SettingsScreen tab="workflow" />
           </Route>

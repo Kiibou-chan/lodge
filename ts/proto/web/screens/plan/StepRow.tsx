@@ -13,6 +13,7 @@ import { TextForm } from "../../parts/TextForm.tsx";
 import { taskPath } from "../../parts/taskPaths.ts";
 import type { Action } from "../../parts/useAction.ts";
 import { needWords } from "../run/words.ts";
+import { StepRunWith } from "./StepRunWith.tsx";
 import { namedIn, STEP_WORDS } from "./words.ts";
 
 // What the person can do to a step that is being built.
@@ -39,6 +40,8 @@ interface Props {
 // The states in which a step shows all of itself until the person folds it: those she has
 // something to read or do in.
 const OPEN: readonly Step["state"][] = ["draft", "building", "asks", "look"];
+// The states in which she can still say what a step is built with.
+const BEFORE_BUILT: readonly Step["state"][] = ["draft", "waits", "ready"];
 
 type Report = Extract<Run, { text: string; files: readonly string[] }>;
 const isReport = (run: Run): run is Report => "files" in run;
@@ -138,6 +141,9 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
               </p>
             )}
             <PartNotes notes={step.notes} />
+            {!plain && !running && BEFORE_BUILT.includes(step.state) && (
+              <StepRunWith project={project} step={step} />
+            )}
             {running && (
               <p class="step-running" data-tone="go">
                 {running.status}

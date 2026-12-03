@@ -1,7 +1,8 @@
 import { tmpdir } from "node:os";
+import type { Ran } from "../../shared/sessions.ts";
 import { readStream, STREAM_ARGUMENTS } from "./stream.ts";
 
-const MODEL = "sonnet";
+export const CHECK_MODEL = "sonnet";
 const ROLE =
   "You check one thing about a software project. You answer exactly in the format asked for.";
 
@@ -29,18 +30,24 @@ export const noting =
   };
 
 // One question to the Claude command line, with no tool, outside the repository. `noted` is told
-// of the question with what the model thought and answered.
+// of the question with what the model thought and answered. `how` gives the model and effort for
+// each question, by default the model the prototype always used.
 export const askClaude =
-  (noted: (asked: Asked) => void = () => undefined): Ask =>
+  (
+    noted: (asked: Asked) => void = () => undefined,
+    how: () => Ran = () => ({ model: CHECK_MODEL, effort: null }),
+  ): Ask =>
   async (prompt) => {
     const from = Date.now();
+    const { model, effort } = how();
     const run = Bun.spawn(
       [
         "claude",
         "--print",
         prompt,
         "--model",
-        MODEL,
+        model,
+        ...(effort === null ? [] : ["--effort", effort]),
         "--system-prompt",
         ROLE,
         "--tools",

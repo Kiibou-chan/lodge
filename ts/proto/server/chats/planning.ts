@@ -7,6 +7,7 @@ import {
   stepsOf,
 } from "../../shared/plans.ts";
 import type { Seeder } from "../seed/agent.ts";
+import { suggestsIn } from "../settings/suggests.ts";
 import type { ChatLog } from "./log.ts";
 import { needsIn } from "./needs.ts";
 import { askedIn } from "./points.ts";
@@ -14,6 +15,10 @@ import { partOf, recordsOf } from "./roadmap.ts";
 
 type Body = Readonly<Record<string, unknown>>;
 const call = { kind: "call", by: "session" } as const;
+const suggesting = (body: Body) => {
+  const suggests = suggestsIn(body);
+  return suggests ? { suggests } : {};
+};
 
 const textOf = (body: Body, name: string) => {
   const value = body[name];
@@ -96,6 +101,7 @@ export function planCall(log: ChatLog, body: Body): unknown {
         records: recordsIn(log, plan, textsOf(body, "records")),
         needs: needsIn(log, body["needs"], null, "row"),
         ...(body["look"] === true ? { look: true } : {}),
+        ...suggesting(body),
       });
       return { step: made.id };
     }
@@ -112,10 +118,11 @@ export function planCall(log: ChatLog, body: Body): unknown {
           ? { needs: needsIn(log, body["needs"], step.id, "row") }
           : {}),
         ...(typeof body["look"] === "boolean" ? { look: body["look"] } : {}),
+        ...suggesting(body),
       };
       if (Object.keys(how).length === 0)
         throw new Error(
-          'step-edit changes "name", "text", "shows", "records", "needs", or "look": give at least one',
+          'step-edit changes "name", "text", "shows", "records", "needs", "look", or "suggests": give at least one',
         );
       return { id: log.put({ ...call, tool: "step-edit", step: step.id, ...how }).id };
     }

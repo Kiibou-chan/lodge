@@ -1,5 +1,6 @@
 import { planningOf, type StepNote } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
+import { isQuestion, questionCall } from "../questions/calls.ts";
 import { restsOn, wordsOf } from "./answered.ts";
 import { combining } from "./choices.ts";
 import { contractCall, proposeContract, proposeShape } from "./contracts.ts";
@@ -207,10 +208,11 @@ export async function sessionCall(
       if (
         about !== undefined &&
         !standingRecords(log.events).some((each) => each.record === about) &&
-        !standing(log).parts.some((each) => each.id === about)
+        !standing(log).parts.some((each) => each.id === about) &&
+        !isQuestion(log, about)
       )
         throw new Error(
-          `no record and no part ${about} stands in this chat: "about" names a record or a part of it`,
+          `no record, part, or detail question ${about} stands in this chat: "about" names one of them`,
         );
       const made = tools.openPoint(text("text"), {
         about,
@@ -399,7 +401,7 @@ export async function sessionCall(
       return {};
     }
     default: {
-      const planned = planCall(log, body) ?? contractCall(log, body);
+      const planned = planCall(log, body) ?? contractCall(log, body) ?? questionCall(log, body);
       if (planned !== undefined) return planned;
       throw new Error(`no tool "${String(tool)}"`);
     }

@@ -32,6 +32,8 @@ export function notYet(
     return `${WORKING} Answer the proposal when its turn has finished.`;
   if (working && operation === "chat-ask-instead")
     return `${WORKING} Press “Ask me instead” again when its turn has finished.`;
+  if (working && (operation === "chat-question-sort" || operation === "chat-questions-confirm"))
+    return `${WORKING} Sort the questions when its turn has finished.`;
   if (working && operation === "confirm") {
     const written = ofTurn(events);
     if ((body["ids"] as readonly string[]).some((id) => written.has(id)))

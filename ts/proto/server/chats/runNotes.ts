@@ -3,6 +3,7 @@
 import type { Level, Need } from "../../shared/planCalls.ts";
 import { type Hold, type Planning, planningOf, planOn } from "../../shared/plans.ts";
 import { type RunTask, runOf } from "../../shared/run.ts";
+import { questionsNext } from "../questions/notes.ts";
 import type { ChatLog } from "./log.ts";
 import { recordsFor } from "./planning.ts";
 import { askedIn } from "./points.ts";
@@ -10,7 +11,12 @@ import type { ChatEvent } from "./types.ts";
 
 type Proposal = Extract<ChatEvent, { tool: "propose" }>;
 const GATED: readonly string[] = ["contract", "plan", "shape"];
-const NAMES = { contract: "contract", plan: "plan", shape: "shape of the code" } as const;
+const NAMES = {
+  questions: "detail questions",
+  contract: "contract",
+  plan: "plan",
+  shape: "shape of the code",
+} as const;
 const WAIT_NAMES: Readonly<Record<Level, string>> = {
   contract: "each contract",
   plan: "each plan",
@@ -134,7 +140,9 @@ export function threadNote(log: ChatLog, of: string): string {
     `The author waits to be asked at: ${waits || "nothing, so you give each go yourself"}. Whatever she chose, you wait for her with a question only she can settle, with a problem you cannot fix, and with a change to something she accepted.`,
     run.paused
       ? "She paused this part's planning: plan nothing further until she resumes, and answer what she writes."
-      : nextWords(run.next),
+      : run.next?.level === "questions"
+        ? questionsNext(plan.name, of, planning.questions(of))
+        : nextWords(run.next),
     open.length > 0 ? `Asked now here: ${open.map((point) => point.id).join(", ")}.` : "",
     ...run.tasks.map((task) => `- Its ${NAMES[task.level]}: ${STANDS[task.state](task)}.`),
     plan.contract.lines.length > 0 ? "Its contract as it stands:" : "It has no contract yet.",

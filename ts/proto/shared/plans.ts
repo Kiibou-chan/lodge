@@ -1,5 +1,6 @@
 // The plans of a project's parts as its chat's list of calls gives them. The server and the page
 // both read them from here, so that they cannot differ.
+import type { Owner } from "./areas.ts";
 import {
   type ContractLine,
   DEFAULT_WAITS,
@@ -11,7 +12,9 @@ import {
   type Need,
   type NeedOf,
   type ShapeFile,
+  type Suggests,
 } from "./planCalls.ts";
+import { type QuestionList, questionsOf } from "./questions.ts";
 
 export type { PlanCall, StepNote } from "./planCalls.ts";
 
@@ -51,6 +54,8 @@ export interface Step {
   readonly runs: readonly Run[];
   // What a check found about it when its plan was proposed.
   readonly notes: readonly string[];
+  // The model and effort its planner suggests for building it.
+  readonly suggests: Suggests | null;
 }
 // How far a contract, a plan's rows, or a shape of the code is. none: not written. written: not
 // proposed, or changed since its go. proposed: it waits for the author. accepted: it has a go.
@@ -147,6 +152,9 @@ export interface Planning {
   readonly holds: (of: string) => Holds;
   // The contract of each part and of each subpart, planned or not.
   readonly contracts: ReadonlyMap<string, Contract>;
+  // The detail questions of a plan; `owner` says who decides an area's questions before the list
+  // is confirmed.
+  readonly questions: (of: string, owner?: (area: string) => Owner) => QuestionList;
 }
 
 // The needs a call gives: its own, or the rows an earlier plan said it comes after.
@@ -269,9 +277,10 @@ export function planningOf(events: readonly Listed[]): Planning {
         by: null,
         runs: [],
         notes: [],
+        suggests: event.suggests ?? null,
       });
     else if (isCall(event, "step-edit")) {
-      const { name, text, shows, records, look } = event;
+      const { name, text, shows, records, look, suggests } = event;
       const needs = needsIn(event);
       change(event.step, (before) => ({
         ...before,
@@ -281,6 +290,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         ...(records !== undefined ? { records } : {}),
         ...(needs !== undefined ? { needs } : {}),
         ...(look !== undefined ? { look } : {}),
+        ...(suggests !== undefined ? { suggests } : {}),
         notes: [],
       }));
     } else if (isCall(event, "step-drop")) {
@@ -546,6 +556,7 @@ export function planningOf(events: readonly Listed[]): Planning {
     contracts: new Map(
       [...new Set([...parts.keys(), ...contracts.keys()])].map((of) => [of, contract(of)]),
     ),
+    questions: (of, owner) => questionsOf(events, of, owner),
   };
 }
 

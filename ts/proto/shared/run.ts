@@ -1,9 +1,11 @@
-// The planning of one part or subpart as a run of tasks: its contract, its plan, and its shape of
-// the code, in the order its session works them out. Each plan has a run and a chat of its own.
+// The planning of one part or subpart as a run of tasks: its detail questions, its contract, its
+// plan, and its shape of the code, in the order its session works them out. Each plan has a run
+// and a chat of its own.
 import type { Level } from "./planCalls.ts";
 import type { Hold, Plan, Planning } from "./plans.ts";
+import type { QuestionList } from "./questions.ts";
 
-type Planned = Exclude<Level, "step">;
+type Planned = Exclude<Level, "step"> | "questions";
 // todo: not reached. held: something it needs is not there yet. doing: the session works it out
 // now. waits: it waits for the author's go. done: it has a go.
 type TaskState = "todo" | "held" | "doing" | "waits" | "done";
@@ -44,10 +46,39 @@ export interface Run {
 const rowsDone = (plan: Plan) =>
   plan.steps.length > 0 && plan.steps.every((step) => step.state !== "draft");
 
+// The detail questions of a plan as its first task. A plan whose contract was proposed before
+// plans had questions has them done. `asks`: the list or her questions wait for the author.
+function questionsTask(plan: Plan, list: QuestionList) {
+  const before =
+    !list.started && (plan.contract.state === "accepted" || plan.contract.state === "proposed");
+  const stage = before ? "done" : list.stage;
+  return {
+    of: plan.of,
+    name: plan.name,
+    depth: plan.depth,
+    steps: 0,
+    subparts: 0,
+    level: "questions" as const,
+    done: stage === "done",
+    asks: stage === "sorting" || stage === "asking",
+    held: [],
+    by: list.confirmed ? ("person" as const) : null,
+    proposal: null,
+    decisions: list.questions.filter((each) => each.decision !== null).length,
+  };
+}
+
 // The tasks of one plan, in order: its contract, its rows, and the shape of the code where it has
 // steps that are built directly or no rows yet.
 function tasksOf(plan: Plan, counted: (level: Planned) => number) {
-  const base = { of: plan.of, name: plan.name, depth: plan.depth, steps: 0, subparts: 0 };
+  const base = {
+    of: plan.of,
+    name: plan.name,
+    depth: plan.depth,
+    steps: 0,
+    subparts: 0,
+    asks: false,
+  };
   const { holds } = plan;
   const direct = plan.steps.filter((step) => !step.sub).length;
   const gate = (level: Planned, of: Plan["contract"] | Plan["shape"]) => ({
@@ -82,16 +113,16 @@ export function runOf(planning: Planning, of: string): Run | null {
   if (!plan) return null;
   const standing = planning.decisions.filter((each) => each.of === of && !each.overturned);
   const counted = (level: Planned) => standing.filter((each) => each.level === level).length;
-  const listed = tasksOf(plan, counted);
+  const listed = [questionsTask(plan, planning.questions(of)), ...tasksOf(plan, counted)];
   const at = listed.findIndex((task) => !task.done);
   const paused = planning.paused.has(plan.part);
   const tasks = listed.map(
-    ({ done, ...task }, index): RunTask => ({
+    ({ done, asks, ...task }, index): RunTask => ({
       ...task,
       held: done ? [] : task.held,
       state: done
         ? "done"
-        : task.proposal !== null
+        : task.proposal !== null || asks
           ? "waits"
           : index !== at || paused
             ? "todo"

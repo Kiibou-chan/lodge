@@ -1,4 +1,6 @@
 // The calls that plan and build a part, as both sides keep them in a chat's list.
+import type { Owner } from "./areas.ts";
+import type { Ran } from "./sessions.ts";
 
 // A place where the session waits for the author where she chose so: at a contract, at a plan,
 // at the shape of the code, or at every built step.
@@ -42,6 +44,18 @@ export interface ShapeFile {
   }[];
 }
 
+// One way to answer a question or to make a decision, with why one would take it.
+export interface Way {
+  readonly text: string;
+  readonly why: string;
+}
+// The model and the effort a planner suggests for building a row, with its reason.
+export interface Suggests {
+  readonly model?: string;
+  readonly effort?: string;
+  readonly why: string;
+}
+
 export type PlanCall =
   // The session names one row of a plan: a step that is built directly, or a subpart that gets a
   // plan of its own. The event's ID names the row from then on.
@@ -66,6 +80,7 @@ export type PlanCall =
       readonly after?: readonly string[];
       // Whether the author looks at what was built before the steps after it start.
       readonly look?: boolean;
+      readonly suggests?: Suggests;
     }
   // A row that has no go yet was changed in place.
   | {
@@ -78,6 +93,7 @@ export type PlanCall =
       readonly needs?: readonly Need[];
       readonly after?: readonly string[];
       readonly look?: boolean;
+      readonly suggests?: Suggests;
     }
   | { readonly tool: "step-drop"; readonly step: string }
   // The session wrote the contract of a part or of a subpart, in place of the one before.
@@ -99,7 +115,34 @@ export type PlanCall =
       readonly why: string;
       // The rows that depend on it; absent where every row under `of` does.
       readonly touches?: readonly string[];
+      // The ways the session considered and did not take.
+      readonly dropped?: readonly Way[];
+      // The detail question of the plan it answers.
+      readonly question?: string;
     }
+  // The session names one detail question it sees for a plan, under an area, with the ways to
+  // answer it and the one it would take (`pick`, counted from 0). The event's ID names it.
+  | {
+      readonly tool: "question";
+      readonly of: string;
+      readonly area: string;
+      readonly text: string;
+      readonly ways: readonly Way[];
+      readonly pick: number;
+    }
+  // The session's list of detail questions for a plan is complete.
+  | { readonly tool: "questions-ready"; readonly of: string }
+  // The author moved one question to herself or to the session.
+  | { readonly tool: "question-sort"; readonly question: string; readonly to: Owner }
+  // The author confirmed the list as it stood: who decides each question.
+  | {
+      readonly tool: "questions-confirm";
+      readonly of: string;
+      readonly hers: readonly string[];
+      readonly sessions: readonly string[];
+    }
+  // A turn of a chat's session ended; it ran with this model and effort.
+  | ({ readonly tool: "ran" } & Ran)
   // The author overturned a decision of the session: what depends on it is planned again.
   | { readonly tool: "overturn"; readonly decision: string }
   // The author chose where the session waits for her: in one part's planning, or in every part's.
@@ -107,8 +150,8 @@ export type PlanCall =
   // The author paused the planning of a part after the task that runs, or resumed it.
   | { readonly tool: "run-pause"; readonly part: string }
   | { readonly tool: "run-resume"; readonly part: string }
-  // A builder was started on a step.
-  | { readonly tool: "build"; readonly step: string }
+  // A builder was started on a step, with the model and effort it runs with.
+  | { readonly tool: "build"; readonly step: string; readonly ran?: Ran }
   // A builder ended: it built the step, it asks the author something, or it failed.
   | {
       readonly tool: "built";

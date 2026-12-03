@@ -13,7 +13,15 @@ const PROJECT_ONLY: readonly string[] = [
   "withdraw-parts",
   "suggest-name",
 ];
-const PLAN_ONLY: readonly string[] = ["step", "step-edit", "step-drop", "shape", "decide"];
+const PLAN_ONLY: readonly string[] = [
+  "step",
+  "step-edit",
+  "step-drop",
+  "shape",
+  "decide",
+  "question",
+  "questions-ready",
+];
 const GATED: readonly string[] = ["contract", "plan", "shape"];
 
 // Why a session may not make this call in the chat it is in; null where it may.

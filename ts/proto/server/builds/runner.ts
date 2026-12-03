@@ -1,8 +1,9 @@
 import { basename, relative } from "node:path";
+import type { Ran } from "../../shared/sessions.ts";
 import { readStream, STREAM_ARGUMENTS } from "../chats/stream.ts";
 
 const INSTRUCTIONS = new URL("../../BUILD-SESSION.md", import.meta.url);
-const MODEL = process.env["LODGE_PROTO_BUILDER"] ?? "sonnet";
+export const BUILDER_MODEL = process.env["LODGE_PROTO_BUILDER"] ?? "sonnet";
 // What a builder may do without a check: read, search, and write files.
 const FILE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep"];
 // A builder also has a shell. Each command passes the command line's own check of what a session
@@ -43,11 +44,13 @@ const firstLine = (command: unknown) =>
 
 // Starts one builder on one step: the Claude command line in the project's folder, with the
 // builder's instruction text in place of its system prompt, with file tools and a shell.
-// `doing` is told what it reads, writes, and runs while it runs.
+// `doing` is told what it reads, writes, and runs while it runs. `ran` is the model and effort to
+// run with, by default the builder model the prototype was started with.
 export async function runBuild(
   folder: string,
   prompt: string,
   doing: (status: string) => void,
+  ran: Ran = { model: BUILDER_MODEL, effort: null },
 ): Promise<BuildRun> {
   const process = Bun.spawn(
     [
@@ -55,7 +58,8 @@ export async function runBuild(
       "--print",
       prompt,
       "--model",
-      MODEL,
+      ran.model,
+      ...(ran.effort === null ? [] : ["--effort", ran.effort]),
       "--system-prompt",
       await Bun.file(INSTRUCTIONS).text(),
       "--tools",

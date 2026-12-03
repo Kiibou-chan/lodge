@@ -1,4 +1,6 @@
+import { ranWords } from "../../../shared/sessions.ts";
 import type { ChatEvent } from "../../api/chat.ts";
+import { count } from "../../parts/count.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
 
@@ -56,6 +58,12 @@ export function noticeOf(call: Call, title: string): string | null {
       return call.done
         ? `You marked the to-do “${title}” as done.`
         : `You reopened the to-do “${title}”.`;
+    case "ran":
+      return `The session ran with ${ranWords(call)}.`;
+    case "questions-ready":
+      return "The session listed the detail questions of this plan. They wait for you above.";
+    case "questions-confirm":
+      return `You confirmed the detail questions: ${count(call.hers.length, "question")} for you, ${call.sessions.length} for the session.`;
     default:
       return null;
   }

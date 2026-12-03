@@ -340,6 +340,22 @@ export const resumeRun = (project: string, part: string) =>
 // Overturns a decision of the session: what depends on it is planned again.
 export const overturn = (project: string, decision: string) =>
   call("chat-overturn", { project, decision });
+// Moves a detail question of a plan to the author or to the session, and confirms the list.
+export const sortQuestion = (
+  project: string,
+  thread: string,
+  question: string,
+  to: "author" | "session",
+) => call("chat-question-sort", { project, thread, question, to });
+export const confirmQuestions = (
+  project: string,
+  thread: string,
+  hers: readonly string[],
+  sessions: readonly string[],
+) => call("chat-questions-confirm", { project, thread, hers, sessions });
+// Keeps the author's answer to a detail question as a rule for code of the project.
+export const keepAnswerAsRule = (project: string, question: string) =>
+  call("question-rule", { project, question });
 export const addTodo = (project: string, text: string, part: string | null) =>
   call("chat-todo-add", { project, text, part });
 export const setTodoDone = (project: string, todo: string, done: boolean) =>

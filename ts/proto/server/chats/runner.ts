@@ -1,11 +1,12 @@
 import { tmpdir } from "node:os";
+import type { Ran } from "../../shared/sessions.ts";
 import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
 import type { ChatEvent } from "./types.ts";
 
 const INSTRUCTIONS = new URL("../../SESSION-CHAT.md", import.meta.url);
 // What the session of a plan's own chat reads after them.
 const PLANNING = new URL("../../SESSION-PLAN.md", import.meta.url);
-const MODEL = "sonnet";
+export const CHAT_MODEL = "sonnet";
 // The instructions name the prototype's usual address; a run on another port calls its own.
 const PORT = process.env["PORT"] ?? "4600";
 const ORIGIN = `http://localhost:${PORT}`;
@@ -42,6 +43,7 @@ export interface Turn {
   readonly instructions: string;
   readonly prompt: string;
   readonly resumed: boolean;
+  readonly ran: Ran;
   // Settles when the session's process ends; with a text when it failed.
   readonly ended: Promise<string | null>;
   readonly stop: () => void;
@@ -57,6 +59,7 @@ export interface Turn {
 // how to read its folder where it has one (`files`), and how to keep the list of what is
 // still to ask where that is switched on (`list`). A turn after a change to it reads the
 // chat anew like one under changed instructions.
+// `ran` is the model and effort to run with, by default the model the prototype always used.
 // `heard` is told everything the session puts out while the turn runs.
 export async function runTurn(
   project: string,
@@ -68,7 +71,9 @@ export async function runTurn(
     list,
     note = "",
     thread = null,
+    ran = { model: CHAT_MODEL, effort: null },
   }: {
+    readonly ran?: Ran;
     readonly more: string;
     readonly files: boolean;
     readonly list: boolean;
@@ -96,7 +101,8 @@ export async function runTurn(
       "--print",
       prompt,
       "--model",
-      MODEL,
+      ran.model,
+      ...(ran.effort === null ? [] : ["--effort", ran.effort]),
       "--system-prompt",
       text,
       "--tools",
@@ -127,6 +133,7 @@ export async function runTurn(
     instructions: text,
     prompt,
     resumed,
+    ran,
     ended: process.exited.then(async (code) =>
       code === 0 ? null : (await new Response(process.stderr).text()).trim() || `exit ${code}`,
     ),
