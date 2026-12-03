@@ -227,6 +227,7 @@ export function buildDesk(deps: Deps) {
                 );
               await start(project, first);
               going.add(project);
+              next(project);
             } else await start(project, stepOf(project, body["step"], ["ready"]));
             return {};
           })();
