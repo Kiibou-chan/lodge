@@ -838,12 +838,104 @@ Checked with the real model on two made-up records: one whose reasoning repeats 
 Not checked: a real session's roadmap proposal being refused for an open point, and whether the real model's check tells a point that can wait from one that cannot.
 Not built: the roadmap's page in Overview is unchanged for a running turn, and a choice that joins others in words the rule does not know, such as "On both, with the same list", is left to the point's check.
 
+## Planning and building a part: what is there
+
+A first draft, built on the author's word of 2026-12-03 that this part was "poorly thought out in the UI at least and probably in a lot of interactions", and to be iterated with her.
+Everything in it is the agent's choice; none of it is hers yet.
+
+What was there before: "Plan this part" made a plan that stood at the first step of lodge's workflow, started no turn, and showed a card with that step's name; the sessions on a plan's page were made up (`web/screens/roadmap/PartRow.tsx` and `server/sessions/desk.ts` as of 290dcae5).
+
+### What I expected, by scenario
+
+1. **A part with nothing open**: she starts its plan, the session reads the part's records and the folder, names steps, and asks for her go; she never opens a bare page first.
+2. **A part with points that waited for its plan**: those are asked first, in the form, and no steps are named while one is open.
+3. **A plan she wants different**: she writes what to change, and the session changes the steps in place and asks again.
+4. **A second part**: its steps may come after steps of the first part's plan, and the page says what each step waits for.
+5. **Building**: one press builds every step that is ready, in order, and stops where she is needed: a step she looks at, or a builder's question.
+6. **A step that is wrong**: she sends it back with her words, and a builder works on it again.
+7. **A builder that cannot decide**: it asks, builds nothing further, and goes on from her answer.
+8. **Going back in the chat**: the plan's talk is taken back, and what builders wrote is not.
+9. **A part with a face**: its plan starts with a mock she looks at.
+
+### What is built
+
+- **A plan is a list of steps** (`shared/plans.ts`, read by the server and the page from the chat's list of calls): each step has a name, what it builds, how one sees that it is built, the part's entries it builds, the steps it comes after, and whether she looks at it before the steps after it start.
+  A step comes after steps of its own plan or of another part's.
+- **The session plans in the project's chat** (`SESSION-CHAT.md`, "Planning a part"; `server/chats/planning.ts`).
+  "Plan this part" starts a turn at once and leads to the chat.
+  The session names steps with `step`, changes them with `step-edit` and `step-drop`, and asks for her go with a `plan` proposal.
+  A proposal is refused while a point of the part is asked now, and while an entry of the part is in no step and not named as left out.
+  A turn is told at its start which plans are under way, with their entries, points, and steps.
+- **A check of the plan before she sees it** (`server/chats/planJudge.ts`, `planReview.ts`): one model call asks whether a step needs something no earlier step builds, builds something no entry says, cannot be checked, or leaves part of an entry uncovered.
+  The proposal comes back to the session once, and what the check still finds then shows on the step.
+- **The proposal in the chat** (`web/screens/chat/PlanLine.tsx`): the steps in order, each with its text, "Done when", what it comes after, and the entries it builds, and "Accept the plan" and "Not now" below them.
+  Her go makes each step a task under the plan's task; nothing is built by it.
+- **The roadmap shows the plan in its part** (`web/screens/plan/`): a chip that says how far it is ("Being planned", "Plan waiting for your answer", "1 of 3 steps built", "Built"), and unfolded the steps with their states.
+  A step is folded to one line unless she has something to read or do in it.
+  A step that waits says what for, across parts: "A listing can be added from a form (Listing seeds), waiting for your look".
+- **Builders** (`server/builds/`, `BUILD-SESSION.md`): a real agent in the project's folder with tools to read and write files and no shell, one at a time in a project.
+  "Start building" builds every ready step in order and pauses where a step waits for her; "Build this step" builds one; "Stop the builder" ends the one that runs.
+  While a builder works the page says which file it reads or writes.
+  A builder ends with a report or with one question; both show on the step, with the files it wrote.
+- **Her moves on a step**: "Accept the step" on a step she looks at, "Send the step back" with what to change on a built one, and an answer to a builder's question.
+- **The plan's page and a step's page** show the same board in place of lodge's workflow panel, and the project's log has a line for each plan and build event.
+- **Going back in the chat** takes the planning back and keeps what builders did for steps that had her go before (`server/chats/rewind.ts`).
+
+### What was played, and what it showed
+
+On a made-up project of three parts (a street's seed swap), with a real session (Sonnet) and real builders (Haiku), the person's side sent by calls and read on the page:
+
+- Scenario 1: the plan of "Listing seeds" came as two steps in one turn of 19 s; two builders built both steps.
+- Scenario 2 and 4: for "Asking for seeds" the session asked five things over three turns before any step, among them one that reaches into the part built already (how a neighbour gets to their own listing without an account), then proposed three steps, the first after a step of the other part.
+- Scenario 5: with that step waiting for her look, the roadmap said so on the step that waited for it; after "Accept the step", "Start building" built the next step and paused at its look.
+- Scenario 3: asked to drop a step and merge two, the session took back the proposal, changed the steps, and proposed again in 23 s.
+- Scenario 6 and 7: sent back with a question it could not settle, the builder changed nothing and asked; with the answer it went on.
+- Scenario 8: going back twice took the plan of the third part away with its task.
+- A restart of the server kept both plans and how far they were built.
+
+Problems found, and what was done:
+
+1. What she wrote to a builder was handed to the project's session as her turn input, and the session opened a point about it and answered for the builder.
+   Fixed: what she says and does to a builder is in no turn's input.
+2. The session proposed a plan while a point of no part was asked.
+   Fixed: such a point holds a plan back as a point of its part does.
+3. Going back in the chat cut what builders had done since, so a built step showed as being built for ever.
+   Fixed: the building stays in the list, and a step nothing runs on is marked as stopped.
+4. "Start building" ended for good at the first step she had to look at.
+   Fixed: it pauses, and goes on after her answer.
+5. A built step showed its whole report and a form, so a part with three steps filled two screens.
+   Fixed: folded, as above.
+6. The plan's buttons stood beside the list of steps and squeezed it.
+   Fixed: they stand below it.
+7. The first step of the first plan was a layer ("Listings are kept in a file") and not something a person can try, against the instructions.
+   Not fixed.
+8. A builder's report runs to 15 lines where the instructions ask for a few sentences.
+   Not fixed.
+
+### Not built, and open
+
+- **A builder cannot run anything**: it has no shell, so no test and no program was run, and each report says so.
+  Whether builders get a shell, and in which confinement, is hers to decide.
+- **Looking at a step**: "Accept the step" asks her to look, and the page gives her the builder's words on how; it starts nothing and shows nothing of the result.
+- **A builder's question is answered at the step, and no record is made of the answer**, although it may be a decision about the product.
+  The other way would be that it reaches her as an open point in the chat.
+- **Nothing of planning or building shows under Waiting**, where the rest that waits for her is listed.
+- **A part with a face**: the session plans a mock as the first step with her look on it; the builder writes it as a file like any step, and the page does not show it.
+- **Review**: no reviewer reads what a builder wrote, and no fix round exists; her look is the only check.
+- **One folder, no branches**: every builder writes into the project's folder, which is why one runs at a time.
+- **A plan after her go** takes further steps and no change to a step; the session cannot reopen a built step.
+- **Two plans at once** share the one chat; their turns come one after another.
+- **Not in lodge**: a plan's steps, their order, and the builders are the prototype's; the plan and each step are real tasks, which stand at the first step of lodge's workflow and are not moved.
+- Not checked on a phone's width beyond the narrow pane the page was reviewed in, and not checked in a project without a folder beyond the line that says so.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-03 12:14, on planning and building: "I think that part is currently quite.. poorly thought out in the UI at least and probably in a lot of interactions.", and "form some expectations on how all of that should work for different scenarios and play them through on scratch projects with a real (cheap) agent interacting with the page/server. Note down the problems you find and fix them to make a first draft of a better UI for all of this."
+  A first draft of planning as steps the session works out in the chat, and of building by real builders, is under "Planning and building a part"; all of it is the agent's choice and waits for her.
 - 2026-12-02 15:08, on trying the list's new field: "i'll test it myself"
 - 2026-12-02 15:02, on the list after the first chat with the debug view: "given the thinking summaries and full debug log do you think the list we last implemented works out? Should there be instructions such that it grounds less?"
 - 2026-12-02 15:00, on the steps of a running turn: "for one turn there were a lot of steps in it the list at the bottom grew a lot vertically, that needs some way of folding away what's happening."

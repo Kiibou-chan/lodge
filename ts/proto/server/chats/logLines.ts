@@ -79,6 +79,14 @@ export function lines(events: readonly ChatEvent[]) {
       ? { action: "check", verb: "Check of", about, tail: "failed" }
       : { action: "check", verb: "Checked", about, tail: found(verdict) };
   const part = (id: string): LogRef => ({ kind: "part", id, title: parts.get(id)?.name ?? "" });
+  // The steps of the plans by name, and the task her go made for each.
+  const steps = new Map<string, string>();
+  const stepTasks = new Map<string, string>();
+  const step = (id: string): LogRef => ({
+    kind: "plan",
+    id: stepTasks.get(id) ?? "",
+    title: steps.get(id) ?? "",
+  });
   const record = (id: string): LogRef => ({ kind: "record", id, title: titles.get(id) ?? "" });
   const todo = (id: string): LogRef => ({ kind: "todo", id, title: todos.get(id) ?? "" });
   const item = (id: string): LogRef =>
@@ -202,7 +210,7 @@ export function lines(events: readonly ChatEvent[]) {
       case "part-plan":
         return {
           action: "add",
-          verb: "Created the plan",
+          verb: "Started the plan",
           about: { kind: "plan", id: call.task, title: parts.get(call.part)?.name ?? "" },
         };
       case "todo":
@@ -274,6 +282,18 @@ export function lines(events: readonly ChatEvent[]) {
                 now: proposal.value,
               }
             : { action, verb: `Declined the name “${proposal.value}”` };
+        if (proposal.operation === "plan") {
+          for (const [id, task] of Object.entries(call.tasks ?? {})) stepTasks.set(id, task);
+          return {
+            action,
+            verb: call.accept ? "Accepted the plan" : "Declined the plan",
+            about: {
+              kind: "plan",
+              id: call.made ?? "",
+              title: parts.get(proposal.value)?.name ?? "",
+            },
+          };
+        }
         return call.accept && call.made
           ? {
               action: "add",
@@ -282,6 +302,26 @@ export function lines(events: readonly ChatEvent[]) {
             }
           : { action, verb: `Declined the plan “${proposal.value}”` };
       }
+      case "step":
+        steps.set(call.id, call.name);
+        return null;
+      case "step-edit":
+        if (call.name !== undefined) steps.set(call.step, call.name);
+        return null;
+      case "built":
+        return call.outcome === "built"
+          ? { action: "add", verb: "Built the step", about: step(call.step) }
+          : {
+              action: "stop",
+              verb: call.outcome === "asks" ? "The builder asks about" : "The builder stopped at",
+              about: step(call.step),
+            };
+      case "build-back":
+        return { action: "change", verb: "Sent back the step", about: step(call.step) };
+      case "build-stop":
+        return { action: "stop", verb: "Stopped the builder of", about: step(call.step) };
+      case "step-ok":
+        return { action: "confirm", verb: "Accepted the step", about: step(call.step) };
       case "confirm":
         return { action: "confirm", verb: "Confirmed", about: record(call.record) };
       case "ask":

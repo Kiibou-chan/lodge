@@ -187,7 +187,13 @@ export function ChatFlow(props: Props) {
       default:
         return (
           <li key={item.id}>
-            <ActionLine project={project} item={item} onChanged={onChanged} onRoadmap={onRoadmap} />
+            <ActionLine
+              project={project}
+              item={item}
+              plans={chat.plans}
+              onChanged={onChanged}
+              onRoadmap={onRoadmap}
+            />
           </li>
         );
     }

@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical } from "lucide-preact";
 import { useState } from "preact/hooks";
+import type { Plan } from "../../../shared/plans.ts";
 import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { Button } from "../../parts/Button.tsx";
@@ -10,6 +11,8 @@ import { PlanCard } from "../board/PlanCard.tsx";
 import { stepOf, type Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
 import type { Held, Point } from "../chat/view.ts";
+import { PlanBoard } from "../plan/PlanBoard.tsx";
+import { planWords } from "../plan/words.ts";
 import { type PartFields, PartForm } from "./PartForm.tsx";
 import { PartHolds, type Placing } from "./PartHolds.tsx";
 import type { DragOrder } from "./useDragOrder.ts";
@@ -34,6 +37,10 @@ interface Props {
   readonly points: readonly Point[];
   // Its plan with the plan's tasks, once one was created and read.
   readonly group: TaskGroup | undefined;
+  // Its plan as the session worked it out, with every plan of the project beside it.
+  readonly plan: Plan | undefined;
+  readonly plans: readonly Plan[];
+  readonly onChanged: () => void;
   readonly views: Views;
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -44,8 +51,19 @@ interface Props {
 
 // How far a part is: waiting for the go, without a plan, or at its plan's step. Nothing for a
 // part without a plan that is not on the list, since its group says where it stands.
-function standingOf({ part, group, views }: Pick<Props, "part" | "group" | "views">) {
+function standingOf({
+  part,
+  group,
+  views,
+  plan,
+}: Pick<Props, "part" | "group" | "views" | "plan">) {
   if (part.state === "proposed") return { text: "Proposed", done: false, tone: "start" };
+  if (plan)
+    return {
+      text: planWords(plan),
+      done: plan.state === "built",
+      tone: plan.state === "proposed" ? "start" : undefined,
+    };
   if (!group)
     return part.state === "on" ? { text: "Not planned", done: true, tone: undefined } : null;
   const step = stepOf(group.task, views);
@@ -57,7 +75,7 @@ function standingOf({ part, group, views }: Pick<Props, "part" | "group" | "view
 export function PartRow(props: Props) {
   const { project, part, number, records, points, group, views, open, onToggle, drag, acts } =
     props;
-  const { placing } = props;
+  const { placing, plan } = props;
   const [editing, setEditing] = useState(false);
   const standing = standingOf(props);
   const Chevron = open ? ChevronDown : ChevronRight;
@@ -133,7 +151,15 @@ export function PartRow(props: Props) {
               Records and open points appear here once the chat adds them for this part.
             </p>
           )}
-          {group ? (
+          {plan ? (
+            <PlanBoard
+              project={project}
+              plans={props.plans}
+              plan={plan}
+              onChanged={props.onChanged}
+              bare
+            />
+          ) : group ? (
             <PlanCard project={project} group={group} views={views} title="Plan" />
           ) : (
             part.state === "on" &&
@@ -143,8 +169,8 @@ export function PartRow(props: Props) {
                   Plan this part
                 </Button>
                 <span class="meta">
-                  Creates a plan for this part. It waits at its first step, and nothing is built
-                  before you move it on.
+                  The session works out this part's plan in the chat and asks you its open points.
+                  Nothing is built until you accept the plan.
                 </span>
               </p>
             )

@@ -1,9 +1,11 @@
+import type { StepNote } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import { restsOn, wordsOf } from "./answered.ts";
 import { combining } from "./choices.ts";
 import { type Held, heldOf, standingHeld, standingRecords } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
 import { entriesIn, sameSubject } from "./noting.ts";
+import { planCall, proposePlan } from "./planning.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { standing } from "./standing.ts";
@@ -12,7 +14,7 @@ import type { Finding, Proposable } from "./types.ts";
 
 type Tools = ReturnType<typeof sessionTools>;
 type Body = Readonly<Record<string, unknown>>;
-const PROPOSABLE: readonly string[] = ["task-new", "roadmap"] satisfies Proposable[];
+const PROPOSABLE: readonly string[] = ["task-new", "roadmap", "plan"] satisfies Proposable[];
 const slug = (title: string) =>
   title
     .toLowerCase()
@@ -37,13 +39,15 @@ export function roadmapTooEarly(log: ChatLog): string | null {
 // One call of a real session in a project's chat, as it arrives over the wire: checks the
 // arguments, runs the tool, and answers with what it made. `findings` is what a check of the
 // roadmap found about its parts, kept with the roadmap proposal this call makes. `follows` is the
-// working preference the call names as followed.
+// working preference the call names as followed. `notes` is what a check of a plan found about its
+// steps, kept with the plan proposal this call makes.
 export async function sessionCall(
   tools: Tools,
   log: ChatLog,
   body: Body,
   findings: readonly Finding[] = [],
   follows?: Followed,
+  notes: readonly StepNote[] = [],
 ): Promise<unknown> {
   const tool = body["tool"];
   const text = (name: string) => {
@@ -226,7 +230,7 @@ export async function sessionCall(
           e.kind === "call" &&
           e.tool === "propose" &&
           e.id === id &&
-          e.operation === "task-new" &&
+          (e.operation === "task-new" || e.operation === "plan") &&
           !closed.has(id),
       );
       if (!waits) throw new Error(`no proposed plan ${id} waits for the author's answer`);
@@ -240,6 +244,7 @@ export async function sessionCall(
         throw new Error("a name for the project is suggested with suggest-name, and not proposed");
       if (!PROPOSABLE.includes(operation))
         throw new Error(`propose takes the operations ${PROPOSABLE.join(", ")}`);
+      if (operation === "plan") return { id: proposePlan(log, body, notes).id };
       // A project's first plan is the plan of a part, which the author starts on the roadmap.
       if (
         operation === "task-new" &&
@@ -363,7 +368,10 @@ export async function sessionCall(
       await tools.reply(asked.ref, thread, text("text"));
       return {};
     }
-    default:
+    default: {
+      const planned = planCall(log, body);
+      if (planned !== undefined) return planned;
       throw new Error(`no tool "${String(tool)}"`);
+    }
   }
 }

@@ -18,11 +18,13 @@ import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog } from "./log.ts";
 import { offerAct } from "./offers.ts";
+import type { PlanJudge } from "./planJudge.ts";
+import { acceptPlan } from "./planning.ts";
 import { named } from "./progress.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
-import type { Answer, Chat, ChatEvent, LookUp } from "./types.ts";
+import type { Answer, Chat, ChatEvent, Fresh, LookUp } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
 
 const AGENT = "claude-code";
@@ -52,6 +54,7 @@ interface Deps {
   readonly moved?: (from: string, to: string) => Promise<void>;
   // Checks a roadmap before a real session's proposal of it reaches the person.
   readonly judge?: Judge | undefined;
+  readonly planJudge?: PlanJudge | undefined;
   // Check what a session writes in a turn; without them nothing of it is checked.
   readonly checkers?: Checkers | undefined;
   // The person's working preferences: those in force in a project, and keeping a new one.
@@ -207,6 +210,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   };
   // Runs the operation a proposal names; answers with the ID of what it made.
   const carryOut = async (log: ChatLog, proposal: Proposal): Promise<string | null> => {
+    // A plan's go is carried out where it is answered, since it makes a task for each step.
+    if (proposal.operation === "plan") return null;
     if (proposal.operation === "project-rename") {
       const name = await move(log, freeName(proposal.value, log.project)).catch(() => log.project);
       deps.rename(name, proposal.value);
@@ -233,6 +238,13 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     const before =
       accept && proposal.operation === "project-rename" ? deps.label(log.project) : undefined;
     const result = accept ? await carryOut(log, proposal) : null;
+    const seeder = deps.seeders.get(log.project);
+    if (accept && proposal.operation === "plan" && !seeder)
+      throw new Error("This prototype cannot change this project. Use a new project.");
+    const steps =
+      accept && proposal.operation === "plan" && seeder
+        ? await acceptPlan(seeder, log, proposal.value)
+        : null;
     // A rename moves the chat to the project's new name.
     const now = logOf(log.project);
     now.put({
@@ -241,7 +253,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       tool: "answer",
       proposal: id,
       accept,
-      made: result,
+      made: steps?.plan ?? result,
+      ...(steps ? { tasks: steps.tasks } : {}),
       ...(before !== undefined ? { before } : {}),
     });
     touched(now.project);
@@ -398,6 +411,26 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         return Promise.resolve(historyOf(log.events, deps.seeders.has(log.project)));
       case "chat-undo":
         return undo(log, body["entry"] as string);
+      // A plan she starts is worked out by the session, in a turn that starts at once. The chat
+      // can go back to before it.
+      case "chat-part-plan": {
+        const seeder = deps.seeders.get(log.project);
+        const before = seeder ? deps.rows.take(log.project) : null;
+        return (
+          before?.then(async (rows) => {
+            const made = await roadmapAct(log, seeder, operation, body);
+            const noted = log.events.at(-1);
+            if (noted)
+              log.marks.set(noted.id, {
+                rows,
+                project: log.project,
+                label: deps.label(log.project) ?? null,
+              });
+            if (deps.runTurn) turns.start(log, "");
+            return made;
+          }) ?? roadmapAct(log, seeder, operation, body)
+        );
+      }
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);
         return Promise.resolve({});
@@ -442,6 +475,15 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       touched(project);
     },
     nameOf,
+    // A project's list of events, and one more event of it that something beside the chat made.
+    events: (project: string) => logOf(project).events,
+    note(project: string, event: Fresh) {
+      const log = logOf(project);
+      log.put(event);
+      touched(log.project);
+    },
+    // The projects whose chats are kept here.
+    projects: () => [...logs.keys()],
     // Brings back the chats kept from earlier runs, each with its project as it stood.
     async resume() {
       for (const kept of await deps.keep.all()) {

@@ -1,4 +1,4 @@
-import { Link } from "wouter-preact";
+import { Link, useLocation } from "wouter-preact";
 import {
   addPart,
   addTodo,
@@ -48,6 +48,7 @@ interface Props {
 export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
   const { parts, todos, waits } = chat.roadmap;
   const action = useAction("The roadmap was not changed");
+  const [, navigate] = useLocation();
   const fold = useGroups(`roadmap/${project}`);
   const [open, setOpen] = useRemembered<readonly string[]>(`roadmap/open/${project}`, []);
   const act = (change: () => Promise<unknown>) =>
@@ -86,6 +87,9 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       records={records.filter((each) => each.part === part.id || each.also.includes(part.id))}
       points={points.filter((point) => point.part === part.id)}
       group={groups.find((group) => group.task.id === part.task)}
+      plan={chat.plans.find((plan) => plan.part === part.id)}
+      plans={chat.plans}
+      onChanged={onChanged}
       views={views}
       open={open.includes(part.id)}
       onToggle={() =>
@@ -95,7 +99,12 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       placing={placing}
       acts={{
         busy: action.pending,
-        plan: () => act(() => planPart(project, part.id)),
+        // The plan is worked out in the chat, so starting it leads there.
+        plan: () =>
+          act(async () => {
+            await planPart(project, part.id);
+            navigate(chatPath(project));
+          }),
         set: (state) => act(() => setPart(project, part.id, state)),
         edit: ({ name, text, mock }) => act(() => editPart(project, part.id, name, text, mock)),
         up:

@@ -1,3 +1,4 @@
+import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import { call } from "./client.ts";
 
 interface Placed {
@@ -6,7 +7,7 @@ interface Placed {
   readonly by: "person" | "session";
 }
 // The operation a proposal would run on the person's yes.
-export type Proposable = "project-rename" | "task-new" | "roadmap";
+export type Proposable = "project-rename" | "task-new" | "roadmap" | "plan";
 // The person's answer to one open point.
 // Whether a part is on the list, parked for later, or not done at all.
 export type PartStanding = "on" | "later" | "dropped";
@@ -42,6 +43,7 @@ export interface Answer {
 // A call to lodge that the person or the session made in a chat.
 export type LookUp = "web-search" | "web-page" | "file-list" | "file" | "file-search";
 type Call =
+  | PlanCall
   | { readonly tool: "heading"; readonly title: string }
   // The session's own list of what it still means to ask; the chat does not show it.
   // `raised` is what the turn's answers brought up, each with where it went; a list kept before
@@ -138,6 +140,10 @@ type Call =
       // What a check of the roadmap still found when the proposal was made, each on one part.
       readonly findings?: readonly Finding[];
       readonly value: string;
+      // What a check of a plan still found when the proposal was made, each on one step.
+      readonly notes?: readonly StepNote[];
+      // The records of the part that a proposed plan leaves unbuilt.
+      readonly leaves?: readonly string[];
     }
   | {
       readonly tool: "answer";
@@ -146,7 +152,8 @@ type Call =
       // The ID of what the operation made, for a plan its task.
       readonly made: string | null;
       // What the project was called before a rename.
-      readonly before?: string;
+      readonly before?: string; // The task made for each step of an accepted plan.
+      readonly tasks?: Readonly<Record<string, string>>;
     }
   // One part of the project, as the roadmap lists it: named by the session in the chat, or by
   // the person on the roadmap. The event's ID names the part from then on.

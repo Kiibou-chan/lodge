@@ -195,9 +195,22 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
   tool(
     "propose",
     "Asks for the author's yes before something with an effect happens.",
-    { operation: { type: "string", enum: ["roadmap", "task-new"] }, text: TEXT },
-    { title: TEXT, value: TEXT },
+    { operation: { type: "string", enum: ["roadmap", "plan", "task-new"] }, text: TEXT },
+    { title: TEXT, value: TEXT, leaves: TEXTS },
   ),
+  tool(
+    "step",
+    "Names one step of the plan of a part whose plan the author started.",
+    { part: TEXT, name: TEXT, text: TEXT, shows: TEXT },
+    { records: TEXTS, after: TEXTS, look: FLAG },
+  ),
+  tool(
+    "step-edit",
+    "Changes a step in place that has no go yet.",
+    { step: TEXT },
+    { name: TEXT, text: TEXT, shows: TEXT, records: TEXTS, after: TEXTS, look: FLAG },
+  ),
+  tool("step-drop", "Takes back a step that has no go yet.", { step: TEXT }),
   tool("withdraw-proposal", "Takes back a plan you proposed.", { proposal: TEXT }),
   tool("suggest-name", "Suggests a name for the project.", { name: TEXT }, { text: TEXT }),
   tool("suggest-preference", "Suggests a working preference for the author to keep.", {

@@ -1,4 +1,6 @@
 import { Link } from "wouter-preact";
+import { plansOf } from "../../../shared/plans.ts";
+import { readChat } from "../../api/chat.ts";
 import { readSteps, readTask, readViews, type TaskView } from "../../api/tasks.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { Linked, Ref } from "../../parts/Ref.tsx";
@@ -7,6 +9,7 @@ import { Threads } from "../../parts/Threads.tsx";
 import { boardPath, taskPath } from "../../parts/taskPaths.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { labelOf } from "../../state/marks.ts";
+import { PlanBoard } from "../plan/PlanBoard.tsx";
 import { Artefacts } from "./Artefacts.tsx";
 import { FromChat } from "./FromChat.tsx";
 import { History } from "./History.tsx";
@@ -54,6 +57,13 @@ export function TaskPage({ project, id }: Props) {
     [project, kind],
   );
   const view = loaded.data;
+  // A plan the session worked out for a part, or one step of such a plan, is read from the chat.
+  const chat = useLoad(() => readChat(project), [project]);
+  const plans = chat.data ? plansOf(chat.data.events) : [];
+  const plan = plans.find(
+    (each) => each.task === id || each.steps.some((step) => step.task === id),
+  );
+  const step = plan?.steps.find((each) => each.task === id);
   if (loaded.error) return <Failure of={loaded} page />;
   if (!view) return null;
   const { task, parent, workflow } = view;
@@ -82,7 +92,15 @@ export function TaskPage({ project, id }: Props) {
       </header>
       <div class="task-body">
         <div class="task-main">
-          {workflow ? (
+          {plan ? (
+            <PlanBoard
+              project={project}
+              plans={plans}
+              plan={plan}
+              onChanged={chat.reload}
+              {...(step ? { only: step.id } : {})}
+            />
+          ) : workflow ? (
             <NowPanel
               project={project}
               view={view}
@@ -93,8 +111,8 @@ export function TaskPage({ project, id }: Props) {
           ) : (
             <p class="meta">This project follows no workflow, so the task has no step.</p>
           )}
-          <TaskSessions project={project} view={view} onChanged={loaded.reload} />
-          <Children project={project} view={view} />
+          {!plan && <TaskSessions project={project} view={view} onChanged={loaded.reload} />}
+          {!plan && <Children project={project} view={view} />}
           <Threads
             project={project}
             about={task.id}

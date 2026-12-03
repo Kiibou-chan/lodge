@@ -1,0 +1,200 @@
+// The building of a project's plans: one builder at a time in a project, on the steps that are
+// ready, in the order of the plans. What a builder does is kept as calls in the project's chat,
+// so that a rewind takes it back and the page reads it from the same list as the plan.
+import { type Plan, plansOf, readySteps, type Step, stepsOf } from "../../shared/plans.ts";
+import type { ChatEvent, Fresh } from "../chats/types.ts";
+import { type BuildRun, runBuild } from "./runner.ts";
+
+type Body = Readonly<Record<string, unknown>>;
+interface Deps {
+  readonly events: (project: string) => readonly ChatEvent[];
+  readonly note: (project: string, event: Fresh) => void;
+  // The folder a project is built in; undefined where it has none.
+  readonly folder: (project: string) => string | undefined;
+  // The statement of a record of a project.
+  readonly statement: (project: string, record: string) => Promise<string>;
+  readonly label: (project: string) => string;
+  // Whether builders are real here; without it nothing can be built.
+  readonly live: boolean;
+}
+interface Running {
+  readonly step: string;
+  readonly since: string;
+  status: string;
+  run: BuildRun | null;
+}
+const REPORT_LENGTH = 1200;
+const person = { kind: "call", by: "person" } as const;
+const builder = { kind: "call", by: "session" } as const;
+
+// What a builder is handed: the step, what is recorded for it, and what was built before.
+async function briefOf(deps: Deps, project: string, plans: readonly Plan[], step: Step) {
+  const plan = plans.find((each) => each.part === step.part) as Plan;
+  const all = stepsOf(plans);
+  const records = await Promise.all(step.records.map((id) => deps.statement(project, id)));
+  const reported = (each: Step) => each.runs.findLast((run) => run.kind === "built");
+  const before = [...all.values()].filter((each) => each.id !== step.id && reported(each));
+  const own = step.runs.filter(
+    (run) => run.kind === "back" || run.kind === "built" || run.kind === "asks",
+  );
+  return [
+    `Project: ${deps.label(project)}`,
+    `Part: ${plan.partName}`,
+    `Step to build: ${step.name}`,
+    `What it builds: ${step.text}`,
+    `Done when: ${step.shows}`,
+    "",
+    "What is recorded for this step:",
+    ...(records.length > 0 ? records.map((text) => `- ${text}`) : ["- (nothing)"]),
+    "",
+    "Steps built before, with what their builders reported:",
+    ...(before.length > 0
+      ? before.map((each) => {
+          const run = reported(each);
+          const text = run && "text" in run ? run.text.slice(0, REPORT_LENGTH) : "";
+          return `- ${each.name}: ${text}`;
+        })
+      : ["- (none)"]),
+    ...(own.length > 0
+      ? [
+          "",
+          "This step was worked on before. What happened, in order:",
+          ...own.map((run) =>
+            run.kind === "back"
+              ? `- The author wrote: ${run.text}`
+              : `- A builder ${run.kind === "built" ? "reported" : "asked"}: ${"text" in run ? run.text.slice(0, REPORT_LENGTH) : ""}`,
+          ),
+          "Act on the author's last words first.",
+        ]
+      : []),
+  ].join("\n");
+}
+
+export function buildDesk(deps: Deps) {
+  const running = new Map<string, Running>();
+  // The projects whose ready steps are built one after another without a further start.
+  const going = new Set<string>();
+  const plans = (project: string) => plansOf(deps.events(project));
+  const stepOf = (project: string, id: unknown, states: readonly Step["state"][]) => {
+    const step = stepsOf(plans(project)).get(String(id));
+    if (!step || !states.includes(step.state))
+      throw new Error("This step has changed since the page was loaded. Reload the page.");
+    return step;
+  };
+  const start = async (project: string, step: Step) => {
+    const folder = deps.folder(project);
+    if (!deps.live)
+      throw new Error(
+        "Builders do not run here: this prototype was started without a real session. Start it with one to build.",
+      );
+    if (folder === undefined)
+      throw new Error(
+        "This project has no folder to build in. Choose one in Settings, then start again.",
+      );
+    if (running.has(project))
+      throw new Error("A builder is already working in this project. Wait until it has finished.");
+    const now: Running = {
+      step: step.id,
+      since: new Date().toISOString(),
+      status: "Starting",
+      run: null,
+    };
+    running.set(project, now);
+    deps.note(project, { ...builder, tool: "build", step: step.id });
+    const brief = await briefOf(deps, project, plans(project), step);
+    const run = await runBuild(folder, brief, (status) => {
+      now.status = status;
+    });
+    now.run = run;
+    void run.ended.then((ended) => {
+      // A builder that was stopped or rewound away is no longer the one that runs.
+      if (running.get(project) !== now) return;
+      running.delete(project);
+      deps.note(project, {
+        ...builder,
+        tool: "built",
+        step: step.id,
+        ...ended,
+        files: run.files(),
+      });
+      next(project);
+    });
+  };
+  // Starts the next ready step of a project that is built without further starts.
+  const next = (project: string) => {
+    if (!going.has(project) || running.has(project)) return;
+    const all = plans(project);
+    const [step] = readySteps(all);
+    // Nothing ready is a pause while a step waits for the author, and the end once all is built.
+    if (!step) {
+      if (all.every((plan) => plan.state !== "building")) going.delete(project);
+    } else void start(project, step).catch(() => going.delete(project));
+  };
+  const halt = (project: string) => {
+    going.delete(project);
+    const now = running.get(project);
+    running.delete(project);
+    now?.run?.stop();
+    return now;
+  };
+  return {
+    // Ends what runs in a project without a note, as after a rewind of its chat.
+    halt,
+    // A step that the list calls building while nothing runs was cut off, as by a restart.
+    settle(project: string) {
+      for (const step of stepsOf(plans(project)).values())
+        if (step.state === "building" && running.get(project)?.step !== step.id)
+          deps.note(project, { ...person, tool: "build-stop", step: step.id });
+    },
+    // The desk's answer to one of its operations, or undefined for any other.
+    answer(operation: string, body: Body): Promise<unknown> | undefined {
+      const project = body["project"] as string;
+      switch (operation) {
+        case "build-read": {
+          const now = running.get(project);
+          return Promise.resolve({
+            running: now ? { step: now.step, since: now.since, status: now.status } : null,
+            going: going.has(project),
+            folder: deps.folder(project) ?? null,
+            live: deps.live,
+          });
+        }
+        case "build-start":
+          return (async () => {
+            if (body["step"] == null) {
+              const [first] = readySteps(plans(project));
+              if (!first)
+                throw new Error(
+                  "No step is ready to build. Reload the page to see the steps as they are now.",
+                );
+              await start(project, first);
+              going.add(project);
+            } else await start(project, stepOf(project, body["step"], ["ready"]));
+            return {};
+          })();
+        case "build-stop": {
+          const now = halt(project);
+          if (now) deps.note(project, { ...person, tool: "build-stop", step: now.step });
+          return Promise.resolve({});
+        }
+        case "build-back":
+          return (async () => {
+            const step = stepOf(project, body["step"], ["built", "look", "asks", "ready"]);
+            const text = typeof body["text"] === "string" ? body["text"].trim() : "";
+            if (text === "") throw new Error("Write what the builder should know, and try again.");
+            deps.note(project, { ...person, tool: "build-back", step: step.id, text });
+            if (!running.has(project)) await start(project, stepOf(project, step.id, ["ready"]));
+            return {};
+          })();
+        case "build-ok": {
+          const step = stepOf(project, body["step"], ["look"]);
+          deps.note(project, { ...person, tool: "step-ok", step: step.id });
+          next(project);
+          return Promise.resolve({});
+        }
+        default:
+          return undefined;
+      }
+    },
+  };
+}

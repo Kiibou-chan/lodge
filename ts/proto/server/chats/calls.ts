@@ -1,3 +1,4 @@
+import { plansOf } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { restsOn } from "./answered.ts";
@@ -8,6 +9,9 @@ import { unaskedParts } from "./heldParts.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatLog } from "./log.ts";
 import { type EntryNote, withEarlier, withEntries } from "./noting.ts";
+import type { PlanJudge } from "./planJudge.ts";
+import { planTooEarly } from "./planning.ts";
+import { planSentBack, reviewPlan } from "./planReview.ts";
 import { reviewRoadmap, sentBack } from "./review.ts";
 import { roadmapTooEarly, sessionCall } from "./session.ts";
 import { standing } from "./standing.ts";
@@ -42,6 +46,8 @@ interface Deps {
   readonly checks: TurnChecks;
   // Checks a roadmap before a real session's proposal of it reaches the person.
   readonly judge?: Judge | undefined;
+  // Checks a part's plan before a real session's proposal of it reaches the person.
+  readonly planJudge?: PlanJudge | undefined;
   // The working preferences a session of a project works under.
   readonly preferences?: ((project: string) => readonly Followed[]) | undefined;
 }
@@ -49,7 +55,8 @@ const textOf = (body: Body, name: string) => (typeof body[name] === "string" ? b
 
 // The calls of a real session in a project's chat, with the checks around them: a roadmap is
 // checked before it is proposed, records and open points beside the turn, and the reply last.
-export function sessionCalls({ seeders, label, turns, checks, judge, preferences }: Deps) {
+export function sessionCalls(deps: Deps) {
+  const { seeders, label, turns, checks, judge, planJudge, preferences } = deps;
   const inForce = (log: ChatLog) => preferences?.(log.project) ?? [];
   // The preference a call names as followed; a refusal where it names none in force.
   const followed = (log: ChatLog, body: Body): Followed | undefined => {
@@ -116,6 +123,26 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
       findings: verdict.findings.flatMap(({ part, text }) => (part ? [{ part, text }] : [])),
     };
   };
+  // What a check found about the steps of the plan a call proposes; an error where the proposal
+  // is sent back first, which a turn's proposal is once. Nothing where the proposal is refused
+  // anyway, or no check is set up.
+  const planning = async (log: ChatLog, seeder: Seeder, body: Body) => {
+    const plan = plansOf(log.events).find((each) => each.part === body["value"]);
+    const leaves = Array.isArray(body["leaves"]) ? (body["leaves"] as string[]) : [];
+    if (!planJudge || !plan || planTooEarly(log, plan, leaves) !== null) return { notes: [] };
+    turns.note(log.project, "Checking the plan");
+    const notes = await reviewPlan(
+      planJudge,
+      seeder,
+      log,
+      label(log.project) ?? log.project,
+      plan,
+    ).finally(() => turns.note(log.project, "Working"));
+    if (turns.refusal(log.project) !== null) return { error: turns.refusal(log.project) };
+    if (notes && notes.length > 0 && turns.first(log.project, `plan ${plan.part}`))
+      return { error: planSentBack(plan, notes) };
+    return { notes: notes ?? [] };
+  };
   // One call other than the reply, with the checks its record or open point starts.
   const make = async (log: ChatLog, seeder: Seeder, body: Body): Promise<unknown> => {
     const { tool } = body;
@@ -127,6 +154,11 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
     const checked =
       judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };
     if ("error" in checked) return checked;
+    const planned =
+      tool === "propose" && body["operation"] === "plan"
+        ? await planning(log, seeder, body)
+        : { notes: [] };
+    if ("error" in planned) return planned;
     const tools = sessionTools(seeder, log, checks.on);
     const follows = followed(log, body);
     const before = standingEntries(log.events);
@@ -136,6 +168,7 @@ export function sessionCalls({ seeders, label, turns, checks, judge, preferences
       body,
       checked.findings,
       follows,
+      planned.notes,
     )) as { record?: string; point?: string; quote?: string };
     const whole = { title: textOf(body, "title"), text: textOf(body, "text") };
     if (tool === "merge" && result.record !== undefined) {

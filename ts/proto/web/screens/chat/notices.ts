@@ -37,7 +37,7 @@ export function noticeOf(call: Call, title: string): string | null {
         dropped: `You dropped the part “${title}”.`,
       }[call.state];
     case "part-plan":
-      return `You created a plan for the part “${title}”.`;
+      return `You started the plan of the part “${title}”.`;
     case "todo":
       return call.by === "person"
         ? `You added the to-do “${call.text}”.`

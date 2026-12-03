@@ -1,3 +1,4 @@
+import { type Plan, plansOf } from "../../../shared/plans.ts";
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
 import { CHANGES, type CheckRun, checksOf } from "./checks.ts";
 import { extendedIn, heldOf } from "./entries.ts";
@@ -178,6 +179,8 @@ export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
   readonly items: readonly ChatItem[];
   readonly points: readonly Point[];
   readonly roadmap: Roadmap;
+  // The plans of the project's parts, in the order they were started.
+  readonly plans: readonly Plan[];
   // The name the session suggests for the project, while it waits for her: the latest
   // suggestion, unless she has named the project or kept its name since. The server reads the
   // same from the same list (server/chats/naming.ts).
@@ -244,7 +247,10 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     // The server reads a turn's start the same way (server/chats/instead.ts).
     if (
       event.by === "person" &&
-      (event.kind === "message" || event.tool === "respond" || event.tool === "ask-instead")
+      (event.kind === "message" ||
+        event.tool === "respond" ||
+        event.tool === "ask-instead" ||
+        event.tool === "part-plan")
     )
       lastOwn = items.length;
     if (event.kind === "message") {
@@ -459,6 +465,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
     }),
     points: listed,
     roadmap,
+    plans: plansOf(events),
     suggested,
     offered,
   };

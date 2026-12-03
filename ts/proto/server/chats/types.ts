@@ -1,3 +1,4 @@
+import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Progress } from "./progress.ts";
 
@@ -10,7 +11,7 @@ interface Placed {
   readonly by: "person" | "session";
 }
 // The operation a proposal would run on her yes.
-export type Proposable = "project-rename" | "task-new" | "roadmap";
+export type Proposable = "project-rename" | "task-new" | "roadmap" | "plan";
 // Whether a part is on the list, parked for later, or not done at all.
 export type PartStanding = "on" | "later" | "dropped";
 // One thing a check found about a part of a proposed roadmap, as a sentence.
@@ -43,6 +44,7 @@ export interface Answer {
 }
 export type LookUp = "web-search" | "web-page" | "file-list" | "file" | "file-search";
 type Call =
+  | PlanCall
   // The session heads the stretch of the chat that follows.
   | { readonly tool: "heading"; readonly title: string }
   // The session's own list of what it still means to ask; the chat does not show it.
@@ -150,6 +152,10 @@ type Call =
       readonly findings?: readonly Finding[];
       // The new name, or the plan's title.
       readonly value: string;
+      // What a check of a plan still found when the proposal was made, each on one step.
+      readonly notes?: readonly StepNote[];
+      // The records of the part that a proposed plan leaves unbuilt.
+      readonly leaves?: readonly string[];
     }
   // The session suggests a name for the project, with one sentence on why. A later suggestion
   // takes its place, and so does a name the person gives the project herself.
@@ -165,7 +171,8 @@ type Call =
       readonly accept: boolean;
       readonly made: string | null;
       // What the project was called before a rename.
-      readonly before?: string;
+      readonly before?: string; // The task made for each step of an accepted plan.
+      readonly tasks?: Readonly<Record<string, string>>;
     }
   // One part of the project, as the roadmap lists it: named by the session in the chat, or by
   // the person on the roadmap. The event's ID names the part from then on.

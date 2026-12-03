@@ -56,6 +56,8 @@ export function folderDesk(deps: Deps) {
   };
   return {
     has: (project: string) => of.has(project),
+    // The folder a project lives in; undefined where it has none.
+    folderOf: (project: string) => of.get(project),
     // A project was made here: it gets a folder now, or once a place for folders is set.
     async created(project: string) {
       waiting.add(project);

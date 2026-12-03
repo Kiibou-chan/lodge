@@ -4,11 +4,15 @@ import type { ChatEvent, Fresh } from "./types.ts";
 import { takeBack } from "./undo.ts";
 
 // Whether an event is something of the person's that a turn of the session answers: what she
-// wrote, her answers to open points, or her wish to decide something the session concluded. The
+// wrote, her answers to open points, her wish to decide something the session concluded, or
+// her start of a part's plan. The
 // page reads the same from the same list (web/screens/chat/view.ts).
 export const startsTurn = (event: ChatEvent) =>
   event.by === "person" &&
-  (event.kind === "message" || event.tool === "respond" || event.tool === "ask-instead");
+  (event.kind === "message" ||
+    event.tool === "respond" ||
+    event.tool === "ask-instead" ||
+    event.tool === "part-plan");
 
 const ASKED = {
   title: (title: string) => `Asked instead: ${title}`,

@@ -1,9 +1,11 @@
 import index from "../web/index.html";
+import { buildDesk } from "./builds/desk.ts";
 import { askClaude, askCommand, noting } from "./chats/asking.ts";
 import { checkers } from "./chats/checkers.ts";
 import { chatDesk } from "./chats/desk.ts";
 import { roadmapJudge } from "./chats/judge.ts";
 import { chatKeep } from "./chats/keep.ts";
+import { planJudge } from "./chats/planJudge.ts";
 import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
 import { debugDesk } from "./debug/desk.ts";
@@ -143,11 +145,31 @@ const chats = chatDesk(
       await folders.moved(from, to);
       await debug.moved(from, to);
     },
-    ...(checkAsk ? { judge: roadmapJudge(checkAsk), checkers: checkers(checkAsk) } : {}),
+    ...(checkAsk
+      ? {
+          judge: roadmapJudge(checkAsk),
+          planJudge: planJudge(checkAsk),
+          checkers: checkers(checkAsk),
+        }
+      : {}),
   },
   initialChats(seeded.sessions, seeded.shelf),
 );
 await chats.resume();
+const builds = buildDesk({
+  events: chats.events,
+  note: chats.note,
+  folder: folders.folderOf,
+  statement: async (project, ref) => {
+    const shown = (await ask("show", { project, ref, reasoning: false, provenance: false }).catch(
+      () => null,
+    )) as { level1?: { statement?: string } } | null;
+    return shown?.level1?.statement ?? ref;
+  },
+  label: (project) => marks.label(project) ?? project,
+  live,
+});
+for (const project of chats.projects()) builds.settle(project);
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
 const sections = sectionDesk({
@@ -189,6 +211,8 @@ async function rewound(named: unknown) {
   const project = chats.nameOf(named as string);
   const listed = JSON.stringify(await ask("task-list", { project }).catch(() => null));
   sessions.forget([project, named as string], (task) => listed.includes(`"${task}"`));
+  builds.halt(project);
+  builds.settle(project);
 }
 
 // A read of a session is a step of its turn; the mark that says whose it is goes no further.
@@ -221,6 +245,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await options.answer(operation, body)) ??
     (await debug.answer(operation, body)) ??
     (await folders.answer(operation, body)) ??
+    (await builds.answer(operation, body)) ??
     (await chats.answer(operation, body)) ??
     (await decisions.answer(operation, body)) ??
     (await sections.answer(operation, body));

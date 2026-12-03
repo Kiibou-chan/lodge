@@ -4,6 +4,7 @@ import { waitingNote } from "./held.ts";
 import { waitingPartsNote } from "./heldParts.ts";
 import { startsTurn } from "./instead.ts";
 import type { ChatLog, TurnMark } from "./log.ts";
+import { planningNote } from "./planning.ts";
 import { turnProgress } from "./progress.ts";
 import { BUILT_IN, type Turn } from "./runner.ts";
 import type { Said } from "./stream.ts";
@@ -38,6 +39,11 @@ interface Deps {
   // Told what a real session's turn starts with, everything it puts out, and how it failed.
   readonly traced?: ((project: string, entry: Noted) => void) | undefined;
 }
+
+// What the author says and does to a builder is the builder's, and no turn is handed it: the
+// session would take her words to a builder as said to itself.
+const TO_BUILDER: readonly string[] = ["build-back", "build-stop", "step-ok"];
+const toBuilder = (event: ChatEvent) => event.kind === "call" && TO_BUILDER.includes(event.tool);
 
 // The session's turns in the project chats: which one runs, and how one starts and ends.
 export function chatTurns(deps: Deps) {
@@ -92,7 +98,9 @@ export function chatTurns(deps: Deps) {
   const realTurn = async (log: ChatLog, run: RunTurn) => {
     if (real.has(log.project)) return;
     const from = log.turns.at(-1) ?? null;
-    const input = log.events.slice(from?.upTo ?? 0).filter((event) => event.by === "person");
+    const input = log.events
+      .slice(from?.upTo ?? 0)
+      .filter((event) => event.by === "person" && !toBuilder(event));
     const upTo = log.events.length;
     begins(log.project, "Working");
     spoke.delete(log.project);
@@ -104,7 +112,7 @@ export function chatTurns(deps: Deps) {
       input,
       from,
       (said) => heard(log, said),
-      waitingNote(log.events) + waitingPartsNote(log.events),
+      waitingNote(log.events) + waitingPartsNote(log.events) + planningNote(log),
     );
     const { instructions, prompt, resumed, rules } = turn;
     deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });

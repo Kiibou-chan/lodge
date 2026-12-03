@@ -1,0 +1,179 @@
+import { Link } from "wouter-preact";
+import type { Plan, Run, Step } from "../../../shared/plans.ts";
+import type { Building } from "../../api/builds.ts";
+import { Age } from "../../parts/Age.tsx";
+import { Button } from "../../parts/Button.tsx";
+import { count } from "../../parts/count.ts";
+import { Fold } from "../../parts/Fold.tsx";
+import { Markdown } from "../../parts/Markdown.tsx";
+import { Memory } from "../../parts/Memory.tsx";
+import { PartNotes } from "../../parts/PartNotes.tsx";
+import { Ref } from "../../parts/Ref.tsx";
+import { TextForm } from "../../parts/TextForm.tsx";
+import { taskPath } from "../../parts/taskPaths.ts";
+import type { Action } from "../../parts/useAction.ts";
+import { namedIn, STEP_WORDS } from "./words.ts";
+
+// What the person can do to a step that is being built.
+export interface StepActs {
+  readonly action: Action;
+  readonly build: (step: string) => Promise<unknown>;
+  readonly back: (step: string, text: string) => Promise<unknown>;
+  readonly accept: (step: string) => Promise<unknown>;
+}
+interface Props {
+  readonly project: string;
+  readonly plans: readonly Plan[];
+  readonly step: Step;
+  readonly number: number;
+  readonly building: Building | null;
+  // Absent where the list only shows the steps, as in a proposal.
+  readonly acts?: StepActs | undefined;
+  // Whether the list says how its steps stand already, as a proposal does.
+  readonly plain?: boolean;
+}
+
+// The states in which a step shows all of itself until the person folds it: those she has
+// something to read or do in.
+const OPEN: readonly Step["state"][] = ["draft", "building", "asks", "look"];
+
+type Report = Extract<Run, { text: string; files: readonly string[] }>;
+const isReport = (run: Run): run is Report => "files" in run;
+
+// What the builder of a step last reported, with the files it wrote.
+function LastReport({ step }: { readonly step: Step }) {
+  const report = step.runs.findLast(isReport);
+  if (!report) return null;
+  // A report the person has yet to act on is open; one of a step that is done is folded.
+  return (
+    <Fold name={`report/${step.state}`} open={step.state !== "built"} class="step-report">
+      <summary class="label">
+        {report.kind === "built"
+          ? "The builder's report"
+          : report.kind === "asks"
+            ? "The builder asks"
+            : "The builder stopped"}{" "}
+        · <Age at={report.at} ago />
+        {report.files.length > 0 && ` · ${count(report.files.length, "file")} written`}
+      </summary>
+      <Markdown text={report.text} />
+      {report.files.length > 0 && <p class="meta">Written: {report.files.join(", ")}</p>}
+    </Fold>
+  );
+}
+
+// One step of a plan: what it builds, how one sees that it is built, what it comes after, and
+// once it has the go how its building stands, with what the person can do about it.
+export function StepRow({ project, plans, step, number, building, acts, plain }: Props) {
+  const words = STEP_WORDS[step.state];
+  const running = building?.running?.step === step.id ? building.running : null;
+  const after = step.after.flatMap((id) => namedIn(plans, step.part, id) ?? []);
+  const sent = step.runs.findLast((run) => run.kind === "back");
+  const accepted = step.state !== "draft";
+  const busy = acts?.action.pending === true || building?.running != null;
+  return (
+    <li class="step" data-state={step.state}>
+      <Memory at={`step/${step.id}`}>
+        <Fold name={`step/${step.state}`} open={plain === true || OPEN.includes(step.state)}>
+          <summary class="step-head">
+            <span class="part-number">{number}</span>
+            {step.task ? (
+              <Link class="step-name" href={taskPath(project, step.task)}>
+                {step.name}
+              </Link>
+            ) : (
+              <span class="step-name">{step.name}</span>
+            )}
+            {step.look && step.state !== "built" && step.state !== "look" && (
+              <span class="tag" title="You look at what was built before the steps after it start.">
+                You look at it first
+              </span>
+            )}
+            {!plain && (
+              <span
+                class="step-chip"
+                data-tone={words.tone}
+                data-done={words.done ? "" : undefined}
+              >
+                {words.text}
+              </span>
+            )}
+          </summary>
+          <div class="step-body">
+            <p>{step.text}</p>
+            <p class="meta">Done when: {step.shows}</p>
+            <p class="step-after meta">
+              After:
+              {after.length === 0 && " nothing"}
+              {after.map((each) => (
+                <span key={each.id} data-open={each.holds !== null && accepted ? "" : undefined}>
+                  {each.text}
+                  {each.holds !== null && accepted && `, ${each.holds}`}
+                </span>
+              ))}
+            </p>
+            {step.records.length > 0 && (
+              <p class="step-builds meta">
+                Builds:
+                {step.records.map((id) => (
+                  <Ref key={id} project={project} id={id} />
+                ))}
+              </p>
+            )}
+            <PartNotes notes={step.notes} />
+            {running && (
+              <p class="step-running" data-tone="go">
+                {running.status}
+              </p>
+            )}
+            {sent && step.state !== "built" && !running && sent === step.runs.at(-1) && (
+              <p class="meta">You wrote: “{sent.text}”</p>
+            )}
+            {step.state !== "draft" && !running && <LastReport step={step} />}
+            {acts && !running && (
+              <div class="step-acts">
+                {step.state === "ready" && (
+                  <Button
+                    disabled={busy}
+                    onClick={() => void acts.action.run(() => acts.build(step.id))}
+                  >
+                    Build this step
+                  </Button>
+                )}
+                {step.state === "look" && (
+                  <Button
+                    variant="primary"
+                    disabled={acts.action.pending}
+                    onClick={() => void acts.action.run(() => acts.accept(step.id))}
+                  >
+                    Accept the step
+                  </Button>
+                )}
+                {step.state === "asks" && (
+                  <TextForm
+                    label="Your answer to the builder"
+                    submit="Send the answer"
+                    action={acts.action}
+                    primary
+                    onSubmit={(text) => acts.back(step.id, text)}
+                  />
+                )}
+                {(step.state === "look" || step.state === "built") && (
+                  <Fold name="back" class="send-back">
+                    <summary>Send the step back</summary>
+                    <TextForm
+                      label="What to change"
+                      submit="Send back"
+                      action={acts.action}
+                      onSubmit={(text) => acts.back(step.id, text)}
+                    />
+                  </Fold>
+                )}
+              </div>
+            )}
+          </div>
+        </Fold>
+      </Memory>
+    </li>
+  );
+}

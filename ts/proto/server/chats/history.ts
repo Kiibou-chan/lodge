@@ -32,6 +32,7 @@ const BY_SESSION: readonly Call["tool"][] = [
   "todo",
   "reply",
   "check",
+  "built",
 ];
 const NOT_LOGGED: readonly Call["tool"][] = ["respond", "reopen"];
 // What a turn's changes come to, by what was done to how many of what.

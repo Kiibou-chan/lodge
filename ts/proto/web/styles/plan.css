@@ -1,0 +1,137 @@
+.plan-board {
+  display: grid;
+  gap: 0.6rem;
+}
+.plan-stands,
+.plan-build {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+.plan-stands a,
+.plan-build a {
+  text-decoration: underline;
+}
+.plan-stands [data-tone],
+.plan-build [data-tone],
+.step-running {
+  color: var(--tone);
+}
+.steps {
+  display: grid;
+  gap: 0.35rem;
+}
+.step {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg, transparent);
+}
+.step[data-state="draft"] {
+  border-style: dashed;
+}
+.step[data-state="building"] {
+  border-left-color: var(--tone-go);
+}
+.step[data-state="asks"],
+.step[data-state="look"] {
+  border-left-color: var(--tone-question);
+}
+.step-head {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.step details[open] > .step-head {
+  margin-bottom: 0.3rem;
+}
+.step-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+.step[data-state="waits"] .step-name,
+.step[data-state="built"] .step-name {
+  color: var(--ink-soft);
+}
+a.step-name:hover {
+  color: var(--accent);
+}
+.step-head .step-chip[data-tone] {
+  border-color: var(--tone);
+  color: var(--tone);
+}
+.step-body {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 1.9rem;
+}
+.step-report summary {
+  display: list-item;
+  cursor: pointer;
+}
+.step-report .markdown {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.step-after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+}
+.step-after [data-open] {
+  color: var(--ink);
+}
+.step-report[open] {
+  display: grid;
+  gap: 0.25rem;
+}
+.step-report {
+  padding: 0.4rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.step-acts {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+.step-acts .text-form {
+  width: 100%;
+  max-width: 40rem;
+}
+.plan-line > svg {
+  align-self: start;
+  margin-top: 0.2rem;
+}
+.plan-line .action-text {
+  flex-basis: calc(100% - 2rem);
+}
+.plan-line .button-row {
+  padding-left: 1.4rem;
+}
+.action-line .steps {
+  margin: 0.4rem 0;
+}
+.step-builds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+}
+@media (max-width: 40rem) {
+  .step-body {
+    padding-left: 0;
+  }
+  .step-head {
+    flex-wrap: wrap;
+  }
+}
