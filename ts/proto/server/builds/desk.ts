@@ -33,6 +33,8 @@ interface Deps {
   readonly ran?: (project: string, step: Step) => Ran;
   // The journal of each build, which a build's page reads.
   readonly pages: Pick<BuildPages, "began" | "heard" | "waits" | "brief">;
+  // The merging agent, told of a conflict git reports in merging a part.
+  readonly conflict?: (project: string, part: string) => void;
 }
 interface Running {
   readonly part: string;

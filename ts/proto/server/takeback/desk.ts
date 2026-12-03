@@ -20,6 +20,13 @@ interface Deps {
   readonly chats: {
     // Whether a session works in the chat of one of these plans.
     readonly busy: (project: string, threads: readonly string[]) => boolean;
+    // Takes back the records a plan's chat added from the event at `from` on, and answers why
+    // each record that stays could not be taken back.
+    readonly undoRecords: (
+      project: string,
+      thread: string,
+      from: number,
+    ) => Promise<readonly string[]>;
     // Lets a plan's chat go on after something of it was taken back: its turns from the event at
     // `from` on are forgotten, every one where it is 0, and a turn starts where `start` says so.
     readonly restart: (project: string, thread: string, from: number, start: boolean) => void;
@@ -160,9 +167,13 @@ export function takeBackDesk(deps: Deps) {
                 "The chat cannot go back to this point. Reload the page and try again.",
               );
             const target = { kind: "rewind", thread, from } as const;
+            const found = await reach(project, target);
+            if (found.refused !== null) throw new Error(found.refused);
             deps.chats.restart(project, thread, at, false);
-            await apply(project, target, await reach(project, target), false);
+            const stayed = await deps.chats.undoRecords(project, thread, at);
+            await apply(project, target, found, false);
             return {
+              stayed,
               text: entry.kind === "message" ? entry.text : "",
               answers: entry.kind === "call" && entry.tool === "respond" ? entry.answers : [],
             };

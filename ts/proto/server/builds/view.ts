@@ -93,7 +93,7 @@ function judgingShare(entries: readonly BuildEntry[]): number | null {
       : [],
   );
   if (judges.length === 0 || builder.length === 0) return null;
-  const sum = (costs: readonly Cost[], key: keyof Cost) =>
+  const sum = (costs: readonly Cost[], key: "tokens" | "dollars") =>
     costs.reduce((total, cost) => total + (cost[key] ?? 0), 0);
   const key = [...builder, ...judges].every((cost) => cost.dollars !== null) ? "dollars" : "tokens";
   const judging = sum(judges, key);

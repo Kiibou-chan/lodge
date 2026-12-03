@@ -5,6 +5,7 @@ import { judgeAsk } from "./builds/checks/ask.ts";
 import { buildDesk } from "./builds/desk.ts";
 import { copyPath } from "./builds/git.ts";
 import { buildJournal } from "./builds/journal.ts";
+import { mergeAgent } from "./builds/mergeAgent.ts";
 import { buildPages } from "./builds/pages.ts";
 import { askClaude, askCommand, noting } from "./chats/asking.ts";
 import { checkers } from "./chats/checkers.ts";
@@ -29,6 +30,9 @@ import { optionKeep } from "./options/keep.ts";
 import { preferenceDesk } from "./preferences/desk.ts";
 import { preferenceKeep } from "./preferences/keep.ts";
 import { questionRuleDesk } from "./questions/rule.ts";
+import { compareDesk } from "./runs/compare.ts";
+import { runDesk } from "./runs/desk.ts";
+import { runKeep } from "./runs/keep.ts";
 import { sampleDesk } from "./samples.ts";
 import { sectionDesk } from "./sections/desk.ts";
 import { sectionKeep } from "./sections/keep.ts";
@@ -53,8 +57,13 @@ const sessions = sessionDesk(seeded.sessions);
 // Who answers the checks: the model beside a real session, or a command given in its place.
 const standIn = process.env["LODGE_PROTO_ASK"];
 const debug = debugDesk(debugKeep);
-const checked = (asked: Parameters<Parameters<typeof noting>[1]>[0]) =>
+const journal = buildJournal();
+const runs = runDesk({ keep: runKeep(), journal, events: (project) => chats.events(project) });
+const checked = (asked: Parameters<Parameters<typeof noting>[1]>[0]) => {
   debug.noteHere({ kind: "check", ...asked });
+  if (!standIn)
+    runs.checked(debug.here(), settings.ranWith("checks", { project: debug.here() }), asked);
+};
 const settings = await sessionSettings((project) => chats.events(project));
 const checkAsk = standIn
   ? noting(askCommand(standIn.split(" ")), checked)
@@ -159,12 +168,14 @@ const chats = chatDesk(
               plan: thread ?? undefined,
             });
             const told = thread === null ? note : note + settings.planNote(project);
-            return runTurn(
-              project,
-              input,
-              from,
-              { more, files, list, note: told, thread, ran },
-              heard,
+            return runs.turn(project, thread, heard, (counted) =>
+              runTurn(
+                project,
+                input,
+                from,
+                { more, files, list, note: told, thread, ran },
+                counted,
+              ),
             );
           },
         }
@@ -175,6 +186,7 @@ const chats = chatDesk(
     moved: async (from, to) => {
       await folders.moved(from, to);
       await debug.moved(from, to);
+      await runs.moved(from, to);
     },
     ...(checkAsk
       ? {
@@ -200,7 +212,7 @@ const buildFolder = (project: string, step?: string) => {
   return copy !== undefined && existsSync(copy) ? copy : folders.folderOf(project);
 };
 const pages = buildPages({
-  journal: buildJournal(),
+  journal,
   events: chats.events,
   folder: buildFolder,
   statement,
@@ -219,6 +231,35 @@ const builds = buildDesk({
   live,
   ran: (project, step) => settings.ranWith("building", { project, row: step.id }),
   pages,
+  conflict: (project, part) => merger?.conflict(project, part),
+});
+// The merging agent runs beside real builders, or with a command given in its place.
+const mergerStandIn = process.env["LODGE_PROTO_MERGER"];
+const merger =
+  live || mergerStandIn
+    ? mergeAgent({
+        events: chats.events,
+        note: chats.note,
+        folder: folders.folderOf,
+        label: (project) => marks.label(project) ?? project,
+        tests: async (project) => {
+          await journal.load(project);
+          return (
+            journal.all(project).findLast((entry) => entry.kind === "tests-with")?.command ?? null
+          );
+        },
+        ran: (project) => settings.ranWith("building", { project }),
+        standIn: mergerStandIn ? mergerStandIn.split(" ") : null,
+        spent: runs.note,
+        retry: (project, part) =>
+          builds.answer("build-merge", { project, part }) ?? Promise.resolve(),
+      })
+    : null;
+const compares = compareDesk({
+  events: chats.events,
+  journal,
+  folder: folders.folderOf,
+  read: runs.read,
 });
 const questionRules = questionRuleDesk({ events: chats.events, keepAsRule: undefined });
 for (const project of chats.projects()) builds.settle(project);
@@ -327,6 +368,8 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await builds.answer(operation, body)) ??
     (await takeBacks.answer(operation, body)) ??
     (await pages.answer(operation, body)) ??
+    (await runs.answer(operation, body)) ??
+    (await compares.answer(operation, body)) ??
     (await codeRules.answer(operation, body)) ??
     drawings.answer(operation, body) ??
     (await lanes.answer(operation, body)) ??

@@ -1,3 +1,5 @@
+import type { Ran } from "./sessions.ts";
+
 // One build of a step as the server keeps it and the page reads it: what the builder did, called,
 // and chose, and what lodge checked at each checkpoint.
 
@@ -47,6 +49,8 @@ export interface Found {
 export interface Cost {
   readonly tokens: number | null;
   readonly dollars: number | null;
+  // The model and effort the call ran with, where lodge started it.
+  readonly ran?: Ran;
 }
 
 // One thing that happened in a build, in the order it happened.

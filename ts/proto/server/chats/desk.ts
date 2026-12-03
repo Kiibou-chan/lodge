@@ -616,6 +616,24 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     },
     // Whether a session works in the chat of one of these plans.
     busy: (project: string, threads: readonly string[]) => working(logOf(project), threads),
+    // Takes back the records a plan's chat added from the event at `from` on, newest first, as
+    // its undo would. Answers why each record that stays could not be taken back.
+    async undoRecords(project: string, thread: string, from: number) {
+      const log = logOf(project);
+      const added = log.events
+        .slice(from)
+        .filter(
+          (event) => event.kind === "call" && event.tool === "add" && event.thread === thread,
+        );
+      const stayed: string[] = [];
+      for (const record of added.toReversed()) {
+        if (undos(log.events).of.has(record.id)) continue;
+        await undo(log, record.id).catch((error: unknown) =>
+          stayed.push(error instanceof Error ? error.message : String(error)),
+        );
+      }
+      return stayed;
+    },
     // Lets a plan's chat go on after something of it was taken back: its turns from the event at
     // `from` on are forgotten, every one where it is 0, and a turn starts where `start` says so.
     restart(project: string, thread: string, from: number, start: boolean) {

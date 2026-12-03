@@ -221,7 +221,15 @@ export type PlanCall =
       readonly branches: readonly SetBack[];
     }
   | { readonly tool: "bring-back"; readonly run: string }
-  | { readonly tool: "discard"; readonly run: string };
+  | { readonly tool: "discard"; readonly run: string }
+  // The merging agent ended on a part whose merge had a conflict: resolved, or why it could not.
+  | {
+      readonly tool: "merge-agent";
+      readonly part: string;
+      readonly outcome: "resolved" | "cannot";
+      readonly text: string;
+      readonly files: readonly string[];
+    };
 
 // merged: the folder's branch has the part. conflict: git reports a conflict, and the merge was
 // aborted. refused: git did not start the merge, as where the folder has changes in the way.

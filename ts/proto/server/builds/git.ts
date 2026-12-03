@@ -234,3 +234,34 @@ export async function changesOf(folder: string, commit: string) {
     });
   return { files, diff: await git(folder, "show", "--format=", "--no-color", commit) };
 }
+
+// Starts the merge of the folder's branch into a part's working copy and leaves what conflicts
+// there for the merging agent. Answers with the files in conflict, empty where git merged it all
+// and committed; null where the merge did not start.
+export const mergeIntoCopy = (folder: string, path: string) =>
+  serial(folder, async () => {
+    const head = await git(folder, "rev-parse", "HEAD");
+    const merged = await run(path, ["merge", "--no-edit", head]);
+    if (merged.code === 0) return { head, files: [] as string[] };
+    const conflicted = await run(path, ["diff", "--name-only", "--diff-filter=U"]);
+    if (conflicted.out === "") return null;
+    return { head, files: conflicted.out.split("\n") };
+  });
+// Ends a merge the merging agent worked on: committed with every file as it left it, or aborted.
+export async function endCopyMerge(path: string, keep: boolean) {
+  if (!keep) return void (await run(path, ["merge", "--abort"]));
+  await git(path, "add", "-A");
+  await git(path, "commit", "-m", "Merge the folder's branch, with the merging agent's resolution");
+}
+
+// The unified diff from one commit to another, of the files named; null where git cannot read
+// either commit, as after a discarded run's commits were removed.
+export async function diffBetween(
+  folder: string,
+  from: string,
+  to: string,
+  files: readonly string[],
+): Promise<string | null> {
+  const ran = await run(folder, ["diff", "--no-color", from, to, "--", ...files]);
+  return ran.code === 0 ? ran.out : null;
+}

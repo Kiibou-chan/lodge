@@ -1,6 +1,7 @@
 import {
   Activity,
   BookOpen,
+  Gauge,
   History,
   Inbox,
   ListTree,
@@ -16,8 +17,9 @@ export interface Place {
 }
 
 // In the order of a day with lodge: Waiting is what calls the person back, Chat is where work
-// begins, Overview is where she watches it, Running shows every session over time, Records is what came out, and Log is everything that
-// was done on the way. Settings, set up once, stands apart at the end.
+// begins, Overview is where she watches it, Running shows every session over time, Records is
+// what came out, Log is everything that was done on the way, and Runs is what the sessions ran
+// with and cost. Settings, set up once, stands apart at the end.
 export const PLACES: readonly Place[] = [
   { path: "/waiting", label: "Waiting", icon: Inbox },
   { path: "/chat", label: "Chat", icon: MessagesSquare },
@@ -25,5 +27,6 @@ export const PLACES: readonly Place[] = [
   { path: "/running", label: "Running", icon: Activity },
   { path: "/records", label: "Records", icon: BookOpen },
   { path: "/log", label: "Log", icon: History },
+  { path: "/runs", label: "Runs", icon: Gauge },
   { path: "/settings", label: "Settings", icon: Settings },
 ];

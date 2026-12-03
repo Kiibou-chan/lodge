@@ -11,6 +11,7 @@ import { PlanPage } from "./screens/planpage/PlanPage.tsx";
 import { RecordMapScreen } from "./screens/recordmap/RecordMapScreen.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
 import { RunningScreen } from "./screens/running/RunningScreen.tsx";
+import { RunsScreen } from "./screens/runs/RunsScreen.tsx";
 import { SessionRedirect } from "./screens/sessions/SessionRedirect.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
@@ -74,6 +75,12 @@ export function App() {
               <Route path="/log">
                 <LogScreen project={scope} />
               </Route>
+              <Route path="/runs/step/:step">
+                {(params) => <RunsScreen project={scope} step={params.step} />}
+              </Route>
+              <Route path="/runs">
+                <RunsScreen project={scope} />
+              </Route>
             </>
           )}
           <Route path="/chat/:project/planning/:of/plan">
@@ -103,6 +110,12 @@ export function App() {
           <Route path="/log/:project?">{(params) => <LogScreen project={params.project} />}</Route>
           <Route path="/running">
             <RunningScreen />
+          </Route>
+          <Route path="/runs/:project/step/:step">
+            {(params) => <RunsScreen project={params.project} step={params.step} />}
+          </Route>
+          <Route path="/runs/:project?">
+            {(params) => <RunsScreen project={params.project} />}
           </Route>
           <Route path="/session/:project/:id">
             {(params) => (
