@@ -1054,6 +1054,25 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-03 14:42 to 14:58, a design talk on her points and the agent's open ones, at her word: "let's go through all my earlier and your (earlier) points in order and talk about them until we converge on a design, then you build that."
+  Nothing of it is built.
+  - On what she sees of a plan, with a screenshot of a part on the roadmap that shows its rows by name only: "I mean, this is currently all I see".
+    Asked where a plan is read (SEE-1), she took a page of its own for each plan.
+  - On a planning session: "Can I see the planning session working and will it, as the roadmap planning at the start, have live recording of when it asks, records, etc. something?"
+    It has, in its chat.
+    Asked what it reports beside the plan (REPORT-1), she took what it read, and for each decision the ways it considered and dropped.
+  - On her say in details (SAY-1): she took areas set to hers or the session's once for a project, a list of questions at the start of each plan sorted by that, and single questions movable.
+  - On provider, model, and effort (SET-1): she took Settings, a project, and a single plan or step, and added: "A planner can also suggest a model and effort for a specific part."
+  - On rules for code and their check: "there are two things here I think. One is that I currently don't at all even see the implement-review-fix loop in the tool at all. The other is that I'm wondering if more fine grained checking could make sense while the session is writing code, not after the fact. Effectively as an interaction between an implementer and a set of judges?"
+    On judging each write: "Hm, does on each write make sense? Could we make the agent report \"checkpoints\" where specific things can be judged?"
+    Then: "Lets think about what judges check and then from there think about the checkpoints and when/how much to check."
+    On the list of seventeen things a judge could check: "We need to make sure that live judging does not become too expensive."
+    Asked what a model judges while the builder works (LIVE-1): "I think some judging during the process might help. But that would have to be tried out. Could also just be a setting."
+    The agent's fill-ins, which she let stand: checkpoints from the shape of the code with the builder's own added, a finding goes back once and the rest waits for her, and a record or an answer of hers wins over a rule for code.
+  - On how a step's changes are kept (KEEP-1): "git but an agent or lodge merges".
+  - On what becomes of a run she took back (BACK-1): "there should be an option whether it should be kept or discarded. And earlier kept ones should be able to be discarded later too".
+  - On the agent's four open points (a step built against a stand-in, needs, planning chats, and two shapes that name one file), with what it would do: "Sounds good."
+  - Then: "Should we sketch something first?"
 - 2026-12-03 14:39, on a builder that reads and writes files and has no shell: "it's quite problematic that a builder has no shell or anything. Builders need to be able to run freely and execute code and tests, etc."
   Asked what the shell may reach (BOX-1), she asked "Why does it need to be confined?" and settled it herself: "A builder would run under the same auto permission rules I would run a builder under anyways, or this session runs under."
   Built so.
