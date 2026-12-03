@@ -1,5 +1,5 @@
 import { useEffect } from "preact/hooks";
-import { Redirect, useLocation } from "wouter-preact";
+import { Link, Redirect, useLocation } from "wouter-preact";
 import { readChat } from "../../api/chat.ts";
 import { listProjects, readDecisions, readOutline, searchRecords } from "../../api/records.ts";
 import { failureText } from "../../parts/Failure.tsx";
@@ -12,6 +12,7 @@ import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { person } from "../../state/person.ts";
 import { useScope } from "../../state/scope.ts";
+import { recordMapPath } from "../recordmap/RecordMapScreen.tsx";
 import { AreaList } from "./AreaList.tsx";
 import { AreaPage } from "./AreaPage.tsx";
 import { DecisionList } from "./DecisionList.tsx";
@@ -104,6 +105,7 @@ export function RecordsScreen({ project, id }: Props) {
     <>
       <header class="screen-head">
         <h1>Records</h1>
+        {project !== undefined && <Link href={recordMapPath(project)}>Show as a map</Link>}
       </header>
       {!scope && (
         <ProjectChips

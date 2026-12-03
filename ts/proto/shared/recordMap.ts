@@ -19,12 +19,12 @@ export interface MapRecord {
   // The open points that ask about it.
   readonly points: readonly string[];
 }
-export interface MapArea {
+interface MapArea {
   readonly name: string;
   readonly records: readonly MapRecord[];
 }
 // One line of a part's or a subpart's contract; `n` counts from 1.
-export interface MapLine {
+interface MapLine {
   readonly id: string;
   readonly n: number;
   readonly text: string;

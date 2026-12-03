@@ -27,12 +27,16 @@ const clipped = (line: string, chars: number) =>
 // About how many characters of the drawings' type fit in a width.
 export const charsIn = (width: number) => Math.max(6, Math.floor(width / 6.6));
 
-// A curve from one point to another that leaves and arrives level.
-export function across(x1: number, y1: number, x2: number, y2: number): string {
-  const mid = (x1 + x2) / 2;
-  return `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`;
-}
-// A curve between two points above each other that bows out to the left by `bow`.
-export function bowed(x: number, y1: number, y2: number, bow: number): string {
-  return `M ${x} ${y1} C ${x - bow} ${y1}, ${x - bow} ${y2}, ${x} ${y2}`;
+// A path through the points of an edge: a curve that leaves and arrives level between two, a
+// curve with the middle two as its handles for four, and straight pieces otherwise.
+export function curveThrough(points: readonly { x: number; y: number }[]): string {
+  const [a, b, c, d] = points;
+  if (!a || !b) return "";
+  if (points.length === 2) {
+    const mid = (a.x + b.x) / 2;
+    return `M ${a.x} ${a.y} C ${mid} ${a.y}, ${mid} ${b.y}, ${b.x} ${b.y}`;
+  }
+  if (points.length === 4 && c && d)
+    return `M ${a.x} ${a.y} C ${b.x} ${b.y}, ${c.x} ${c.y}, ${d.x} ${d.y}`;
+  return points.map((point, at) => `${at === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
 }

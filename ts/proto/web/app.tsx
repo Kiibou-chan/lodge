@@ -6,6 +6,7 @@ import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
 import { LogScreen } from "./screens/log/LogScreen.tsx";
 import { PlanPage } from "./screens/planpage/PlanPage.tsx";
+import { RecordMapScreen } from "./screens/recordmap/RecordMapScreen.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
 import { SessionRedirect } from "./screens/sessions/SessionRedirect.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
@@ -52,6 +53,9 @@ export function App() {
               <Route path="/chat">
                 <ChatPlace project={scope} />
               </Route>
+              <Route path="/records/map">
+                <RecordMapScreen project={scope} />
+              </Route>
               <Route path="/records/:id?">
                 {(params) => <RecordsScreen project={scope} id={params.id} />}
               </Route>
@@ -70,6 +74,9 @@ export function App() {
             {(params) => <ChatPlace project={params.project} thread={params.of} />}
           </Route>
           <Route path="/chat/:project?">{(params) => <ChatPlace project={params.project} />}</Route>
+          <Route path="/records/:project/map">
+            {(params) => <RecordMapScreen project={params.project} />}
+          </Route>
           <Route path="/records/:project?/:id?">
             {(params) => <RecordsScreen project={params.project} id={params.id} />}
           </Route>

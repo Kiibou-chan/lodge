@@ -1,0 +1,154 @@
+/* Drawn views: the records map, git as lanes, a record's way, and where a setting comes from. */
+.drawing-page {
+  height: 100%;
+  overflow-y: auto;
+  padding-bottom: 2rem;
+}
+.drawing-page > p,
+.drawing-page > section {
+  padding: 0 1.25rem;
+  margin-bottom: 0.6rem;
+}
+.drawing-page .screen-head {
+  flex-wrap: wrap;
+}
+.drawing-frame {
+  padding: 0.5rem 1.25rem;
+  overflow-x: auto;
+  min-width: 0;
+}
+.drawing-frame svg {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 12px;
+  fill: var(--ink);
+}
+.drawing-frame [role="button"] {
+  cursor: pointer;
+}
+.drawing-frame [role="button"]:focus-visible {
+  outline: none;
+}
+
+/* The records map. */
+.card-box {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+.map-point .card-box {
+  stroke-dasharray: 4 3;
+}
+.region-box {
+  fill: var(--raised);
+  stroke: none;
+}
+.map-area-head text {
+  fill: var(--ink-soft);
+  font-style: var(--label-style);
+}
+.map-area.folded .region-box {
+  fill: none;
+  stroke: var(--line);
+  stroke-dasharray: 4 3;
+}
+.map-area[data-state="lit"] .region-box {
+  stroke: var(--accent);
+  stroke-dasharray: none;
+}
+.map-record.replaced text {
+  fill: var(--ink-soft);
+  text-decoration: line-through;
+}
+.map-group {
+  font-weight: 600;
+}
+.map-curve {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.map-curve.replaced,
+.map-curve.asks {
+  stroke-dasharray: 4 3;
+  stroke: var(--ink-soft);
+}
+.map-curve.asks {
+  stroke: var(--tone-question);
+}
+[data-state="dim"] {
+  opacity: 0.25;
+}
+.map-curve[data-state="lit"] {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.map-card[data-state="lit"] .card-box,
+.map-card[data-state="picked"] .card-box {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.map-card[data-state="picked"] .card-box {
+  stroke-width: 2.5;
+}
+.mark-built {
+  fill: var(--ink-soft);
+}
+.mark-unbuilt {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.25;
+}
+.mark-point {
+  fill: var(--tone-question);
+  font-weight: 700;
+}
+.map-legend span {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  vertical-align: baseline;
+}
+.map-legend .key-built {
+  background: var(--ink-soft);
+}
+.map-legend .key-unbuilt {
+  border: 1.5px solid var(--ink-soft);
+}
+.map-legend .key-point {
+  width: auto;
+  height: auto;
+  color: var(--tone-question);
+  font-weight: 700;
+}
+.map-legend .key-replaced {
+  width: 1.2rem;
+  height: 0;
+  border-radius: 0;
+  border-top: 1.5px dashed var(--ink-soft);
+  vertical-align: middle;
+}
+.map-detail {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 46rem;
+}
+.map-detail h2 {
+  font-size: 1.1rem;
+}
+.map-detail h3 {
+  font-size: var(--text-small);
+  font-style: var(--label-style);
+  color: var(--ink-soft);
+  font-weight: 400;
+  margin-top: 0.3rem;
+}
+.map-detail ul {
+  display: grid;
+  gap: 0.2rem;
+}
+.drawing-frame [role="button"]:focus-visible .card-box,
+.drawing-frame [role="button"]:focus-visible .region-box {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
