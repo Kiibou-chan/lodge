@@ -1107,12 +1107,33 @@ Nothing of it is built until a section below says so.
   Picking a step shows what it writes in each view.
   For a later round: the change against the accepted shape, the map as the progress of a build, and planned against built as a check.
 
+- **One page with the chat in it.** A plan's page and a build's page hold their chat as a column at the right that folds away, and a narrow screen shows it as a tab.
+  A name or a line picked on the page goes into that chat's box as a reference.
+- **Data structures.** A field has a type and a line of what it holds, a structure says where it is stored, and a field whose type is another structure draws a line to it, dashed where it refers to it by number.
+  Each structure is a card of its fields; which names take or return it shows in the map and by the selection, not on the card.
+  In a changed structure a field says whether it is new, changed, or removed.
+- **What opens first.** The list is always there, the map shows only where the shape has lines to draw, and a part that is mostly data opens on its data structures.
+- **A plan of subparts** shows as cards with how far each is, lines for what one needs of another with the names that cross, and the parent's contract line by line with who carries each.
+  The roadmap, a part, a subpart, and a shape are levels of one map that she steps into.
+- **Laid out, not listed.** She wants as much as possible laid out visually, with lists kept for reading.
+  On a plan's page: the trail from a record through a contract line, a step, and names to tests as one selection; steps as lanes by what they wait for; a decision beside the ways dropped; a strip for where the plan stands; questions as two columns, hers and the session's.
+  On a build's page: what was written laid over the map (written, missing, not planned); tests by contract line; the loop as a timeline with what a finding sent back and what changed; the builder's choices as cards; a step's "Shows" as something to press.
+  Across a project: what runs now as lanes for every session; what waits by what it holds up; the log as a timeline, and the tree of what goes with something before it is taken back; records as a map, and one record's way from her words; checks as a grid against checkpoints; how often each rule for code found something; where a setting comes from as a stack; git as lanes; two runs side by side; cost as bars.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-03 15:19 to 15:30, while the pieces were being built:
+  On pages and chats: "I did say I wanted to see chats for planning and building but I did not say that that's all I wanted to see. It might make more sense to have a dedicated page for a plan or build which has a chat in it but also other things around it."
+  On a mock of a plan's page with the chat as a column at the right (PAGE-1 B): "I think I like the previous mock you had".
+  On the map: "Is the \"shape of the code\" now always \"only\" a graph? Does that always make sense?", and "Does it also show data structures?"
+  On a mock of data structures as cards of fields, asking for a self review: "I think the \"... returns one\" is not necessary".
+  "Does a finished plan also then display this kind of information? Independently of whether I wanted to check them or not?"
+  On a plan of subparts, which the agent had meant to show as its subparts' shapes folded together: "well, but a list of subparts might have other interesting properties that could be shown?", and "And yes, I want to have as many things visually laid out as possible."
+  On a list of what else could be laid out across a project: "They all sound good".
 - 2026-12-03 15:11 to 15:17, on a screenshot of the card that proposes the shape of the code: "this needs some nicer UI".
   After two sketches of a tidier list: "Are there other (possibly nicer) ways of showing these and maybe also how they should interact?"
   On a sketch of a map of files, names, and what uses what: "the map as drawn is a bit ugly, but that's a lot more interesting than just the text".
