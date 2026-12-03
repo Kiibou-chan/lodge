@@ -57,8 +57,19 @@ export function RecordsScreen({ project, id }: Props) {
     id === undefined
       ? undefined
       : (groups.find((each) => each.key === id) ?? groupOf(groups, id, last));
+  // What was last open under each tab, which switching back to the tab opens again.
+  const kept = {
+    Specification: useRemembered(`records/open/${name}/specification`, ""),
+    Decisions: useRemembered(`records/open/${name}/decisions`, ""),
+  } as const;
+  // The tab that lists what is open: an area or an entry is the specification's.
+  const owner: Tab = id === undefined ? tab : group ? "Specification" : "Decisions";
   useEffect(() => {
     if (group && group.key !== last) setLast(group.key);
+    if (!outline.data) return;
+    if (owner !== tab) setTab(owner);
+    const [was, keep] = kept[owner];
+    if (was !== (id ?? "")) keep(id ?? "");
   });
   const scope = useScope();
   const first = useLastProject("records", project) ?? projects.data?.[0];
@@ -100,7 +111,7 @@ export function RecordsScreen({ project, id }: Props) {
                 class={each === tab ? "on" : undefined}
                 onClick={() => {
                   setTab(each);
-                  if (each !== tab) navigate(recordPath(project));
+                  if (each !== tab) navigate(recordPath(project, kept[each][0] || undefined));
                 }}
               >
                 {each}
