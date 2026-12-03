@@ -1,16 +1,11 @@
-import {
-  type Plan,
-  planningOf,
-  planOn,
-  plansOf,
-  type StepNote,
-  stepsOf,
-} from "../../shared/plans.ts";
+import type { LineNote, PlanNote, StepNote } from "../../shared/planCalls.ts";
+import { type Plan, planningOf, planOn, plansOf, stepsOf } from "../../shared/plans.ts";
 import type { Seeder } from "../seed/agent.ts";
 import type { ChatLog } from "./log.ts";
 import { needsIn } from "./needs.ts";
 import { askedIn } from "./points.ts";
 import { partOf, recordsOf } from "./roadmap.ts";
+import { rowLinesIn } from "./rowLines.ts";
 
 type Body = Readonly<Record<string, unknown>>;
 const call = { kind: "call", by: "session" } as const;
@@ -84,6 +79,7 @@ export function planCall(log: ChatLog, body: Body): unknown {
           `the contract of “${plan.name}” has no go yet: write it with contract and propose it, and name rows once it is accepted`,
         );
       const sub = body["sub"] === true;
+      const lines = rowLinesIn(plan, body["lines"]);
       const made = log.put({
         ...call,
         tool: "step",
@@ -96,6 +92,7 @@ export function planCall(log: ChatLog, body: Body): unknown {
         records: recordsIn(log, plan, textsOf(body, "records")),
         needs: needsIn(log, body["needs"], null, "row"),
         ...(body["look"] === true ? { look: true } : {}),
+        ...(lines.length > 0 ? { lines } : {}),
       });
       return { step: made.id };
     }
@@ -112,10 +109,11 @@ export function planCall(log: ChatLog, body: Body): unknown {
           ? { needs: needsIn(log, body["needs"], step.id, "row") }
           : {}),
         ...(typeof body["look"] === "boolean" ? { look: body["look"] } : {}),
+        ...(body["lines"] !== undefined ? { lines: rowLinesIn(plan, body["lines"]) } : {}),
       };
       if (Object.keys(how).length === 0)
         throw new Error(
-          'step-edit changes "name", "text", "shows", "records", "needs", or "look": give at least one',
+          'step-edit changes "name", "text", "shows", "records", "needs", "look", or "lines": give at least one',
         );
       return { id: log.put({ ...call, tool: "step-edit", step: step.id, ...how }).id };
     }
@@ -152,13 +150,15 @@ export function planTooEarly(log: ChatLog, plan: Plan, leaves: readonly string[]
 }
 
 // Puts the proposal of a plan's rows, in place of an earlier one that still waits.
-export function proposePlan(log: ChatLog, body: Body, notes: readonly StepNote[]) {
+export function proposePlan(log: ChatLog, body: Body, found: readonly PlanNote[]) {
+  const notes = found.filter((note): note is StepNote => "step" in note);
+  const lineNotes = found.filter((note): note is LineNote => "line" in note);
   const plan = planOf(log, body["value"]);
   const leaves = recordsIn(log, plan, textsOf(body, "leaves"));
   const early = planTooEarly(log, plan, leaves);
   if (early !== null) throw new Error(early);
   if (plan.proposal !== null) log.put({ ...call, tool: "retract", proposal: plan.proposal });
-  const must = plan.hers ? "change" : notes.length > 0 ? "problem" : null;
+  const must = plan.hers ? "change" : found.length > 0 ? "problem" : null;
   return log.put({
     ...call,
     tool: "propose",
@@ -167,6 +167,7 @@ export function proposePlan(log: ChatLog, body: Body, notes: readonly StepNote[]
     text: textOf(body, "text"),
     value: plan.of,
     ...(notes.length > 0 ? { notes } : {}),
+    ...(lineNotes.length > 0 ? { lineNotes } : {}),
     ...(leaves.length > 0 ? { leaves } : {}),
     ...(must ? { must } : {}),
   });

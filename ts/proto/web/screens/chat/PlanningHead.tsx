@@ -1,6 +1,8 @@
 import { FileText } from "lucide-preact";
+import { Link } from "wouter-preact";
 import { planOn } from "../../../shared/plans.ts";
 import { count } from "../../parts/count.ts";
+import { planPagePath } from "../../parts/taskPaths.ts";
 import { PlanBoard } from "../plan/PlanBoard.tsx";
 import { HoldChips, NeedsLine } from "../run/Needs.tsx";
 import { RunCard } from "../run/RunCard.tsx";
@@ -29,7 +31,8 @@ export function PlanningHead({ chat, of, onChanged }: Props) {
     <div class="planning-head">
       <p class="meta">
         <FileText size={13} aria-hidden="true" /> This session started from the entries of “
-        {plan.name}” and its contract of {count(lines, "line")}. It has not read the project's chat.
+        {plan.name}” and its contract of {count(lines, "line")}. It has not read the project's chat.{" "}
+        <Link href={planPagePath(project, of)}>Open the plan</Link>
       </p>
       <NeedsLine planning={planning} needs={plan.needs} />
       <p class="planning-holds">

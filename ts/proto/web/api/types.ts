@@ -62,7 +62,12 @@ export type StartItem = Start & { readonly kind: "start"; readonly reason: "no-r
 export type StartedItem = Start & { readonly kind: "started"; readonly session: string };
 // A contract, a plan, or a shape of the code that a project's chat proposed and that waits for
 // the person's go there.
-type ProposalItem = Common & { readonly kind: "proposal"; readonly proposal: string };
+type ProposalItem = Common & {
+  readonly kind: "proposal";
+  readonly proposal: string;
+  // The plan whose own chat proposed it; null for the project's chat.
+  readonly thread: string | null;
+};
 export type WaitingItem =
   | ThreadItem
   | ProposalItem

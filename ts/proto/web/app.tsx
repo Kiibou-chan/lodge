@@ -5,6 +5,7 @@ import { PLACES } from "./frame/places.ts";
 import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
 import { LogScreen } from "./screens/log/LogScreen.tsx";
+import { PlanPage } from "./screens/planpage/PlanPage.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
 import { SessionRedirect } from "./screens/sessions/SessionRedirect.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
@@ -42,6 +43,9 @@ export function App() {
           <Route path="/waiting/:key?">{(params) => <WaitingScreen selected={params.key} />}</Route>
           {scope !== null && (
             <>
+              <Route path="/chat/planning/:of/plan">
+                {(params) => <PlanPage project={scope} of={params.of} />}
+              </Route>
               <Route path="/chat/planning/:of">
                 {(params) => <ChatPlace project={scope} thread={params.of} />}
               </Route>
@@ -59,6 +63,9 @@ export function App() {
               </Route>
             </>
           )}
+          <Route path="/chat/:project/planning/:of/plan">
+            {(params) => <PlanPage project={params.project} of={params.of} />}
+          </Route>
           <Route path="/chat/:project/planning/:of">
             {(params) => <ChatPlace project={params.project} thread={params.of} />}
           </Route>

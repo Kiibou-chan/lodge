@@ -1,0 +1,70 @@
+import { useMemo } from "preact/hooks";
+import { Redirect } from "wouter-preact";
+import { readingOf } from "../../../shared/planRead.ts";
+import { planOn } from "../../../shared/plans.ts";
+import { readChat } from "../../api/chat.ts";
+import { Failure } from "../../parts/Failure.tsx";
+import { Memory } from "../../parts/Memory.tsx";
+import { planPagePath } from "../../parts/taskPaths.ts";
+import { usePolled } from "../../parts/useLoad.ts";
+import { useScope } from "../../state/scope.ts";
+import { viewOf } from "../chat/view.ts";
+import { useBuilding } from "../plan/useBuilding.ts";
+import { ContractSection } from "./ContractSection.tsx";
+import { PlanHead } from "./PlanHead.tsx";
+import { QuestionsSection } from "./QuestionsSection.tsx";
+import { ReadSection } from "./ReadSection.tsx";
+import { RowsSection } from "./RowsSection.tsx";
+import { ShapeSection } from "./ShapeSection.tsx";
+import { WaitBox } from "./WaitBox.tsx";
+
+const POLL_MS = 2000;
+
+interface Props {
+  readonly project: string;
+  // The part or subpart whose plan this is.
+  readonly of: string;
+}
+// The page of one plan: what waits for the author at the top, then its contract, its rows, its
+// shape of the code, its questions and decisions, and what its session read. It is read again
+// every two seconds, as the chat is.
+export function PlanPage({ project, of }: Props) {
+  const scope = useScope();
+  const loaded = usePolled(
+    () => readChat(project),
+    [project],
+    POLL_MS,
+    true,
+    "The plan did not load",
+  );
+  const read = loaded.data?.project === project ? loaded.data : null;
+  const chat = useMemo(() => read && viewOf(read, of), [read, of]);
+  const plan = chat ? planOn(chat.planning.plans, of) : undefined;
+  const { building } = useBuilding(project, plan?.state === "building", loaded.reload);
+  if (scope && project !== scope) return <Redirect to={planPagePath(scope, of)} />;
+  if (loaded.error) return <Failure of={loaded} page />;
+  if (!chat || !read) return null;
+  if (!plan)
+    return (
+      <section class="screen plan-page">
+        <p class="empty">
+          This plan is not started. A part's plan starts from its row on the roadmap, and a
+          subpart's once the plan above it is accepted.
+        </p>
+      </section>
+    );
+  const reading = readingOf(read.events, of);
+  return (
+    <Memory at={`plan/${project}/${of}`}>
+      <article class="screen plan-page">
+        <PlanHead chat={chat} plan={plan} />
+        <WaitBox chat={chat} plan={plan} onChanged={loaded.reload} />
+        <ContractSection project={project} planning={chat.planning} plan={plan} />
+        <RowsSection project={project} planning={chat.planning} plan={plan} building={building} />
+        <ShapeSection plan={plan} />
+        <QuestionsSection chat={chat} of={of} onChanged={loaded.reload} />
+        <ReadSection project={project} planning={chat.planning} reading={reading} />
+      </article>
+    </Memory>
+  );
+}

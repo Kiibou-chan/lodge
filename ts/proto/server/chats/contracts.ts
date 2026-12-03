@@ -135,6 +135,10 @@ export function contractCall(log: ChatLog, body: Body): unknown {
         (!Array.isArray(touches) || touches.some((row) => !rows.has(String(row))))
       )
         throw new Error('"touches" names the rows that depend on the decision, by their IDs');
+      const dropped = listIn(body, "dropped", "decide").map((way) => ({
+        text: textIn(way, "text", "a way in dropped"),
+        why: textIn(way, "why", "a way in dropped"),
+      }));
       const made = log.put({
         ...call,
         tool: "decide",
@@ -143,6 +147,7 @@ export function contractCall(log: ChatLog, body: Body): unknown {
         text: textIn(body, "text", "decide"),
         why: textIn(body, "why", "decide"),
         ...(touches !== undefined ? { touches: touches as string[] } : {}),
+        ...(dropped.length > 0 ? { dropped } : {}),
       });
       return { decision: made.id };
     }

@@ -1,0 +1,106 @@
+import { Link } from "wouter-preact";
+import { lineMark } from "../../../shared/lines.ts";
+import { type Plan, type Planning, planOn, type Step } from "../../../shared/plans.ts";
+import type { Building } from "../../api/builds.ts";
+import { count, listed } from "../../parts/count.ts";
+import { PartNotes } from "../../parts/PartNotes.tsx";
+import { planPagePath, taskPath } from "../../parts/taskPaths.ts";
+import { namedIn, STEP_WORDS } from "../plan/words.ts";
+import { needWords } from "../run/words.ts";
+import { PlanSection } from "./PlanSection.tsx";
+import { rowsWords } from "./words.ts";
+
+interface Props {
+  readonly project: string;
+  readonly planning: Planning;
+  readonly plan: Plan;
+  readonly building: Building | null;
+}
+
+// What a row needs, each by its number in this plan or by its name and plan elsewhere.
+const needsOf = (planning: Planning, step: Step) =>
+  step.needs.map((need) => {
+    const name = namedIn(planning.plans, step.under, need.on)?.text ?? need.on;
+    return need.of === "built" ? `${name} built` : needWords(name, need.of);
+  });
+
+interface RowProps extends Omit<Props, "plan"> {
+  readonly step: Step;
+  readonly number: number;
+}
+function Row({ project, planning, building, step, number }: RowProps) {
+  const own = step.sub ? planOn(planning.plans, step.id) : undefined;
+  const words = STEP_WORDS[step.state];
+  const running = building?.running?.step === step.id ? building.running : null;
+  const needs = needsOf(planning, step);
+  return (
+    <li class="plan-row" id={`row-${step.id}`} data-state={step.state}>
+      <p class="plan-row-head">
+        <span class="part-number">{number}</span>
+        {own ? (
+          <Link class="step-name" href={planPagePath(project, step.id)}>
+            {step.name}
+          </Link>
+        ) : (
+          <span class="step-name">{step.name}</span>
+        )}
+        <span class="tag">{step.sub ? "Subpart" : "Step"}</span>
+        <span class="step-chip" data-tone={words.tone} data-done={words.done ? "" : undefined}>
+          {step.sub && step.state === "building" ? "Being built" : words.text}
+        </span>
+      </p>
+      {step.lines.length > 0 && (
+        <p class="plan-row-lines">
+          {step.lines.map(({ line, part }) => (
+            <a key={line} class="plan-mark" href={`#line-${line}`}>
+              {lineMark(line)}
+              {part !== undefined && <span class="meta"> only: {part}</span>}
+            </a>
+          ))}
+        </p>
+      )}
+      <p>{step.text}</p>
+      {!step.sub && <p class="meta">Done when: {step.shows}</p>}
+      <p class="meta">Needs {needs.length === 0 ? "nothing" : listed(needs)}</p>
+      <PartNotes notes={step.notes} />
+      {running && (
+        <p class="step-running" data-tone="go">
+          {running.status}
+        </p>
+      )}
+      {/* The build of a step is shown on its task's page. */}
+      {!step.sub && step.task !== null && step.runs.length > 0 && (
+        <p class="meta">
+          <Link href={taskPath(project, step.task)}>Open the build</Link>
+        </p>
+      )}
+      {step.sub && !own && step.state === "draft" && (
+        <p class="meta">Gets a plan of its own once this plan is accepted.</p>
+      )}
+    </li>
+  );
+}
+
+// The plan's rows in order: each step and subpart with the contract lines it works on, what it
+// builds, how one sees that it is built, what it needs, and how it stands.
+export function RowsSection(props: Props) {
+  const { plan } = props;
+  return (
+    <PlanSection id="plan-rows" stands={rowsWords(plan)}>
+      {plan.steps.length === 0 ? (
+        <p class="meta">The session names the rows once the contract is accepted.</p>
+      ) : (
+        <ol class="plan-rows">
+          {plan.steps.map((step, at) => (
+            <Row key={step.id} {...props} step={step} number={at + 1} />
+          ))}
+        </ol>
+      )}
+      {plan.leaves.length > 0 && (
+        <p class="meta">
+          This plan builds nothing of {count(plan.leaves.length, "entry", "entries")} of its part.
+        </p>
+      )}
+    </PlanSection>
+  );
+}

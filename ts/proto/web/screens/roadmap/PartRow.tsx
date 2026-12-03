@@ -9,7 +9,7 @@ import { count } from "../../parts/count.ts";
 import { Fold } from "../../parts/Fold.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { sentence } from "../../parts/sentence.ts";
-import { planningPath } from "../../parts/taskPaths.ts";
+import { planningPath, planPagePath } from "../../parts/taskPaths.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
 import { stepOf, type Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
@@ -159,8 +159,8 @@ export function PartRow(props: Props) {
           <NeedsLine planning={props.planning} needs={props.planning.needs(part.id)} />
           {plan && (
             <p class="meta">
-              Planned in its own chat.{" "}
-              <Link href={planningPath(project, part.id)}>Open planning</Link>
+              <Link href={planPagePath(project, part.id)}>Open plan</Link> · Planned in its own
+              chat. <Link href={planningPath(project, part.id)}>Open planning</Link>
             </p>
           )}
           {contract && lines > 0 && (

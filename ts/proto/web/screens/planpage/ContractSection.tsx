@@ -1,0 +1,100 @@
+import { lineMark, linesOf } from "../../../shared/lines.ts";
+import type { Plan, Planning } from "../../../shared/plans.ts";
+import { count } from "../../parts/count.ts";
+import { PartNotes } from "../../parts/PartNotes.tsx";
+import { Ref } from "../../parts/Ref.tsx";
+import { needWords } from "../run/words.ts";
+import { PlanSection } from "./PlanSection.tsx";
+import { gateWords } from "./words.ts";
+
+interface Props {
+  readonly project: string;
+  readonly planning: Planning;
+  readonly plan: Plan;
+}
+// What the plan can do when it is built, line by line: each line with its mark, the entries it
+// comes from, the rows that work on it and how many of them are built, and what a check found;
+// then what another part covers, and what the plan needs of other parts.
+export function ContractSection({ project, planning, plan }: Props) {
+  const { contract } = plan;
+  const numbers = new Map(plan.steps.map((step, at) => [step.id, at + 1]));
+  const held = planning.holds(plan.of);
+  const waiting = new Set([...held.plan, ...held.shape, ...held.build].map((hold) => hold.on));
+  return (
+    <PlanSection id="plan-contract" stands={gateWords(contract)}>
+      {contract.lines.length === 0 && (
+        <p class="meta">The session writes the contract first, in the planning chat.</p>
+      )}
+      <ol class="plan-lines">
+        {linesOf(plan).map((line) => {
+          const rows = new Set(line.rows.map((row) => row.step.id)).size;
+          const fresh = contract.lines[line.line - 1]?.fresh === true;
+          return (
+            <li key={line.line} id={`line-${line.line}`}>
+              <span class="plan-mark">{lineMark(line.line)}</span>
+              <div class="plan-line-body">
+                <p data-fresh={fresh ? "" : undefined}>{line.text}</p>
+                <p class="meta plan-refs">
+                  {line.from.length === 0 ? (
+                    "Written by the session"
+                  ) : (
+                    <>
+                      From:
+                      {line.from.map((id) => (
+                        <Ref key={id} project={project} id={id} />
+                      ))}
+                    </>
+                  )}
+                </p>
+                <p class="meta">
+                  {rows === 0 ? (
+                    <span data-tone="question">No row works on it yet.</span>
+                  ) : (
+                    <>
+                      Worked on by{" "}
+                      {line.rows.map((row, at) => (
+                        <span key={`${row.step.id}/${row.part}`}>
+                          {at > 0 && ", "}
+                          <a href={`#row-${row.step.id}`}>
+                            {numbers.get(row.step.id)} {row.step.name}
+                          </a>
+                          {row.part !== null && ` (only: ${row.part})`}
+                        </span>
+                      ))}{" "}
+                      · {line.built} of {count(rows, "row")} built
+                    </>
+                  )}
+                </p>
+                <PartNotes
+                  notes={plan.lineNotes
+                    .filter((note) => note.line === line.line)
+                    .map((note) => note.text)}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {contract.elsewhere.map((each) => (
+        <p key={each.text} class="meta">
+          Covered by another part: {each.text}, in “{planning.names.get(each.part) ?? ""}”.
+        </p>
+      ))}
+      {plan.needs.length > 0 && (
+        <>
+          <h3>What it needs of others</h3>
+          <ul class="plan-needs">
+            {plan.needs.map((need) => (
+              <li key={need.on}>
+                Needs {needWords(planning.names.get(need.on) ?? need.on, need.of)}
+                <span class="step-chip" data-done={waiting.has(need.on) ? undefined : ""}>
+                  {waiting.has(need.on) ? "Not there yet" : "Ready"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </PlanSection>
+  );
+}

@@ -42,6 +42,18 @@ export interface ShapeFile {
   }[];
 }
 
+// A line of its plan's contract that a row works on: `line` is the line's place in the contract,
+// from 1, and `part` names in a few words which part of the line, where the row does only a part.
+export interface RowLine {
+  readonly line: number;
+  readonly part?: string;
+}
+// A way the session considered for a decision and did not take, with why not.
+export interface Dropped {
+  readonly text: string;
+  readonly why: string;
+}
+
 export type PlanCall =
   // The session names one row of a plan: a step that is built directly, or a subpart that gets a
   // plan of its own. The event's ID names the row from then on.
@@ -66,6 +78,8 @@ export type PlanCall =
       readonly after?: readonly string[];
       // Whether the author looks at what was built before the steps after it start.
       readonly look?: boolean;
+      // The lines of its plan's contract it works on.
+      readonly lines?: readonly RowLine[];
     }
   // A row that has no go yet was changed in place.
   | {
@@ -78,6 +92,7 @@ export type PlanCall =
       readonly needs?: readonly Need[];
       readonly after?: readonly string[];
       readonly look?: boolean;
+      readonly lines?: readonly RowLine[];
     }
   | { readonly tool: "step-drop"; readonly step: string }
   // The session wrote the contract of a part or of a subpart, in place of the one before.
@@ -99,6 +114,18 @@ export type PlanCall =
       readonly why: string;
       // The rows that depend on it; absent where every row under `of` does.
       readonly touches?: readonly string[];
+      readonly dropped?: readonly Dropped[];
+    }
+  // What the session of a plan read to work it out, in place of what it said before for that
+  // plan: records, the contracts and shapes of the code of parts and subparts by their IDs, and
+  // files of the project's folder by their paths.
+  | {
+      readonly tool: "plan-read";
+      readonly of: string;
+      readonly records: readonly string[];
+      readonly contracts: readonly string[];
+      readonly shapes: readonly string[];
+      readonly files: readonly string[];
     }
   // The author overturned a decision of the session: what depends on it is planned again.
   | { readonly tool: "overturn"; readonly decision: string }
@@ -130,6 +157,12 @@ export interface StepNote {
   readonly step: string;
   readonly text: string;
 }
+// One thing a check found about a line of the contract of a proposed plan, by the line's place.
+export interface LineNote {
+  readonly line: number;
+  readonly text: string;
+}
+export type PlanNote = StepNote | LineNote;
 // Why a proposal waits for the author although she did not choose to be asked at its level:
 // the session could not fix what a check found, or it changes something she accepted.
 export type MustWait = "problem" | "change";
@@ -157,6 +190,7 @@ export type PlanRead =
       readonly operation: string;
       readonly value: string;
       readonly notes?: readonly StepNote[];
+      readonly lineNotes?: readonly LineNote[];
       readonly leaves?: readonly string[];
       readonly must?: MustWait;
     }

@@ -9,3 +9,6 @@ export const chatPath = (project: string) => projectPath("chat", project);
 // The chat in which one part or subpart is planned.
 export const planningPath = (project: string, of: string) =>
   projectPath("chat", project, `/planning/${of}`);
+// The page of the plan of one part or subpart, where she reads it and gives the go.
+export const planPagePath = (project: string, of: string) =>
+  projectPath("chat", project, `/planning/${of}/plan`);

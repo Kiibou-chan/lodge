@@ -60,6 +60,15 @@ export function Decisions({ project, planning, of, onChanged }: Props) {
               <span class="tag">{LEVEL_WORDS[decision.level]}</span> {decision.text}
             </p>
             <p class="meta">{decision.why}</p>
+            {decision.dropped.length > 0 && (
+              <ul class="decision-dropped">
+                {decision.dropped.map((way) => (
+                  <li key={way.text} class="meta">
+                    Not taken: {way.text} {way.why}
+                  </li>
+                ))}
+              </ul>
+            )}
             <p class="meta decision-foot">
               <span>{depends(decision)}</span>
               {asked !== decision.id && (

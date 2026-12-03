@@ -3,13 +3,16 @@
 import {
   type ContractLine,
   DEFAULT_WAITS,
+  type Dropped,
   type Elsewhere,
   isCall,
   type Level,
+  type LineNote,
   type Listed,
   type MustWait,
   type Need,
   type NeedOf,
+  type RowLine,
   type ShapeFile,
 } from "./planCalls.ts";
 
@@ -45,6 +48,8 @@ export interface Step {
   readonly records: readonly string[];
   readonly needs: readonly Need[];
   readonly look: boolean;
+  // The lines of its plan's contract it works on.
+  readonly lines: readonly RowLine[];
   // The task the go made for it.
   readonly task: string | null;
   readonly state: StepState;
@@ -112,6 +117,8 @@ export interface Plan {
   readonly hers: boolean;
   // The records the proposed plan leaves unbuilt.
   readonly leaves: readonly string[];
+  // What a check found about the lines of its contract when the plan was proposed.
+  readonly lineNotes: readonly LineNote[];
   readonly contract: Contract;
   readonly shape: Shape;
   readonly needs: readonly Need[];
@@ -129,6 +136,8 @@ export interface Decision {
   // The rows that depend on it.
   readonly depends: readonly string[];
   readonly overturned: boolean;
+  // The ways the session considered and did not take.
+  readonly dropped: readonly Dropped[];
 }
 export interface Planning {
   // Every plan of the chat: each part's in the order they were started, with the plans of its
@@ -166,7 +175,13 @@ interface KeptContract
   base: readonly string[] | null;
   since: Contract["since"];
 }
-type Open = { operation: string; of: string; leaves: readonly string[]; must: MustWait | null };
+type Open = {
+  operation: string;
+  of: string;
+  leaves: readonly string[];
+  lineNotes: readonly LineNote[];
+  must: MustWait | null;
+};
 const GATED = ["contract", "plan", "shape"];
 
 function stateOf(step: KeptStep, held: boolean, looks: boolean): StepState {
@@ -264,6 +279,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         records: event.records ?? [],
         needs: needsIn(event) ?? [],
         look: event.look === true,
+        lines: event.lines ?? [],
         task: null,
         accepted: false,
         by: null,
@@ -271,7 +287,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         notes: [],
       });
     else if (isCall(event, "step-edit")) {
-      const { name, text, shows, records, look } = event;
+      const { name, text, shows, records, look, lines } = event;
       const needs = needsIn(event);
       change(event.step, (before) => ({
         ...before,
@@ -281,6 +297,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         ...(records !== undefined ? { records } : {}),
         ...(needs !== undefined ? { needs } : {}),
         ...(look !== undefined ? { look } : {}),
+        ...(lines !== undefined ? { lines } : {}),
         notes: [],
       }));
     } else if (isCall(event, "step-drop")) {
@@ -303,6 +320,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         text: event.text,
         why: event.why,
         overturned: false,
+        dropped: event.dropped ?? [],
       });
       touches.set(id, event.touches);
     } else if (isCall(event, "overturn")) {
@@ -327,6 +345,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         operation: event.operation,
         of: event.value,
         leaves: event.leaves ?? [],
+        lineNotes: event.lineNotes ?? [],
         must: event.must ?? null,
       });
       if (event.operation === "plan")
@@ -502,6 +521,7 @@ export function planningOf(events: readonly Listed[]): Planning {
       must: asked?.[1].must ?? null,
       hers: givers.some((step) => step.by === "person") || hers.has(`plan:${of}`),
       leaves: asked?.[1].leaves ?? [],
+      lineNotes: asked?.[1].lineNotes ?? [],
       contract: contract(of),
       shape: shape(of),
       needs: row?.needs ?? parts.get(of)?.needs ?? [],
