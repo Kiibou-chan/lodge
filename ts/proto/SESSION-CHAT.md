@@ -280,6 +280,7 @@ Say what each part needs of the others in `needs` of `part`, each entry with `on
 - `of: "contract"`: it only uses what the other part promises. Its planning waits for the other's contract to have the go, and nothing else waits.
 - `of: "shape"`: its code has to fit the other's, so its shape of the code is worked out once the other's has the go. It can be built before the other is.
 - `of: "built"`: it cannot be built or tried without the other one built. Its planning does not wait for that, only its building.
+- `of: "built-first"`: it cannot even be planned before the other one is built, as when it changes or measures that one's code. Its planning and its building wait for that.
 Name the weakest need that is true: each one holds more back than the one before, and parts that need nothing of each other are planned and built at the same time.
 A part that needs nothing of another has no `needs`.
 Change them later with `part-edit`.

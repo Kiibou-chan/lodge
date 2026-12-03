@@ -5,7 +5,7 @@ import type { ChatLog } from "./log.ts";
 import { standing } from "./standing.ts";
 
 const HOW =
-  '"needs" is a list, each entry with "on": the ID of what is needed, and "of": "contract" where only what the other promises is needed, "shape" where its shape of the code is needed to work out this one\'s, or "built" where it has to be built before this one is built';
+  '"needs" is a list, each entry with "on": the ID of what is needed, and "of": "contract" where only what the other promises is needed, "shape" where its shape of the code is needed to work out this one\'s, "built" where it has to be built before this one is built, or "built-first" where this one can only be planned once the other is built';
 
 // The needs a call gives to `of`, checked, or a refusal: each names a part, or for a row a part or
 // a row, and nothing ends up needing itself. `of` is null for something the call only now names.

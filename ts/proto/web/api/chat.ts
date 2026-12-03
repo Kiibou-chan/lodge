@@ -1,4 +1,4 @@
-import type { Level, MustWait } from "../../shared/planCalls.ts";
+import type { Level, MustWait, NeedOf } from "../../shared/planCalls.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import { call } from "./client.ts";
 
@@ -337,9 +337,18 @@ export const pauseRun = (project: string, part: string) =>
   call("chat-run-pause", { project, part });
 export const resumeRun = (project: string, part: string) =>
   call("chat-run-resume", { project, part });
-// Overturns a decision of the session: what depends on it is planned again.
-export const overturn = (project: string, decision: string) =>
-  call("chat-overturn", { project, decision });
+// Overturns a decision of the session: what depends on it is planned again, with `take` as the
+// way she takes instead where she names one.
+export const overturn = (project: string, decision: string, take?: string) =>
+  call("chat-overturn", { project, decision, ...(take === undefined ? {} : { take }) });
+// Changes the kind of what a part or a row needs of another, in the chat of the plan it is in.
+export const setNeedKind = (
+  project: string,
+  thread: string,
+  of: string,
+  on: string,
+  kind: NeedOf,
+) => call("chat-need-kind", { project, thread, of, on, kind });
 // Moves a detail question of a plan to the author or to the session, and confirms the list.
 export const sortQuestion = (
   project: string,

@@ -1,13 +1,23 @@
 import { useState } from "preact/hooks";
 import type { Planning } from "../../../shared/plans.ts";
-import { overturn } from "../../api/chat.ts";
+import { overturn, sayInChat } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { listed } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { overturnWords } from "../run/decisionWords.ts";
+import { ChoiceCards } from "./ChoiceCards.tsx";
 import type { DecidedCard } from "./decided.ts";
+
+const BY_WORDS: Readonly<Record<DecidedCard["by"], string>> = {
+  author: "Decided by you",
+  session: "Decided by the session",
+  settled: "Settled by the session without your answer",
+};
+// What she says in the plan's chat when she takes another way of a point the session settled.
+const takeWords = (card: DecidedCard, text: string) =>
+  `About “${card.question ?? ""}”, which you settled: take “${text}” instead of “${card.taken.text}”.`;
 
 const touchWords = (rows: DecidedCard["touches"]) =>
   rows === null
@@ -18,13 +28,15 @@ const touchWords = (rows: DecidedCard["touches"]) =>
 
 interface Props {
   readonly project: string;
+  // The plan whose chat a message about a card goes to.
+  readonly thread: string;
   readonly planning: Planning;
   readonly cards: readonly DecidedCard[];
   readonly onChanged: () => void;
 }
 // What was decided in a plan as cards: the way taken beside the ways dropped with why, who
 // decided, what it touches, and for the session's decisions "Overturn".
-export function DecisionCards({ project, planning, cards, onChanged }: Props) {
+export function DecisionCards({ project, thread, planning, cards, onChanged }: Props) {
   const [asked, setAsked] = useState<string | null>(null);
   const action = useAction("The decision was not overturned");
   const standing = new Map(planning.decisions.map((each) => [each.id, each]));
@@ -36,30 +48,38 @@ export function DecisionCards({ project, planning, cards, onChanged }: Props) {
           return (
             <li key={card.id} class="decision-card" data-by={card.by} id={`decided-${card.id}`}>
               {card.question !== null && <p class="decision-question">{card.question}</p>}
-              <div class="decision-ways">
-                <div class="decision-taken">
-                  <p class="label">{card.by === "author" ? "Your answer" : "Taken"}</p>
-                  <p class="decision-way">{card.taken.text}</p>
-                  {card.taken.why !== "" && <p class="meta">{card.taken.why}</p>}
-                </div>
-                <div class="decision-dropped-ways">
-                  <p class="label">Dropped</p>
-                  {card.dropped.length === 0 ? (
-                    <p class="meta">No other way was noted.</p>
-                  ) : (
-                    <ul>
-                      {card.dropped.map((way) => (
-                        <li key={way.text}>
-                          <p>{way.text}</p>
-                          {way.why !== "" && <p class="meta">{way.why}</p>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
+              <ChoiceCards
+                choices={[
+                  { ...card.taken, picked: true },
+                  ...card.dropped.map((way) => ({ ...way, picked: false })),
+                ]}
+                pickedLabel={card.by === "author" ? "Your answer" : "Taken by the session"}
+                pending={action.pending}
+                take={
+                  decision
+                    ? {
+                        label: "Take this instead",
+                        run: (text) =>
+                          void action.run(async () => {
+                            await overturn(project, decision.id, text);
+                            onChanged();
+                          }),
+                      }
+                    : card.by === "settled"
+                      ? {
+                          label: "Take this instead",
+                          run: (text) =>
+                            void action.run(async () => {
+                              await sayInChat(project, takeWords(card, text), thread);
+                              onChanged();
+                            }),
+                        }
+                      : null
+                }
+              />
+              {card.dropped.length === 0 && <p class="meta">No other way was noted.</p>}
               <p class="meta decision-foot">
-                <span>{card.by === "author" ? "Decided by you" : "Decided by the session"}</span>
+                <span>{BY_WORDS[card.by]}</span>
                 {card.level !== null && <span class="tag">{card.level}</span>}
                 {card.by === "session" && <span>{touchWords(card.touches)}</span>}
                 {decision && asked !== card.id && (
@@ -70,7 +90,12 @@ export function DecisionCards({ project, planning, cards, onChanged }: Props) {
                 <SayAbout
                   about={{
                     key: `decided-${card.id}`,
-                    label: card.by === "author" ? "Your answer" : "Decision",
+                    label:
+                      card.by === "session"
+                        ? "Decision"
+                        : card.by === "author"
+                          ? "Your answer"
+                          : "Settled point",
                     text: card.taken.text,
                     id: card.id,
                   }}

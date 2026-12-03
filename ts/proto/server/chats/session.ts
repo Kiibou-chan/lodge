@@ -278,7 +278,7 @@ export async function sessionCall(
         throw new Error(`propose takes the operations ${PROPOSABLE.join(", ")}`);
       if (operation === "plan") return { id: proposePlan(log, body, notes).id };
       if (operation === "contract") return { id: proposeContract(log, body).id };
-      if (operation === "shape") return { id: proposeShape(log, body).id };
+      if (operation === "shape") return { id: proposeShape(log, body, notes).id };
       // A project's first plan is the plan of a part, which the author starts on the roadmap.
       if (
         operation === "task-new" &&

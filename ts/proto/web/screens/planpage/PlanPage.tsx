@@ -1,4 +1,4 @@
-import { useMemo } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { Link, Redirect } from "wouter-preact";
 import { readingOf } from "../../../shared/planRead.ts";
 import { planOn } from "../../../shared/plans.ts";
@@ -12,7 +12,10 @@ import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
+import { CheckBox } from "./CheckBox.tsx";
 import { ContractSection } from "./ContractSection.tsx";
+import { checkFound } from "./checkFound.ts";
+import { trailOf } from "./lineTrail.ts";
 import { PlanHead } from "./PlanHead.tsx";
 import { PlanStrip } from "./PlanStrip.tsx";
 import { QuestionsSection } from "./QuestionsSection.tsx";
@@ -44,6 +47,15 @@ export function PlanPage({ project, of }: Props) {
   const read = loaded.data?.project === project ? loaded.data : null;
   const chat = useMemo(() => read && viewOf(read, of), [read, of]);
   const plan = chat ? planOn(chat.planning.plans, of) : undefined;
+  const [picked, setPicked] = useState<number | null>(null);
+  const trail = useMemo(
+    () => (plan && chat && picked !== null ? trailOf(plan, chat.planning.plans, picked) : null),
+    [plan, chat, picked],
+  );
+  const found = useMemo(
+    () => (plan && chat ? checkFound(plan, chat.planning.plans) : []),
+    [plan, chat],
+  );
   const { building } = useBuilding(project, plan?.state === "building", loaded.reload);
   if (scope && project !== scope) return <Redirect to={planPagePath(scope, of)} />;
   if (loaded.error) return <Failure of={loaded} page />;
@@ -70,10 +82,27 @@ export function PlanPage({ project, of }: Props) {
           <PlanHead chat={chat} plan={plan} />
           <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
           <WaitBox chat={chat} plan={plan} onChanged={loaded.reload} />
-          <ContractSection project={project} planning={chat.planning} plan={plan} />
-          <RowsSection project={project} planning={chat.planning} plan={plan} building={building} />
-          <ShapeSection chat={chat} plan={plan} />
-          <QuestionsSection chat={chat} of={of} onChanged={loaded.reload} />
+          <CheckBox found={found} />
+          <ContractSection
+            project={project}
+            planning={chat.planning}
+            plan={plan}
+            found={found}
+            trail={trail}
+            onPick={setPicked}
+            onChanged={loaded.reload}
+          />
+          <RowsSection
+            project={project}
+            planning={chat.planning}
+            plan={plan}
+            building={building}
+            trail={trail}
+            onPick={setPicked}
+            onChanged={loaded.reload}
+          />
+          <ShapeSection chat={chat} plan={plan} found={found} />
+          <QuestionsSection chat={chat} of={of} events={read.events} onChanged={loaded.reload} />
           <ReadSection project={project} planning={chat.planning} reading={reading} />
         </article>
       </PageWithChat>
