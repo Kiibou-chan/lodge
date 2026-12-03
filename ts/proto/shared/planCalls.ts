@@ -117,13 +117,64 @@ export type PlanCall =
       readonly text: string;
       // The files it wrote or changed, from the project's folder.
       readonly files: readonly string[];
+      // The commit lodge made of what it built, on the branch of its part.
+      readonly commit?: string;
+      readonly branch?: string;
     }
   // The author sent a step back with what to change, or answered what its builder asked.
   | { readonly tool: "build-back"; readonly step: string; readonly text: string }
   // The author stopped the builder of a step.
   | { readonly tool: "build-stop"; readonly step: string }
   // The author looked at a step that waits for her look, and it is right.
-  | { readonly tool: "step-ok"; readonly step: string };
+  | { readonly tool: "step-ok"; readonly step: string }
+  // lodge merged a part's branch into the folder's branch, or stopped where git could not.
+  | {
+      readonly tool: "merge";
+      readonly part: string;
+      readonly branch: string;
+      readonly outcome: Merged;
+      readonly text: string;
+      // The files git reports a conflict in.
+      readonly files: readonly string[];
+      readonly commit?: string;
+    }
+  // The author took something back with what was built on it: the events it hides, and the
+  // branches it set back. A kept run can be brought back or discarded later.
+  | {
+      readonly tool: "take-back";
+      readonly what: TakeBackTarget;
+      // The plan it is in or of: a part, or a subpart.
+      readonly plan: string;
+      // What was taken back and what went with it, in the words the author confirmed.
+      readonly text: string;
+      readonly also: readonly string[];
+      readonly events: readonly string[];
+      readonly keep: boolean;
+      readonly branches: readonly SetBack[];
+    }
+  | { readonly tool: "bring-back"; readonly run: string }
+  | { readonly tool: "discard"; readonly run: string };
+
+// merged: the folder's branch has the part. conflict: git reports a conflict, and the merge was
+// aborted. refused: git did not start the merge, as where the folder has changes in the way.
+export type Merged = "merged" | "conflict" | "refused";
+// What the author takes back: the building of a step, her look at it, a row, a decision, a
+// contract, a plan's rows, a shape of the code, a part's planning as a whole, or a planning chat
+// from one of her entries on.
+export type TakeBackTarget =
+  | { readonly kind: "build" | "look" | "row"; readonly step: string }
+  | { readonly kind: "decision"; readonly decision: string }
+  | { readonly kind: "contract" | "plan" | "shape" | "planning"; readonly of: string }
+  | { readonly kind: "rewind"; readonly thread: string; readonly from: string };
+// A part's branch that a taking back set back from one commit to an earlier one; `ref` keeps the
+// later commits reachable where the run is kept.
+export interface SetBack {
+  readonly part: string;
+  readonly branch: string;
+  readonly from: string;
+  readonly to: string;
+  readonly ref: string | null;
+}
 
 // One thing a check found about a row of a proposed plan, as a sentence.
 export interface StepNote {

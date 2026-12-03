@@ -1,6 +1,7 @@
-// The building of a project's plans: one builder at a time in a project, on the steps that are
-// ready, in the order of the plans. What a builder does is kept as calls in the project's chat,
-// so that a rewind takes it back and the page reads it from the same list as the plan.
+// The building of a project's plans: one builder at a time in each part, in the part's own working
+// copy, on the steps that are ready, in the order of the plans. What a builder does is kept as
+// calls in the project's chat, so that a rewind takes it back and the page reads it from the same
+// list as the plan; git keeps a commit of each step built.
 import {
   type Plan,
   planningOf,
@@ -11,6 +12,8 @@ import {
   stepsOf,
 } from "../../shared/plans.ts";
 import type { ChatEvent, Fresh } from "../chats/types.ts";
+import { commitAll, workingCopy } from "./git.ts";
+import { merging } from "./merging.ts";
 import { type BuildRun, runBuild } from "./runner.ts";
 
 type Body = Readonly<Record<string, unknown>>;
@@ -26,6 +29,7 @@ interface Deps {
   readonly live: boolean;
 }
 interface Running {
+  readonly part: string;
   readonly step: string;
   readonly since: string;
   status: string;
@@ -92,7 +96,13 @@ async function briefOf(deps: Deps, project: string, plans: readonly Plan[], step
 }
 
 export function buildDesk(deps: Deps) {
+  // The builder that runs on each part of each project; parts build at once, each in its own
+  // working copy.
   const running = new Map<string, Running>();
+  const keyOf = (project: string, part: string) => `${project}\n${part}`;
+  const runsIn = (project: string) =>
+    [...running].flatMap(([key, now]) => (key.startsWith(`${project}\n`) ? [now] : []));
+  const git = merging(deps);
   // The projects whose ready steps are built one after another without a further start.
   const going = new Set<string>();
   const plans = (project: string) => plansOf(deps.events(project));
@@ -112,61 +122,85 @@ export function buildDesk(deps: Deps) {
       throw new Error(
         "This project has no folder to build in. Choose one in Settings, then start again.",
       );
-    if (running.has(project))
-      throw new Error("A builder is already working in this project. Wait until it has finished.");
+    const key = keyOf(project, step.part);
+    if (running.has(key))
+      throw new Error("A builder is already working on this part. Wait until it has finished.");
     const now: Running = {
+      part: step.part,
       step: step.id,
       since: new Date().toISOString(),
       status: "Starting",
       run: null,
     };
-    running.set(project, now);
+    running.set(key, now);
+    const name = planOn(plans(project), step.part)?.name ?? step.part;
+    const copy = await workingCopy(folder, project, step.part, name).catch((error: unknown) => {
+      running.delete(key);
+      throw error;
+    });
     deps.note(project, { ...builder, tool: "build", step: step.id });
     const brief = await briefOf(deps, project, plans(project), step);
-    const run = await runBuild(folder, brief, (status) => {
+    const run = await runBuild(copy.path, brief, (status) => {
       now.status = status;
     });
     now.run = run;
-    void run.ended.then((ended) => {
+    void run.ended.then(async (ended) => {
       // A builder that was stopped or rewound away is no longer the one that runs.
-      if (running.get(project) !== now) return;
-      running.delete(project);
+      if (running.get(key) !== now) return;
+      const commit =
+        ended.outcome === "built"
+          ? await commitAll(copy.path, `Build step “${step.name}”`).catch(() => null)
+          : null;
+      if (running.get(key) !== now) return;
+      running.delete(key);
       deps.note(project, {
         ...builder,
         tool: "built",
         step: step.id,
         ...ended,
         files: run.files(),
+        ...(commit !== null ? { commit, branch: copy.branch } : {}),
       });
+      await git.mergeIfDone(project, step.part);
       next(project);
     });
   };
-  // Starts the next ready step of a project that is built without further starts.
+  // Starts the next ready step of each part of a project that is built without further starts.
   const next = (project: string) => {
-    if (!going.has(project) || running.has(project)) return;
+    if (!going.has(project)) return;
     const all = plans(project);
     // The steps of a part whose planning the author paused are not started.
     const { paused } = planningOf(deps.events(project));
-    const [step] = readySteps(all).filter((each) => !paused.has(each.part));
+    const ready = readySteps(all).filter(
+      (each) => !paused.has(each.part) && !running.has(keyOf(project, each.part)),
+    );
+    const firsts = ready.filter((each, at) => ready.findIndex((o) => o.part === each.part) === at);
     // Nothing ready is a pause while a step waits for the author, and the end once all is built.
-    if (!step) {
-      if (all.every((plan) => plan.state !== "building")) going.delete(project);
-    } else void start(project, step).catch(() => going.delete(project));
+    if (firsts.length === 0) {
+      if (runsIn(project).length === 0 && all.every((plan) => plan.state !== "building"))
+        going.delete(project);
+    } else for (const step of firsts) void start(project, step).catch(() => going.delete(project));
   };
-  const halt = (project: string) => {
-    going.delete(project);
-    const now = running.get(project);
-    running.delete(project);
-    now?.run?.stop();
-    return now;
+  // Ends the builders of a project, or of one part of it.
+  const halt = (project: string, part?: string) => {
+    if (part === undefined) going.delete(project);
+    const ended = runsIn(project).filter((now) => part === undefined || now.part === part);
+    for (const now of ended) {
+      running.delete(keyOf(project, now.part));
+      now.run?.stop();
+    }
+    return ended;
   };
   return {
     // Ends what runs in a project without a note, as after a rewind of its chat.
     halt,
+    // Builds one step that is ready, as "Run again" does after a taking back.
+    build: (project: string, step: string) => start(project, stepOf(project, step, ["ready"])),
     // A step that the list calls building while nothing runs was cut off, as by a restart.
     settle(project: string) {
+      const steps = new Set(runsIn(project).map((now) => now.step));
       for (const step of stepsOf(plans(project)).values())
-        if (step.state === "building" && running.get(project)?.step !== step.id)
+        if (step.state === "building" && !steps.has(step.id))
           deps.note(project, { ...person, tool: "build-stop", step: step.id });
     },
     // The desk's answer to one of its operations, or undefined for any other.
@@ -174,9 +208,10 @@ export function buildDesk(deps: Deps) {
       const project = body["project"] as string;
       switch (operation) {
         case "build-read": {
-          const now = running.get(project);
+          const runs = runsIn(project).map(({ step, since, status }) => ({ step, since, status }));
           return Promise.resolve({
-            running: now ? { step: now.step, since: now.since, status: now.status } : null,
+            running: runs[0] ?? null,
+            runs,
             going: going.has(project),
             folder: deps.folder(project) ?? null,
             live: deps.live,
@@ -196,24 +231,36 @@ export function buildDesk(deps: Deps) {
             return {};
           })();
         case "build-stop": {
-          const now = halt(project);
-          if (now) deps.note(project, { ...person, tool: "build-stop", step: now.step });
+          // Without a step every builder of the project stops.
+          const part =
+            body["step"] == null
+              ? undefined
+              : stepsOf(plans(project)).get(String(body["step"]))?.part;
+          for (const now of halt(project, part))
+            deps.note(project, { ...person, tool: "build-stop", step: now.step });
           return Promise.resolve({});
         }
+        case "build-diff":
+          return git.changes(project, String(body["step"]));
+        case "build-merge":
+          return git.mergeIfDone(project, String(body["part"]), true).then(() => ({}));
         case "build-back":
           return (async () => {
             const step = stepOf(project, body["step"], ["built", "look", "asks", "ready"]);
             const text = typeof body["text"] === "string" ? body["text"].trim() : "";
             if (text === "") throw new Error("Write what the builder should know, and try again.");
             deps.note(project, { ...person, tool: "build-back", step: step.id, text });
-            if (!running.has(project)) await start(project, stepOf(project, step.id, ["ready"]));
+            if (!running.has(keyOf(project, step.part)))
+              await start(project, stepOf(project, step.id, ["ready"]));
             return {};
           })();
         case "build-ok": {
           const step = stepOf(project, body["step"], ["look"]);
           deps.note(project, { ...person, tool: "step-ok", step: step.id });
-          next(project);
-          return Promise.resolve({});
+          return git.mergeIfDone(project, step.part).then(() => {
+            next(project);
+            return {};
+          });
         }
         default:
           return undefined;
