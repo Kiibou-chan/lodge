@@ -126,6 +126,8 @@ export type Waiting =
       readonly why: string;
       readonly area: string | null;
       readonly dropped: readonly Dropped[];
+      // What a judge says the author would notice of the choice; null for a choice in her area.
+      readonly noticed: string | null;
     };
 
 // The plain reads, writes, and commands between two checkpoints, and a checkpoint with its checks.

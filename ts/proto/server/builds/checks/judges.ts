@@ -118,7 +118,9 @@ ${point.point === "step" ? 'B: For each choice: would a person who uses the fini
 
 // What the round before found at this checkpoint, for the judge to read once more.
 const again = (context: Context, check: JudgedCheck) => {
-  const before = context.before.filter((each) => each.check === check);
+  const before = context.before.filter(
+    (each) => each.check === check && each.found.about === undefined,
+  );
   return `
 
 Earlier at this checkpoint this check found the following, and the builder changed the code or answered:

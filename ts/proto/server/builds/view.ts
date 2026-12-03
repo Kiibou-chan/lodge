@@ -58,10 +58,10 @@ function waitingIn(seen: Seen, checks: readonly CheckEntry[]): readonly Waiting[
   const choices = new Map(
     entries.flatMap((entry) => (entry.kind === "choice" ? [[entry.id, entry] as const] : [])),
   );
-  const choice = ({ kind: _, at: __, ...entry }: ChoiceEntry, text?: string): Waiting => ({
+  const choice = ({ kind: _, at: __, ...entry }: ChoiceEntry, noticed?: string): Waiting => ({
     kind: "choice",
     ...entry,
-    ...(text ? { why: `${entry.why} ${text}` } : {}),
+    noticed: noticed ?? null,
   });
   const done = new Set(
     entries.flatMap((entry) =>
@@ -73,7 +73,7 @@ function waitingIn(seen: Seen, checks: readonly CheckEntry[]): readonly Waiting[
     const left = point !== undefined && last.get(keyOf(point)) === point;
     return check.found.flatMap((found): Waiting[] => {
       const about = found.choice === undefined ? undefined : choices.get(found.choice);
-      if (about) return [choice(about)];
+      if (about) return [choice(about, found.text)];
       return found.about !== undefined || left ? [finding(check.check, found)] : [];
     });
   });
@@ -88,7 +88,9 @@ function waitingIn(seen: Seen, checks: readonly CheckEntry[]): readonly Waiting[
 function judgingShare(entries: readonly BuildEntry[]): number | null {
   const builder = entries.flatMap((entry) => (entry.kind === "cost" ? [entry.cost] : []));
   const judges = entries.flatMap((entry) =>
-    entry.kind === "check" && entry.cost ? [entry.cost] : [],
+    entry.kind === "check" && (entry.cost?.tokens ?? entry.cost?.dollars ?? null) !== null
+      ? [entry.cost as Cost]
+      : [],
   );
   if (judges.length === 0 || builder.length === 0) return null;
   const sum = (costs: readonly Cost[], key: keyof Cost) =>

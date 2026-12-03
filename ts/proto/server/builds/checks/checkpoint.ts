@@ -11,14 +11,14 @@ import { timingOf } from "./settings.ts";
 type CheckEntry = Extract<Fresh, { kind: "check" }>;
 
 // The judged checks that run at this checkpoint, each with the context it reads. At the call after
-// findings only those that found something read again. Rules judged at a thing's checkpoint run
-// there too, with only those rules.
+// findings only those that sent the builder something read again. Rules judged at a thing's
+// checkpoint run there too, with only those rules.
 function judgedAt(context: Context): readonly (readonly [JudgedCheck, Context])[] {
   const { point, project } = context;
   if (point.round > 1)
-    return JUDGED_CHECKS.filter((check) => context.before.some((each) => each.check === check)).map(
-      (check) => [check, context] as const,
-    );
+    return JUDGED_CHECKS.filter((check) =>
+      context.before.some((each) => each.check === check && each.found.about === undefined),
+    ).map((check) => [check, context] as const);
   const timed = JUDGED_CHECKS.filter((check) => timingOf(project, check) === point.point);
   const rules = context.rules.filter((rule) => point.point === "step" || rule.when === point.point);
   const withRules = { ...context, rules };
@@ -48,7 +48,17 @@ function toBuilder(round: number, entries: readonly CheckEntry[]): string {
   return `lodge found:\n${its.map(line).join("\n")}\nFix what you agree with. Then call checkpoint again with the same kind and thing, and in "answers" say for each finding by its ID what you did, or why it stands.${forHer}`;
 }
 
-// Runs the checks of a checkpoint. `id` gives each finding its ID.
+// The ID a finding had at the round before, where it stands again: the same text of the same
+// check, or else the one at its place where the check found as many as before.
+function earlierId(context: Context, checked: Checked, at: number): string | null {
+  const before = context.before.filter((each) => each.check === checked.check);
+  const text = checked.found[at]?.text;
+  const same = before.find((each) => each.found.text === text);
+  if (same) return same.found.id;
+  return before.length === checked.found.length ? (before[at]?.found.id ?? null) : null;
+}
+
+// Runs the checks of a checkpoint. `id` gives each new finding its ID.
 export async function checkAt(
   context: Context,
   ask: JudgeAsk | null,
@@ -64,7 +74,10 @@ export async function checkAt(
     check: checked.check,
     read: checked.read,
     outcome: checked.failed ? "failed" : checked.found.length > 0 ? "found" : "passed",
-    found: checked.found.map((found) => ({ ...found, id: id() })),
+    found: checked.found.map((found, at) => ({
+      ...found,
+      id: earlierId(context, checked, at) ?? id(),
+    })),
     ...(checked.cost ? { cost: checked.cost } : {}),
   });
   const checks = [...plain, ...judged].map(entry);

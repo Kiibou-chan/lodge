@@ -37,6 +37,7 @@ function WaitingItem({
           <>
             <p class="label">A choice in your area{item.area ? `: ${item.area}` : ""}</p>
             <p>{item.text}</p>
+            {item.noticed && <p>{item.noticed}</p>}
             <p class="meta">The builder's reason: {item.why}</p>
             {item.dropped.length > 0 && (
               <ul class="build-dropped">

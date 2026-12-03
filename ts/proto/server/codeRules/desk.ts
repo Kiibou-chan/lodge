@@ -71,6 +71,8 @@ export function codeRuleDesk(start: Kept, save: (kept: Kept) => Promise<void>) {
         case "code-rule-switch": {
           const scope = project ?? ALL;
           const id = String(body["id"]);
+          if (!seen(project).some((rule) => rule.id === id))
+            throw new Error("This rule is no longer there. Reload the page.");
           await change({
             ...kept,
             switched: {
