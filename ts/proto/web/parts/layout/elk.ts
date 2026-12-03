@@ -46,9 +46,6 @@ export interface LayoutInput {
   // The order of the top nodes within a column: as given (the default), or the one with the
   // fewest crossings. Children always keep the order given.
   readonly order?: "given" | "crossings";
-  // Where given, the columns wrap into bands one under another, so that the drawing comes near
-  // this ratio of its width to its height.
-  readonly wrap?: number;
 }
 interface Sides {
   readonly top: number;
@@ -178,12 +175,6 @@ export async function layOut(input: LayoutInput): Promise<Layout> {
       "elk.spacing.nodeNode": String(input.nodeGap ?? 28),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(input.columnGap ?? 72),
       "elk.padding": sides(pad),
-      ...(input.wrap === undefined
-        ? {}
-        : {
-            "elk.layered.wrapping.strategy": "MULTI_EDGE",
-            "elk.aspectRatio": String(input.wrap),
-          }),
     },
     children: input.nodes.map((node, index) => elkNode(node, given ? index : null, vertical)),
     edges: input.edges.map((edge) => ({
