@@ -35,6 +35,8 @@ export interface KeptLog {
   readonly marks: Readonly<Record<string, Mark | Rows>>;
   readonly turns: readonly TurnMark[];
   readonly beside: readonly Beside[];
+  // The turns of each plan's own chat, by the part or subpart the plan is of.
+  readonly threads?: Readonly<Record<string, readonly TurnMark[]>>;
 }
 
 // One chat's list of events, in the order they happened, and what a rewind of it needs.
@@ -46,11 +48,19 @@ export function chatLog(project: string, kept?: KeptLog) {
   );
   const turns: TurnMark[] = [...(kept?.turns ?? [])];
   const beside: Beside[] = [...(kept?.beside ?? [])];
+  const threads = new Map(
+    Object.entries(kept?.threads ?? {}).map(([of, marks]) => [of, [...marks]]),
+  );
   // The time the next events carry, while a seed replays a past chat.
   let past: string | null = null;
   const now = () => past ?? new Date().toISOString();
   return {
     project,
+    // What the turns of this chat are kept under, and the plan whose own chat it is; the
+    // project's chat is of no plan.
+    key: project,
+    thread: null as string | null,
+    threads,
     events: events as readonly ChatEvent[],
     seen,
     // The project as it was just before each message or set of answers of the person.
@@ -79,7 +89,8 @@ export function chatLog(project: string, kept?: KeptLog) {
         seen.delete(id);
         marks.delete(id);
       }
-      turns.splice(0, turns.length, ...turns.filter((turn) => turn.upTo <= from));
+      for (const marks of [turns, ...threads.values()])
+        marks.splice(0, marks.length, ...marks.filter((turn) => turn.upTo <= from));
       const undone = beside.flatMap((act) => {
         const noted = gone.get(act.event);
         return noted ? [{ ...act, noted }] : [];
@@ -93,7 +104,29 @@ export function chatLog(project: string, kept?: KeptLog) {
       marks: Object.fromEntries(marks),
       turns,
       beside,
+      threads: Object.fromEntries(threads),
     }),
   };
 }
 export type ChatLog = ReturnType<typeof chatLog>;
+
+export const threadKey = (project: string, thread: string | null) =>
+  thread === null ? project : `${project}#${thread}`;
+// The chat of one plan in a project's chat: the same list of events, with turns of its own, and
+// each event put through it is marked as the plan's. Null names the project's chat.
+export function threadOf(log: ChatLog, thread: string | null): ChatLog {
+  if (thread === log.thread) return log;
+  if (thread === null) throw new Error("the project's chat is not reached from a plan's");
+  const turns = log.threads.get(thread) ?? [];
+  log.threads.set(thread, turns);
+  return {
+    ...log,
+    key: threadKey(log.project, thread),
+    thread,
+    turns,
+    put: (event) => log.put({ ...event, thread }),
+  };
+}
+// Whether an event is in the chat of this plan; null asks for the project's chat.
+export const inThread = (event: { readonly thread?: string }, thread: string | null) =>
+  (event.thread ?? null) === thread;

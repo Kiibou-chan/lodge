@@ -53,8 +53,7 @@ function Rows(props: RowsProps) {
             project={project}
             step={step}
             number={at + 1}
-            contract={planning.contracts.get(step.id)}
-            parts={planning.names}
+            planning={planning}
             plain={plain === true}
           >
             {inner && inner.steps.length > 0 && <Rows {...props} plan={inner} only={undefined} />}
@@ -64,6 +63,7 @@ function Rows(props: RowsProps) {
             key={step.id}
             project={project}
             plans={planning.plans}
+            names={planning.names}
             step={step}
             number={at + 1}
             building={building}

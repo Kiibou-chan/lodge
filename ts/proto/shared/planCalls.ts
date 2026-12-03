@@ -7,6 +7,17 @@ export const LEVELS: readonly Level[] = ["contract", "plan", "shape", "step"];
 // Where the session waits in a project that says nothing else.
 export const DEFAULT_WAITS: readonly Level[] = ["contract"];
 
+// What a part or a row needs of another one before it can go on. contract: what the other promises,
+// so its own contract and plan wait for the other's contract. shape: the other's shape of the code,
+// so its own shape waits for it. built: the other one built, so its own building waits for it.
+// Each includes the ones before it.
+export type NeedOf = "contract" | "shape" | "built";
+export const NEEDS_OF: readonly NeedOf[] = ["contract", "shape", "built"];
+export interface Need {
+  readonly on: string;
+  readonly of: NeedOf;
+}
+
 // One line of a contract: one thing the part or subpart can do when it is built, with the entries
 // of the chat it comes from. A line from no entry is the session's own.
 export interface ContractLine {
@@ -49,7 +60,9 @@ export type PlanCall =
       readonly shows: string;
       // The records of the part that the row builds, wholly or a portion of.
       readonly records?: readonly string[];
-      // The rows that have to be built before it, of this plan or of another one.
+      // The rows and parts it needs something of, each with what it needs.
+      readonly needs?: readonly Need[];
+      // How a plan written before needs said the same: the rows that have to be built before it.
       readonly after?: readonly string[];
       // Whether the author looks at what was built before the steps after it start.
       readonly look?: boolean;
@@ -62,6 +75,7 @@ export type PlanCall =
       readonly text?: string;
       readonly shows?: string;
       readonly records?: readonly string[];
+      readonly needs?: readonly Need[];
       readonly after?: readonly string[];
       readonly look?: boolean;
     }
@@ -123,12 +137,19 @@ export type MustWait = "problem" | "change";
 // The other calls a plan is read from, with what of them matters here.
 export type PlanRead =
   | PlanCall
-  | { readonly tool: "part"; readonly name: string; readonly text: string }
+  | {
+      readonly tool: "part";
+      readonly name: string;
+      readonly text: string;
+      // The parts it needs something of.
+      readonly needs?: readonly Need[];
+    }
   | {
       readonly tool: "part-edit";
       readonly part: string;
       readonly name?: string;
       readonly text?: string;
+      readonly needs?: readonly Need[];
     }
   | { readonly tool: "part-plan"; readonly part: string; readonly task: string }
   | {
@@ -153,6 +174,8 @@ export interface Listed {
   readonly by: "person" | "session";
   readonly kind: string;
   readonly tool?: string;
+  // The plan whose own chat the event is in; absent in the project's chat.
+  readonly thread?: string;
 }
 export const isCall = <T extends PlanRead["tool"]>(
   event: Listed,

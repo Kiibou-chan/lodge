@@ -5,6 +5,7 @@ import { checkers } from "./chats/checkers.ts";
 import { chatDesk } from "./chats/desk.ts";
 import { roadmapJudge } from "./chats/judge.ts";
 import { chatKeep } from "./chats/keep.ts";
+import { threadKey } from "./chats/log.ts";
 import { planJudge } from "./chats/planJudge.ts";
 import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
@@ -129,12 +130,13 @@ const chats = chatDesk(
     // A real session answers in the chats only where the prototype is started to.
     ...(live
       ? {
-          runTurn: (project, input, from, heard, note) => {
+          runTurn: (project, input, from, heard, note, thread) => {
             const files = folders.has(project);
-            const list = options.on("askList");
+            // The list of what is still to ask is the project chat's.
+            const list = thread === null && options.on("askList");
             const more =
               preferenceText(project) + (files ? FOLDER_TEXT : "") + (list ? LIST_TEXT : "");
-            return runTurn(project, input, from, { more, files, list, note }, heard);
+            return runTurn(project, input, from, { more, files, list, note, thread }, heard);
           },
         }
       : {}),
@@ -220,13 +222,17 @@ function api(operation: string, sent: Record<string, unknown>): Promise<Response
   const project = typeof sent["project"] === "string" ? chats.nameOf(sent["project"]) : null;
   return debug.within(project, () => apiOf(operation, sent));
 }
-function apiOf(operation: string, { by, ...sent }: Record<string, unknown>): Promise<Response> {
-  if (by !== "session") return answer(operation, sent);
+function apiOf(operation: string, { by, ...all }: Record<string, unknown>): Promise<Response> {
+  if (by !== "session") return answer(operation, all);
+  // A read from a plan's own chat is a step of the turn that runs there.
+  const { thread, ...sent } = all;
   // What the read names, for the line that says what the session is doing.
   const about = sent["path"] ?? sent["text"] ?? sent["query"] ?? "";
-  return chats.step(chats.nameOf(String(sent["project"])), operation, String(about), () =>
-    answer(operation, sent),
+  const key = threadKey(
+    chats.nameOf(String(sent["project"])),
+    typeof thread === "string" ? thread : null,
   );
+  return chats.step(key, operation, String(about), () => answer(operation, sent));
 }
 
 async function answer(operation: string, sent: Record<string, unknown>): Promise<Response> {

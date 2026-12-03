@@ -12,14 +12,26 @@ export interface SessionTool {
   };
   // A tool that reads is an operation of its own, with what its body always carries.
   readonly reads?: Readonly<Record<string, unknown>>;
-  // What a session needs to have the tool: a folder of the project, which the tool reads, or
-  // the list of what is still to ask, where the author has it switched on.
-  readonly where?: "folder" | "list";
+  // What a session needs to have the tool: a folder of the project, which the tool reads, the
+  // list of what is still to ask, where the author has it switched on, or the kind of chat it is
+  // the session of: the project's, or a plan's own.
+  readonly where?: "folder" | "list" | "project" | "plan";
 }
 
 const TEXT: Property = { type: "string" };
 const TEXTS: Property = { type: "array", items: { type: "string" } };
 const FLAG: Property = { type: "boolean" };
+const NEEDS: Property = {
+  type: "array",
+  description:
+    "What this needs of other parts or rows. contract: only what the other promises. shape: its shape of the code, to work out this one's. built: it built, before this one is built.",
+  items: {
+    type: "object",
+    properties: { on: TEXT, of: { type: "string", enum: ["contract", "shape", "built"] } },
+    required: ["on", "of"],
+    additionalProperties: false,
+  },
+};
 const ENTRIES: Property = {
   type: "array",
   items: {
@@ -60,7 +72,7 @@ function tool(
 }
 
 export const SESSION_TOOLS: readonly SessionTool[] = [
-  tool("chat-read", "Reads the whole chat so far.", {}, {}, {}),
+  { ...tool("chat-read", "Reads the whole chat so far.", {}, {}, {}), where: "project" },
   tool(
     "chat-checks",
     "Reads every automatic check of this chat with its ID: what it looked at, what it found, and which records and which parts of the proposed roadmap wait for the author because of one.",
@@ -162,30 +174,52 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
   ),
   tool("discuss", "Puts an open point under discussion.", { point: TEXT }),
   tool("settle-point", "Settles a point that no record settles.", { point: TEXT, reason: TEXT }),
-  tool(
-    "part",
-    "Names one part of the project.",
-    { name: TEXT, text: TEXT },
-    { records: TEXTS, points: TEXTS, shared: TEXTS, mock: FLAG },
-  ),
-  tool(
-    "part-edit",
-    "Changes a part in place.",
-    { part: TEXT },
-    { name: TEXT, text: TEXT, mock: FLAG },
-  ),
-  tool("part-move", "Puts a part before another, or last.", { part: TEXT }, { before: TEXT }),
-  tool(
-    "place",
-    "Moves records and open points into a part, or out of every part.",
-    {},
-    { part: TEXT, records: TEXTS, points: TEXTS },
-  ),
-  tool("share", "Puts a record into a further part, while it stays in the part that holds it.", {
-    record: TEXT,
-    part: TEXT,
-  }),
-  tool("withdraw-parts", "Takes back the parts you named that are not yet answered."),
+  {
+    ...tool(
+      "part",
+      "Names one part of the project.",
+      { name: TEXT, text: TEXT },
+      { records: TEXTS, points: TEXTS, shared: TEXTS, mock: FLAG, needs: NEEDS },
+    ),
+    where: "project",
+  },
+  {
+    ...tool(
+      "part-edit",
+      "Changes a part in place.",
+      { part: TEXT },
+      { name: TEXT, text: TEXT, mock: FLAG, needs: NEEDS },
+    ),
+    where: "project",
+  },
+  {
+    ...tool("part-move", "Puts a part before another, or last.", { part: TEXT }, { before: TEXT }),
+    where: "project",
+  },
+  {
+    ...tool(
+      "place",
+      "Moves records and open points into a part, or out of every part.",
+      {},
+      { part: TEXT, records: TEXTS, points: TEXTS },
+    ),
+    where: "project",
+  },
+  {
+    ...tool(
+      "share",
+      "Puts a record into a further part, while it stays in the part that holds it.",
+      {
+        record: TEXT,
+        part: TEXT,
+      },
+    ),
+    where: "project",
+  },
+  {
+    ...tool("withdraw-parts", "Takes back the parts you named that are not yet answered."),
+    where: "project",
+  },
   tool(
     "todo",
     "Notes something to do that is too small for a plan.",
@@ -227,58 +261,73 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       },
     },
   ),
-  tool(
-    "step",
-    "Names one row of a plan: a step that is built directly, or with sub a subpart.",
-    { of: TEXT, name: TEXT, text: TEXT },
-    { shows: TEXT, sub: FLAG, records: TEXTS, after: TEXTS, look: FLAG },
-  ),
-  tool("shape", "Writes the shape of the code for the steps of one plan.", {
-    of: TEXT,
-    files: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          path: TEXT,
-          state: { type: "string", enum: ["new", "changed"] },
-          things: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: { name: TEXT, text: TEXT, step: TEXT },
-              required: ["name", "text"],
-              additionalProperties: false,
+  {
+    ...tool(
+      "step",
+      "Names one row of a plan: a step that is built directly, or with sub a subpart.",
+      { of: TEXT, name: TEXT, text: TEXT },
+      { shows: TEXT, sub: FLAG, records: TEXTS, needs: NEEDS, look: FLAG },
+    ),
+    where: "plan",
+  },
+  {
+    ...tool("shape", "Writes the shape of the code for the steps of one plan.", {
+      of: TEXT,
+      files: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            path: TEXT,
+            state: { type: "string", enum: ["new", "changed"] },
+            things: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: { name: TEXT, text: TEXT, step: TEXT },
+                required: ["name", "text"],
+                additionalProperties: false,
+              },
             },
           },
+          required: ["path", "state", "things"],
+          additionalProperties: false,
         },
-        required: ["path", "state", "things"],
-        additionalProperties: false,
       },
-    },
-  }),
-  tool(
-    "decide",
-    "Notes one decision you made that the author could have made differently.",
-    {
-      of: TEXT,
-      level: { type: "string", enum: ["contract", "plan", "shape"] },
-      text: TEXT,
-      why: TEXT,
-    },
-    { touches: TEXTS },
-  ),
-  tool(
-    "step-edit",
-    "Changes a step in place that has no go yet.",
-    { step: TEXT },
-    { name: TEXT, text: TEXT, shows: TEXT, records: TEXTS, after: TEXTS, look: FLAG },
-  ),
-  tool("step-drop", "Takes back a step that has no go yet.", { step: TEXT }),
+    }),
+    where: "plan",
+  },
+  {
+    ...tool(
+      "decide",
+      "Notes one decision you made that the author could have made differently.",
+      {
+        of: TEXT,
+        level: { type: "string", enum: ["contract", "plan", "shape"] },
+        text: TEXT,
+        why: TEXT,
+      },
+      { touches: TEXTS },
+    ),
+    where: "plan",
+  },
+  {
+    ...tool(
+      "step-edit",
+      "Changes a step in place that has no go yet.",
+      { step: TEXT },
+      { name: TEXT, text: TEXT, shows: TEXT, records: TEXTS, needs: NEEDS, look: FLAG },
+    ),
+    where: "plan",
+  },
+  { ...tool("step-drop", "Takes back a step that has no go yet.", { step: TEXT }), where: "plan" },
   tool("withdraw-proposal", "Takes back a contract, plan, or shape you proposed.", {
     proposal: TEXT,
   }),
-  tool("suggest-name", "Suggests a name for the project.", { name: TEXT }, { text: TEXT }),
+  {
+    ...tool("suggest-name", "Suggests a name for the project.", { name: TEXT }, { text: TEXT }),
+    where: "project",
+  },
   tool("suggest-preference", "Suggests a working preference for the author to keep.", {
     text: TEXT,
   }),

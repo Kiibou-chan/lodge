@@ -1,21 +1,20 @@
 import type { ComponentChildren } from "preact";
 import { Link } from "wouter-preact";
-import type { Contract, Step } from "../../../shared/plans.ts";
+import type { Planning, Step } from "../../../shared/plans.ts";
 import { count } from "../../parts/count.ts";
 import { Fold } from "../../parts/Fold.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
-import { taskPath } from "../../parts/taskPaths.ts";
+import { planningPath, taskPath } from "../../parts/taskPaths.ts";
 import { ContractLines } from "../run/ContractLines.tsx";
+import { HoldChips, NeedsLine } from "../run/Needs.tsx";
 import { STEP_WORDS } from "./words.ts";
 
 interface Props {
   readonly project: string;
   readonly step: Step;
   readonly number: number;
-  readonly contract: Contract | undefined;
-  // The names of the project's parts, for what another part covers.
-  readonly parts: ReadonlyMap<string, string>;
+  readonly planning: Planning;
   // Whether the list says how its rows stand already, as a proposal does.
   readonly plain?: boolean;
   // The rows of the subpart's own plan, once it has some.
@@ -23,8 +22,10 @@ interface Props {
 }
 // One subpart of a plan: what it can do when it is built, its contract, and once it is planned
 // the rows of its own plan.
-export function SubRow({ project, step, number, contract, parts, plain, children }: Props) {
+export function SubRow({ project, step, number, planning, plain, children }: Props) {
   const words = STEP_WORDS[step.state];
+  const contract = planning.contracts.get(step.id);
+  const planned = step.state !== "draft";
   return (
     <li class="step subpart" data-state={step.state}>
       <Memory at={`step/${step.id}`}>
@@ -48,17 +49,27 @@ export function SubRow({ project, step, number, contract, parts, plain, children
                 {step.state === "building" ? "Being built" : words.text}
               </span>
             )}
+            {!plain && step.state !== "built" && <HoldChips planning={planning} of={step.id} />}
           </summary>
           <div class="step-body">
             <p>{step.text}</p>
+            <NeedsLine planning={planning} needs={step.needs} />
+            {planned && (
+              <p class="meta">
+                Planned in its own chat.{" "}
+                <Link href={planningPath(project, step.id)}>Open planning</Link>
+              </p>
+            )}
             {contract && contract.lines.length > 0 && (
               <Fold name="contract" class="contract-fold">
                 <summary>Contract, {count(contract.lines.length, "line")}</summary>
-                <ContractLines contract={contract} parts={parts} />
+                <ContractLines contract={contract} parts={planning.names} />
               </Fold>
             )}
             {step.state === "draft" && (
-              <p class="meta">Gets its own plan. You accept its contract when you plan it.</p>
+              <p class="meta">
+                Gets its own plan in its own chat after this plan is accepted and its needs are met.
+              </p>
             )}
             <PartNotes notes={step.notes} />
             {children}

@@ -16,34 +16,35 @@ import { LEVEL_WORDS, taskName, taskWords, WAIT_LABELS } from "./words.ts";
 
 interface Props {
   readonly chat: ChatView;
-  readonly part: string;
+  // The part or subpart whose plan it is.
+  readonly of: string;
   readonly onChanged: () => void;
 }
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-// The planning of one part as it runs, where the person started it: each contract, plan, and shape
-// of the code as one task with how it stands, where the session waits for her, and its decisions.
-export function RunCard({ chat, part, onChanged }: Props) {
+// The planning of one part or subpart as it runs: its contract, plan, and shape of the code as one
+// task each with how it stands, where the session waits for her, and its decisions.
+export function RunCard({ chat, of, onChanged }: Props) {
   const { project, planning } = chat;
-  const run = runOf(planning, part);
+  const run = runOf(planning, of);
   const action = useAction("The planning was not paused or resumed");
   if (!run) return null;
+  const { part } = run;
   const act = (what: (project: string, part: string) => Promise<unknown>) =>
     action.run(async () => {
       await what(project, part);
       onChanged();
     });
-  // The part's points that are asked now hold back the task the session works on.
-  const open = chat.points.filter(
-    (point) => point.part === part && point.state === "open" && !point.waits,
-  ).length;
+  // The points asked in this chat hold back the task the session works on.
+  const open = chat.points.filter((point) => point.state === "open" && !point.waits).length;
+  const working = chat.state === "working";
   return (
-    <section class="run-card" id={`run-${part}`}>
+    <section class="run-card" id={`run-${of}`}>
       <header>
         <Route size={14} aria-hidden="true" />
         <strong>Planning “{run.name}”</strong>
       </header>
-      <Memory at={`run/${part}`}>
+      <Memory at={`run/${of}`}>
         <Fold name="waits" class="run-waits">
           <summary>
             <span>
@@ -63,15 +64,11 @@ export function RunCard({ chat, part, onChanged }: Props) {
         </Fold>
         <ol class="run-tasks">
           {run.tasks.map((task) => (
-            <li
-              key={`${task.level}/${task.of}`}
-              data-state={task.state}
-              style={{ paddingLeft: `${task.depth}rem` }}
-            >
-              <span class="run-task-name">{taskName(task)}:</span>{" "}
+            <li key={`${task.level}/${task.of}`} data-state={task.state}>
+              <span class="run-task-name">{LEVEL_WORDS[task.level]}:</span>{" "}
               {task.state === "doing" && open > 0
                 ? `${count(open, "open point")}, asked below`
-                : taskWords(task)}
+                : taskWords(task, working)}
               {task.proposal && (
                 <>
                   {" "}
@@ -83,8 +80,8 @@ export function RunCard({ chat, part, onChanged }: Props) {
         </ol>
         {run.next === null ? (
           <p class="meta">
-            This part is fully planned. <Link href={boardPath(project)}>Open the roadmap</Link> to
-            start building.
+            This {run.of === run.part ? "part" : "subpart"} is fully planned.{" "}
+            <Link href={boardPath(project)}>Open the roadmap</Link> to start building.
           </p>
         ) : run.paused ? (
           <p class="run-paused">
@@ -107,7 +104,7 @@ export function RunCard({ chat, part, onChanged }: Props) {
         {run.decisions > 0 && (
           <Fold name="decisions" class="run-decisions">
             <summary>{count(run.decisions, "decision")} the session made</summary>
-            <Decisions project={project} planning={planning} part={part} onChanged={onChanged} />
+            <Decisions project={project} planning={planning} of={of} onChanged={onChanged} />
           </Fold>
         )}
       </Memory>

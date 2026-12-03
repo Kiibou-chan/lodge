@@ -13,18 +13,19 @@ const FIRST = 3;
 interface Props {
   readonly project: string;
   readonly planning: Planning;
-  readonly part: string;
+  // The part or subpart whose plan the decisions are in.
+  readonly of: string;
   readonly onChanged: () => void;
 }
 // The decisions the session noted while it planned a part, those with the most work depending on
 // them first. The person overturns one here, and what depends on it is planned again.
-export function Decisions({ project, planning, part, onChanged }: Props) {
+export function Decisions({ project, planning, of, onChanged }: Props) {
   const [all, setAll] = useState(false);
   const [asked, setAsked] = useState<string | null>(null);
   const action = useAction("The decision was not overturned");
   const rows = stepsOf(planning.plans);
   const standing = planning.decisions
-    .filter((each) => each.part === part && !each.overturned)
+    .filter((each) => each.of === of && !each.overturned)
     .toSorted((a, b) => b.depends.length - a.depends.length);
   if (standing.length === 0) return null;
   const shown = all ? standing : standing.slice(0, FIRST);

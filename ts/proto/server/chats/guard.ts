@@ -1,7 +1,6 @@
-import { planningOf } from "../../shared/plans.ts";
+import { planningOf, planOn } from "../../shared/plans.ts";
 import { startsTurn } from "./instead.ts";
-import { askedNow } from "./points.ts";
-import { standing } from "./standing.ts";
+import { askedIn, askedNow } from "./points.ts";
 import type { ChatEvent } from "./types.ts";
 
 type Events = readonly ChatEvent[];
@@ -47,12 +46,10 @@ export function notYet(
       event.operation === "contract",
   );
   if (operation === "chat-act" && body["accept"] === true && contract) {
-    const { ofPoint } = standing({ events });
-    const planning = planningOf(events);
     const value = contract.kind === "call" && contract.tool === "propose" ? contract.value : "";
-    const part = planning.plans.find((plan) => plan.of === value)?.part ?? value;
-    if (askedNow(events).some((point) => ofPoint.get(point.id) === part))
-      return "Answer the open points of this part first: the answers may change the contract.";
+    const plan = planOn(planningOf(events).plans, value);
+    if (plan && askedIn({ events }, plan).length > 0)
+      return "The contract was not accepted because open points remain in this chat. Answer them first, since the answers may change the contract.";
   }
   const roadmap = events.some(
     (event) =>

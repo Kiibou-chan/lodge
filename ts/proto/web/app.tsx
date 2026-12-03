@@ -42,6 +42,9 @@ export function App() {
           <Route path="/waiting/:key?">{(params) => <WaitingScreen selected={params.key} />}</Route>
           {scope !== null && (
             <>
+              <Route path="/chat/planning/:of">
+                {(params) => <ChatPlace project={scope} thread={params.of} />}
+              </Route>
               <Route path="/chat">
                 <ChatPlace project={scope} />
               </Route>
@@ -56,6 +59,9 @@ export function App() {
               </Route>
             </>
           )}
+          <Route path="/chat/:project/planning/:of">
+            {(params) => <ChatPlace project={params.project} thread={params.of} />}
+          </Route>
           <Route path="/chat/:project?">{(params) => <ChatPlace project={params.project} />}</Route>
           <Route path="/records/:project?/:id?">
             {(params) => <RecordsScreen project={params.project} id={params.id} />}

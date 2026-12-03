@@ -3,14 +3,17 @@ import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
 import type { ChatEvent } from "./types.ts";
 
 const INSTRUCTIONS = new URL("../../SESSION-CHAT.md", import.meta.url);
+// What the session of a plan's own chat reads after them.
+const PLANNING = new URL("../../SESSION-PLAN.md", import.meta.url);
 const MODEL = "sonnet";
 // The instructions name the prototype's usual address; a run on another port calls its own.
 const PORT = process.env["PORT"] ?? "4600";
 const ORIGIN = `http://localhost:${PORT}`;
 const TOOL_SERVER = new URL("./toolServer.ts", import.meta.url).pathname;
-const instructions = () => Bun.file(INSTRUCTIONS).text();
+const instructions = async (thread: string | null) =>
+  (await Bun.file(INSTRUCTIONS).text()) + (thread === null ? "" : await Bun.file(PLANNING).text());
 // The one tool server a turn's command line starts, and the project its calls are about.
-const toolServers = (project: string, files: boolean, list: boolean) =>
+const toolServers = (project: string, thread: string | null, files: boolean, list: boolean) =>
   JSON.stringify({
     mcpServers: {
       lodge: {
@@ -19,6 +22,7 @@ const toolServers = (project: string, files: boolean, list: boolean) =>
         env: {
           LODGE_ORIGIN: ORIGIN,
           LODGE_PROJECT: project,
+          LODGE_THREAD: thread ?? "",
           LODGE_FILES: files ? "1" : "0",
           LODGE_LIST: list ? "1" : "0",
         },
@@ -63,22 +67,28 @@ export async function runTurn(
     files,
     list,
     note = "",
+    thread = null,
   }: {
     readonly more: string;
     readonly files: boolean;
     readonly list: boolean;
     readonly note?: string;
+    // The plan whose own chat the turn is in: its session reads the planning instructions as
+    // well, has the planning tools, and does not read the project's chat.
+    readonly thread?: string | null;
   },
   heard: (said: Said) => void = () => undefined,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
-  const text = (await instructions()) + more;
+  const text = (await instructions(thread)) + more;
   const rules = Bun.hash(text).toString(36);
   const resumed = from !== null && from.rules === rules;
   const anew =
-    from !== null && !resumed
-      ? "This conversation of yours is new, and the chat is not: read it with chat-read first.\n"
-      : "";
+    from === null || resumed
+      ? ""
+      : thread === null
+        ? "This conversation of yours is new, and the chat is not: read it with chat-read first.\n"
+        : "This conversation of yours is new, and this planning is not: what stands of it is below.\n";
   const prompt = `Project: ${project}\n${anew}Turn input:\n${JSON.stringify(input, null, 1)}${note}`;
   const process = Bun.spawn(
     [
@@ -92,7 +102,7 @@ export async function runTurn(
       "--tools",
       BUILT_IN.join(","),
       "--mcp-config",
-      toolServers(project, files, list),
+      toolServers(project, thread, files, list),
       "--allowedTools",
       ["mcp__lodge", ...BUILT_IN].join(" "),
       ...STREAM_ARGUMENTS,

@@ -55,6 +55,9 @@ export interface Point {
   readonly answer: string | null;
   // The part of the project it belongs to.
   readonly part: string | null;
+  // The plan whose own chat it is asked in; null in the project's chat. The server reads the same
+  // from the same list (server/chats/points.ts).
+  readonly thread: string | null;
   // Whether it waits for its part's plan, out of the form: the session left it for later, she
   // has not taken it up, and the part has no plan. The server reads the same from the same list
   // (server/chats/points.ts).
@@ -183,7 +186,11 @@ type ChatItem =
 
 // A chat as its page draws it.
 export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
+  // The plan whose own chat this is; null for the project's chat.
+  readonly thread: string | null;
   readonly items: readonly ChatItem[];
+  // How many points are asked now in each plan's own chat.
+  readonly askedIn: ReadonlyMap<string, number>;
   readonly points: readonly Point[];
   readonly roadmap: Roadmap;
   // The plans of the project's parts, in the order they were started.
@@ -205,9 +212,18 @@ export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
 type Call = Extract<ChatEvent, { kind: "call" }>;
 
 // Draws a chat from its list of messages and calls, and from nothing else.
-export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
+// `thread` names the plan whose own chat is drawn: its entries alone, with the points asked in it
+// and how its own session stands. Null draws the project's chat.
+export function viewOf(
+  { events, seen, rewindable, ...chat }: Chat,
+  thread: string | null = null,
+): ChatView {
+  const own = new Set(
+    events.filter((event) => (event.thread ?? null) === thread).map((event) => event.id),
+  );
   const shown = new Set(seen);
-  const back = new Set(rewindable);
+  // A plan's own chat does not go back: that would take the other chats back with it.
+  const back = new Set(thread === null ? rewindable : []);
   const points = new Map<string, Point>();
   const settle = (id: string, how: Partial<Point>) => {
     const point = points.get(id);
@@ -303,6 +319,7 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
           state: "open",
           answer: null,
           part: roadmap.ofPoint.get(id) ?? null,
+          thread: event.thread ?? null,
           waits: event.later === true,
         });
         if (event.later)
@@ -465,21 +482,47 @@ export function viewOf({ events, seen, rewindable, ...chat }: Chat): ChatView {
   }
   // A point stops waiting once its part has a plan.
   const planned = new Set(roadmap.parts.filter((part) => part.task !== null).map((p) => p.id));
-  const listed = [...points.values()].map((point) => ({
+  // A point that waited for its part's plan is asked in the chat of that plan.
+  const everywhere = [...points.values()].map((point) => ({
     ...point,
+    thread: point.thread ?? (point.waits && planned.has(point.part ?? "") ? point.part : null),
     waits: point.waits && point.state === "open" && !planned.has(point.part ?? ""),
   }));
+  const askedIn = new Map<string, number>();
+  for (const point of everywhere)
+    if (point.thread !== null && point.state === "open" && !point.waits)
+      askedIn.set(point.thread, (askedIn.get(point.thread) ?? 0) + 1);
+  const listed = everywhere.filter((point) => point.thread === thread);
+  const live = thread === null ? null : chat.threads[thread];
+  const asks = items.some(
+    (item) => item.kind === "action" && item.state === "asks" && own.has(item.id),
+  );
+  const standing =
+    thread === null
+      ? {}
+      : live
+        ? { state: "working" as const, status: live.status, turn: live.turn }
+        : asks
+          ? { state: "asks" as const, status: "A proposal waits for your answer", turn: undefined }
+          : { state: "idle" as const, status: "Ready", turn: undefined };
+  const working = thread === null ? chat.state === "working" : live !== undefined;
   const waiting = listed.filter((point) => point.waits).length;
   const blocked = listed.some((point) => point.state !== "settled" && !point.waits);
   return {
     ...chat,
-    items: items.map((item, at) => {
-      if (item.kind !== "action" && item.kind !== "record") return item;
-      const running = chat.state === "working" && at >= lastOwn;
-      return item.kind === "action" && item.operation === "roadmap"
-        ? { ...item, running, waiting, blocked: blocked && item.state === "asks" }
-        : { ...item, running };
-    }),
+    ...standing,
+    thread,
+    askedIn,
+    items: items
+      .map((item, at) => {
+        if (item.kind !== "action" && item.kind !== "record") return item;
+        const running = working && at >= lastOwn;
+        return item.kind === "action" && item.operation === "roadmap"
+          ? { ...item, running, waiting, blocked: blocked && item.state === "asks" }
+          : { ...item, running };
+      })
+      // The project's chat says where each part's planning is; the planning itself is elsewhere.
+      .filter((item) => own.has(item.id) || (thread === null && item.kind === "run")),
     points: listed,
     roadmap,
     plans: planning.plans,

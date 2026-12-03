@@ -5,6 +5,7 @@ import { combining } from "./choices.ts";
 import { contractCall, proposeContract, proposeShape } from "./contracts.ts";
 import { type Held, heldOf, standingHeld, standingRecords } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
+import { needsIn } from "./needs.ts";
 import { entriesIn, sameSubject } from "./noting.ts";
 import { planCall, proposePlan } from "./planning.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
@@ -118,18 +119,31 @@ export async function sessionCall(
         ...points.filter((id) => ofPoint.has(id)),
       ];
       const { name, mock } = { name: text("name"), mock: body["mock"] === true };
-      const made = tools.part({ name, text: text("text"), mock, records, points, shared }).id;
+      const needs = needsIn(log, body["needs"], null, "part");
+      const made = tools.part({
+        name,
+        text: text("text"),
+        mock,
+        records,
+        points,
+        shared,
+        needs,
+      }).id;
       return moved.length > 0 ? { part: made, moved } : { part: made };
     }
     case "part-edit": {
+      const edited = partOf(log, body["part"]).id;
       const how = {
         ...(body["name"] !== undefined ? { name: text("name") } : {}),
         ...(body["text"] !== undefined ? { text: text("text") } : {}),
         ...(typeof body["mock"] === "boolean" ? { mock: body["mock"] } : {}),
+        ...(body["needs"] !== undefined
+          ? { needs: needsIn(log, body["needs"], edited, "part") }
+          : {}),
       };
       if (Object.keys(how).length === 0)
-        throw new Error('part-edit changes "name", "text", or "mock": give at least one');
-      return { id: tools.editPart(partOf(log, body["part"]).id, how).id };
+        throw new Error('part-edit changes "name", "text", "mock", or "needs": give at least one');
+      return { id: tools.editPart(edited, how).id };
     }
     case "part-move": {
       const before = body["before"] == null ? null : partOf(log, body["before"]).id;

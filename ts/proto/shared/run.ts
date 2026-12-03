@@ -1,12 +1,12 @@
-// The planning of one part as a run of tasks: each contract, each plan, and each shape of the
-// code is one task, in the order the session works them out.
+// The planning of one part or subpart as a run of tasks: its contract, its plan, and its shape of
+// the code, in the order its session works them out. Each plan has a run and a chat of its own.
 import type { Level } from "./planCalls.ts";
-import type { Plan, Planning } from "./plans.ts";
+import type { Hold, Plan, Planning } from "./plans.ts";
 
 type Planned = Exclude<Level, "step">;
-// todo: not reached. doing: the session works it out now. waits: it waits for the author's go.
-// done: it has a go.
-type TaskState = "todo" | "doing" | "waits" | "done";
+// todo: not reached. held: something it needs is not there yet. doing: the session works it out
+// now. waits: it waits for the author's go. done: it has a go.
+type TaskState = "todo" | "held" | "doing" | "waits" | "done";
 export interface RunTask {
   readonly level: Planned;
   // The part or subpart it is of, with its name and how deep it is below the part.
@@ -23,8 +23,12 @@ export interface RunTask {
   // What a plan holds.
   readonly steps: number;
   readonly subparts: number;
+  // What it waits for, while it is held.
+  readonly held: readonly Hold[];
 }
 export interface Run {
+  // The part or subpart whose plan it is, and the part that one belongs to.
+  readonly of: string;
   readonly part: string;
   readonly name: string;
   readonly tasks: readonly RunTask[];
@@ -42,16 +46,18 @@ const rowsDone = (plan: Plan) =>
 
 // The tasks of one plan, in order: its contract, its rows, and the shape of the code where it has
 // steps that are built directly or no rows yet.
-function tasksOf(plan: Plan, counted: (level: Planned, of: string) => number) {
+function tasksOf(plan: Plan, counted: (level: Planned) => number) {
   const base = { of: plan.of, name: plan.name, depth: plan.depth, steps: 0, subparts: 0 };
+  const { holds } = plan;
   const direct = plan.steps.filter((step) => !step.sub).length;
   const gate = (level: Planned, of: Plan["contract"] | Plan["shape"]) => ({
     ...base,
     level,
     done: of.state === "accepted",
+    held: level === "shape" ? holds.shape : holds.plan,
     by: of.by,
     proposal: of.proposal,
-    decisions: counted(level, plan.of),
+    decisions: counted(level),
   });
   return [
     gate("contract", plan.contract),
@@ -59,9 +65,10 @@ function tasksOf(plan: Plan, counted: (level: Planned, of: string) => number) {
       ...base,
       level: "plan" as const,
       done: plan.proposal === null && rowsDone(plan),
+      held: holds.plan,
       by: plan.by,
       proposal: plan.proposal,
-      decisions: counted("plan", plan.of),
+      decisions: counted("plan"),
       steps: direct,
       subparts: plan.steps.length - direct,
     },
@@ -69,36 +76,39 @@ function tasksOf(plan: Plan, counted: (level: Planned, of: string) => number) {
   ];
 }
 
-// The run of one part's planning; null where the author has not started its plan.
-export function runOf(planning: Planning, part: string): Run | null {
-  const plans = planning.plans.filter((plan) => plan.part === part);
-  const [root] = plans;
-  if (!root) return null;
-  const standing = planning.decisions.filter((each) => each.part === part && !each.overturned);
-  const counted = (level: Planned, of: string) =>
-    standing.filter((each) => each.level === level && each.of === of).length;
-  const listed = plans.flatMap((plan) => tasksOf(plan, counted));
+// The run of one plan; null where there is no plan of that part or subpart yet.
+export function runOf(planning: Planning, of: string): Run | null {
+  const plan = planning.plans.find((each) => each.of === of);
+  if (!plan) return null;
+  const standing = planning.decisions.filter((each) => each.of === of && !each.overturned);
+  const counted = (level: Planned) => standing.filter((each) => each.level === level).length;
+  const listed = tasksOf(plan, counted);
   const at = listed.findIndex((task) => !task.done);
+  const paused = planning.paused.has(plan.part);
   const tasks = listed.map(
     ({ done, ...task }, index): RunTask => ({
       ...task,
+      held: done ? [] : task.held,
       state: done
         ? "done"
         : task.proposal !== null
           ? "waits"
-          : index === at && !planning.paused.has(part)
-            ? "doing"
-            : "todo",
+          : index !== at || paused
+            ? "todo"
+            : task.held.length > 0
+              ? "held"
+              : "doing",
     }),
   );
   return {
-    part,
-    name: root.name,
+    of,
+    part: plan.part,
+    name: plan.name,
     tasks,
     next: tasks[at] ?? null,
     last: tasks.findLast((task) => task.state === "done") ?? null,
-    paused: planning.paused.has(part),
-    waits: planning.waits(part),
+    paused,
+    waits: planning.waits(plan.part),
     decisions: standing.length,
   };
 }

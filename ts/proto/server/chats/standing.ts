@@ -63,11 +63,12 @@ export function standing(log: Pick<ChatLog, "events">): Standing {
         order = order.filter((id) => parts.has(id));
         break;
       case "part-edit": {
-        const { name, text, mock } = event;
+        const { name, text, mock, needs } = event;
         change(event.part, {
           ...(name !== undefined ? { name } : {}),
           ...(text !== undefined ? { text } : {}),
           ...(mock !== undefined ? { mock } : {}),
+          ...(needs !== undefined ? { needs } : {}),
         });
         break;
       }

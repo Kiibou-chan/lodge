@@ -1,5 +1,5 @@
 import { ArrowUp, Check } from "lucide-preact";
-import { Fragment } from "preact";
+import { type ComponentChildren, Fragment } from "preact";
 import { useMemo } from "preact/hooks";
 import { markSeen } from "../../api/chat.ts";
 import type { Traced } from "../../api/debug.ts";
@@ -7,7 +7,6 @@ import type { Shown } from "../../api/records.ts";
 import { Entry, Notice } from "../../parts/chat/Entry.tsx";
 import { useFollowEnd } from "../../parts/chat/useFollowEnd.ts";
 import { stamp } from "../../parts/stamp.ts";
-import { RunCard } from "../run/RunCard.tsx";
 import { ActionLine } from "./ActionLine.tsx";
 import { AssumedLine } from "./AssumedLine.tsx";
 import { blocksOf } from "./blocks.ts";
@@ -17,6 +16,7 @@ import { placeDebug } from "./debugPlaces.ts";
 import { FollowedMark } from "./FollowedMark.tsx";
 import { LookedUpLine } from "./LookedUpLine.tsx";
 import { OwnEntry } from "./OwnEntry.tsx";
+import { PlanningLine } from "./PlanningLine.tsx";
 import { PointsForm } from "./PointsForm.tsx";
 import { PointsSoFar } from "./PointsSoFar.tsx";
 import { RecordLine } from "./RecordLine.tsx";
@@ -36,13 +36,15 @@ interface Props {
   readonly onRoadmap: () => void;
   // What the models did for the chat, shown between its entries; null while the debug view is off.
   readonly debug: readonly Traced[] | null;
+  // What stands above the entries, as a planning chat has it.
+  readonly head?: ComponentChildren;
 }
 const atOf = (items: readonly { readonly at: string }[]) => items[0]?.at ?? "";
 // The chat, oldest first: what was said, the headings the session gave it, and a line for each
 // record and proposal where it came up; at its end, the open points as a form. It opens at its
 // end and follows what arrives while it shows it.
 export function ChatFlow(props: Props) {
-  const { chat, records, picked, onPick, onChanged, onRewind, onRoadmap, debug } = props;
+  const { chat, records, picked, onPick, onChanged, onRewind, onRoadmap, debug, head } = props;
   const { project, items } = chat;
   const open = chat.points.filter((point) => point.state === "open" && !point.waits);
   // A proposal that waits further up, where later items hide it. A roadmap stands beside the chat.
@@ -176,7 +178,7 @@ export function ChatFlow(props: Props) {
       case "run":
         return (
           <li key={item.id}>
-            <RunCard chat={chat} part={item.part} onChanged={onChanged} />
+            {chat.thread === null && <PlanningLine chat={chat} part={item.part} />}
           </li>
         );
       case "checked":
@@ -201,7 +203,8 @@ export function ChatFlow(props: Props) {
   };
   return (
     <div class="chat-flow" ref={box}>
-      {items.length === 0 && (
+      {head}
+      {items.length === 0 && !head && (
         <p class="chat-blank">
           No messages yet.
           <br />

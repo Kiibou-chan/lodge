@@ -18,8 +18,8 @@ interface JudgedPlan {
     // Whether the row is a subpart, which gets a plan of its own later.
     readonly sub: boolean;
     readonly records: readonly string[];
-    // The names of the steps it comes after, with the part of each that is another part's.
-    readonly after: readonly string[];
+    // What it needs of other rows and parts, each as words.
+    readonly needs: readonly string[];
     // Whether the proposal asks the go for it; the others have it already.
     readonly fresh: boolean;
   }[];
@@ -31,7 +31,7 @@ export type PlanJudge = (plan: JudgedPlan) => Promise<readonly StepNote[] | null
 const prompt = ({ project, part, contract, records, steps }: JudgedPlan) => {
   const label = new Map(records.map((record, at) => [record.id, `R${at + 1}`]));
   return `The project is called "${project}". One ${part.sub ? "subpart of a part" : "part"} of it, "${part.name}", is planned: ${part.text}
-The plan splits it into rows. A row is a step, which one builder builds in one sitting, or a subpart, which is planned further on its own later and says here only what it can do when it is built. A row comes after the rows it names as coming before it. A step may leave things to later rows, and a row may come after rows of other plans.
+The plan splits it into rows. A row is a step, which one builder builds in one sitting, or a subpart, which is planned further on its own later and says here only what it can do when it is built. A row says what it needs of other rows and parts: only what the other promises (its contract), its shape of the code, or the other one built. A step is built only after what it needs built. A step may leave things to later rows.
 
 Its contract, which says what it can do when every row is built:
 ${contract.map((line) => `- ${line}`).join("\n") || "(none)"}
@@ -46,12 +46,12 @@ ${steps
       `S${at + 1} "${step.name}"${step.sub ? " (a subpart)" : ""}${step.fresh ? "" : " (has the go already)"}: ${step.text}
   Done when: ${step.sub ? "(a subpart has none)" : step.shows}
   Builds: ${step.records.map((id) => label.get(id) ?? id).join(", ") || "no record"}
-  Comes after: ${step.after.map((name) => `"${name}"`).join(", ") || "nothing"}`,
+  Needs: ${step.needs.join(", ") || "nothing"}`,
   )
   .join("\n")}
 
 Questions, about the steps that do not have the go yet:
-A: Does a step need something that no step it comes after builds and that the project does not have yet? Then the finding names the step it should come after, or what is missing.
+A: Does a step need something that nothing it needs built builds and that the project does not have yet? Then the finding names the step it needs built, or what is missing.
 B: Does a step say it builds something that no record of the part says and that no other step needs?
 C: Is a step's "Done when" something nobody could check by looking at the result or running it?
 D: Does a record say something that none of the rows that build it covers?

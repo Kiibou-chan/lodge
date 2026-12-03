@@ -1,4 +1,5 @@
-import { type Plan, planOn, plansOf, type StepNote, stepsOf } from "../../shared/plans.ts";
+import type { Need } from "../../shared/planCalls.ts";
+import { type Plan, planningOf, type StepNote, stepsOf } from "../../shared/plans.ts";
 import type { Seeder } from "../seed/agent.ts";
 import type { ChatLog } from "./log.ts";
 import type { PlanJudge } from "./planJudge.ts";
@@ -6,7 +7,7 @@ import { recordsFor } from "./planning.ts";
 import { partOf, recordsOf } from "./roadmap.ts";
 
 // What a check finds about the plan a session is about to propose for a part: the part's line,
-// the statements of its records, and the steps with what each comes after. Null where the check
+// the statements of its records, and the steps with what each needs. Null where the check
 // could not be read.
 export async function reviewPlan(
   judge: PlanJudge,
@@ -16,8 +17,8 @@ export async function reviewPlan(
   plan: Plan,
 ): Promise<readonly StepNote[] | null> {
   const part = partOf(log, plan.part);
-  const plans = plansOf(log.events);
-  const all = stepsOf(plans);
+  const planning = planningOf(log.events);
+  const all = stepsOf(planning.plans);
   const own = recordsFor(log, plan);
   const statement = async (record: string, title: string) => {
     const shown = await seeder
@@ -25,12 +26,14 @@ export async function reviewPlan(
       .catch(() => null);
     return (shown?.["level1"] as { statement?: string } | undefined)?.statement ?? title;
   };
-  // A step of another part is named with its part.
-  const named = (id: string) => {
-    const step = all.get(id);
-    if (!step) return [];
-    const other = planOn(plans, step.under)?.name ?? "";
-    return [step.under === plan.of ? step.name : `${step.name} (of “${other}”)`];
+  const WORDS = { contract: "the contract of", shape: "the shape of the code of", built: "built:" };
+  // What a row needs, as words; a row of another plan is named with its plan.
+  const needed = ({ on, of }: Need) => {
+    const step = all.get(on);
+    const name = planning.names.get(on) ?? on;
+    const other =
+      step && step.under !== plan.of ? ` (of “${planning.names.get(step.under) ?? ""}”)` : "";
+    return `${WORDS[of]} "${name}"${other}`;
   };
   return judge({
     project,
@@ -48,7 +51,7 @@ export async function reviewPlan(
       shows: step.shows,
       sub: step.sub,
       records: step.records,
-      after: step.after.flatMap(named),
+      needs: step.needs.map(needed),
       fresh: step.state === "draft",
     })),
   });

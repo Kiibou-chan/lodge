@@ -6,6 +6,8 @@ interface Placed {
   readonly id: string;
   readonly at: string;
   readonly by: "person" | "session";
+  // The plan whose own chat the event is in; absent in the project's chat.
+  readonly thread?: string;
 }
 // The operation a proposal would run on the person's yes.
 export type Proposable = "project-rename" | "task-new" | "roadmap" | "plan" | "contract" | "shape";
@@ -238,8 +240,12 @@ export interface Chat {
   readonly state: "asks" | "working" | "idle";
   readonly status: string;
   // The turn that runs, where one does: when it started, and its calls so far.
-  readonly turn?: { readonly since: string; readonly steps: readonly TurnStep[] };
+  readonly turn?: { readonly since: string; readonly steps: readonly TurnStep[] } | undefined;
   readonly events: readonly ChatEvent[];
+  // What the session of each plan's own chat is doing, where a turn runs in it.
+  readonly threads: Readonly<
+    Record<string, { readonly status: string; readonly turn?: Chat["turn"] }>
+  >;
   // The events the person had on her screen.
   readonly seen: readonly string[];
   // The person's messages and sets of answers that the chat can go back to.
@@ -251,7 +257,11 @@ export interface Chat {
 }
 
 export const readChat = (project: string) => call<Chat>("chat-read", { project });
-export const sayInChat = (project: string, text: string) => call("chat-say", { project, text });
+// `thread` names the plan whose own chat is meant; null is the project's chat.
+const place = (project: string, thread: string | null) =>
+  thread === null ? { project } : { project, thread };
+export const sayInChat = (project: string, text: string, thread: string | null = null) =>
+  call("chat-say", { ...place(project, thread), text });
 export const respondInChat = (project: string, answers: readonly Answer[]) =>
   call("chat-respond", { project, answers });
 // Takes the chat back to just before one of the person's messages or sets of answers, and
@@ -264,7 +274,8 @@ export const rewindChat = (project: string, to: string) =>
 // Gives a project another name; answers with the name its addresses use afterwards.
 export const renameProject = (project: string, name: string) =>
   call<{ project: string }>("chat-rename", { project, name });
-export const stopTurn = (project: string) => call("chat-stop", { project });
+export const stopTurn = (project: string, thread: string | null = null) =>
+  call("chat-stop", place(project, thread));
 export const answerProposal = (project: string, item: string, accept: boolean) =>
   call("chat-act", { project, item, accept });
 // Runs the check of a record or of a waiting roadmap proposal once more.

@@ -8,14 +8,16 @@ import {
   type Level,
   type Listed,
   type MustWait,
+  type Need,
+  type NeedOf,
   type ShapeFile,
 } from "./planCalls.ts";
 
 export type { PlanCall, StepNote } from "./planCalls.ts";
 
 type Who = "person" | "session";
-// draft: named, without a go. planning: a subpart whose own plan has no go yet. waits: a row
-// before it is not built, or its plan's shape of the code has no go. ready: nothing holds it.
+// draft: named, without a go. planning: a subpart whose own plan has no go yet. waits: something
+// it needs built is not built, or its plan's shape of the code has no go. ready: nothing holds it.
 // building: a builder is on it, or rows of a subpart are left to build. asks: its builder asked
 // something or failed. look: built, and the author looks at it before the steps after it start.
 type StepState = "draft" | "planning" | "waits" | "ready" | "building" | "asks" | "look" | "built";
@@ -41,7 +43,7 @@ export interface Step {
   readonly text: string;
   readonly shows: string;
   readonly records: readonly string[];
-  readonly after: readonly string[];
+  readonly needs: readonly Need[];
   readonly look: boolean;
   // The task the go made for it.
   readonly task: string | null;
@@ -77,6 +79,19 @@ interface Shape extends Gate {
 // planning: started, and no row has a go. proposed: rows wait for the author's go. building: rows
 // are left to build. built: every row is built.
 type PlanState = "planning" | "proposed" | "building" | "built";
+// One thing that is not there yet, which something waits for: what it is of, and what of it.
+export interface Hold {
+  readonly on: string;
+  readonly name: string;
+  readonly of: NeedOf;
+}
+// What holds a part or a row back at each stage: working out its contract and plan, working out
+// its shape of the code, and building it.
+export interface Holds {
+  readonly plan: readonly Hold[];
+  readonly shape: readonly Hold[];
+  readonly build: readonly Hold[];
+}
 export interface Plan {
   // What the plan is of: a part, or a subpart of a plan above.
   readonly of: string;
@@ -99,6 +114,8 @@ export interface Plan {
   readonly leaves: readonly string[];
   readonly contract: Contract;
   readonly shape: Shape;
+  readonly needs: readonly Need[];
+  readonly holds: Holds;
 }
 // One decision of the session, with what depends on it and who gave the go it is in.
 export interface Decision {
@@ -122,11 +139,19 @@ export interface Planning {
   readonly waits: (part: string) => readonly Level[];
   // The parts whose planning the author paused.
   readonly paused: ReadonlySet<string>;
-  // The names of the project's parts.
+  // The names of the project's parts and of every row.
   readonly names: ReadonlyMap<string, string>;
+  // What a part or a row needs of others, and what of that is not there yet; its own and that of
+  // everything above it.
+  readonly needs: (of: string) => readonly Need[];
+  readonly holds: (of: string) => Holds;
   // The contract of each part and of each subpart, planned or not.
   readonly contracts: ReadonlyMap<string, Contract>;
 }
+
+// The needs a call gives: its own, or the rows an earlier plan said it comes after.
+const needsIn = (call: { needs?: readonly Need[]; after?: readonly string[] }) =>
+  call.needs ?? call.after?.map((on): Need => ({ on, of: "built" }));
 
 type KeptStep = Omit<Step, "state"> & { readonly accepted: boolean; readonly by: Who | null };
 interface KeptGate<T> {
@@ -164,7 +189,7 @@ function stateOf(step: KeptStep, held: boolean, looks: boolean): StepState {
 
 // Everything the chat's list says about planning: plans, decisions, and what the author chose.
 export function planningOf(events: readonly Listed[]): Planning {
-  const parts = new Map<string, { name: string; text: string }>();
+  const parts = new Map<string, { name: string; text: string; needs: readonly Need[] }>();
   const roots = new Map<string, string>();
   const steps = new Map<string, KeptStep>();
   const contracts = new Map<string, KeptContract>();
@@ -216,13 +241,15 @@ export function planningOf(events: readonly Listed[]): Planning {
   };
   for (const event of events) {
     const { id, at } = event;
-    if (isCall(event, "part")) parts.set(id, { name: event.name, text: event.text });
+    if (isCall(event, "part"))
+      parts.set(id, { name: event.name, text: event.text, needs: event.needs ?? [] });
     else if (isCall(event, "part-edit")) {
       const before = parts.get(event.part);
       if (before)
         parts.set(event.part, {
           name: event.name ?? before.name,
           text: event.text ?? before.text,
+          needs: event.needs ?? before.needs,
         });
     } else if (isCall(event, "part-plan")) roots.set(event.part, event.task);
     else if (isCall(event, "step"))
@@ -235,7 +262,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         text: event.text,
         shows: event.shows,
         records: event.records ?? [],
-        after: event.after ?? [],
+        needs: needsIn(event) ?? [],
         look: event.look === true,
         task: null,
         accepted: false,
@@ -244,24 +271,25 @@ export function planningOf(events: readonly Listed[]): Planning {
         notes: [],
       });
     else if (isCall(event, "step-edit")) {
-      const { name, text, shows, records, after, look } = event;
+      const { name, text, shows, records, look } = event;
+      const needs = needsIn(event);
       change(event.step, (before) => ({
         ...before,
         ...(name !== undefined ? { name } : {}),
         ...(text !== undefined ? { text } : {}),
         ...(shows !== undefined ? { shows } : {}),
         ...(records !== undefined ? { records } : {}),
-        ...(after !== undefined ? { after } : {}),
+        ...(needs !== undefined ? { needs } : {}),
         ...(look !== undefined ? { look } : {}),
         notes: [],
       }));
     } else if (isCall(event, "step-drop")) {
       steps.delete(event.step);
       for (const each of steps.values())
-        if (each.after.includes(event.step))
+        if (each.needs.some((need) => need.on === event.step))
           change(each.id, (step) => ({
             ...step,
-            after: step.after.filter((other) => other !== event.step),
+            needs: step.needs.filter((need) => need.on !== event.step),
           }));
     } else if (isCall(event, "contract"))
       contractOf(event.of).now = { lines: event.lines, elsewhere: event.elsewhere ?? [] };
@@ -386,6 +414,35 @@ export function planningOf(events: readonly Listed[]): Planning {
     const kept = shapeOf(of);
     return { ...gate(kept, "shape", of, kept.now.length === 0), files: kept.now };
   };
+  // What a part or a row needs: its own, and what everything above it needs.
+  const needsOf = (of: string): readonly Need[] => {
+    const row = steps.get(of);
+    return row ? [...row.needs, ...needsOf(row.under)] : (parts.get(of)?.needs ?? []);
+  };
+  const nameOf = (of: string) => steps.get(of)?.name ?? parts.get(of)?.name ?? of;
+  // Whether a part's or a subpart's contract has its go; a step has none to wait for.
+  const promised = (of: string): boolean => {
+    const row = steps.get(of);
+    if (row ? !row.sub : !parts.has(of)) return true;
+    return contract(of).state === "accepted";
+  };
+  // Whether the shape of the code of a part, a subpart, or a step's plan has its go, with that
+  // of every subpart under it.
+  const shaping = new Set<string>();
+  const shaped = (of: string): boolean => {
+    const row = steps.get(of);
+    if (row && !row.sub) return shape(row.under).state === "accepted";
+    if (!row && !parts.has(of)) return true;
+    if (shaping.has(of)) return false;
+    shaping.add(of);
+    const rows = under(of);
+    const done =
+      rows.length > 0 &&
+      rows.every((each) => each.accepted && (!each.sub || shaped(each.id))) &&
+      (rows.every((each) => each.sub) || shape(of).state === "accepted");
+    shaping.delete(of);
+    return done;
+  };
   // A row is built once its own state says so; a row that was dropped holds nothing back.
   const states = new Map<string, StepState>();
   const stateFor = (step: KeptStep): StepState => {
@@ -395,17 +452,16 @@ export function planningOf(events: readonly Listed[]): Planning {
       if (going.length === 0) return "planning";
       return going.every((each) => built(each.id)) ? "built" : "building";
     }
-    // What holds a step: a row before it or before a subpart above it, or a shape without a go.
-    const above = (id: string): readonly string[] => {
-      const row = steps.get(id);
-      return row ? [...row.after, ...above(row.under)] : [];
-    };
-    const held = !above(step.id).every(built) || shape(step.under).state !== "accepted";
+    const held = holdsOf(step.id).build.length > 0 || shape(step.under).state !== "accepted";
     return stateOf(step, held, waits(step.part).includes("step"));
   };
   const built = (id: string): boolean => {
     const step = steps.get(id);
-    if (!step) return true;
+    if (!step) {
+      if (!parts.has(id)) return true;
+      const rows = under(id);
+      return rows.length > 0 && rows.every((each) => built(each.id));
+    }
     const known = states.get(id);
     if (known !== undefined) return known === "built";
     // Guards against a ring of rows, which the server refuses when a row is named.
@@ -413,6 +469,15 @@ export function planningOf(events: readonly Listed[]): Planning {
     const state = stateFor(step);
     states.set(id, state);
     return state === "built";
+  };
+  const holdsOf = (of: string): Holds => {
+    const hold = ({ on, of: needed }: Need): Hold => ({ on, name: nameOf(on), of: needed });
+    const needs = needsOf(of);
+    return {
+      plan: needs.filter((need) => !promised(need.on)).map(hold),
+      shape: needs.filter((need) => need.of !== "contract" && !shaped(need.on)).map(hold),
+      build: needs.filter((need) => need.of === "built" && !built(need.on)).map(hold),
+    };
   };
   const planFor = (of: string, part: string, parent: string | null, depth: number): Plan[] => {
     const row = steps.get(of);
@@ -439,6 +504,8 @@ export function planningOf(events: readonly Listed[]): Planning {
       leaves: asked?.[1].leaves ?? [],
       contract: contract(of),
       shape: shape(of),
+      needs: row?.needs ?? parts.get(of)?.needs ?? [],
+      holds: holdsOf(of),
       state: asked
         ? "proposed"
         : going.length === 0
@@ -470,7 +537,12 @@ export function planningOf(events: readonly Listed[]): Planning {
     })),
     waits,
     paused,
-    names: new Map([...parts].map(([id, part]) => [id, part.name])),
+    names: new Map([
+      ...[...parts].map(([id, part]) => [id, part.name] as const),
+      ...[...steps].map(([id, step]) => [id, step.name] as const),
+    ]),
+    needs: needsOf,
+    holds: holdsOf,
     contracts: new Map(
       [...new Set([...parts.keys(), ...contracts.keys()])].map((of) => [of, contract(of)]),
     ),
@@ -492,15 +564,14 @@ export const planOn = (plans: readonly Plan[], of: string): Plan | undefined =>
 export const readySteps = (plans: readonly Plan[]): readonly Step[] =>
   plans.flatMap((plan) => plan.steps.filter((step) => step.state === "ready"));
 
-// Whether making `step` come after `after` would close a ring of rows.
-export function ringWith(plans: readonly Plan[], step: string, after: readonly string[]): boolean {
-  const all = stepsOf(plans);
+// Whether giving `of` these needs would close a ring of parts and rows that need each other.
+export function ringWith(planning: Planning, of: string, needs: readonly Need[]): boolean {
   const seen = new Set<string>();
   const reaches = (from: string): boolean => {
-    if (from === step) return true;
+    if (from === of) return true;
     if (seen.has(from)) return false;
     seen.add(from);
-    return (all.get(from)?.after ?? []).some(reaches);
+    return planning.needs(from).some((need) => reaches(need.on));
   };
-  return after.some(reaches);
+  return needs.some((need) => reaches(need.on));
 }

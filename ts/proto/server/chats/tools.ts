@@ -1,3 +1,4 @@
+import type { Need } from "../../shared/planCalls.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { area, decision, entry } from "../seed/drafts.ts";
@@ -46,6 +47,7 @@ export interface PartNote {
   readonly points?: readonly string[];
   // Records that stay in their own part and belong to this one as well.
   readonly shared?: readonly string[];
+  readonly needs?: readonly Need[];
 }
 // How an open point is put: the answers the session sees, the one it would take and why, and
 // whether it waits for its part's plan.
@@ -98,6 +100,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         ...(n.records?.length ? { records: n.records } : {}),
         ...(n.points?.length ? { points: n.points } : {}),
         ...(n.shared?.length ? { shared: n.shared } : {}),
+        ...(n.needs?.length ? { needs: n.needs } : {}),
       }),
     todo: (text: string, part?: string) =>
       log.put({ ...call, tool: "todo", text, ...(part !== undefined ? { part } : {}) }),
@@ -108,8 +111,10 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
     discuss: (point: string) => log.put({ ...call, tool: "discuss", point }),
     settlePoint: (point: string, reason: string) =>
       log.put({ ...call, tool: "settle-point", point, reason }),
-    editPart: (part: string, how: { name?: string; text?: string; mock?: boolean }) =>
-      log.put({ ...call, tool: "part-edit", part, ...how }),
+    editPart: (
+      part: string,
+      how: { name?: string; text?: string; mock?: boolean; needs?: readonly Need[] },
+    ) => log.put({ ...call, tool: "part-edit", part, ...how }),
     movePart: (part: string, before: string | null) =>
       log.put({ ...call, tool: "part-move", part, before }),
     place: (items: readonly string[], part: string | null) =>

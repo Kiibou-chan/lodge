@@ -948,11 +948,12 @@ The rest is the agent's choice.
   The roadmap page shows a part's contract in a fold and a chip "Contract not accepted yet" until she accepted it.
   The session is told to ask a gap before the roadmap only where its answer could change which parts there are, their order, or which part a line belongs to; any other gap waits as an open point of its part (`SESSION-CHAT.md`, "The roadmap").
 - **Levels of a plan** (`shared/plans.ts`): a plan's rows are steps, which a builder builds directly, or subparts, which get a contract and a plan of their own, to any depth.
-  A step under a subpart waits for what the subpart comes after, and a subpart is built when its rows are.
+  A step under a subpart waits for what the subpart needs built, and a subpart is built when its rows are.
   The plan's card and the roadmap tag each row "Step" or "Subpart", and the roadmap shows a subpart's rows inside it.
 - **The shape of the code** (`web/screens/run/ShapeCard.tsx`): for each plan with steps, the files that will be written or changed, with the modules, classes, and functions in each, one line each, and the step that writes each.
   No step is built before its plan's shape has a go, and a builder is handed the shape for its step and the contract it builds towards.
-- **A run** (`shared/run.ts`, `web/screens/run/RunCard.tsx`): "Plan this part" puts one card in the chat that lists each contract, plan, and shape of the code of the part as a task with how it stands, and what each task made appears below as its own card.
+- **A run** (`shared/run.ts`, `web/screens/run/RunCard.tsx`): each plan has one card that lists its contract, its plan, and its shape of the code as a task each with how it stands, and what each task made appears below as its own card.
+  The card stands at the top of the plan's own chat (see "Planning chats and what a part needs").
   The card has "Pause after the current task" and "Resume".
 - **Where the session waits** (`web/screens/run/WaitsPanel.tsx`): she ticks the places, of the contract, the plan, the shape of the code, and every built step, for one part or for every part; a project starts with the contract alone.
   At a place she ticked, the proposal waits for her go; elsewhere the session gives the go itself, the card says "Decided by the session", and the session goes on to the next task in the same turn.
@@ -972,7 +973,7 @@ On a scratch server with the made-up project "Seed shelf", first by hand through
 2. **A part with the contract ticked and a point that waited**: the session asked the point and one of its own and proposed nothing; after the answers it asked a third; after that answer it proposed the contract, which waited.
    Her go started the next turn, in which the plan and the shape got the session's go.
 3. **Overturning a decision**: the session asked what she wants instead, as an open point with two choices.
-4. **Subparts** were played by hand only: the real session planned each small part with steps alone, as its instructions say for a part that three to seven steps cover.
+4. **Subparts** were played by hand only, and before each plan had a chat of its own: the real session planned each small part with steps alone, as its instructions say for a part that three to seven steps cover.
 
 Found while playing, and fixed:
 - lodge's tasks nest one level deep, so a subpart cannot hold tasks: every row at any depth is a task under its part's plan (`server/chats/planning.ts`).
@@ -982,13 +983,68 @@ Found while playing, and fixed:
 
 ### Not built, and open
 
-- **What a part builds on** is not on the contract's card: the roadmap has an order, and no record of which part needs which.
 - **A line that moves to another part** is the session's to carry out with two contract calls and, where the other part is built, an open point; the page has no notice of its own for it.
 - **A contract changed after its part is partly built** waits for her as a change to something she accepted; that it needs a further step is left to the session.
-- **A turn that ends early**: where the session ends a turn before the part's last task without a proposal that waits, the run card still says "being worked out now", and nothing starts the next turn but a message from her.
+- **A turn that ends early**: where a session ends a turn before its plan's last task without a proposal that waits, one further turn starts by itself; if that one leaves the task as it was, the card says "not finished, and no session works on it", and a message from her starts the next turn.
 - **Pausing** takes effect when the session next proposes something; a turn that runs is not cut short.
 - **Contracts and shapes are no tasks of the project**: only a plan's rows are, so a line of the run card is a task in the card's words alone.
 - **Real runs with subparts, with the real checks, and with builders reading a shape** were not made; the plan check's new question on contract lines was not tried on a model.
+- Not looked at on a phone's width.
+
+## Planning chats and what a part needs: what is there
+
+Built on 2026-12-03 from her reaction to the planning that ran in the project's chat, a mock she saw in the conversation, and her go; her words are under "The author's reactions".
+What she settled: planning happens in chats of their own so that plans can be worked out at the same time and each session starts from the records with a clean context; what can be planned and built before what is explicit; and a dependency says what it needs of the other.
+The rest is the agent's choice.
+
+### What is built
+
+- **Needs** (`shared/planCalls.ts`, `shared/plans.ts`, `server/chats/needs.ts`): a part names the parts it needs something of, and a row of a plan the rows and parts, each with what it needs.
+  "contract": only what the other promises, so its own contract and plan wait for the other's contract to have its go.
+  "shape": its code has to fit the other's, so its shape of the code waits for the other's.
+  "built": its building waits until the other is built.
+  Each includes the ones before it, and a ring of needs is refused.
+  The session writes a part's needs with the roadmap and a row's with the plan.
+  A plan written before this said only which rows a row comes after; that is read as "built".
+- **What waits** shows on the roadmap, on a plan's rows, and in a plan's chat: one line "Needs …", and one chip for each stage that something holds back, such as "Shape of the code waits for the shape of the code of …" (`web/screens/run/Needs.tsx`).
+- **A chat for each plan** (`server/chats/log.ts`, `web/screens/chat/PlanningHead.tsx`): the plan of a part and of each subpart is worked out in a chat of its own, at `/chat/<project>/planning/<part>`.
+  The chats of a project share one list of entries, so records, points, and plans are read as before; an entry carries the plan whose chat it is in.
+  Each such chat has a session of its own, which reads the planning instructions (`SESSION-PLAN.md`) after the general ones, is handed the plan's contract, the records it may build, and the contracts and shapes of what it needs, and cannot read the project's chat.
+  Its answers to her points, its proposals, and her messages stay in that chat.
+  The project's chat keeps the roadmap, says in one line where each part's planning is, and refuses the planning calls; a planning chat refuses the roadmap's calls.
+- **Running at the same time** (`server/chats/desk.ts`): a plan's chat starts a turn by itself when its next task is held back by nothing: at "Plan this part", after a go that something else waited for, and when another turn ends.
+  A subpart's planning starts once the plan above it has its go.
+  Up to three sessions work at once across all chats; a fourth waits for one to end.
+  One set of answers to points of several chats goes to each chat.
+- **A point that waited for its part's plan** is asked in that plan's chat once the plan is started.
+
+### What was played, and what it showed
+
+On a scratch server with the made-up project "Seed shelf" and a real session, the checks answered by a stand-in that finds nothing.
+Three parts: the second needs the shape of the first, the third the contract of the first.
+
+1. All three plans were started at once: only the first chat worked, since the other two waited for its contract.
+2. After her go for that contract the three chats worked at the same time: the first planned itself through, with its plan and shape decided by the session, while the second asked one point and the third wrote its contract and waited for the answer to the point that had waited for its plan.
+3. One set of answers to both points started both chats again side by side; the second planned itself through, with a shape that uses the first part's file, and the third asked a further point.
+4. A made-up list of entries checked the three kinds of need: a plan whose need is "shape" worked out its contract and plan and then held its shape until the other shape had its go.
+
+Found while playing, and fixed:
+- The roadmap's strip for the project's chat showed the last message of a planning chat.
+- The line in the project's chat said "no session works on it" for a planning that waited for her answer; it says how many points wait.
+- A planning session kept the project chat's list of what is still to ask; that list is the project chat's alone.
+
+### Not built, and open
+
+- **Built, not yet seen working**: a step that needs only the shape of another part can be built before that part is, and what its "Done when" says cannot be checked until then; no state says so.
+- **Needing something built before planning** has no kind: what another part turns out to be cannot hold a plan back.
+- **Two shapes that name the same file** with no need between them are not found by a check.
+- **The check of the roadmap** does not read the needs, and nothing asks whether a need is missing.
+- **Changing a need on the page**: only the session changes needs, in the project's chat for parts and in a plan's chat for rows.
+- **The roadmap is not told** when a planning chat finds that the parts should change; the session says so in its reply for her to take to the project's chat.
+- **Going back** is only in the project's chat, and takes every planning chat back with it; a planning chat has no going back of its own.
+- **Waiting** lists a proposal of a planning chat, and its link still leads to the project's chat.
+- **A restart** does not start the plans that could go on; a message in the plan's chat does.
+- **Subparts with a real session**, more than three plans at once, and builders were not played.
 - Not looked at on a phone's width.
 
 ## Not there yet
@@ -998,9 +1054,10 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 ## The author's reactions
 
 - 2026-12-03 13:57, on where planning happens, once it was built: "Ah, planning then goes back to the normal chat, I would have expected a separate chat for it as I would expect different planning steps to also be able to happen simultaneously."
-  Not built: the planning of every part runs as turns of the project's one chat, one turn at a time.
 - 2026-12-03 14:01, on the same: "Aside from things happening in parallel it's also good (I think) to have a clean context and re-read from the project records fresh?", and "sometimes parts/subparts/whatever have to be planned consecutively, but not always. There should be some sort of dependency structure built in that makes explicit what can and can't be built before something else."
   Asked whether a dependency says what it needs of the other (DEPS-1), she took that it does: "Sometimes you need the specific implementation to build on, sometimes only the shape of what's to be done. That then means different things in practice (does building need to wait for example, or only planning, etc)."
+  She saw a mock of the roadmap with needs and of one planning chat in the conversation, and said "Yes, build it".
+  Built under "Planning chats and what a part needs"; she has not seen it built.
 - 2026-12-03 13:00 to 13:24, on planning a part, before anything of it was built:
   - On levels: "We established earlier that plans can live at different levels. For bigger projects a plan for a part might split it into subparts first which get their own individual plans on the detail level. For smaller parts they can be planned for implementation directly."
     Asked how deep (LEVEL-1), she took any depth.

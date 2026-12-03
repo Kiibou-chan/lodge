@@ -1,6 +1,7 @@
 import { Braces, ListTree, NotebookPen } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { Link } from "wouter-preact";
 import { readChat, rewindChat, sayInChat, stopTurn } from "../../api/chat.ts";
 import { readOptions } from "../../api/options.ts";
 import { type Shown, showRecord } from "../../api/records.ts";
@@ -9,6 +10,7 @@ import { SessionDot } from "../../parts/chat/SessionDot.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { useRemembered } from "../../parts/Memory.tsx";
+import { chatPath } from "../../parts/taskPaths.ts";
 import { useLoad, usePolled } from "../../parts/useLoad.ts";
 import { labelOf, loadMarks } from "../../state/marks.ts";
 import { agentName } from "../sessions/states.ts";
@@ -16,6 +18,7 @@ import { ChatCalls } from "./ChatCalls.tsx";
 import { ChatFlow } from "./ChatFlow.tsx";
 import { ChatOutline } from "./ChatOutline.tsx";
 import { NameCard } from "./NameCard.tsx";
+import { PlanningHead } from "./PlanningHead.tsx";
 import { PreferenceCard } from "./PreferenceCard.tsx";
 import { draftOf, POINT_DRAFTS, type PointDrafts } from "./pointDrafts.ts";
 import { Recorded } from "./Recorded.tsx";
@@ -39,8 +42,11 @@ interface Props {
   readonly project: string;
   // The row that chooses another project's chat, while all projects show.
   readonly chooser?: ComponentChildren;
+  // The part or subpart whose planning chat this is; without it the project's chat.
+  readonly thread?: string;
 }
-export function ChatScreen({ project, chooser }: Props) {
+export function ChatScreen({ project, chooser, thread = undefined }: Props) {
+  const of = thread ?? null;
   const loaded = usePolled(
     () => readChat(project),
     [project],
@@ -62,7 +68,7 @@ export function ChatScreen({ project, chooser }: Props) {
   useEffect(() => {
     if (moved) location.replace(location.pathname.replaceAll(project, moved));
   }, [moved, project]);
-  const chat = useMemo(() => read && viewOf(read), [read]);
+  const chat = useMemo(() => read && viewOf(read, of), [read, of]);
   const ids = chat?.items.flatMap((item) => (item.kind === "record" ? [item.record] : [])) ?? [];
   // A record's check confirms it a moment after its line shows, with no entry of its own in the
   // chat, so the records are read again with every entry and once more when the turn has ended.
@@ -111,8 +117,20 @@ export function ChatScreen({ project, chooser }: Props) {
   return (
     <section class="screen chat-screen" data-sheet={sheet ?? undefined}>
       <header class="chat-head">
-        <h1>{labelOf(project)}</h1>
-        <span class="meta">Project chat · {agentName(chat.agent)}</span>
+        {of === null ? (
+          <>
+            <h1>{labelOf(project)}</h1>
+            <span class="meta">Project chat · {agentName(chat.agent)}</span>
+          </>
+        ) : (
+          <>
+            <h1>Planning “{chat.planning.names.get(of) ?? of}”</h1>
+            <span class="meta">
+              <Link href={chatPath(project)}>{labelOf(project)}</Link> · Planning chat ·{" "}
+              {agentName(chat.agent)}
+            </span>
+          </>
+        )}
         <SessionDot state={chat.state} words={chat.state === "asks" ? chat.status : undefined} />
         <button
           type="button"
@@ -165,37 +183,48 @@ export function ChatScreen({ project, chooser }: Props) {
             onChanged={changed}
             onRewind={rewind}
             debug={debug}
+            head={
+              of !== null ? <PlanningHead chat={chat} of={of} onChanged={changed} /> : undefined
+            }
             onRoadmap={() => {
               setRoadmapOpen(true);
               document.getElementById(ROADMAP_CARD)?.scrollIntoView({ behavior: "smooth" });
             }}
           />
         )}
-        <NameCard chat={chat} onChanged={changed} pinned />
-        <PreferenceCard chat={chat} onChanged={changed} pinned />
-        <RoadmapCard
-          chat={chat}
-          onChanged={changed}
-          pinned={{ open: roadmapOpen, onOpen: setRoadmapOpen }}
-        />
+        {of === null && (
+          <>
+            <NameCard chat={chat} onChanged={changed} pinned />
+            <PreferenceCard chat={chat} onChanged={changed} pinned />
+            <RoadmapCard
+              chat={chat}
+              onChanged={changed}
+              pinned={{ open: roadmapOpen, onOpen: setRoadmapOpen }}
+            />
+          </>
+        )}
         {chat.state === "working" && <WorkingTurn chat={chat} />}
         <ChatField
           who={agentName(chat.agent)}
           working={chat.state === "working"}
           onSend={async (text) => {
-            await sayInChat(project, text);
+            await sayInChat(project, text, of);
             loaded.reload();
           }}
           onStop={async () => {
-            await stopTurn(project);
+            await stopTurn(project, of);
             loaded.reload();
           }}
         />
       </div>
       <aside class="chat-side chat-recorded" aria-label="What the chat recorded">
-        <NameCard chat={chat} onChanged={changed} />
-        <PreferenceCard chat={chat} onChanged={changed} />
-        <RoadmapCard chat={chat} onChanged={changed} />
+        {of === null && (
+          <>
+            <NameCard chat={chat} onChanged={changed} />
+            <PreferenceCard chat={chat} onChanged={changed} />
+            <RoadmapCard chat={chat} onChanged={changed} />
+          </>
+        )}
         <Recorded
           chat={chat}
           records={records.data ?? NONE}

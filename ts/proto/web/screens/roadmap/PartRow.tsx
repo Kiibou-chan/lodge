@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical } from "lucide-preact";
 import { useState } from "preact/hooks";
+import { Link } from "wouter-preact";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
@@ -8,6 +9,7 @@ import { count } from "../../parts/count.ts";
 import { Fold } from "../../parts/Fold.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { sentence } from "../../parts/sentence.ts";
+import { planningPath } from "../../parts/taskPaths.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
 import { stepOf, type Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
@@ -15,6 +17,7 @@ import type { Held, Point } from "../chat/view.ts";
 import { PlanBoard } from "../plan/PlanBoard.tsx";
 import { planWords } from "../plan/words.ts";
 import { ContractLines } from "../run/ContractLines.tsx";
+import { HoldChips, NeedsLine } from "../run/Needs.tsx";
 import { type PartFields, PartForm } from "./PartForm.tsx";
 import { PartHolds, type Placing } from "./PartHolds.tsx";
 import type { DragOrder } from "./useDragOrder.ts";
@@ -129,6 +132,7 @@ export function PartRow(props: Props) {
             Contract not accepted yet
           </span>
         )}
+        {listed && plan?.state !== "built" && <HoldChips planning={props.planning} of={part.id} />}
         {standing && (
           <span
             class="step-chip"
@@ -151,6 +155,13 @@ export function PartRow(props: Props) {
             />
           ) : (
             part.text !== "" && <p>{part.text}</p>
+          )}
+          <NeedsLine planning={props.planning} needs={props.planning.needs(part.id)} />
+          {plan && (
+            <p class="meta">
+              Planned in its own chat.{" "}
+              <Link href={planningPath(project, part.id)}>Open planning</Link>
+            </p>
           )}
           {contract && lines > 0 && (
             <Fold name={`contract/${part.id}`} class="contract-fold">
@@ -187,8 +198,9 @@ export function PartRow(props: Props) {
                   Plan this part
                 </Button>
                 <span class="meta">
-                  The session shows you this part's contract in the chat and asks you its open
-                  points, then plans it. Nothing is built until the plan is accepted.
+                  A session of its own plans this part in a chat of its own. It shows the part's
+                  contract and asks you the open points there. Nothing is built until you accept the
+                  plan.
                 </span>
               </p>
             )

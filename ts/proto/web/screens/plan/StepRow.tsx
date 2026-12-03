@@ -12,6 +12,7 @@ import { Ref } from "../../parts/Ref.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { taskPath } from "../../parts/taskPaths.ts";
 import type { Action } from "../../parts/useAction.ts";
+import { needWords } from "../run/words.ts";
 import { namedIn, STEP_WORDS } from "./words.ts";
 
 // What the person can do to a step that is being built.
@@ -24,6 +25,8 @@ export interface StepActs {
 interface Props {
   readonly project: string;
   readonly plans: readonly Plan[];
+  // The names of every part and row, for what the step needs.
+  readonly names: ReadonlyMap<string, string>;
   readonly step: Step;
   readonly number: number;
   readonly building: Building | null;
@@ -64,17 +67,23 @@ function LastReport({ step }: { readonly step: Step }) {
 
 // One step of a plan: what it builds, how one sees that it is built, what it comes after, and
 // once it has the go how its building stands, with what the person can do about it.
-export function StepRow({ project, plans, step, number, building, acts, plain }: Props) {
+export function StepRow({ project, plans, names, step, number, building, acts, plain }: Props) {
   // A step that only the shape of the code holds back says so.
   const shapeless =
     step.state === "waits" &&
     planOn(plans, step.under)?.shape.state !== "accepted" &&
-    step.after.every((id) => stepsOf(plans).get(id)?.state === "built");
+    step.needs.every((need) => (stepsOf(plans).get(need.on)?.state ?? "built") === "built");
   const words = shapeless
     ? { text: "Waits for the shape of the code", done: true as const, tone: undefined }
     : STEP_WORDS[step.state];
   const running = building?.running?.step === step.id ? building.running : null;
-  const after = step.after.flatMap((id) => namedIn(plans, step.under, id) ?? []);
+  // What it needs: a row by its place in its plan, with how far that row is where it is waited for.
+  const needs = step.needs.map((need) => {
+    const row = namedIn(plans, step.under, need.on);
+    const name = row?.text ?? names.get(need.on) ?? need.on;
+    const holds = need.of === "built" ? (row?.holds ?? null) : null;
+    return { id: need.on, text: need.of === "built" ? name : needWords(name, need.of), holds };
+  });
   const sent = step.runs.findLast((run) => run.kind === "back");
   const accepted = step.state !== "draft";
   const busy = acts?.action.pending === true || building?.running != null;
@@ -111,9 +120,9 @@ export function StepRow({ project, plans, step, number, building, acts, plain }:
             <p>{step.text}</p>
             <p class="meta">Done when: {step.shows}</p>
             <p class="step-after meta">
-              After:
-              {after.length === 0 && " nothing"}
-              {after.map((each) => (
+              Needs:
+              {needs.length === 0 && " nothing"}
+              {needs.map((each) => (
                 <span key={each.id} data-open={each.holds !== null && accepted ? "" : undefined}>
                   {each.text}
                   {each.holds !== null && accepted && `, ${each.holds}`}

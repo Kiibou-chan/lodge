@@ -308,3 +308,33 @@ a.step-name:hover {
   display: grid;
   gap: 0.35rem;
 }
+
+.needs {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+.planning-line {
+  color: var(--ink-soft);
+}
+.planning-line > svg {
+  vertical-align: -2px;
+}
+.planning-head {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: var(--chat-col);
+  margin: 0 auto 1rem;
+}
+.planning-holds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.planning-holds:empty {
+  display: none;
+}
+.run-tasks li[data-state="held"] {
+  color: var(--ink-soft);
+}

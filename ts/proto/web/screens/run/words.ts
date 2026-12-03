@@ -1,7 +1,7 @@
-import type { Level } from "../../../shared/planCalls.ts";
-import type { Plan } from "../../../shared/plans.ts";
+import type { Level, NeedOf } from "../../../shared/planCalls.ts";
+import type { Hold, Holds, Plan } from "../../../shared/plans.ts";
 import type { RunTask } from "../../../shared/run.ts";
-import { count } from "../../parts/count.ts";
+import { count, listed } from "../../parts/count.ts";
 
 // The places where the session waits for the person where she chose so, as a checkbox names each.
 export const WAIT_LABELS: Readonly<Record<Level, string>> = {
@@ -38,13 +38,33 @@ const rows = (task: RunTask) =>
   ]
     .filter(Boolean)
     .join(" and ");
-// How a task of a run stands, in a few words.
-export function taskWords(task: RunTask): string {
+// What is needed of something, as the end of "Needs …" and of "waits for …".
+export const needWords = (name: string, of: NeedOf) =>
+  of === "built"
+    ? `“${name}” built`
+    : `the ${of === "shape" ? "shape of the code" : "contract"} of “${name}”`;
+const heldBy = (held: readonly Hold[], of: NeedOf) =>
+  listed([...new Set(held.map((hold) => needWords(hold.name, of)))]);
+// What something still waits for, one sentence for each stage that is held back.
+export function holdWords(holds: Holds): readonly string[] {
+  return [
+    holds.plan.length > 0 && `Planning waits for ${heldBy(holds.plan, "contract")}`,
+    holds.shape.length > 0 && `Shape of the code waits for ${heldBy(holds.shape, "shape")}`,
+    holds.build.length > 0 &&
+      `Building waits for ${listed([...new Set(holds.build.map((hold) => `“${hold.name}”`))])}`,
+  ].filter((each) => each !== false);
+}
+
+// How a task of a run stands, in a few words. `working` says whether a session works in the
+// plan's chat now.
+export function taskWords(task: RunTask, working = true): string {
   switch (task.state) {
     case "todo":
       return "not started";
+    case "held":
+      return `waits for ${heldBy(task.held, task.level === "shape" ? "shape" : "contract")}`;
     case "doing":
-      return "being worked out now";
+      return working ? "being worked out now" : "not finished, and no session works on it";
     case "waits":
       return "waits for you";
     default: {

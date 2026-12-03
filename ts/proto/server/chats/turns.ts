@@ -3,9 +3,9 @@ import type { Seeder } from "../seed/agent.ts";
 import { waitingNote } from "./held.ts";
 import { waitingPartsNote } from "./heldParts.ts";
 import { startsTurn } from "./instead.ts";
-import type { ChatLog, TurnMark } from "./log.ts";
+import { type ChatLog, inThread, type TurnMark } from "./log.ts";
 import { turnProgress } from "./progress.ts";
-import { planningNote } from "./runNotes.ts";
+import { threadNote } from "./runNotes.ts";
 import { BUILT_IN, type Turn } from "./runner.ts";
 import type { Said } from "./stream.ts";
 import { sessionTools } from "./tools.ts";
@@ -29,6 +29,8 @@ export type RunTurn = (
   heard: (said: Said) => void,
   // What the turn is told beside its input: the records that wait after a check.
   note: string,
+  // The plan whose own chat the turn is in; null in the project's chat.
+  thread: string | null,
 ) => Promise<Turn>;
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
@@ -36,6 +38,8 @@ interface Deps {
   readonly runTurn?: RunTurn | undefined;
   // Told that a real session's turn has ended, before the chat says how.
   readonly ended?: (log: ChatLog) => Promise<void>;
+  // Told once a turn is over and the chat says how.
+  readonly over?: (log: ChatLog) => void;
   // Told what a real session's turn starts with, everything it puts out, and how it failed.
   readonly traced?: ((project: string, entry: Noted) => void) | undefined;
 }
@@ -84,62 +88,68 @@ export function chatTurns(deps: Deps) {
     deps.traced?.(log.project, said);
     if (said.kind === "result") return progress.closes(said.id, said.failed);
     if (said.kind !== "use") return;
-    messages.get(log.project)?.set(said.id, said.message);
+    messages.get(log.key)?.set(said.id, said.message);
     if (!BUILT_IN.includes(said.name)) return;
     const how = said.name === "WebSearch" ? "web-search" : "web-page";
     const asked = said.input[how === "web-search" ? "query" : "url"];
     const text = typeof asked === "string" ? asked : "";
-    progress.opens(log.project, said.id, how, text);
+    progress.opens(log.key, said.id, how, text);
     log.put({ kind: "call", by: "session", tool: "look-up", how, text });
   };
 
   // A real session's turn: it is handed everything the person said and did since the last one.
   // What arrives while it runs starts the next turn once it has ended.
   const realTurn = async (log: ChatLog, run: RunTurn) => {
-    if (real.has(log.project)) return;
+    if (real.has(log.key)) return;
     const from = log.turns.at(-1) ?? null;
     const input = log.events
       .slice(from?.upTo ?? 0)
-      .filter((event) => event.by === "person" && !toBuilder(event));
+      .filter((event) => event.by === "person" && !toBuilder(event) && inThread(event, log.thread));
     const upTo = log.events.length;
-    begins(log.project, "Working");
-    spoke.delete(log.project);
-    sent.delete(log.project);
-    messages.set(log.project, new Map());
-    refused.delete(log.project);
+    begins(log.key, "Working");
+    spoke.delete(log.key);
+    sent.delete(log.key);
+    messages.set(log.key, new Map());
+    refused.delete(log.key);
     const turn = await run(
       log.project,
       input,
       from,
       (said) => heard(log, said),
-      waitingNote(log.events) + waitingPartsNote(log.events) + planningNote(log),
+      log.thread === null
+        ? waitingNote(log.events) + waitingPartsNote(log.events)
+        : threadNote(log, log.thread),
+      log.thread,
     );
     const { instructions, prompt, resumed, rules } = turn;
     deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });
     log.turns.push({ upTo, conversation: turn.conversation, rules: turn.rules });
-    real.set(log.project, turn);
+    real.set(log.key, turn);
     const failed = await turn.ended;
     // A turn that was stopped or rewound away is no longer the one that runs.
-    if (real.get(log.project) !== turn) return;
-    real.delete(log.project);
+    if (real.get(log.key) !== turn) return;
+    real.delete(log.key);
     await deps.ended?.(log);
-    ends(log.project);
+    ends(log.key);
     if (failed !== null) deps.traced?.(log.project, { kind: "failed", text: failed });
     if (failed !== null)
       says(log, `The session did not reply: ${failed}\nSend your message again.`);
     // A turn that ended without its reply would leave the chat silent.
-    else if (!spoke.has(log.project))
+    else if (!spoke.has(log.key))
       says(log, "The session stopped without replying.\nSend your message again.");
-    const waits = log.events.slice(log.turns.at(-1)?.upTo).some(startsTurn);
+    const waits = log.events
+      .slice(log.turns.at(-1)?.upTo)
+      .some((event) => startsTurn(event) && inThread(event, log.thread));
     if (waits) void realTurn(log, run);
+    else deps.over?.(log);
   };
   // The session's made-up turn: it works for a moment, answers, and adds the first sentence of
   // what she wrote as a record in her words, to show how one forms.
   const madeUpTurn = (log: ChatLog, text: string) => {
-    clearTimeout(madeUp.get(log.project));
-    begins(log.project, "Reading your message");
+    clearTimeout(madeUp.get(log.key));
+    begins(log.key, "Reading your message");
     const turn = setTimeout(async () => {
-      madeUp.delete(log.project);
+      madeUp.delete(log.key);
       const seeder = deps.seeders.get(log.project);
       const said = firstSentence(text);
       let failed: string | null = seeder ? null : "this project is read-only in the prototype";
@@ -161,13 +171,15 @@ export function chatTurns(deps: Deps) {
           ? "This is the prototype: a real session would answer here.\nTo show how a record forms, it added your first sentence as you said it."
           : `This is the prototype: a real session would answer here.\nIt could not add a record: ${failed}`,
       );
-      ends(log.project);
+      ends(log.key);
     }, ANSWER_MS);
-    madeUp.set(log.project, turn);
+    madeUp.set(log.key, turn);
   };
 
   return {
     status: (project: string) => working.get(project),
+    // How many turns run now.
+    running: () => working.size,
     // What the turn that runs in a chat has done so far, and one call of it as a step.
     progress: progress.of,
     step: progress.step,
@@ -178,13 +190,13 @@ export function chatTurns(deps: Deps) {
     },
     // Ends the turn that runs, and says whether one ran.
     halt(log: ChatLog) {
-      const made = madeUp.get(log.project);
-      const turn = real.get(log.project);
+      const made = madeUp.get(log.key);
+      const turn = real.get(log.key);
       clearTimeout(made);
-      madeUp.delete(log.project);
-      real.delete(log.project);
+      madeUp.delete(log.key);
+      real.delete(log.key);
       turn?.stop();
-      ends(log.project);
+      ends(log.key);
       return made !== undefined || turn !== undefined;
     },
     // Why a real session may not make a call now, or null where it may: a turn's reply ends it.
@@ -215,8 +227,10 @@ export function chatTurns(deps: Deps) {
       if (!deps.runTurn) return false;
       const made = log.events
         .slice(log.turns.at(-1)?.upTo)
-        .some((event) => event.by === "session" && event.kind === "call");
-      return made && first(log.project, "reply");
+        .some(
+          (event) => event.by === "session" && event.kind === "call" && inThread(event, log.thread),
+        );
+      return made && first(log.key, "reply");
     },
     first,
     // Says what the running turn of a chat is doing; nothing where none runs.

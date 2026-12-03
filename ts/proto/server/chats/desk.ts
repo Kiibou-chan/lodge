@@ -18,10 +18,11 @@ import { historyOf } from "./history.ts";
 import { askInstead } from "./instead.ts";
 import type { Judge } from "./judge.ts";
 import type { ChatKeep } from "./keep.ts";
-import { type ChatLog, chatLog } from "./log.ts";
+import { type ChatLog, chatLog, threadKey, threadOf } from "./log.ts";
 import { offerAct } from "./offers.ts";
 import type { PlanJudge } from "./planJudge.ts";
 import { acceptPlan } from "./planning.ts";
+import { chatOf } from "./points.ts";
 import { named } from "./progress.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
@@ -30,6 +31,8 @@ import type { Answer, Chat, ChatEvent, Fresh, LookUp } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
 
 const AGENT = "claude-code";
+// How many sessions work at the same time, in all chats together.
+const AT_ONCE = 3;
 // The local date, as a new project's default name carries it.
 const slug = (name: string) =>
   name
@@ -86,7 +89,11 @@ const unanswered = (log: ChatLog) => {
 export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const logs = new Map(initial.map((log) => [log.project, log]));
   const checks = turnChecks(deps.checkers, deps.traced);
-  const turns = chatTurns({ ...deps, ended: (log) => session.ended(log) });
+  const turns = chatTurns({
+    ...deps,
+    ended: (log) => session.ended(log),
+    over: (log) => advance(logOf(log.project)),
+  });
   const session = sessionCalls({
     ...deps,
     turns,
@@ -135,13 +142,27 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     writing.set(project, written);
     return written;
   };
+  // The chats of a project in which a turn runs: the project's own is null.
+  const working = (log: ChatLog, threads: readonly (string | null)[]) =>
+    threads.some((thread) => turns.status(threadKey(log.project, thread)) !== undefined);
+  const everyThread = (log: ChatLog) => [null, ...log.threads.keys()];
+  // What each plan's own chat is doing, where a turn runs in it.
+  const threadsOf = (log: ChatLog) =>
+    Object.fromEntries(
+      [...log.threads.keys()].flatMap((thread) => {
+        const key = threadKey(log.project, thread);
+        const status = turns.status(key);
+        return status === undefined ? [] : [[thread, { status, turn: turns.progress(key) }]];
+      }),
+    );
   const view = (log: ChatLog): Chat => {
     const status = turns.status(log.project);
-    const waits = unanswered(log).length;
+    const waits = unanswered(log).filter((proposal) => proposal.thread === undefined).length;
     return {
       project: log.project,
       agent: AGENT,
       events: log.events,
+      threads: threadsOf(log),
       seen: [...log.seen],
       // The person's events the chat can go back to.
       rewindable: [...log.marks.keys()],
@@ -170,12 +191,39 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const respond = (log: ChatLog, answers: readonly Answer[]) => {
     const points = new Map(calls(log, "open-point").map((point) => [point.id, point.text]));
     const given = answers.filter((answer) => points.has(answer.point) && answer.text.trim() !== "");
-    if (given.length === 0) return Promise.resolve({});
-    return hears(
-      log,
-      { kind: "call", by: "person", tool: "respond", answers: given },
-      given[0]?.text ?? "",
-    );
+    // Each answer goes to the chat its point was asked in.
+    const asked = new Map(calls(log, "open-point").map((point) => [point.id, chatOf(log, point)]));
+    const threads = [...new Set(given.map((answer) => asked.get(answer.point) ?? null))];
+    return Promise.all(
+      threads.map((thread) => {
+        const own = given.filter((answer) => (asked.get(answer.point) ?? null) === thread);
+        return hears(
+          threadOf(log, thread),
+          { kind: "call", by: "person", tool: "respond", answers: own },
+          own[0]?.text ?? "",
+        );
+      }),
+    ).then(() => ({}));
+  };
+  // The last state of each plan's chat in which a turn was started for it without her asking.
+  const tried = new Map<string, string>();
+  // Starts a turn in the chat of each plan whose next task nothing holds back, up to as many as
+  // work at once. A plan whose last such turn left its task as it was waits for her.
+  const advance = (base: ChatLog) => {
+    if (!deps.runTurn || !deps.seeders.has(base.project)) return;
+    const planning = planningOf(base.events);
+    for (const plan of planning.plans) {
+      if (turns.running() >= AT_ONCE) return;
+      const next = runOf(planning, plan.of)?.next;
+      if (next?.state !== "doing") continue;
+      const log = threadOf(base, plan.of);
+      if (turns.status(log.key) !== undefined) continue;
+      const written = next.level === "plan" ? plan.steps.length > 0 : plan[next.level].state;
+      const state = `${next.level}:${written}`;
+      if (tried.get(log.key) === state) continue;
+      tried.set(log.key, state);
+      turns.start(log, "");
+    }
   };
   // The name a label makes for a project, which no other project has; empty where it makes none.
   // A project that already has the label's name keeps it.
@@ -254,8 +302,9 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       accept && proposal.operation === "plan" && seeder
         ? await acceptPlan(seeder, log, proposal.value)
         : null;
-    // A rename moves the chat to the project's new name.
-    const now = logOf(log.project);
+    // A rename moves the chat to the project's new name. An answer is in the chat of its proposal.
+    const base = logOf(log.project);
+    const now = threadOf(base, proposal.thread ?? null);
     now.put({
       kind: "call",
       by,
@@ -270,23 +319,24 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     // Her go for a contract, a plan, or a shape of the code is followed by the next task of the
     // part's planning, which the session takes up at once.
     if (by === "person" && accept && goesOn(now, proposal)) turns.start(now, "");
+    // A go may be what the plan of something else waited for.
+    if (accept) advance(base);
     return {};
   };
-  // Whether a part's planning has a further task after this proposal's go, and is not paused.
+  // Whether a plan has a further task after this proposal's go that nothing holds back.
   const goesOn = (log: ChatLog, proposal: Proposal) => {
     if (!deps.runTurn || !["contract", "plan", "shape"].includes(proposal.operation)) return false;
-    const planning = planningOf(log.events);
-    const part = planning.plans.find((plan) => plan.of === proposal.value)?.part ?? proposal.value;
-    const run = runOf(planning, part);
-    return run !== null && !run.paused && run.next !== null;
+    return runOf(planningOf(log.events), proposal.value)?.next?.state === "doing";
   };
   // Gives a project the name the person typed, and notes it in the chat. Answers with the name
   // its addresses use afterwards.
   const rename = async (log: ChatLog, label: string) => {
     const before = deps.label(log.project) ?? log.project;
     if (label === "" || label === before) return { project: log.project };
-    if (turns.status(log.project))
-      throw new Error("The session is replying. Rename the project when its turn has finished.");
+    if (working(log, everyThread(log)))
+      throw new Error(
+        "The project was not renamed because a session is working. Rename it when the session's turn has finished.",
+      );
     const name = await move(log, freeName(label, log.project)).catch(() => log.project);
     deps.rename(name, label);
     logOf(name).put({ kind: "call", by: "person", tool: "rename", name: label, before });
@@ -351,8 +401,11 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   // Takes a chat back to before one of the person's entries, and the project to the name and
   // the label it had then.
   const goBack = async (log: ChatLog, to: string) => {
-    turns.halt(log);
-    checks.drop(log.project);
+    for (const thread of everyThread(log)) {
+      const each = threadOf(log, thread);
+      turns.halt(each);
+      checks.drop(each.key);
+    }
     const mark = log.marks.get(to);
     const written = await rewind(log, to, { ...deps, witness });
     const name = mark ? await move(log, mark.project) : log.project;
@@ -382,10 +435,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     };
   };
   const act = (log: ChatLog, operation: string, body: Record<string, unknown>) => {
+    // The chat the person or a session acts in: a plan's own where the call names it.
+    const at = threadOf(log, typeof body["thread"] === "string" ? body["thread"] : null);
     switch (operation) {
       case "chat-say":
         return hears(
-          log,
+          at,
           { kind: "message", by: "person", text: body["text"] as string },
           body["text"] as string,
         );
@@ -403,13 +458,13 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         });
       }
       case "chat-call":
-        return turns.step(log.project, String(body["tool"]), named(body), () =>
-          session.call(log, body),
-        );
+        return turns.step(at.key, String(body["tool"]), named(body), () => session.call(at, body));
       case "chat-checks":
         return checks.held(log).then((held) => ({
           checks: calls(log, "check"),
-          running: checks.running(log.project),
+          running: everyThread(log).flatMap((thread) =>
+            checks.running(threadKey(log.project, thread)),
+          ),
           waiting: waitingRecords(log.events, held),
           waitingParts: waitingParts(log.events),
         }));
@@ -418,8 +473,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       case "chat-rename":
         return rename(log, (body["name"] as string).trim());
       case "chat-stop":
-        checks.drop(log.project);
-        if (turns.halt(log)) log.put({ kind: "call", by: "person", tool: "stop" });
+        checks.drop(at.key);
+        if (turns.halt(at)) at.put({ kind: "call", by: "person", tool: "stop" });
         return Promise.resolve({});
       case "chat-origin":
         return Promise.resolve(origin(log, body["task"] as string));
@@ -431,14 +486,15 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         return Promise.resolve(historyOf(log.events, deps.seeders.has(log.project)));
       case "chat-undo":
         return undo(log, body["entry"] as string);
-      // A plan she starts is worked out by the session, in a turn that starts at once. The chat
-      // can go back to before it.
+      // A plan she starts is worked out in a chat of its own, by a session of its own that starts
+      // at once where nothing holds the plan back. The project's chat can go back to before it.
       case "chat-part-plan": {
+        const own = threadOf(log, String(body["part"]));
         const seeder = deps.seeders.get(log.project);
         const before = seeder ? deps.rows.take(log.project) : null;
         return (
           before?.then(async (rows) => {
-            const made = await roadmapAct(log, seeder, operation, body);
+            const made = await roadmapAct(own, seeder, operation, body);
             const noted = log.events.at(-1);
             if (noted)
               log.marks.set(noted.id, {
@@ -446,25 +502,27 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
                 project: log.project,
                 label: deps.label(log.project) ?? null,
               });
-            if (deps.runTurn) turns.start(log, "");
+            advance(log);
             return made;
-          }) ?? roadmapAct(log, seeder, operation, body)
+          }) ?? roadmapAct(own, seeder, operation, body)
         );
       }
-      // Resuming a part's planning and overturning a decision are answered by a turn.
-      case "chat-run-resume":
-        return hears(
-          log,
-          { kind: "call", by: "person", tool: "run-resume", part: String(body["part"]) },
-          "",
-        );
+      // Resuming a part's planning starts what waited in its chats, and overturning a decision
+      // is answered by a turn in the chat of the plan it is in.
+      case "chat-run-resume": {
+        const part = String(body["part"]);
+        threadOf(log, part).put({ kind: "call", by: "person", tool: "run-resume", part });
+        for (const thread of log.threads.keys()) tried.delete(threadKey(log.project, thread));
+        advance(log);
+        return Promise.resolve({});
+      }
       case "chat-overturn": {
         const decision = planningOf(log.events).decisions.find(
           (each) => each.id === body["decision"] && !each.overturned,
         );
         if (!decision) throw new Error("This decision is no longer there. Reload the page.");
         return hears(
-          log,
+          threadOf(log, decision.of),
           { kind: "call", by: "person", tool: "overturn", decision: decision.id },
           "",
         );
@@ -481,6 +539,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     }
   };
 
+  // The chats whose running turn an operation of the person would cut across: that of the
+  // proposal she answers, those of the points she answers, and otherwise every one.
+  const concerned = (log: ChatLog, operation: string, body: Record<string, unknown>) => {
+    const threadOfEvent = (id: unknown) =>
+      log.events.find((event) => event.id === id)?.thread ?? null;
+    if (operation === "chat-act") return [threadOfEvent(body["item"])];
+    if (operation === "chat-respond")
+      return (body["answers"] as Answer[]).map((answer) => threadOfEvent(answer.point));
+    return everyThread(log);
+  };
+
   return {
     // The desk's answer to one of its operations, or undefined for any other.
     answer(operation: string, body: Record<string, unknown>): Promise<unknown> | undefined {
@@ -493,7 +562,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
             ? view(log)
             : { ...view(log), movedFrom: body["project"] as string },
         );
-      const why = notYet(log.events, turns.status(log.project) !== undefined, operation, body);
+      const why = notYet(
+        log.events,
+        working(log, concerned(log, operation, body)),
+        operation,
+        body,
+      );
       if (why !== null) return Promise.reject(new Error(why));
       return act(log, operation, body)?.finally(() => touched(log.project));
     },
@@ -501,7 +575,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     notYet(operation: string, body: Record<string, unknown>): string | null {
       const log = logs.get(body["project"] as string);
       if (!log) return null;
-      return notYet(log.events, turns.status(log.project) !== undefined, operation, body);
+      return notYet(log.events, working(log, concerned(log, operation, body)), operation, body);
     },
     witness,
     touched,
@@ -530,6 +604,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
             kind: "proposal",
             project: log.project,
             proposal: proposal.id,
+            thread: proposal.thread ?? null,
             question: `The ${proposal.title.charAt(0).toLowerCase()}${proposal.title.slice(1)} waits for you`,
             options: [],
             about: null,

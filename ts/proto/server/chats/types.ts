@@ -1,4 +1,4 @@
-import type { MustWait } from "../../shared/planCalls.ts";
+import type { MustWait, Need } from "../../shared/planCalls.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Progress } from "./progress.ts";
@@ -10,6 +10,8 @@ interface Placed {
   readonly id: string;
   readonly at: string;
   readonly by: "person" | "session";
+  // The plan whose own chat the event is in; absent in the project's chat.
+  readonly thread?: string;
 }
 // The operation a proposal would run on her yes.
 export type Proposable = "project-rename" | "task-new" | "roadmap" | "plan" | "contract" | "shape";
@@ -191,6 +193,8 @@ type Call =
       readonly points?: readonly string[];
       // Records that stay in their own part and belong to this one as well.
       readonly shared?: readonly string[];
+      // The parts it needs something of, each with what it needs.
+      readonly needs?: readonly Need[];
     }
   // The session took back parts it named, before the person's go, to name them again.
   | { readonly tool: "parts-withdraw"; readonly parts: readonly string[] }
@@ -201,6 +205,7 @@ type Call =
       readonly name?: string;
       readonly text?: string;
       readonly mock?: boolean;
+      readonly needs?: readonly Need[];
     }
   // Records and open points of the chat were put into a part, or out of every part.
   | { readonly tool: "place"; readonly items: readonly string[]; readonly part: string | null }
@@ -260,6 +265,8 @@ export interface Chat {
   // The turn that runs, where one does.
   readonly turn?: Progress | undefined;
   readonly events: readonly ChatEvent[];
+  // What the session of each plan's own chat is doing, where a turn runs in it.
+  readonly threads: Readonly<Record<string, { status: string; turn?: Progress | undefined }>>;
   // The events she had on her screen.
   readonly seen: readonly string[];
   // The person's messages and sets of answers that the chat can go back to.

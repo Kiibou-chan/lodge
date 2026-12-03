@@ -50,3 +50,18 @@ export function askedNow(events: Events): readonly Asked[] {
   const waiting = new Set(waitingPoints(events).map((point) => point.id));
   return openPoints(events).filter((point) => !waiting.has(point.id));
 }
+
+// The chat a point is asked and answered in: the plan's own where it was asked there, the chat of
+// its part's plan where it waited for that plan and the plan was started, and otherwise the
+// project's, which is null. The page reads the same from the same list (web/screens/chat/view.ts).
+export function chatOf(log: { readonly events: Events }, point: Asked): string | null {
+  if (point.thread !== undefined) return point.thread;
+  const part = standing(log).ofPoint.get(point.id);
+  const planned = log.events.some(
+    (event) => event.kind === "call" && event.tool === "part-plan" && event.part === part,
+  );
+  return point.later === true && part !== undefined && planned ? part : null;
+}
+// The open points asked now in a plan's own chat.
+export const askedIn = (log: { readonly events: Events }, plan: { readonly of: string }) =>
+  askedNow(log.events).filter((point) => chatOf(log, point) === plan.of);

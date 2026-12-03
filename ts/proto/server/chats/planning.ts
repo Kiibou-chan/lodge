@@ -3,15 +3,14 @@ import {
   planningOf,
   planOn,
   plansOf,
-  ringWith,
   type StepNote,
   stepsOf,
 } from "../../shared/plans.ts";
 import type { Seeder } from "../seed/agent.ts";
 import type { ChatLog } from "./log.ts";
-import { askedNow } from "./points.ts";
+import { needsIn } from "./needs.ts";
+import { askedIn } from "./points.ts";
 import { partOf, recordsOf } from "./roadmap.ts";
-import { standing } from "./standing.ts";
 
 type Body = Readonly<Record<string, unknown>>;
 const call = { kind: "call", by: "session" } as const;
@@ -63,19 +62,6 @@ function recordsIn(log: ChatLog, plan: Plan, named: readonly string[]) {
     );
   return named;
 }
-// The steps a step comes after, or a refusal: each exists, and none comes after this one.
-function afterIn(log: ChatLog, named: readonly string[], step: string | null) {
-  const plans = plansOf(log.events);
-  const all = stepsOf(plans);
-  const unknown = named.filter((id) => !all.has(id));
-  if (unknown.length > 0)
-    throw new Error(
-      `no step ${unknown.join(", ")}: "after" names steps by their IDs, of this plan or of another part's; the steps so far are ${[...all.keys()].join(", ") || "none"}`,
-    );
-  if (step !== null && ringWith(plans, step, named))
-    throw new Error("these steps would come after each other in a ring: leave one of them out");
-  return named;
-}
 // A step of this chat that has no go yet, or a refusal.
 function draftOf(log: ChatLog, id: unknown) {
   const plans = plansOf(log.events);
@@ -108,7 +94,7 @@ export function planCall(log: ChatLog, body: Body): unknown {
         text: textOf(body, "text"),
         shows: sub ? "" : textOf(body, "shows"),
         records: recordsIn(log, plan, textsOf(body, "records")),
-        after: afterIn(log, textsOf(body, "after"), null),
+        needs: needsIn(log, body["needs"], null, "row"),
         ...(body["look"] === true ? { look: true } : {}),
       });
       return { step: made.id };
@@ -122,14 +108,14 @@ export function planCall(log: ChatLog, body: Body): unknown {
         ...(body["records"] !== undefined
           ? { records: recordsIn(log, plan, textsOf(body, "records")) }
           : {}),
-        ...(body["after"] !== undefined
-          ? { after: afterIn(log, textsOf(body, "after"), step.id) }
+        ...(body["needs"] !== undefined
+          ? { needs: needsIn(log, body["needs"], step.id, "row") }
           : {}),
         ...(typeof body["look"] === "boolean" ? { look: body["look"] } : {}),
       };
       if (Object.keys(how).length === 0)
         throw new Error(
-          'step-edit changes "name", "text", "shows", "records", "after", or "look": give at least one',
+          'step-edit changes "name", "text", "shows", "records", "needs", or "look": give at least one',
         );
       return { id: log.put({ ...call, tool: "step-edit", step: step.id, ...how }).id };
     }
@@ -150,11 +136,7 @@ export function planTooEarly(log: ChatLog, plan: Plan, leaves: readonly string[]
   const fresh = plan.steps.filter((step) => step.state === "draft");
   if (fresh.length === 0)
     return "no row of this plan waits for a go: name its steps and subparts with step first";
-  const { ofPoint } = standing(log);
-  // A point of no part may be about this plan as well.
-  const open = askedNow(log.events).filter(
-    (point) => (ofPoint.get(point.id) ?? plan.part) === plan.part,
-  );
+  const open = askedIn(log, plan);
   if (open.length > 0) {
     const one = open.length === 1;
     return `${open.map((each) => each.id).join(", ")} ${one ? "is" : "are"} asked now and not settled, and ${one ? "its answer" : "their answers"} could change the rows: propose the plan in a turn after ${one ? "it is" : "they are"} settled, and end this turn without it`;

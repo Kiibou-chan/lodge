@@ -167,7 +167,7 @@ export function turnChecks(
   // Waits for every check, confirms the records that came out clean, and answers what stands.
   const settled = async (log: ChatLog, seeder: Seeder): Promise<readonly Standing[]> => {
     const standing: Standing[] = [];
-    for (const run of runsOf(log.project)) {
+    for (const run of runsOf(log.key)) {
       const found = await run.verdict;
       if (takenBack(log.events, run)) continue;
       if (found.outcome !== "clean")
@@ -183,13 +183,13 @@ export function turnChecks(
   };
   // Checks a reply against the person's questions, once for each text.
   const reply = (log: ChatLog, text: string) => {
-    const runs = runsOf(log.project);
+    const runs = runsOf(log.key);
     const { said, made } = sinceReply(log.events);
     if (!checkers || runs.some((run) => run.of === "reply" && run.about === text)) return;
     const earlier = runs.findIndex((run) => run.of === "reply");
     if (earlier >= 0) runs.splice(earlier, 1);
     if (said.some((each) => each.includes("?")))
-      begin(log.project, {
+      begin(log.key, {
         of: "reply",
         about: text,
         title: "",
@@ -206,7 +206,7 @@ export function turnChecks(
       words: string,
     ) {
       if (!checkers) return;
-      begin(log.project, {
+      begin(log.key, {
         of: "record",
         about: record,
         title: asked.title,
@@ -219,7 +219,7 @@ export function turnChecks(
     },
     assumed(log: ChatLog, record: string, asked: AssumedAsked) {
       if (!checkers) return;
-      begin(log.project, {
+      begin(log.key, {
         of: "assumed",
         about: record,
         title: asked.title,
@@ -228,7 +228,7 @@ export function turnChecks(
     },
     entries(log: ChatLog, record: string, title: string, asked: EntriesAsked) {
       if (!checkers) return;
-      begin(log.project, {
+      begin(log.key, {
         of: "entries",
         about: record,
         title,
@@ -237,7 +237,7 @@ export function turnChecks(
     },
     merged(log: ChatLog, record: string, asked: MergedAsked, quote: string | undefined) {
       if (!checkers) return;
-      begin(log.project, {
+      begin(log.key, {
         of: "merged",
         about: record,
         title: asked.merged.title,
@@ -247,7 +247,7 @@ export function turnChecks(
     },
     point(log: ChatLog, point: string, asked: PointAsked) {
       if (!checkers) return;
-      begin(log.project, {
+      begin(log.key, {
         of: "point",
         about: point,
         title: asked.text,
@@ -264,7 +264,7 @@ export function turnChecks(
     async close(log: ChatLog, seeder: Seeder, text: string | null) {
       if (text !== null) reply(log, text);
       const standing = await settled(log, seeder);
-      running.delete(log.project);
+      running.delete(log.key);
       return () => {
         // A check of the session's own record that could not be run says nothing about it.
         const kept = standing.filter(
@@ -297,7 +297,7 @@ export function turnChecks(
     // every check has ended.
     async held(log: ChatLog, seeder?: Seeder) {
       if (seeder) await settled(log, seeder);
-      return runsOf(log.project).flatMap(({ of, about, title, found }) =>
+      return runsOf(log.key).flatMap(({ of, about, title, found }) =>
         found && holds(found) && (of === "record" || of === "merged")
           ? [{ record: about, title, findings: found.findings.map((each) => each.text) }]
           : [],
