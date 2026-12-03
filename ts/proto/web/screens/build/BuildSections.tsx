@@ -29,7 +29,10 @@ interface Props {
   readonly plan: Plan | null;
   readonly plans: readonly Plan[];
   readonly step: Step | undefined;
+  // Whether the step waits for the author's look on this build.
+  readonly look: boolean;
   readonly onChanged: () => void;
+  readonly onSent: () => void;
 }
 
 interface Part {
@@ -83,7 +86,16 @@ function NothingYet({ parts }: { readonly parts: readonly Part[] }) {
 
 // The build's page under its head: what waits or runs and the result, then the build laid out
 // against its plan with the parts read together side by side, and how it went to read.
-export function BuildSections({ project, view, plan, plans, step, onChanged }: Props) {
+export function BuildSections({
+  project,
+  view,
+  plan,
+  plans,
+  step,
+  look,
+  onChanged,
+  onSent,
+}: Props) {
   const running = view.outcome === "running";
   const changes = useLoad(
     () => (view.ended === null ? Promise.resolve([]) : readChanges(project, view.step.id)),
@@ -130,7 +142,7 @@ export function BuildSections({ project, view, plan, plans, step, onChanged }: P
   );
   return (
     <>
-      <WaitBox project={project} view={view} onChanged={onChanged} />
+      <WaitBox project={project} view={view} look={look} onChanged={onChanged} onSent={onSent} />
       {running && how}
       <ResultCard project={project} view={view} onChanged={onChanged} />
       {plan && (

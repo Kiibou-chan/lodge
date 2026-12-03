@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { Link } from "wouter-preact";
+import { Link, useLocation } from "wouter-preact";
 import type { BuildView } from "../../../shared/build.ts";
 import { planningOf, planOn, stepsOf } from "../../../shared/plans.ts";
 import { readBuild } from "../../api/buildPage.ts";
@@ -13,7 +13,9 @@ import { usePolled } from "../../parts/useLoad.ts";
 import { labelOf } from "../../state/marks.ts";
 import { BuilderChat, BuilderState } from "./BuilderChat.tsx";
 import { BuildSections } from "./BuildSections.tsx";
-import { BUILD_WORDS, took } from "./words.ts";
+import { latestBuild, waitsForLook } from "./latest.ts";
+import { OlderBuild } from "./OlderBuild.tsx";
+import { BUILD_WORDS, buildPath, took } from "./words.ts";
 
 const EVERY_MS = 2000;
 interface Props {
@@ -48,7 +50,7 @@ function Head({ project, view }: { readonly project: string; readonly view: Buil
 
 // One build of a step, with the chat to its builders as a column beside it. While the builder
 // runs the page follows it.
-export function BuildScreen({ project, step, run }: Props) {
+function BuildRun({ project, step, run }: Props) {
   const [ended, setEnded] = useState(false);
   const loaded = usePolled(
     () => readBuild(project, run),
@@ -63,17 +65,28 @@ export function BuildScreen({ project, step, run }: Props) {
     setEnded(view !== null && view.outcome !== "running");
   }, [view?.outcome]);
   const events = chat.data?.project === project ? chat.data.events : null;
-  const plans = useMemo(() => (events ? planningOf(events).plans : []), [events]);
+  const planning = useMemo(() => (events ? planningOf(events) : null), [events]);
+  const plans = planning?.plans ?? [];
+  const current = stepsOf(plans).get(step);
+  const latest = current ? latestBuild(current) : null;
+  // After a send-back from the box, the page moves on to the build it starts.
+  const [following, setFollowing] = useState(false);
+  const [, navigate] = useLocation();
+  useEffect(() => {
+    if (following && latest !== null && latest !== run)
+      navigate(buildPath(project, step, latest), { replace: true });
+  }, [following, latest, run]);
   if (loaded.error && !view) return <Failure of={loaded} page />;
   if (!view || (!events && !chat.error)) return null;
-  const current = stepsOf(plans).get(step);
   const plan = current ? planOn(plans, current.under) : undefined;
+  const older = latest !== null && latest !== run;
   const changed = () => {
     loaded.reload();
     chat.reload();
   };
   const page = (
     <article class="screen build-page">
+      {older && <OlderBuild href={buildPath(project, step, latest)} />}
       <Head project={project} view={view} />
       <BuildSections
         project={project}
@@ -81,7 +94,11 @@ export function BuildScreen({ project, step, run }: Props) {
         plan={plan ?? null}
         plans={plans}
         step={current}
+        look={
+          !older && planning !== null && current !== undefined && waitsForLook(planning, current)
+        }
         onChanged={changed}
+        onSent={() => setFollowing(true)}
       />
     </article>
   );
@@ -101,3 +118,6 @@ export function BuildScreen({ project, step, run }: Props) {
     </Memory>
   );
 }
+
+// Each build has a page of its own: moving to another build starts it afresh.
+export const BuildScreen = (props: Props) => <BuildRun key={props.run} {...props} />;

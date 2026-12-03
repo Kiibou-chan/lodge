@@ -10,12 +10,17 @@ import { Memory } from "../../parts/Memory.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { BUILD_BOX, waitingAt } from "./boxPlaces.ts";
+import { LookAccept } from "./LookAccept.tsx";
 import { CHECK_WORDS, reportBody } from "./words.ts";
 
 interface Props {
   readonly project: string;
   readonly view: BuildView;
+  // Whether the step waits for the author's look on this build.
+  readonly look: boolean;
   readonly onChanged: () => void;
+  // Called once something sent from the box starts a new build of the step.
+  readonly onSent: () => void;
 }
 
 // A judge's finding beside the plain check it pulls against; lodge rules on neither.
@@ -49,6 +54,7 @@ function WaitingItem({
   item,
   clash,
   onChanged,
+  onSent,
 }: {
   readonly project: string;
   readonly run: string;
@@ -56,6 +62,7 @@ function WaitingItem({
   // The plain check the finding pulls against, where it does.
   readonly clash: Clash | undefined;
   readonly onChanged: () => void;
+  readonly onSent: () => void;
 }) {
   const action = useAction("Your answer was not sent");
   const done = (sent: Promise<unknown>) => sent.then(onChanged);
@@ -117,7 +124,7 @@ function WaitingItem({
               label="What the builder should change"
               submit="Send back"
               action={action}
-              onSubmit={(text) => done(sendItem(project, run, item.id, text))}
+              onSubmit={(text) => done(sendItem(project, run, item.id, text)).then(onSent)}
             />
           </Fold>
         </div>
@@ -128,7 +135,7 @@ function WaitingItem({
 }
 
 // The one box at the top: what the builder is doing, or what waits for the author.
-export function WaitBox({ project, view, onChanged }: Props) {
+export function WaitBox({ project, view, look, onChanged, onSent }: Props) {
   const stopping = useAction("The builder was not stopped");
   const answering = useAction("Your answer was not sent");
   const refs = useChatRefs();
@@ -163,32 +170,47 @@ export function WaitBox({ project, view, onChanged }: Props) {
               await sendBack(project, view.step.id, withRefs(refs?.refs ?? [], text));
               refs?.clear();
               onChanged();
+              onSent();
             }}
           />
         </Memory>
         <Failure of={answering} />
       </section>
     );
-  if (view.waiting.length === 0) return null;
+  const waiting = view.waiting.length;
+  if (waiting === 0 && !look) return null;
   return (
     <section class="build-box" id={BUILD_BOX} data-tone="question">
       <h2>
-        {view.waiting.length === 1
-          ? "1 thing waits for you"
-          : `${view.waiting.length} things wait for you`}
+        {waiting === 0
+          ? "The step waits for your look"
+          : waiting === 1
+            ? "1 thing waits for you"
+            : `${waiting} things wait for you`}
       </h2>
-      <ul>
-        {view.waiting.map((item) => (
-          <WaitingItem
-            key={item.id}
-            project={project}
-            run={view.run}
-            item={item}
-            clash={view.clashes.find((each) => each.judged.id === item.id)}
-            onChanged={onChanged}
-          />
-        ))}
-      </ul>
+      {waiting > 0 && (
+        <ul>
+          {view.waiting.map((item) => (
+            <WaitingItem
+              key={item.id}
+              project={project}
+              run={view.run}
+              item={item}
+              clash={view.clashes.find((each) => each.judged.id === item.id)}
+              onChanged={onChanged}
+              onSent={onSent}
+            />
+          ))}
+        </ul>
+      )}
+      {look && (
+        <LookAccept
+          project={project}
+          step={view.step.id}
+          below={waiting > 0}
+          onChanged={onChanged}
+        />
+      )}
     </section>
   );
 }
