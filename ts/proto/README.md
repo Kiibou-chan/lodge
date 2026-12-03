@@ -997,6 +997,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-03 13:57, on where planning happens, once it was built: "Ah, planning then goes back to the normal chat, I would have expected a separate chat for it as I would expect different planning steps to also be able to happen simultaneously."
+  Not built: the planning of every part runs as turns of the project's one chat, one turn at a time.
 - 2026-12-03 13:00 to 13:24, on planning a part, before anything of it was built:
   - On levels: "We established earlier that plans can live at different levels. For bigger projects a plan for a part might split it into subparts first which get their own individual plans on the detail level. For smaller parts they can be planned for implementation directly."
     Asked how deep (LEVEL-1), she took any depth.
