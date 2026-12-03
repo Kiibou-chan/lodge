@@ -46,6 +46,7 @@ export function runDesk(deps: Deps) {
     return { runs, names: Object.fromEntries(places.names) };
   };
   return {
+    read,
     note,
     // Starts a turn of a chat's session through `start`, and notes it once its process ends with
     // what its stream's end said it cost.

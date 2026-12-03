@@ -234,3 +234,15 @@ export async function changesOf(folder: string, commit: string) {
     });
   return { files, diff: await git(folder, "show", "--format=", "--no-color", commit) };
 }
+
+// The unified diff from one commit to another, of the files named; null where git cannot read
+// either commit, as after a discarded run's commits were removed.
+export async function diffBetween(
+  folder: string,
+  from: string,
+  to: string,
+  files: readonly string[],
+): Promise<string | null> {
+  const ran = await run(folder, ["diff", "--no-color", from, to, "--", ...files]);
+  return ran.code === 0 ? ran.out : null;
+}

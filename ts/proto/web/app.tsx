@@ -66,6 +66,9 @@ export function App() {
               <Route path="/log">
                 <LogScreen project={scope} />
               </Route>
+              <Route path="/runs/step/:step">
+                {(params) => <RunsScreen project={scope} step={params.step} />}
+              </Route>
               <Route path="/runs">
                 <RunsScreen project={scope} />
               </Route>
@@ -90,6 +93,9 @@ export function App() {
             {(params) => <BoardScreen project={params.project} task={params.task} />}
           </Route>
           <Route path="/log/:project?">{(params) => <LogScreen project={params.project} />}</Route>
+          <Route path="/runs/:project/step/:step">
+            {(params) => <RunsScreen project={params.project} step={params.step} />}
+          </Route>
           <Route path="/runs/:project?">
             {(params) => <RunsScreen project={params.project} />}
           </Route>

@@ -27,6 +27,7 @@ import { optionKeep } from "./options/keep.ts";
 import { preferenceDesk } from "./preferences/desk.ts";
 import { preferenceKeep } from "./preferences/keep.ts";
 import { questionRuleDesk } from "./questions/rule.ts";
+import { compareDesk } from "./runs/compare.ts";
 import { runDesk } from "./runs/desk.ts";
 import { runKeep } from "./runs/keep.ts";
 import { sampleDesk } from "./samples.ts";
@@ -227,6 +228,12 @@ const builds = buildDesk({
   ran: (project, step) => settings.ranWith("building", { project, row: step.id }),
   pages,
 });
+const compares = compareDesk({
+  events: chats.events,
+  journal,
+  folder: folders.folderOf,
+  read: runs.read,
+});
 const questionRules = questionRuleDesk({ events: chats.events, keepAsRule: undefined });
 for (const project of chats.projects()) builds.settle(project);
 const takeBacks = takeBackDesk({
@@ -321,6 +328,7 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await takeBacks.answer(operation, body)) ??
     (await pages.answer(operation, body)) ??
     (await runs.answer(operation, body)) ??
+    (await compares.answer(operation, body)) ??
     (await codeRules.answer(operation, body)) ??
     (await chats.answer(operation, body)) ??
     (await decisions.answer(operation, body)) ??

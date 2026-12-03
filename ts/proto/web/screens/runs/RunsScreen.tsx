@@ -7,6 +7,7 @@ import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
+import { CompareView } from "./CompareView.tsx";
 import { CostView } from "./CostView.tsx";
 import { runsPath } from "./paths.ts";
 
@@ -19,9 +20,11 @@ function Costs({ project }: { readonly project: string }) {
 
 interface Props {
   readonly project: string | undefined;
+  // The step whose builds stand beside each other; the whole project's cost without one.
+  readonly step?: string | undefined;
 }
-// What a project's runs ran with and cost.
-export function RunsScreen({ project }: Props) {
+// What a project's runs ran with and cost, and the builds of one step beside each other.
+export function RunsScreen({ project, step }: Props) {
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);
   const scope = useScope();
@@ -33,7 +36,7 @@ export function RunsScreen({ project }: Props) {
       <header class="screen-head">
         <h1>Runs</h1>
       </header>
-      {!scope && (
+      {!scope && step === undefined && (
         <div class="board-tools">
           <ProjectChips
             projects={projects.data ?? []}
@@ -43,7 +46,11 @@ export function RunsScreen({ project }: Props) {
         </div>
       )}
       <Memory key={project} at={`runs/${project}`}>
-        <Costs project={project} />
+        {step === undefined ? (
+          <Costs project={project} />
+        ) : (
+          <CompareView project={project} step={step} />
+        )}
       </Memory>
     </section>
   );
