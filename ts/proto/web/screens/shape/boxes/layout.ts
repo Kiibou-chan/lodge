@@ -1,13 +1,9 @@
 // Lays out cards with a head and rows, and lines from a row or a head to another, through the
 // shared elkjs layout: each card is a node whose head and rows are its children, each with a port
-// on either side, so that a line starts and ends at its row.
-import {
-  type EdgeRoute,
-  layOut as elkLayOut,
-  type LayoutEdge,
-  type LayoutNode,
-  type Point,
-} from "../../../parts/layout/elk.ts";
+// on either side, so that a line starts and ends at its row. Lines that end at the same place
+// from the same side run as one trunk from a junction beside the nearest of their starts.
+import { layOut as elkLayOut, type LayoutEdge, type LayoutNode } from "../../../parts/layout/elk.ts";
+import { curveThrough, loopOf } from "../../../parts/layout/curves.ts";
 
 export interface Box {
   readonly id: string;
@@ -28,15 +24,24 @@ export interface Link {
   readonly from: End;
   readonly to: End;
 }
+// One drawn stroke: a whole line, a trunk that several lines share, or one line's branch to its
+// trunk. `head` says which end of the path is at the end of the lines it stands for, and `tail`
+// which end is at their start; null where that end is a junction.
+export interface Stroke {
+  readonly id: string;
+  readonly d: string;
+  readonly links: readonly string[];
+  readonly head: "start" | "end" | null;
+  readonly tail: "start" | "end" | null;
+}
 export interface Laid {
   readonly width: number;
   readonly height: number;
   readonly at: ReadonlyMap<string, { readonly x: number; readonly y: number }>;
-  // Each line as an SVG path.
-  readonly paths: ReadonlyMap<string, string>;
+  readonly strokes: readonly Stroke[];
 }
 
-// How far a line between two rows of one box reaches out to its left, at most.
+// How far a line between two rows of one column reaches out to its side, at most.
 const SIDE = 24;
 
 const partId = (end: End) => `${end.box}|${end.row ?? "head"}`;
@@ -53,97 +58,124 @@ function part(end: End, width: number, height: number): LayoutNode {
     ],
   };
 }
-// A box without rows is one node, which keeps its head's ports.
+// A box without rows is one node, which keeps its head's ports. Boxes stand in the even columns
+// of the layout, junctions in the odd ones between them.
 function nodeOf(box: Box): LayoutNode {
   const head = part({ box: box.id, row: null }, box.width, box.head);
-  if (box.rows.length === 0) return { ...head, id: box.id, column: box.column };
+  if (box.rows.length === 0) return { ...head, id: box.id, column: box.column * 2 };
   return {
     id: box.id,
     width: box.width,
     height: 0,
-    column: box.column,
+    column: box.column * 2,
     children: [
       head,
       ...box.rows.map((height, row) => part({ box: box.id, row }, box.width, height)),
     ],
   };
 }
-const f = (n: number) => n.toFixed(1);
-const at = (point: Point) => `${f(point.x)} ${f(point.y)}`;
-// A smooth curve through the points of a route (Catmull-Rom, as cubic curves).
-function through(points: readonly Point[]): string {
-  const kept = points.filter(
-    (point, index) =>
-      index === 0 || point.x !== points[index - 1]?.x || point.y !== points[index - 1]?.y,
-  );
-  const first = kept[0];
-  if (!first) return "";
-  let d = `M ${at(first)}`;
-  for (let index = 1; index < kept.length; index += 1) {
-    const [a, b, c, e] = [
-      kept[index - 2] ?? kept[index - 1],
-      kept[index - 1],
-      kept[index],
-      kept[index + 1] ?? kept[index],
-    ];
-    if (!a || !b || !c || !e) continue;
-    const one = { x: b.x + (c.x - a.x) / 6, y: b.y + (c.y - a.y) / 6 };
-    const two = { x: c.x - (e.x - b.x) / 6, y: c.y - (e.y - b.y) / 6 };
-    d += ` C ${at(one)}, ${at(two)}, ${at(c)}`;
+
+interface Plan {
+  readonly nodes: LayoutNode[];
+  readonly edges: LayoutEdge[];
+  readonly strokes: Omit<Stroke, "d">[];
+}
+
+// The edges to give elkjs for the lines between columns. A line to a box further left is given
+// turned round, from the right of its end to the left of its start, so that it runs between the
+// columns instead of round the whole drawing.
+function planOf(boxes: readonly Box[], links: readonly Link[]): Plan {
+  const column = new Map(boxes.map((box) => [box.id, box.column]));
+  const col = (end: End) => column.get(end.box) ?? 0;
+  const groups = new Map<string, Link[]>();
+  for (const link of links) {
+    if (col(link.from) === col(link.to)) continue;
+    const key = `${partId(link.to)}|${col(link.to) < col(link.from) ? "back" : "on"}`;
+    groups.set(key, [...(groups.get(key) ?? []), link]);
   }
-  return d;
+  const plan: Plan = { nodes: boxes.map(nodeOf), edges: [], strokes: [] };
+  for (const [key, group] of groups) {
+    const first = group[0];
+    if (!first) continue;
+    const back = col(first.to) < col(first.from);
+    if (group.length === 1) {
+      plan.edges.push(
+        back
+          ? { id: first.id, from: portId(first.to, "east"), to: portId(first.from, "west") }
+          : { id: first.id, from: portId(first.from, "east"), to: portId(first.to, "west") },
+      );
+      plan.strokes.push({
+        id: first.id,
+        links: [first.id],
+        head: back ? "start" : "end",
+        tail: back ? "end" : "start",
+      });
+      continue;
+    }
+    const starts = group.map((link) => col(link.from));
+    const junction = `junction|${key}`;
+    const nearest = back ? Math.min(...starts) * 2 - 1 : Math.max(...starts) * 2 + 1;
+    plan.nodes.push({ id: junction, width: 1, height: 1, column: nearest });
+    const trunk = `trunk|${key}`;
+    plan.edges.push(
+      back
+        ? { id: trunk, from: portId(first.to, "east"), to: junction }
+        : { id: trunk, from: junction, to: portId(first.to, "west") },
+    );
+    plan.strokes.push({
+      id: trunk,
+      links: group.map((link) => link.id),
+      head: back ? "start" : "end",
+      tail: null,
+    });
+    for (const link of group) {
+      plan.edges.push(
+        back
+          ? { id: link.id, from: junction, to: portId(link.from, "west") }
+          : { id: link.id, from: portId(link.from, "east"), to: junction },
+      );
+      plan.strokes.push({
+        id: link.id,
+        links: [link.id],
+        head: null,
+        tail: back ? "end" : "start",
+      });
+    }
+  }
+  return plan;
 }
 
-// A route as an SVG path: elkjs's spline routes come as cubic curves, their bends in threes; any
-// other route is drawn as a smooth curve through its points.
-function pathOf(routes: readonly EdgeRoute[]): string {
-  return routes
-    .map((route) => {
-      const points = [...route.bends, route.end];
-      if (points.length % 3 !== 0) return through([route.start, ...points]);
-      let d = `M ${at(route.start)}`;
-      for (let index = 0; index < points.length; index += 3)
-        d += ` C ${points
-          .slice(index, index + 3)
-          .map(at)
-          .join(", ")}`;
-      return d;
-    })
-    .join(" ");
-}
-
-// A line between two rows of one box, as a bracket on the box's left side.
-function bracketOf(top: number, bottom: number, x: number): string {
-  const out = Math.min(SIDE, 8 + Math.abs(bottom - top) / 6);
-  return `M ${f(x)} ${f(top)} C ${f(x - out)} ${f(top)}, ${f(x - out)} ${f(bottom)}, ${f(x)} ${f(bottom)}`;
-}
-
-// Lays out the boxes in their columns. A line to a box further left is given to elkjs turned
-// round, from the right of its end to the left of its start, so that it runs between the columns
-// instead of round the whole drawing; the lines carry no arrows, so it reads the same. A line
-// between two rows of one box is a bracket.
+// Lays out the boxes in their columns. A line between two rows of one column is a loop on the
+// left side of the column, for one box, or on its right, between two boxes.
 export async function layOut(boxes: readonly Box[], links: readonly Link[]): Promise<Laid> {
-  const byId = new Map(boxes.map((box) => [box.id, box]));
-  const back = (link: Link) =>
-    (byId.get(link.to.box)?.column ?? 0) < (byId.get(link.from.box)?.column ?? 0);
-  const across = links.filter((link) => link.from.box !== link.to.box);
-  const edges: LayoutEdge[] = across.map((link) =>
-    back(link)
-      ? { id: link.id, from: portId(link.to, "east"), to: portId(link.from, "west") }
-      : { id: link.id, from: portId(link.from, "east"), to: portId(link.to, "west") },
-  );
+  const plan = planOf(boxes, links);
   const laid = await elkLayOut({
-    nodes: boxes.map(nodeOf),
-    edges,
-    padding: { top: 12, left: 12 + SIDE, bottom: 12, right: 12 },
+    nodes: plan.nodes,
+    edges: plan.edges,
+    routing: "polyline",
+    padding: { top: 12, left: 12 + SIDE, bottom: 12, right: 12 + SIDE },
   });
   const place = (id: string) => laid.nodes.get(id);
-  const paths = new Map([...laid.edges].map(([id, routes]) => [id, pathOf(routes)]));
+  const strokes: Stroke[] = plan.strokes.map((stroke) => ({
+    ...stroke,
+    d: (laid.edges.get(stroke.id) ?? [])
+      .map((route) => curveThrough([route.start, ...route.bends, route.end]))
+      .join(" "),
+  }));
+  const column = new Map(boxes.map((box) => [box.id, box.column]));
   for (const link of links) {
     const from = place(partId(link.from));
     const to = place(partId(link.to));
-    if (link.from.box === link.to.box && from && to)
-      paths.set(link.id, bracketOf(from.y + from.height / 2, to.y + to.height / 2, from.x));
+    if (!from || !to || column.get(link.from.box) !== column.get(link.to.box)) continue;
+    const same = link.from.box === link.to.box;
+    const x = same ? from.x : Math.max(from.x + from.width, to.x + to.width);
+    strokes.push({
+      id: link.id,
+      links: [link.id],
+      d: loopOf(from.y + from.height / 2, to.y + to.height / 2, x, same ? -SIDE : SIDE),
+      head: "end",
+      tail: "start",
+    });
   }
   return {
     width: laid.width,
@@ -154,6 +186,6 @@ export async function layOut(boxes: readonly Box[], links: readonly Link[]): Pro
         return placed ? [[box.id, { x: placed.x, y: placed.y }] as const] : [];
       }),
     ),
-    paths,
+    strokes,
   };
 }

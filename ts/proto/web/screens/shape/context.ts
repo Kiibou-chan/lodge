@@ -1,7 +1,9 @@
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
 import type { Plan } from "../../../shared/plans.ts";
+import type { ShapeChanges } from "../../../shared/shapeChanges.ts";
 import type { ShapeGraph } from "../../../shared/shapeMap.ts";
+import type { Lit } from "../../../shared/shapePaths.ts";
 
 // What is picked in a shape: one name, or one line between two names.
 export type Pick =
@@ -21,6 +23,10 @@ export interface ShapeState {
   readonly setStep: (step: StepPick) => void;
   // The ID of a name's row in the list.
   readonly rowId: (key: string) => string;
+  // What serves the contract line picked outside the shape, if one is.
+  readonly lit: Lit | null;
+  // What changed since the shape's go, where it changed after one.
+  readonly changes: ShapeChanges | null;
 }
 const Shape = createContext<ShapeState | null>(null);
 export const ShapeProvider = Shape.Provider;
@@ -35,13 +41,13 @@ export function useShape(): ShapeState {
 export const inStep = (step: StepPick, of: string | null) =>
   step === "all" || (step === "none" ? of === null : of === step);
 
-// The names that touch the picked one: what it uses and what uses it.
-export function touching(graph: ShapeGraph, pick: Pick | null): ReadonlySet<string> {
-  if (!pick) return new Set();
-  if (pick.kind === "line") return new Set([pick.from, pick.to]);
-  return new Set(
-    graph.lines.flatMap((line) =>
-      line.from === pick.key ? [line.to] : line.to === pick.key ? [line.from] : [],
-    ),
-  );
+// The names that touch the picked one, what it uses and what uses it, and the names that serve
+// the contract line picked outside the shape.
+export function touching({ graph, pick, lit }: ShapeState): ReadonlySet<string> {
+  const near = new Set(lit?.names);
+  if (pick?.kind === "line") return near.add(pick.from).add(pick.to);
+  for (const line of pick ? graph.lines : [])
+    if (line.from === pick?.key) near.add(line.to);
+    else if (line.to === pick?.key) near.add(line.from);
+  return near;
 }

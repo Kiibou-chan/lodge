@@ -27,24 +27,35 @@ export function unusedData(graph: ShapeGraph): readonly Name[] {
   return dataNames(graph).filter((name) => name.side === "own" && !used.has(name.key));
 }
 
-export type View = "map" | "data" | "paths";
-// The views beside the list that a shape has, and the one that opens first: the data view where
-// most of the shape's names are data, else the map.
+export type View = "subparts" | "map" | "data" | "paths";
+// The views beside the list that a plan has, and the one that opens first, the one with the most
+// to show: the subparts where at least half the rows are subparts, else the data where at least
+// half the shape's names are data, else the paths where the shape has entries, else the map.
 export function viewsOf(
   graph: ShapeGraph,
-  entries: number,
+  plan: Plan,
 ): {
   readonly views: readonly View[];
   readonly first: View | null;
 } {
   const data = dataNames(graph).filter((name) => name.side === "own").length;
   const own = graph.files.reduce((sum, file) => sum + file.names.length, 0);
+  const subparts = plan.steps.filter((step) => step.sub).length;
+  const paths = plan.shape.entries.length > 0 && graph.reported;
   const views: View[] = [
+    ...(subparts > 0 ? ["subparts" as const] : []),
     ...(graph.lines.length >= MAP_AT ? ["map" as const] : []),
     ...(data > 0 ? ["data" as const] : []),
-    ...(entries > 0 && graph.reported ? ["paths" as const] : []),
+    ...(paths ? ["paths" as const] : []),
   ];
-  const first = data * 2 >= own && views.includes("data") ? "data" : (views[0] ?? null);
+  const first =
+    subparts > 0 && subparts * 2 >= plan.steps.length
+      ? "subparts"
+      : data > 0 && data * 2 >= own
+        ? "data"
+        : paths
+          ? "paths"
+          : (views.find((view) => view !== "subparts") ?? views[0] ?? null);
   return { views, first };
 }
 

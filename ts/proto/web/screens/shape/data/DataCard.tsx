@@ -20,7 +20,8 @@ const pillOf = (name: Name) =>
 // One data structure: its name and state, where it is stored, and a row for each field with its
 // type and, under it, what it means.
 export function DataCard({ name, height }: { readonly name: Name; readonly height: number }) {
-  const { graph, pick, setPick } = useShape();
+  const shape = useShape();
+  const { graph, pick, setPick } = shape;
   const picked = pick?.kind === "name" && pick.key === name.key;
   const lines = new Map(
     graph.held
@@ -38,7 +39,7 @@ export function DataCard({ name, height }: { readonly name: Name; readonly heigh
       <div
         class="data-card"
         data-picked={picked || undefined}
-        data-near={touching(graph, pick).has(name.key) || undefined}
+        data-near={touching(shape).has(name.key) || undefined}
       >
         <button
           type="button"

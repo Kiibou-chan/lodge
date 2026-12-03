@@ -15,8 +15,9 @@ function Signature({ name }: { readonly name: Name }) {
 }
 
 function Row({ name, number }: { readonly name: Name; readonly number: number | null }) {
-  const { graph, pick, setPick, rowId } = useShape();
-  const near = touching(graph, pick);
+  const shape = useShape();
+  const { graph, pick, setPick, rowId } = shape;
+  const near = touching(shape);
   const kind = name.kind && KINDS[name.kind];
   const picked = pick?.kind === "name" && pick.key === name.key;
   return (

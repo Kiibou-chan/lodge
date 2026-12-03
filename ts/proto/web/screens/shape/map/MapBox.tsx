@@ -14,8 +14,9 @@ interface FileProps {
 }
 // One file on the map: its path, and a row for each name, or one line with how many it has.
 export function MapFile({ file, width, folded, onToggle }: FileProps) {
-  const { graph, pick, setPick, step } = useShape();
-  const near = touching(graph, pick);
+  const shape = useShape();
+  const { graph, pick, setPick, step } = shape;
+  const near = touching(shape);
   const height = folded ? TALL_HEAD : HEAD + file.names.length * ROW;
   const head = (
     <>
@@ -73,13 +74,14 @@ export function MapFile({ file, width, folded, onToggle }: FileProps) {
 // A name at the edge of the map: a thing of another plan, with whether it is built and a link to
 // that plan's chat, or a thing outside the code.
 export function MapEdge({ name: key, width }: { readonly name: string; readonly width: number }) {
-  const { graph, pick, setPick, project } = useShape();
+  const shape = useShape();
+  const { graph, pick, setPick, project } = shape;
   const name = graph.names.get(key);
   if (!name) return null;
   const picked = pick?.kind === "name" && pick.key === key;
   return (
     <foreignObject width={width} height={TALL_HEAD}>
-      <div class="map-card map-edge" data-near={touching(graph, pick).has(key) || undefined}>
+      <div class="map-card map-edge" data-near={touching(shape).has(key) || undefined}>
         <button
           type="button"
           class="map-row"

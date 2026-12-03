@@ -1,9 +1,9 @@
 // Lays out boxes and the lines between them with elkjs's layered algorithm, from plain data: nodes
 // with sizes, optional ports and children, and edges between nodes or ports. Every position it
 // gives back is from the drawing's top left. elkjs is loaded the first time something is laid out,
-// and runs asynchronously.
-import type Elk from "./elkBundle.js";
-import type { ElkEdge, ElkNode, ElkOptions, ElkPoint } from "./elkBundle.js";
+// and lays out in a worker, which the server serves at /elk-worker.js.
+import type Elk from "./elkApi.js";
+import type { ElkEdge, ElkNode, ElkOptions, ElkPoint } from "./elkApi.js";
 
 interface LayoutPort {
   readonly id: string;
@@ -28,6 +28,8 @@ export interface LayoutEdge {
   // The IDs of a node or a port at each end.
   readonly from: string;
   readonly to: string;
+  // The size of a label to place halfway along the edge.
+  readonly label?: { readonly width: number; readonly height: number };
 }
 export interface LayoutInput {
   readonly nodes: readonly LayoutNode[];
@@ -66,11 +68,14 @@ export interface Layout {
   readonly height: number;
   readonly nodes: ReadonlyMap<string, Placed>;
   readonly edges: ReadonlyMap<string, readonly EdgeRoute[]>;
+  // Where each edge's label is, by the edge's ID.
+  readonly labels: ReadonlyMap<string, Placed>;
 }
 
+const WORKER = "/elk-worker.js";
 let elk: Promise<Elk> | null = null;
 const loaded = () => {
-  elk ??= import("./elkBundle.js").then(({ default: Made }) => new Made());
+  elk ??= import("./elkApi.js").then(({ default: Made }) => new Made({ workerUrl: WORKER }));
   return elk;
 };
 
@@ -142,6 +147,23 @@ function routesOf(edge: ElkEdge, places: ReadonlyMap<string, Placed>): EdgeRoute
   }));
 }
 
+function labelOf(edge: ElkEdge, places: ReadonlyMap<string, Placed>): [string, Placed][] {
+  const label = edge.labels?.[0];
+  if (!label) return [];
+  const by = edge.container ? places.get(edge.container) : undefined;
+  return [
+    [
+      edge.id,
+      {
+        x: (label.x ?? 0) + (by?.x ?? 0),
+        y: (label.y ?? 0) + (by?.y ?? 0),
+        width: label.width ?? 0,
+        height: label.height ?? 0,
+      },
+    ],
+  ];
+}
+
 export async function layOut(input: LayoutInput): Promise<Layout> {
   const vertical = input.direction === "down";
   const pad = input.padding ?? { top: 12, left: 12, bottom: 12, right: 12 };
@@ -157,12 +179,18 @@ export async function layOut(input: LayoutInput): Promise<Layout> {
       "elk.partitioning.activate": String(input.nodes.some((node) => node.column !== undefined)),
       "elk.layered.crossingMinimization.semiInteractive": "true",
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+      "elk.edgeLabels.placement": "CENTER",
       "elk.spacing.nodeNode": String(input.nodeGap ?? 28),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(input.columnGap ?? 72),
       "elk.padding": `[top=${pad.top},left=${pad.left},bottom=${pad.bottom},right=${pad.right}]`,
     },
     children: input.nodes.map((node, index) => elkNode(node, index, vertical)),
-    edges: input.edges.map((edge) => ({ id: edge.id, sources: [edge.from], targets: [edge.to] })),
+    edges: input.edges.map((edge) => ({
+      id: edge.id,
+      sources: [edge.from],
+      targets: [edge.to],
+      ...(edge.label ? { labels: [{ id: `${edge.id}|label`, ...edge.label }] } : {}),
+    })),
   });
   const nodes = new Map<string, Placed>();
   placesOf(graph.children ?? [], { x: 0, y: 0 }, nodes);
@@ -171,5 +199,6 @@ export async function layOut(input: LayoutInput): Promise<Layout> {
     height: graph.height ?? 0,
     nodes,
     edges: new Map((graph.edges ?? []).map((edge) => [edge.id, routesOf(edge, nodes)])),
+    labels: new Map((graph.edges ?? []).flatMap((edge) => labelOf(edge, nodes))),
   };
 }

@@ -1,14 +1,18 @@
 import { useMemo, useState } from "preact/hooks";
+import type { Line } from "../../../../shared/shapeMap.ts";
+import { ArrowHead } from "../../../parts/layout/ArrowHead.tsx";
+import { ZoomPan } from "../../../parts/layout/ZoomPan.tsx";
 import { useLaidOut } from "../boxes/useLaidOut.ts";
 import { inStep, useShape } from "../context.ts";
-import { press } from "../press.ts";
+import { MapLegend } from "./MapLegend.tsx";
+import { MapStroke } from "./MapStroke.tsx";
 import { MapEdge, MapFile } from "./MapBox.tsx";
-import { edgeBox, edgeNames, fileBox, folds, hidden, type MapLink, mapBoxes } from "./mapBoxes.ts";
+import { edgeBox, edgeNames, fileBox, folds, hidden, mapBoxes } from "./mapBoxes.ts";
 
 // The shape as a map: files as cards in columns, each left of what it uses, with a curved line
 // from each name to what it uses and the names of other plans and outside the code at the edge.
 export function ShapeMap() {
-  const { graph, pick, setPick, step } = useShape();
+  const { graph, plan, pick, step, lit } = useShape();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const picked = pick?.kind === "name" ? pick.key : null;
   const { boxes, links } = useMemo(() => mapBoxes(graph, open), [graph, open]);
@@ -17,93 +21,76 @@ export function ShapeMap() {
   if (error) return <p class="meta">The map was not drawn: {error}</p>;
   if (!laid) return <p class="meta">Drawing the map…</p>;
   const widths = new Map(boxes.map((box) => [box.id, box.width]));
+  const byId = new Map(links.map((link) => [link.id, link]));
   const toggle = (path: string) => {
     const next = new Set(open);
     if (!next.delete(path)) next.add(path);
     setOpen(next);
   };
-  const lineState = (link: MapLink) => ({
+  const stateOf = (lines: readonly Line[]) => ({
     picked:
-      link.lines.some((line) => line.from === picked || line.to === picked) ||
+      lines.some(
+        (line) => line.from === picked || line.to === picked || lit?.lines.has(line.key),
+      ) ||
       (pick?.kind === "line" &&
-        link.lines.some((line) => line.from === pick.from && line.to === pick.to)),
+        lines.some((line) => line.from === pick.from && line.to === pick.to)),
     step:
       step !== "all" &&
-      link.lines.some((line) => inStep(step, graph.names.get(line.from)?.step ?? null)),
-    back: link.lines.some((line) => line.back),
+      lines.some((line) => inStep(step, graph.names.get(line.from)?.step ?? null)),
   });
-  const backs = graph.lines.some((line) => line.back);
-  const bare = (key: string) => graph.names.get(key)?.bare ?? key;
+  const arrow = `map-arrow-${plan.of}`;
   return (
     <div class="shape-map">
       {folded && (
         <p class="meta">Each file is folded to one box. Select a file's path to open it.</p>
       )}
-      <div class="shape-map-scroll">
-        <svg width={laid.width} height={laid.height} aria-label="Map of the shape">
-          {links.map((link) => {
-            const d = laid.paths.get(link.id);
-            if (!d || link.lines.every((line) => hidden(graph, line, picked))) return null;
-            const state = lineState(link);
-            const first = link.lines[0];
-            return (
-              // biome-ignore lint/a11y/useSemanticElements: SVG has no button element.
-              <g
-                key={link.id}
-                class="map-line"
-                data-picked={state.picked || undefined}
-                data-step={state.step || undefined}
-                data-back={state.back || undefined}
-                role="button"
-                tabIndex={0}
-                aria-label={first && `${bare(first.from)} ${first.how} ${bare(first.to)}`}
-                {...press(
-                  () =>
-                    first &&
-                    setPick({ kind: "line", from: first.from, to: first.to, words: first.how }),
-                )}
-              >
-                <path class="map-line-hit" d={d} />
-                <path class="map-line-ink" d={d} />
-                {link.lines.length > 1 && <title>{`${link.lines.length} lines`}</title>}
+      <ZoomPan
+        width={laid.width}
+        height={laid.height}
+        label="Map of the shape"
+        defs={<ArrowHead id={arrow} />}
+      >
+        {laid.strokes.map((stroke) => {
+          const lines = stroke.links.flatMap((id) => byId.get(id)?.lines ?? []);
+          if (lines.length === 0 || lines.every((line) => hidden(graph, line, picked)))
+            return null;
+          return (
+            <MapStroke
+              key={stroke.id}
+              stroke={stroke}
+              lines={lines}
+              arrow={arrow}
+              {...stateOf(lines)}
+            />
+          );
+        })}
+        {graph.files.map((file) => {
+          const at = laid.at.get(fileBox(file.path));
+          return (
+            at && (
+              <g key={file.path} transform={`translate(${at.x} ${at.y})`}>
+                <MapFile
+                  file={file}
+                  width={widths.get(fileBox(file.path)) ?? 0}
+                  folded={folded && !open.has(file.path)}
+                  onToggle={folded ? () => toggle(file.path) : null}
+                />
               </g>
-            );
-          })}
-          {graph.files.map((file) => {
-            const at = laid.at.get(fileBox(file.path));
-            return (
-              at && (
-                <g key={file.path} transform={`translate(${at.x} ${at.y})`}>
-                  <MapFile
-                    file={file}
-                    width={widths.get(fileBox(file.path)) ?? 0}
-                    folded={folded && !open.has(file.path)}
-                    onToggle={folded ? () => toggle(file.path) : null}
-                  />
-                </g>
-              )
-            );
-          })}
-          {edgeNames(graph).map((key) => {
-            const at = laid.at.get(edgeBox(key));
-            return (
-              at && (
-                <g key={key} transform={`translate(${at.x} ${at.y})`}>
-                  <MapEdge name={key} width={widths.get(edgeBox(key)) ?? 0} />
-                </g>
-              )
-            );
-          })}
-        </svg>
-      </div>
-      {backs && (
-        <p class="meta shape-legend">
-          <svg width="28" height="8" aria-hidden="true">
-            <path class="legend-back" d="M 0 4 H 28" />
-          </svg>{" "}
-          A dashed line runs against the order of the files, from right to left.
-        </p>
-      )}
+            )
+          );
+        })}
+        {edgeNames(graph).map((key) => {
+          const at = laid.at.get(edgeBox(key));
+          return (
+            at && (
+              <g key={key} transform={`translate(${at.x} ${at.y})`}>
+                <MapEdge name={key} width={widths.get(edgeBox(key)) ?? 0} />
+              </g>
+            )
+          );
+        })}
+      </ZoomPan>
+      <MapLegend arrow={arrow} backs={graph.lines.some((line) => line.back)} />
     </div>
   );
 }

@@ -10,6 +10,6 @@
     "proto/web/main.tsx"
   ],
   "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "proto/**/*.{ts,tsx,js}"],
-  "ignore": ["proto/web/parts/layout/elkBundle.d.ts"],
+  "ignore": ["proto/web/parts/layout/elkApi.d.ts"],
   "includeEntryExports": true
 }
