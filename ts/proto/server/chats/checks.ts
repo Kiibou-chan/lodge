@@ -43,17 +43,18 @@ const holds = (found: Verdict) =>
   found.outcome === "failed" || found.findings.some((each) => each.reasoning !== true);
 
 const calls = (events: Events) => events.flatMap((event) => (event.kind === "call" ? [event] : []));
-// What the person wrote since the session's last reply, and what the session made since.
-function sinceReply(events: Events) {
+// What the person wrote from one event of the chat on, and what the session made since: her
+// messages and her answers, each answer with the point it answers.
+function writtenFrom(events: Events, from: number) {
   const points = new Map(
     calls(events).flatMap((call) => (call.tool === "open-point" ? [[call.id, call.text]] : [])),
   );
-  const from = events.findLastIndex((event) => event.kind === "message" && event.by === "session");
   const said: string[] = [];
   const made: string[] = [];
-  for (const event of events.slice(from + 1)) {
-    if (event.kind === "message") said.push(event.text);
-    else if (event.tool === "respond")
+  for (const event of events.slice(from)) {
+    if (event.kind === "message") {
+      if (event.by === "person") said.push(event.text);
+    } else if (event.tool === "respond")
       for (const answer of event.answers)
         said.push(`(answering “${points.get(answer.point) ?? ""}”) ${answer.text}`);
     else if (event.tool === "add") made.push(`Written down: ${event.title}`);
@@ -61,6 +62,12 @@ function sinceReply(events: Events) {
   }
   return { said, made };
 }
+// What the person wrote since the session's last reply, and what the session made since.
+const sinceReply = (events: Events) =>
+  writtenFrom(
+    events,
+    events.findLastIndex((event) => event.kind === "message" && event.by === "session") + 1,
+  );
 // Whether the session took back what a check looked at: a record it replaced, a point it settled.
 const takenBack = (events: Events, run: Run) =>
   (run.of === "entries" && !standingHeld(events).some((held) => held.record === run.about)) ||
@@ -137,7 +144,7 @@ export function turnChecks(checkers: Checkers | undefined) {
   };
   return {
     on: checkers !== undefined,
-    record(log: ChatLog, record: string, asked: RecordAsked, words: string) {
+    record(log: ChatLog, record: string, asked: Omit<RecordAsked, "said">, words: string) {
       if (!checkers) return;
       runsOf(log.project).push({
         of: "record",
@@ -145,7 +152,7 @@ export function turnChecks(checkers: Checkers | undefined) {
         title: asked.title,
         quote: asked.quote,
         words,
-        verdict: checkers.record(asked),
+        verdict: checkers.record({ ...asked, said: writtenFrom(log.events, 0).said }),
       });
     },
     assumed(log: ChatLog, record: string, asked: AssumedAsked) {
@@ -233,7 +240,13 @@ export function turnChecks(checkers: Checkers | undefined) {
       const { title, statement } = shown["level1"] as { title: string; statement: string };
       const added = calls(log.events).find((call) => call.tool === "add" && call.record === record);
       const text = withEntries(statement, added?.tool === "add" ? added.entries : undefined);
-      const found = await checkers.record({ quote: last.quote, title, text, asked: [] });
+      const found = await checkers.record({
+        quote: last.quote,
+        said: writtenFrom(log.events, 0).said,
+        title,
+        text,
+        asked: [],
+      });
       const settles = added?.tool === "add" ? (added.settles ?? []) : [];
       if (!holds(found))
         await seeder.confirm(record, restsOn(log.events, settles, last.quote).words);
