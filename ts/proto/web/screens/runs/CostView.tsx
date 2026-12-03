@@ -25,10 +25,7 @@ export function CostView({ project, read }: Props) {
   const steps = bySteps(runs, names);
   const kinds = byKind(runs);
   const stepRows = steps.flatMap((group) => group.rows);
-  const share = judgingShare(
-    sumOf(runs.filter((run) => run.kind === "building")),
-    sumOf(runs.filter((run) => run.kind === "judging")),
-  );
+  const share = judgingShare(sumOf(runs), sumOf(runs.filter((run) => run.kind === "judging")));
   return (
     <div class="cost-view">
       <p class="cost-total">
