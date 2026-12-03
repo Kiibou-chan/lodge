@@ -15,6 +15,10 @@ export const MUST_WORDS = {
   problem: "A problem the session cannot fix",
   change: "A change to something you accepted",
 } as const;
+// What declines a proposed plan, the one kind of proposal at a plan's levels she can decline.
+export const PLAN_DECLINE = "Not now";
+// Why she cannot answer a proposal yet while the turn that proposed it runs.
+export const TURN_RUNS = "Answer after the session’s turn has finished.";
 export const LEVEL_WORDS = {
   contract: "Contract",
   plan: "Plan",
