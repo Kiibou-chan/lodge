@@ -892,6 +892,8 @@ On a made-up project of three parts (a street's seed swap), with a real session 
 - Scenario 6 and 7: sent back with a question it could not settle, the builder changed nothing and asked; with the answer it went on.
 - Scenario 8: going back twice took the plan of the third part away with its task.
 - A restart of the server kept both plans and how far they were built.
+- With the real checks on, for the third part: the plan's check took 8 s and found that two steps showed a listing "as gone", which no entry of the part asks for; the session took it out of both steps, and the second check found nothing.
+  In the same turn a check of a record the session had concluded by itself found it to be the author's to decide, and the session took its own proposal back and asked her first; the turn took 71 s.
 
 Problems found, and what was done:
 
