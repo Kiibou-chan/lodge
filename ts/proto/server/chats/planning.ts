@@ -1,4 +1,4 @@
-import type { LineNote, PlanNote, StepNote } from "../../shared/planCalls.ts";
+import type { LineNote, PlanNote, ShapeNote, StepNote } from "../../shared/planCalls.ts";
 import { type Plan, planningOf, planOn, plansOf, stepsOf } from "../../shared/plans.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { suggestsIn } from "../settings/suggests.ts";
@@ -156,6 +156,16 @@ export function planTooEarly(log: ChatLog, plan: Plan, leaves: readonly string[]
   return `no row builds ${unbuilt.join(", ")}: name each in "records" of the row that builds it, or of several where each builds a portion; a record this plan builds nothing of goes into "leaves" of the proposal, and the page then says so`;
 }
 
+// The notes on lines, names, and files of what a check found, as a proposal keeps them.
+export function shapeNotesOf(found: readonly PlanNote[]) {
+  const lineNotes = found.filter((note): note is LineNote => "line" in note);
+  const shapeNotes = found.filter((note): note is ShapeNote => "path" in note);
+  return {
+    ...(lineNotes.length > 0 ? { lineNotes } : {}),
+    ...(shapeNotes.length > 0 ? { shapeNotes } : {}),
+  };
+}
+
 // Puts the proposal of a plan's rows, in place of an earlier one that still waits.
 export function proposePlan(log: ChatLog, body: Body, found: readonly PlanNote[]) {
   const notes = found.filter((note): note is StepNote => "step" in note);
@@ -175,6 +185,7 @@ export function proposePlan(log: ChatLog, body: Body, found: readonly PlanNote[]
     value: plan.of,
     ...(notes.length > 0 ? { notes } : {}),
     ...(lineNotes.length > 0 ? { lineNotes } : {}),
+    ...shapeNotesOf(found),
     ...(leaves.length > 0 ? { leaves } : {}),
     ...(must ? { must } : {}),
   });

@@ -5,18 +5,23 @@ import { count } from "../../parts/count.ts";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { Ref } from "../../parts/Ref.tsx";
 import { needWords } from "../run/words.ts";
+import type { Found } from "./checkFound.ts";
 import { PlanSection } from "./PlanSection.tsx";
 import { gateWords } from "./words.ts";
+
+// The plain check's words for a line no row works on, which the line says in its own words.
+const UNWORKED = "No row works on this line.";
 
 interface Props {
   readonly project: string;
   readonly planning: Planning;
   readonly plan: Plan;
+  readonly found: readonly Found[];
 }
 // What the plan can do when it is built, line by line: each line with its mark, the entries it
 // comes from, the rows that work on it and how many of them are built, and what a check found;
 // then what another part covers, and what the plan needs of other parts.
-export function ContractSection({ project, planning, plan }: Props) {
+export function ContractSection({ project, planning, plan, found }: Props) {
   const { contract } = plan;
   const numbers = new Map(plan.steps.map((step, at) => [step.id, at + 1]));
   const held = planning.holds(plan.of);
@@ -74,9 +79,14 @@ export function ContractSection({ project, planning, plan }: Props) {
                   }}
                 />
                 <PartNotes
-                  notes={plan.lineNotes
-                    .filter((note) => note.line === line.line)
-                    .map((note) => note.text)}
+                  notes={found
+                    .filter(
+                      (each) =>
+                        each.about.kind === "line" &&
+                        each.about.line === line.line &&
+                        !(rows === 0 && each.by === "plain" && each.text === UNWORKED),
+                    )
+                    .map((each) => each.text)}
                 />
               </div>
             </li>

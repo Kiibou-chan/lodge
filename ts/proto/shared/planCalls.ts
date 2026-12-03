@@ -253,7 +253,13 @@ export interface LineNote {
   readonly line: number;
   readonly text: string;
 }
-export type PlanNote = StepNote | LineNote;
+// One thing a check found about a name or a file of a proposed shape of the code, by its path.
+export interface ShapeNote {
+  readonly path: string;
+  readonly name?: string;
+  readonly text: string;
+}
+export type PlanNote = StepNote | LineNote | ShapeNote;
 // Why a proposal waits for the author although she did not choose to be asked at its level:
 // the session could not fix what a check found, or it changes something she accepted.
 export type MustWait = "problem" | "change";
