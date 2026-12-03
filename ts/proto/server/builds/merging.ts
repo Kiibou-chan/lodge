@@ -49,6 +49,15 @@ export function merging(deps: Deps) {
   };
   return {
     mergeIfDone,
+    // The last merge of each part where it stopped, with git's words and the files in conflict.
+    stopped(project: string) {
+      const last = new Map<string, Extract<ChatEvent, { tool: "merge" }>>();
+      for (const event of visible(deps.events(project)))
+        if (isCall(event, "merge")) last.set(event.part, event);
+      return [...last.values()]
+        .filter((each) => each.outcome !== "merged")
+        .map(({ part, outcome, text, files }) => ({ part, outcome, text, files }));
+    },
     // The files and the unified diff of each commit of a step, oldest first.
     async changes(project: string, step: string) {
       const folder = deps.folder(project);

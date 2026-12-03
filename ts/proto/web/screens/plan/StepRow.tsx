@@ -13,6 +13,8 @@ import { TextForm } from "../../parts/TextForm.tsx";
 import { taskPath } from "../../parts/taskPaths.ts";
 import type { Action } from "../../parts/useAction.ts";
 import { needWords } from "../run/words.ts";
+import { MoreMenu, type Taken } from "../takeback/MoreMenu.tsx";
+import { StepChanges } from "../takeback/StepChanges.tsx";
 import { namedIn, STEP_WORDS } from "./words.ts";
 
 // What the person can do to a step that is being built.
@@ -21,6 +23,9 @@ export interface StepActs {
   readonly build: (step: string) => Promise<unknown>;
   readonly back: (step: string, text: string) => Promise<unknown>;
   readonly accept: (step: string) => Promise<unknown>;
+  readonly stop: (step: string) => Promise<unknown>;
+  // Told once something of the step is taken back.
+  readonly changed: () => void;
 }
 interface Props {
   readonly project: string;
@@ -76,7 +81,10 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
   const words = shapeless
     ? { text: "Waits for the shape of the code", done: true as const, tone: undefined }
     : STEP_WORDS[step.state];
-  const running = building?.running?.step === step.id ? building.running : null;
+  const all = stepsOf(plans);
+  const running = building?.runs.find((run) => run.step === step.id) ?? null;
+  // A builder that works in this step's part holds its other steps back.
+  const partBusy = building?.runs.some((run) => all.get(run.step)?.part === step.part) === true;
   // What it needs: a row by its place in its plan, with how far that row is where it is waited for.
   const needs = step.needs.map((need) => {
     const row = namedIn(plans, step.under, need.on);
@@ -86,7 +94,14 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
   });
   const sent = step.runs.findLast((run) => run.kind === "back");
   const accepted = step.state !== "draft";
-  const busy = acts?.action.pending === true || building?.running != null;
+  const busy = acts?.action.pending === true || partBusy;
+  const built = step.runs.some((run) => run.kind === "built");
+  const looked = step.look && step.runs.at(-1)?.kind === "accepted";
+  const things: Taken[] = [
+    ...(built ? [{ what: { kind: "build", step: step.id } as const, name: "the build" }] : []),
+    ...(looked ? [{ what: { kind: "look", step: step.id } as const, name: "your look" }] : []),
+    { what: { kind: "row", step: step.id }, name: "the row" },
+  ];
   return (
     <li class="step" data-state={step.state}>
       <Memory at={`step/${step.id}`}>
@@ -141,12 +156,21 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
             {running && (
               <p class="step-running" data-tone="go">
                 {running.status}
+                {acts && (
+                  <Button
+                    disabled={acts.action.pending}
+                    onClick={() => void acts.action.run(() => acts.stop(step.id))}
+                  >
+                    Stop the builder
+                  </Button>
+                )}
               </p>
             )}
             {sent && step.state !== "built" && !running && sent === step.runs.at(-1) && (
               <p class="meta">You wrote: “{sent.text}”</p>
             )}
             {step.state !== "draft" && !running && <LastReport step={step} />}
+            {acts && built && !running && <StepChanges project={project} step={step.id} />}
             {acts && !running && (
               <div class="step-acts">
                 {step.state === "ready" && (
@@ -186,6 +210,7 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
                     />
                   </Fold>
                 )}
+                <MoreMenu project={project} things={things} onChanged={acts.changed} />
               </div>
             )}
           </div>

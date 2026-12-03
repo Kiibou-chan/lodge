@@ -2,13 +2,24 @@ import { call } from "./client.ts";
 
 // How the building of a project's plans stands: the builder that runs, whether the ready steps
 // are built one after another without a further start, and where the project is built.
+interface Run {
+  readonly step: string;
+  readonly since: string;
+  // What the builder is doing right now.
+  readonly status: string;
+}
+// A part's merge into the folder's branch that stopped: on a conflict, or before it started.
+interface Stopped {
+  readonly part: string;
+  readonly outcome: "conflict" | "refused";
+  readonly text: string;
+  readonly files: readonly string[];
+}
 export interface Building {
-  readonly running: {
-    readonly step: string;
-    readonly since: string;
-    // What the builder is doing right now.
-    readonly status: string;
-  } | null;
+  // The first builder that runs, and every builder: one in each part at most.
+  readonly running: Run | null;
+  readonly runs: readonly Run[];
+  readonly merges: readonly Stopped[];
   readonly going: boolean;
   readonly folder: string | null;
   // Whether builders are real here; without it nothing can be built.
@@ -18,7 +29,11 @@ export const readBuilding = (project: string) => call<Building>("build-read", { 
 // Builds one step, or without one every step that is ready, one after another.
 export const startBuilding = (project: string, step: string | null) =>
   call("build-start", { project, step });
-export const stopBuilding = (project: string) => call("build-stop", { project });
+// Stops the builder of a step's part, or without a step every builder.
+export const stopBuilding = (project: string, step: string | null) =>
+  call("build-stop", { project, step });
+// Tries again the merge of a part that stopped.
+export const mergeAgain = (project: string, part: string) => call("build-merge", { project, part });
 // Sends a step back to a builder with what to change, or answers what its builder asked.
 export const sendBack = (project: string, step: string, text: string) =>
   call("build-back", { project, step, text });

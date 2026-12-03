@@ -121,12 +121,10 @@ export async function reachOf(
         branch: each.branch,
         commit: each.commit,
       });
-  const merged = shown.find(
-    (event) =>
-      isCall(event, "merge") &&
-      event.outcome === "merged" &&
-      [...branches.values()].some((each) => each.branch === event.branch),
-  );
+  const merges = shown.filter((event) => isCall(event, "merge") && branches.has(event.branch));
+  const merged = merges.find((event) => isCall(event, "merge") && event.outcome === "merged");
+  // A merge that stopped was of commits that are set back, so it goes with them.
+  for (const each of merges) hidden.add(each.id);
   const refused =
     merged && isCall(merged, "merge")
       ? `${name(merged.part)} was merged into the folder's branch. Taking back what was merged is not built yet.`

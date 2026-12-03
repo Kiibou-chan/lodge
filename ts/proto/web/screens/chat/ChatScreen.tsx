@@ -5,6 +5,7 @@ import { Link } from "wouter-preact";
 import { readChat, rewindChat, sayInChat, stopTurn } from "../../api/chat.ts";
 import { readOptions } from "../../api/options.ts";
 import { type Shown, showRecord } from "../../api/records.ts";
+import { rewindPlanning } from "../../api/takeback.ts";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { SessionDot } from "../../parts/chat/SessionDot.tsx";
 import { count } from "../../parts/count.ts";
@@ -101,7 +102,9 @@ export function ChatScreen({ project, chooser, thread = undefined }: Props) {
   };
   // Goes back to just before one of her entries, and hands her what she had written there.
   const rewind = async (item: string) => {
-    const written = await rewindChat(project, item);
+    const written = await (of === null
+      ? rewindChat(project, item)
+      : rewindPlanning(project, of, item));
     setDraft(written.text);
     const points = new Map(chat.points.map((point) => [point.id, point]));
     setPointDrafts(

@@ -222,8 +222,20 @@ export function viewOf(
     events.filter((event) => (event.thread ?? null) === thread).map((event) => event.id),
   );
   const shown = new Set(seen);
-  // A plan's own chat does not go back: that would take the other chats back with it.
-  const back = new Set(thread === null ? rewindable : []);
+  // A plan's own chat goes back to any of her messages and answers in it, by taking back what
+  // followed in it alone.
+  const back = new Set(
+    thread === null
+      ? rewindable
+      : events
+          .filter(
+            (event) =>
+              event.thread === thread &&
+              event.by === "person" &&
+              (event.kind === "message" || (event.kind === "call" && event.tool === "respond")),
+          )
+          .map((event) => event.id),
+  );
   const points = new Map<string, Point>();
   const settle = (id: string, how: Partial<Point>) => {
     const point = points.get(id);

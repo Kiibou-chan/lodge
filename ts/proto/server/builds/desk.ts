@@ -212,6 +212,7 @@ export function buildDesk(deps: Deps) {
           return Promise.resolve({
             running: runs[0] ?? null,
             runs,
+            merges: git.stopped(project),
             going: going.has(project),
             folder: deps.folder(project) ?? null,
             live: deps.live,
