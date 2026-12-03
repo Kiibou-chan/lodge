@@ -2,6 +2,7 @@
 .drawing-page {
   height: 100%;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding-bottom: 2rem;
 }
 .drawing-page > p,
@@ -374,4 +375,28 @@ button.stack-level {
 .drawing-frame [role="button"]:focus-visible .region-box {
   stroke: var(--accent);
   stroke-width: 2;
+}
+
+/* Zoom and pan. */
+.zoom-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.zoom-view {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.zoom-view[data-zoomed] {
+  touch-action: none;
+}
+.zoom-view:active {
+  cursor: grabbing;
+}
+.zoom-content {
+  transform-origin: 0 0;
 }
