@@ -3,10 +3,18 @@ import type { Planning } from "../../../shared/plans.ts";
 import { overturn } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
+import { listed } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { overturnWords } from "../run/decisionWords.ts";
 import type { DecidedCard } from "./decided.ts";
+
+const touchWords = (rows: DecidedCard["touches"]) =>
+  rows === null
+    ? "Touches every row"
+    : rows.length === 0
+      ? "Touches no row"
+      : `Touches ${rows.length === 1 ? "row" : "rows"} ${listed(rows.map(String))}`;
 
 interface Props {
   readonly project: string;
@@ -31,7 +39,7 @@ export function DecisionCards({ project, planning, cards, onChanged }: Props) {
               <div class="decision-ways">
                 <div class="decision-taken">
                   <p class="label">{card.by === "author" ? "Your answer" : "Taken"}</p>
-                  <p>{card.taken.text}</p>
+                  <p class="decision-way">{card.taken.text}</p>
                   {card.taken.why !== "" && <p class="meta">{card.taken.why}</p>}
                 </div>
                 <div class="decision-dropped-ways">
@@ -53,7 +61,7 @@ export function DecisionCards({ project, planning, cards, onChanged }: Props) {
               <p class="meta decision-foot">
                 <span>{card.by === "author" ? "Decided by you" : "Decided by the session"}</span>
                 {card.level !== null && <span class="tag">{card.level}</span>}
-                {card.touches.length > 0 && <span>Touches {card.touches.join(", ")}</span>}
+                {card.by === "session" && <span>{touchWords(card.touches)}</span>}
                 {decision && asked !== card.id && (
                   <Button variant="quiet" onClick={() => setAsked(card.id)}>
                     Overturn

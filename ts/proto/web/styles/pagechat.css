@@ -71,6 +71,8 @@
   align-items: center;
   gap: 0.2rem 0.75rem;
   padding: 0.6rem 0.75rem;
+  /* The frame's switch of looks stands at the top right. */
+  padding-right: 5.5rem;
   border-bottom: 1px solid var(--line);
 }
 .page-chat-head h2 {

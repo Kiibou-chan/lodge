@@ -71,7 +71,11 @@ function OutsideBox({ need }: { readonly need: Outside }) {
     <span class="lane-outside" data-lane={need.key} data-ready={need.ready ? "" : undefined}>
       <span class="lane-card-name">{need.name}</span>
       <span class="meta">{NEEDED[need.of]}</span>
-      <span class="step-chip" data-done={need.ready ? "" : undefined}>
+      <span
+        class="step-chip"
+        data-done={need.ready ? "" : undefined}
+        data-tone={need.ready ? undefined : "held"}
+      >
         {need.ready ? "Ready" : "Not there yet"}
       </span>
     </span>

@@ -110,7 +110,7 @@
   margin: 0;
 }
 .lanes-scroll {
-  overflow-x: auto;
+  overflow: auto hidden;
   padding-bottom: 0.3rem;
 }
 .lanes-area {
@@ -185,7 +185,8 @@
   align-items: baseline;
   gap: 0.3rem 0.5rem;
 }
-.lane-card .step-chip[data-tone] {
+.lane-card .step-chip[data-tone],
+.lane-outside .step-chip[data-tone] {
   border-color: var(--tone);
   color: var(--tone);
 }
@@ -230,6 +231,9 @@
   gap: 0.2rem;
   padding-left: 0.6rem;
   border-left: 3px solid var(--tone-confirm);
+}
+.decision-way {
+  white-space: pre-line;
 }
 .decision-dropped-ways {
   display: grid;

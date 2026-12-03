@@ -88,7 +88,7 @@ export function QuestionColumns({ project, planning, of, onChanged }: Props) {
                       <QuestionItem
                         key={question.id}
                         question={question}
-                        area={asked.nameOf(question.area)}
+                        area={null}
                         sorting={sorting}
                         pending={asked.pending}
                         onMove={(to) => asked.move(question.id, to)}

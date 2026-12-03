@@ -14,8 +14,8 @@ export interface DecidedCard {
   readonly taken: Way;
   readonly dropped: readonly Way[];
   readonly level: string | null;
-  // The rows that depend on it, by their names.
-  readonly touches: readonly string[];
+  // The rows of the plan that depend on it, by their numbers; null where every row does.
+  readonly touches: readonly number[] | null;
   readonly decision: string | null;
 }
 
@@ -27,18 +27,25 @@ export function decidedCards(
   questions: readonly Question[],
   points: readonly Point[],
 ): readonly DecidedCard[] {
-  const names = new Map(planning.plans.flatMap((plan) => plan.steps.map((s) => [s.id, s.name])));
+  const plan = planning.plans.find((each) => each.of === of);
+  const numbers = new Map(plan?.steps.map((step, at) => [step.id, at + 1]));
+  const asking = new Map(
+    questions.flatMap((each) => (each.decision ? [[each.decision, each]] : [])),
+  );
   const sessions = planning.decisions
     .filter((each) => each.of === of && !each.overturned)
     .map(
       (each): DecidedCard => ({
         id: each.id,
         by: "session",
-        question: null,
+        question: asking.get(each.id)?.text ?? null,
         taken: { text: each.text, why: each.why },
         dropped: each.dropped,
         level: LEVEL_WORDS[each.level],
-        touches: each.depends.map((id) => names.get(id) ?? id),
+        touches:
+          each.depends.length === numbers.size
+            ? null
+            : each.depends.flatMap((id) => numbers.get(id) ?? []),
         decision: each.id,
       }),
     );
@@ -57,7 +64,7 @@ export function decidedCards(
         taken: { text: answer, why: "" },
         dropped: ways.filter((way) => !answer.split("\n").includes(way.text)),
         level: null,
-        touches: [],
+        touches: null,
         decision: null,
       };
     });

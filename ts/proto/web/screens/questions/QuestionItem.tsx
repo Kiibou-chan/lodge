@@ -3,7 +3,8 @@ import type { Question } from "../../../shared/questions.ts";
 
 interface Props {
   readonly question: Question;
-  readonly area: string;
+  // The name of its area; null where the question stands under its area and its owner already.
+  readonly area: string | null;
   // Whether the list waits for her to sort and confirm it, so that she can move the question.
   readonly sorting: boolean;
   readonly pending: boolean;
@@ -34,11 +35,15 @@ export function QuestionItem(props: Props) {
       draggable={onDrag !== undefined}
       onDragStart={onDrag}
     >
-      <p class="question-head">
-        <span class="question-area">{area}</span>
-        <span class="question-who">{mine ? "You decide" : "The session decides"}</span>
-        {question.moved && <span class="meta">Moved by you</span>}
-      </p>
+      {(area !== null || question.moved) && (
+        <p class="question-head">
+          {area !== null && <span class="question-area">{area}</span>}
+          {area !== null && (
+            <span class="question-who">{mine ? "You decide" : "The session decides"}</span>
+          )}
+          {question.moved && <span class="meta">Moved by you</span>}
+        </p>
+      )}
       <p class="question-text">{question.text}</p>
       <ol class="question-ways">
         {question.ways.map((way, index) => (
