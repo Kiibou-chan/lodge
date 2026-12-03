@@ -51,7 +51,7 @@ function columnsFor(names: readonly Name[], links: readonly Link[], graph: Shape
 // The data structures of the shape as cards, with a curved line from each field that holds or
 // names another structure to that structure's head.
 export function DataBoxes() {
-  const { graph, plan, pick, setPick } = useShape();
+  const { graph, plan, pick, setPick, checked } = useShape();
   const names = useMemo(() => structures(graph), [graph]);
   const { boxes, links } = useMemo(() => {
     const shown = new Set(names.map((name) => name.key));
@@ -72,8 +72,8 @@ export function DataBoxes() {
     }));
     return { boxes, links };
   }, [graph, names]);
-  const { laid, error } = useLaidOut(boxes, links);
   const { ref, width } = useWidth<HTMLDivElement>();
+  const { laid, error } = useLaidOut(boxes, links, width);
   if (error) return <p class="meta">The data structures were not drawn: {error}</p>;
   if (!laid)
     return (
@@ -85,7 +85,8 @@ export function DataBoxes() {
   const drawn = links.map((link) => graph.held[Number(link.id)]?.how);
   const ids = drawn.includes("id");
   const holds = drawn.some((how) => how !== undefined && how !== "id");
-  const unused = shapeFindings(plan, graph).data;
+  // Said by the plan check where the page shows its findings.
+  const unused = checked ? [] : shapeFindings(plan, graph).data;
   const byId = new Map(links.map((link) => [link.id, graph.held[Number(link.id)]]));
   return (
     <div class="shape-map" ref={ref}>
