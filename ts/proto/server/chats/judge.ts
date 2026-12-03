@@ -17,11 +17,11 @@ interface JudgedPart {
 export type Judge = (project: string, parts: readonly JudgedPart[]) => Promise<Verdict>;
 
 const FRAME = (project: string) =>
-  `The project is called "${project}". Its roadmap lists parts in the order they are done. Each part gets one plan and is built on its own.`;
+  `The project is called "${project}". Its roadmap lists parts in an order in which they can be planned and built, each on its own in some form. A part is split into smaller steps only when it is planned, and those steps may depend on steps of other parts, so the building may leave this order later. That a part is fully used or seen only once another part exists is nothing wrong.`;
 const ANSWER = `${JSON_ONLY}: {"findings": [{"part": "<P number>", "finding": "<one sentence>"}]}.
 An empty list means nothing is wrong. Report only what you are sure of, and nothing about wording.
 An open question that is left for when its part is planned is meant to wait, and is no finding.
-A record marked as shared with other parts is built by those parts together: this part builds only what its own line covers of it, and the rest is no finding.
+A record marked as shared with other parts is built by those parts together: each part builds its portion of it, and that is no finding.
 A finding is one plain sentence in British English that names parts by their names in double quotes, never by a P or R number.`;
 
 const label = (at: number) => `P${at + 1}`;
@@ -50,12 +50,13 @@ All parts, in order:
 ${parts.map(line).join("\n")}
 
 Questions about ${label(at)} only:
-A: Is there a record under this part that belongs to another part?
+A: Is there a record under this part that this part builds nothing of, so that it belongs to another part alone? Or a record that this part and another part each build a portion of, and that is not marked as shared with that part? Then the finding says which part it should be shared with.
 B: Does the part's line claim something that none of its records backs and none of its open questions asks about?
 C: Does the part's line say something about another part, about a record, or about the roadmap, where it should say only what this part is?
 
 ${ANSWER}`;
-// Asks about the roadmap as a whole: the order of its parts, and their size.
+// Asks about the roadmap as a whole: whether a part holds unrelated things. What a part needs of another is
+// settled when the parts are planned, and is not asked here.
 const aboutAll = (project: string, parts: readonly JudgedPart[]) =>
   `${FRAME(project)}
 
@@ -63,8 +64,7 @@ The roadmap, in order:
 ${parts.map((part, at) => `${line(part, at)}\n${body(part)}`).join("\n")}
 
 Questions about the roadmap:
-D: Does a part need something that a part placed after it builds?
-E: Is a part more than one plan's worth, so that it should be split?
+D: Does a part hold two things that have nothing to do with each other, so that nobody would plan them together? That a part is large, or holds several pieces of work on one subject, is nothing wrong: it is split into steps when it is planned.
 
 ${ANSWER}`;
 
@@ -86,7 +86,11 @@ export const roadmapJudge =
     );
     const findings = answers.flatMap((answer) =>
       (answer ?? []).flatMap((each) => {
-        const part = parts[Number(String(each["part"]).slice(1)) - 1];
+        // A model names the part by its P number, and now and then by its name instead, with or
+        // without quotes.
+        const named = String(each["part"]).replace(/^["“]|["”]$/gu, "");
+        const part =
+          parts[Number(named.slice(1)) - 1] ?? parts.find((other) => other.name === named);
         const text = sentence(each);
         return part && text !== "" ? [{ part: part.id, text }] : [];
       }),

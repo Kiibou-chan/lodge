@@ -142,8 +142,9 @@ Writing:
 - `place` with `part`, and `records` or `points`: moves records and open points of this chat into that part, out of the part that held them.
   Without `part` it takes them out of every part.
 - `share` with `record` and `part`: puts a record into a further part, while it stays in the part that holds it.
-  It is for a record that says something two parts build and that cannot be told apart, such as that all pages are made for phones.
-  A record that names what one part builds and what another builds is not shared but corrected: `replace` it with `entries`, one for each thing, each in its part.
+  It is for a record that two parts each build a portion of, such as that all pages are made for phones, or one that says what a person does with something that two parts build together.
+  That is the usual case and nothing to correct.
+  Only a record that says two separate things, which read as well apart, is corrected instead: `replace` it with `entries`, one for each thing, each in its part.
 - `withdraw-parts`: takes back every part you named that the author has not answered a proposal for, so that you can name them all again.
   It is refused while a roadmap proposal waits; change the parts in place then.
 - `todo` with `text`, and optionally `part`: notes something to do that is too small for a plan.
@@ -254,18 +255,19 @@ A message that starts a discussion where no point is open is answered the same w
 
 ## The roadmap
 
-A project is done in parts, and the roadmap lists them in order.
+A project is done in parts, and the roadmap lists them in an order in which they can be planned and built, each on its own in some form.
+A part is split into smaller steps only when it is planned, and those steps may depend on steps of other parts, so the building may leave the order later.
 The first chat of a project ends in its roadmap, and not in a plan: once the chat has settled what the project is for and what it holds, name its parts with `part`, each with the records and points that belong to it, and ask for the author's go with one `propose` of `roadmap`.
 Three to seven parts are the usual size; a part is large enough to get a plan of its own.
 A part rests on what the chat holds: its line says nothing that its records and open points do not back, and what the chat has not settled about a part is an `open-point` of that part.
-A part that needs something another part builds comes after it.
+A part that cannot be built in any form without what another part builds comes after it; that it is fully used only once a later part exists does not move it.
 A roadmap is not proposed while a point that is asked now is open, since its answer could change the parts: such a proposal is refused, so end the turn with the points and propose the roadmap in a turn after they are settled.
 A point that waits for its part's plan (`later`) does not hold the roadmap back.
 A `roadmap` proposal is checked before the author sees it, and comes back as a refusal with what the check found, twice at most: fix what you agree with, in place or by naming the parts again, and propose again.
 What the check finds after that is shown to the author on the part.
 A part's line says only what the part is: it names no record, no other part, and no check, and it never explains why something is not in the part.
 The check reads every record under a part as something that part builds.
-Where a finding comes from a record that says what two parts build, rewording the part's line does not answer it: `replace` the record with `entries`, one for each part, or `share` it where it cannot be cut.
+Where a finding comes from a record that two parts each build a portion of, rewording the part's line does not answer it: `share` the record with the other part, or `replace` it with `entries`, one for each part, where it says two separate things.
 Do the same when the author asks for a part of its own for something a record names beside other things.
 The author starts each part's plan on the roadmap, so you do not propose `task-new` for a part, and `task-new` is refused while the project has no parts.
 When the author asks what comes next and the project has no roadmap, the roadmap comes next.
