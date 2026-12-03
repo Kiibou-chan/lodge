@@ -27,6 +27,6 @@ export function rowsWords(plan: Plan): Stands | null {
 export function authorWords(lines: readonly LineRows[]): string | null {
   const unsourced = lines.filter((line) => line.from.length === 0).length;
   if (unsourced === 0) return null;
-  if (unsourced === lines.length) return "The session wrote these lines.";
-  return "The session wrote each line that has no “From:” under it.";
+  if (unsourced === lines.length) return "These lines come from the session.";
+  return "Lines with no “From:” under them come from the session.";
 }

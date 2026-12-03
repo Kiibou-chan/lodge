@@ -1269,15 +1269,12 @@ Found while playing, and fixed:
   The page shows it side by side and does not rule on it.
 - **A fix shows the step's whole diff** for each file, not one diff for each fix, since the journal keeps no file contents.
 - **Builder bars** list only the start, the files written, and the outcome, since a builder's own calls are not in the chat's events; the build page's loop has them.
-- **Twice on a page**, left for her to decide:
-  - the go for the shape (the waiting box and the chat's shape card);
+- **Twice on a page**: where something that waits for her shows in the box at the top and lower on the page, the box carries the buttons and fields, and the other place shows the thing and links to the box.
+  That holds for the go on a plan's page (the chat's card keeps its buttons only where the chat stands on its own), the builder's question, a choice that waits, and a finding that waits.
+  A contract says once above its lines that they come from the session, and the cost page has no colour legend, since the "By kind" bars carry the colours.
+  Still twice, and left for her to decide:
   - the subparts (the rows map and the subparts view);
-  - a line no row works on ("No row works on it yet." and the check box);
-  - the builder's question (the box at the top and the builder chat, each with a field);
-  - a choice that waits (the waiting box and the choices card);
-  - the findings that wait (the waiting box and the check grid);
-  - the line "Written by the session" under every contract line;
-  - "By kind" and the colour legend above it on the cost page.
+  - a line no row works on ("No row works on it yet." and the check box).
 - **Where the side column goes** on the build page when the drawing takes the whole width: under the drawing, so the counts sit below the map.
 - **Narrow widths**: a drawing wider than its room starts at full size at its left edge and is dragged or zoomed; the build page's map and trail were not seen that way at 1280 and 375.
   The shape map in bands was not tried with many files, and picking a line that runs between bands was not tried.
@@ -1314,6 +1311,10 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-03 23:06 to 23:09, on the same thing shown twice on a page:
+  Asked whether one made-up project should go through the whole path next, or the repeats first: "repeats, then run it through and fix any findings after that."
+  Asked which of the two places carries the buttons and fields (TWICE-1; A is the box at the top, with the other place showing the thing without controls and pointing to the box): "A".
+  On saying "Written by the session" once above a contract's lines, and dropping the cost page's legend in favour of coloured "By kind" bars (SAME-1): "A: both".
 - 2026-12-03 15:46 to 16:50, while the pieces were merged and looked at:
   After two scratch servers had each used up the machine's memory: "It now happened twice that ccd was closed because of memory limitations".
   Every scratch server runs under a memory cap since, and no tab stays open on one while its page's files are edited.
@@ -1324,7 +1325,6 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
   On the pages at her pane's width: "it looks like a lot of these pages have layouting problems?", and "also look for things that seem cluttered or hardly usable".
   A layout round followed: a drawing uses the room it has, its text is never drawn below about 12 px, and zoom controls show only where a drawing does not fit.
   On the same thing shown twice on a page, such as the builder's question in the box at the top and in the chat: "why the repeats?"
-  Each repeat is a box of what waits showing something that also has a place lower on the page; which of the two carries the controls is not settled.
 - 2026-12-03 15:19 to 15:30, while the pieces were being built:
   On pages and chats: "I did say I wanted to see chats for planning and building but I did not say that that's all I wanted to see. It might make more sense to have a dedicated page for a plan or build which has a chat in it but also other things around it."
   On a mock of a plan's page with the chat as a column at the right (PAGE-1 B): "I think I like the previous mock you had".

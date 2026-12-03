@@ -2,7 +2,7 @@ import type { BuildView } from "../../../shared/build.ts";
 import { OnPageLink } from "../../parts/OnPageLink.tsx";
 import { waitingAt } from "./boxPlaces.ts";
 
-const WORDS = "Waits for you";
+const WORDS = "Waits for you at the top of the page";
 
 interface Props {
   readonly view: BuildView;
