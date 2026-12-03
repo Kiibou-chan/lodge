@@ -116,7 +116,14 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     clearTimeout(saves.get(project));
     saves.set(
       project,
-      setTimeout(() => void save(project), SAVE_MS),
+      setTimeout(
+        () =>
+          // A chat that is not written is lost at the next start, so a failure is said aloud.
+          void save(project).catch((error: unknown) =>
+            console.error(`lodge prototype: the chat of ${project} was NOT saved:`, error),
+          ),
+        SAVE_MS,
+      ),
     );
   };
   const view = (log: ChatLog): Chat => {
