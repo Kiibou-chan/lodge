@@ -1096,12 +1096,28 @@ Nothing of it is built until a section below says so.
   A planning session can pass a finding to the roadmap, plans go on after a restart, and the Waiting page links a planning chat's proposal to that chat.
   A shape that names a file of another shape must mark it as changed and need that shape.
 
+- **The shape of the code as a list, a map, and paths.** The shape shows three ways that share one selection: a list by file, a map of files as boxes with their names and a line from each name to what it uses, and for each line of the contract the path it runs from an entry through the names.
+  The planner reports for each name its kind, what it uses, and whether it is new, changed, or there already, and for the shape the entries (an endpoint, a command, a click, a timer, a test) and the things outside the code.
+  A data structure shows its fields, and a line to it says that a name takes or returns it.
+  Names of another part's shape and things outside stand at the edge.
+  A large shape folds to one box for each file, a name that most others use hides its lines until it is picked, and a line that runs backwards is marked.
+  A path branches where a line of the contract has an error case.
+  A contract line whose path reaches no name and a name no path reaches are findings of the plan check and show on the map.
+  A name or a line can be put into the chat box as a reference.
+  Picking a step shows what it writes in each view.
+  For a later round: the change against the accepted shape, the map as the progress of a build, and planned against built as a check.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-03 15:11 to 15:17, on a screenshot of the card that proposes the shape of the code: "this needs some nicer UI".
+  After two sketches of a tidier list: "Are there other (possibly nicer) ways of showing these and maybe also how they should interact?"
+  On a sketch of a map of files, names, and what uses what: "the map as drawn is a bit ugly, but that's a lot more interesting than just the text".
+  Asked whether the shape gets a list, a list and a map, or also a path for each line of the contract (MAP-1): "C I think", and "think about other scenarios".
+  On eighteen scenarios and which of them the first build covers (SCEN-1; B is all but the change against the accepted shape, the map as a build's progress, and planned against built): "eventually C but we can start with B".
 - 2026-12-03 14:58 to 15:03, on sketches in the conversation of a plan's page, a build's page, and Settings, on a made-up project:
   She asked for a self review of the first two, then for a redraw with its changes, and of what the redraw left open: "and solve the \"still not solved\" items too".
   On Settings: "how much of the settings should (only) live in settings and how much can be overwritten per run? (I might have overlooked that in the sketch)".
