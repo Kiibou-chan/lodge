@@ -12,7 +12,7 @@ interface Deps {
   readonly folder: (project: string) => string | undefined;
   // The merging agent, which a later piece adds: it is told of a conflict git reports. Without it
   // the conflict waits for the author.
-  readonly conflict?: (project: string, part: string, files: readonly string[]) => void;
+  readonly conflict?: (project: string, part: string) => void;
 }
 type Built = Extract<ChatEvent, { tool: "built" }>;
 
@@ -45,18 +45,30 @@ export function merging(deps: Deps) {
     if (!again && stopped && isCall(stopped, "merge") && stopped.outcome !== "merged") return;
     const merged = await mergeBranch(folder, branch, `Merge part “${plan.name}”`);
     deps.note(project, { kind: "call", by: "session", tool: "merge", part, branch, ...merged });
-    if (merged.outcome === "conflict") deps.conflict?.(project, part, merged.files);
+    if (merged.outcome === "conflict") deps.conflict?.(project, part);
   };
   return {
     mergeIfDone,
-    // The last merge of each part where it stopped, with git's words and the files in conflict.
+    // The last merge of each part where it stopped, with git's words, the files in conflict, and
+    // what the merging agent said of it since.
     stopped(project: string) {
       const last = new Map<string, Extract<ChatEvent, { tool: "merge" }>>();
+      const agent = new Map<string, { readonly text: string }>();
       for (const event of visible(deps.events(project)))
-        if (isCall(event, "merge")) last.set(event.part, event);
+        if (isCall(event, "merge")) {
+          last.set(event.part, event);
+          agent.delete(event.part);
+        } else if (isCall(event, "merge-agent") && event.outcome === "cannot")
+          agent.set(event.part, { text: event.text });
       return [...last.values()]
         .filter((each) => each.outcome !== "merged")
-        .map(({ part, outcome, text, files }) => ({ part, outcome, text, files }));
+        .map(({ part, outcome, text, files }) => ({
+          part,
+          outcome,
+          text,
+          files,
+          agent: agent.get(part) ?? null,
+        }));
     },
     // The files and the unified diff of each commit of a step, oldest first.
     async changes(project: string, step: string) {

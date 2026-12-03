@@ -54,6 +54,9 @@ export function PlanMore({ project, plan, building, onChanged, turn }: Props) {
               : `The part was not merged: ${stopped.files.length > 0 ? listed(stopped.files) : "its files"} changed in the folder's branch as well.`}
           </p>
           <p class="meta">{stopped.text}</p>
+          {stopped.agent && (
+            <p class="meta">The merging agent could not resolve it: {stopped.agent.text}</p>
+          )}
           <Button
             disabled={action.pending}
             onClick={() =>

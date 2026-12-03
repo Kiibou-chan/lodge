@@ -14,6 +14,8 @@ interface Stopped {
   readonly outcome: "conflict" | "refused";
   readonly text: string;
   readonly files: readonly string[];
+  // What the merging agent said where it could not resolve the conflict.
+  readonly agent: { readonly text: string } | null;
 }
 export interface Building {
   // The first builder that runs, and every builder: one in each part at most.

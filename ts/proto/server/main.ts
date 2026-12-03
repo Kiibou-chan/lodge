@@ -5,6 +5,7 @@ import { judgeAsk } from "./builds/checks/ask.ts";
 import { buildDesk } from "./builds/desk.ts";
 import { copyPath } from "./builds/git.ts";
 import { buildJournal } from "./builds/journal.ts";
+import { mergeAgent } from "./builds/mergeAgent.ts";
 import { buildPages } from "./builds/pages.ts";
 import { askClaude, askCommand, noting } from "./chats/asking.ts";
 import { checkers } from "./chats/checkers.ts";
@@ -227,7 +228,30 @@ const builds = buildDesk({
   live,
   ran: (project, step) => settings.ranWith("building", { project, row: step.id }),
   pages,
+  conflict: (project, part) => merger?.conflict(project, part),
 });
+// The merging agent runs beside real builders, or with a command given in its place.
+const mergerStandIn = process.env["LODGE_PROTO_MERGER"];
+const merger =
+  live || mergerStandIn
+    ? mergeAgent({
+        events: chats.events,
+        note: chats.note,
+        folder: folders.folderOf,
+        label: (project) => marks.label(project) ?? project,
+        tests: async (project) => {
+          await journal.load(project);
+          return (
+            journal.all(project).findLast((entry) => entry.kind === "tests-with")?.command ?? null
+          );
+        },
+        ran: (project) => settings.ranWith("building", { project }),
+        standIn: mergerStandIn ? mergerStandIn.split(" ") : null,
+        spent: runs.note,
+        retry: (project, part) =>
+          builds.answer("build-merge", { project, part }) ?? Promise.resolve(),
+      })
+    : null;
 const compares = compareDesk({
   events: chats.events,
   journal,
