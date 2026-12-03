@@ -3,8 +3,11 @@ import { readStream, STREAM_ARGUMENTS } from "../chats/stream.ts";
 
 const INSTRUCTIONS = new URL("../../BUILD-SESSION.md", import.meta.url);
 const MODEL = process.env["LODGE_PROTO_BUILDER"] ?? "sonnet";
-// A builder reads and writes files, and has no shell.
-const TOOLS = ["Read", "Write", "Edit", "Glob", "Grep"];
+// What a builder may do without a check: read, search, and write files.
+const FILE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep"];
+// A builder also has a shell. Each command passes the command line's own check of what a session
+// may do unasked (its permission mode "auto"), as in a session the author starts herself.
+const TOOLS = [...FILE_TOOLS, "Bash"];
 const WRITES = new Set(["Write", "Edit"]);
 
 // How a builder's run ended: its report, or why there is none.
@@ -34,9 +37,13 @@ function reportOf(answer: string): Ended {
   };
 }
 
+const COMMAND_LENGTH = 80;
+const firstLine = (command: unknown) =>
+  (typeof command === "string" ? (command.split("\n")[0] ?? "") : "").slice(0, COMMAND_LENGTH);
+
 // Starts one builder on one step: the Claude command line in the project's folder, with the
-// builder's instruction text in place of its system prompt and file tools as its only tools.
-// `doing` is told what it reads and writes while it runs.
+// builder's instruction text in place of its system prompt, with file tools and a shell.
+// `doing` is told what it reads, writes, and runs while it runs.
 export async function runBuild(
   folder: string,
   prompt: string,
@@ -54,9 +61,9 @@ export async function runBuild(
       "--tools",
       TOOLS.join(","),
       "--allowedTools",
-      TOOLS.join(" "),
+      FILE_TOOLS.join(" "),
       "--permission-mode",
-      "acceptEdits",
+      "auto",
       ...STREAM_ARGUMENTS,
       "--setting-sources",
       "local",
@@ -70,6 +77,7 @@ export async function runBuild(
   const heard = readStream(process.stdout, (said) => {
     if (said.kind === "end") answer = said.answer;
     if (said.kind !== "use") return;
+    if (said.name === "Bash") return doing(`Running ${firstLine(said.input["command"])}`);
     const asked = said.input["file_path"] ?? said.input["pattern"] ?? said.input["path"];
     // A path outside the folder is named by its last part alone.
     const within = typeof asked === "string" ? relative(folder, asked) || asked : "";

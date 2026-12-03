@@ -873,7 +873,9 @@ What was there before: "Plan this part" made a plan that stood at the first step
 - **The roadmap shows the plan in its part** (`web/screens/plan/`): a chip that says how far it is ("Being planned", "Plan waiting for your answer", "1 of 3 steps built", "Built"), and unfolded the steps with their states.
   A step is folded to one line unless she has something to read or do in it.
   A step that waits says what for, across parts: "A listing can be added from a form (Listing seeds), waiting for your look".
-- **Builders** (`server/builds/`, `BUILD-SESSION.md`): a real agent in the project's folder with tools to read and write files and no shell, one at a time in a project.
+- **Builders** (`server/builds/`, `BUILD-SESSION.md`): a real agent in the project's folder with tools to read and write files and a shell, one at a time in a project.
+  Reading, searching, and writing files need no check; each shell command passes the command line's own check of what a session may do unasked (its permission mode `auto`), as in a session she starts herself.
+  Played on a scratch folder with a made-up step: the builder wrote a module and its tests, ran them, and reported what it ran.
   "Start building" builds every ready step in order and pauses where a step waits for her; "Build this step" builds one; "Stop the builder" ends the one that runs.
   While a builder works the page says which file it reads or writes.
   A builder ends with a report or with one question; both show on the step, with the files it wrote.
@@ -916,8 +918,7 @@ Problems found, and what was done:
 
 ### Not built, and open
 
-- **A builder cannot run anything**: it has no shell, so no test and no program was run, and each report says so.
-  Whether builders get a shell, and in which confinement, is hers to decide.
+- **A builder's shell**: her own allow and deny rules and her hooks are not loaded, only the mode's check; a file that a command writes is not in the report's list of files; and a builder has no tool to look something up on the web.
 - **Looking at a step**: "Accept the step" asks her to look, and the page gives her the builder's words on how; it starts nothing and shows nothing of the result.
 - **A builder's question is answered at the step, and no record is made of the answer**, although it may be a decision about the product.
   The other way would be that it reaches her as an open point in the chat.
@@ -1054,6 +1055,8 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 ## The author's reactions
 
 - 2026-12-03 14:39, on a builder that reads and writes files and has no shell: "it's quite problematic that a builder has no shell or anything. Builders need to be able to run freely and execute code and tests, etc."
+  Asked what the shell may reach (BOX-1), she asked "Why does it need to be confined?" and settled it herself: "A builder would run under the same auto permission rules I would run a builder under anyways, or this session runs under."
+  Built so.
 - 2026-12-03 14:37, after the planning chats were built, on what she wants to think about next; nothing of it is built or mocked:
   - On a plan: "I would like to think about what a plan actually has as data, and what I can see about that. What plan and build sessions report."
   - On her say in details: "Currently \"Only\" UI needs mocking, but maybe I want to talk through detail questions first and have an influence on that (as I do have opinions on things)."
