@@ -15,7 +15,7 @@ export interface Outside {
   readonly ready: boolean;
 }
 // A need drawn as a line: from what is needed, a row or something outside, to the row needing it.
-export interface Tie {
+interface Tie {
   readonly from: string;
   readonly to: string;
   readonly of: NeedOf;
@@ -25,6 +25,8 @@ export interface Lanes {
   // one column can be built at the same time.
   readonly columns: readonly (readonly LaneCard[])[];
   readonly outside: readonly Outside[];
+  // What the whole plan needs of other parts, which every row waits for.
+  readonly whole: readonly Outside[];
   readonly ties: readonly Tie[];
 }
 
@@ -79,5 +81,14 @@ export function lanesOf(planning: Planning, plan: Plan): Lanes {
       }
       ties.push({ from: key, to: step.id, of: need.of });
     }
-  return { columns: columns.filter(Boolean), outside: [...outside.values()], ties };
+  const held = planning.holds(plan.of);
+  const whole = plan.needs.map(
+    (need): Outside => ({
+      key: outsideKey(need.on, need.of),
+      name: planning.names.get(need.on) ?? need.on,
+      of: need.of,
+      ready: !held[HOLD_OF[need.of]].some((hold) => hold.on === need.on),
+    }),
+  );
+  return { columns: columns.filter(Boolean), outside: [...outside.values()], whole, ties };
 }

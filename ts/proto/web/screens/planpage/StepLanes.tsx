@@ -2,9 +2,10 @@ import { useRef, useState } from "preact/hooks";
 import { lineMark } from "../../../shared/lines.ts";
 import type { NeedOf } from "../../../shared/planCalls.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
+import { ZoomFit } from "../../parts/layout/ZoomFit.tsx";
 import { STEP_WORDS } from "../plan/words.ts";
-import { type LaneCard, lanesOf, type Outside } from "./lanes.ts";
-import { useTieLines } from "./useTieLines.ts";
+import { type LaneCard, type Lanes, lanesOf, type Outside } from "./lanes.ts";
+import { tieId, useLaneLayout } from "./useLaneLayout.ts";
 
 // How a line draws each kind of need: what another one promises, its shape of the code, or it
 // built.
@@ -87,9 +88,55 @@ interface Hover {
   readonly onHot: (key: string | null) => void;
 }
 
-// The rows laid out by what they wait for: from left to right, each row right of every row it
-// needs, rows that can be built at the same time in one column, and what another part must give
-// at the left edge. A curved line runs from what is needed to the row that needs it.
+// What the whole plan needs of other parts, as one box: every row waits for it.
+function WholeBox({ needs }: { readonly needs: Lanes["whole"] }) {
+  return (
+    <span class="lane-outside lane-whole" data-lane={WHOLE}>
+      <span class="label">Needs of the whole plan</span>
+      {needs.map((need) => (
+        <span key={need.key} class="lane-whole-need">
+          <span>
+            {need.name} <span class="meta">· {NEEDED[need.of]}</span>
+          </span>
+          <span
+            class="step-chip"
+            data-done={need.ready ? "" : undefined}
+            data-tone={need.ready ? undefined : "held"}
+          >
+            {need.ready ? "Ready" : "Not there yet"}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const WHOLE = "whole-plan";
+
+function Legend() {
+  return (
+    <figcaption class="plan-legend lanes-legend">
+      <span>
+        Each row stands right of the rows it waits for; rows one above another can be built at the
+        same time.
+      </span>
+      {(Object.keys(NEED_WORDS) as NeedOf[]).map((of) => (
+        <span key={of} class="lanes-key">
+          <svg width="28" height="8" aria-hidden="true">
+            <path d="M 0 4 L 28 4" stroke-dasharray={DASH[of]} />
+          </svg>
+          {NEED_WORDS[of]}
+        </span>
+      ))}
+      <span>* only part of the line</span>
+    </figcaption>
+  );
+}
+
+// The rows laid out by what they wait for, by elkjs: from left to right, each row right of every
+// row it needs, and what the whole plan and single rows need of other parts at the left edge. A
+// line runs from what is needed to the row that needs it, round the cards between them; it says
+// its kind by its dashes. Downwards on a narrow screen.
 export function StepLanes({
   planning,
   plan,
@@ -98,15 +145,53 @@ export function StepLanes({
   readonly plan: Plan;
 }) {
   const area = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLElement>(null);
   const [hot, setHot] = useState<string | null>(null);
   const lanes = lanesOf(planning, plan);
-  const drawn = useTieLines(area, lanes.ties);
+  const boxes = [
+    ...(lanes.whole.length > 0 ? [WHOLE] : []),
+    ...lanes.outside.map((need) => need.key),
+    ...lanes.columns.flatMap((column) => column.map((card) => card.step.id)),
+  ];
+  const laid = useLaneLayout(area, frame, lanes, boxes);
   if (plan.steps.length === 0) return null;
+  const placed = (key: string) => {
+    const at = laid?.at.get(key);
+    return laid
+      ? {
+          position: "absolute",
+          left: `${at?.x ?? 0}px`,
+          top: `${at?.y ?? 0}px`,
+          visibility: at ? undefined : "hidden",
+        }
+      : undefined;
+  };
+  const cards = (
+    <div class={laid ? "lanes-placed" : "lanes-measure"} ref={area}>
+      {lanes.whole.length > 0 && (
+        <div style={placed(WHOLE)}>
+          <WholeBox needs={lanes.whole} />
+        </div>
+      )}
+      {lanes.outside.map((need) => (
+        <div key={need.key} style={placed(need.key)}>
+          <OutsideBox need={need} />
+        </div>
+      ))}
+      {lanes.columns.flatMap((column) =>
+        column.map((card) => (
+          <div key={card.step.id} style={placed(card.step.id)}>
+            <Card card={card} hot={hot} onHot={setHot} />
+          </div>
+        )),
+      )}
+    </div>
+  );
   return (
-    <figure class="lanes" aria-label="Rows by what they wait for">
-      <div class="lanes-scroll">
-        <div class="lanes-area" ref={area}>
-          <svg class="lanes-ties" width={drawn.width} height={drawn.height} aria-hidden="true">
+    <figure class="lanes" ref={frame} aria-label="Rows by what they wait for">
+      {laid ? (
+        <ZoomFit width={laid.width} height={laid.height} label="Rows by what they wait for">
+          <svg class="lanes-ties" width={laid.width} height={laid.height} aria-hidden="true">
             <defs>
               <marker
                 id="lane-arrow"
@@ -120,48 +205,30 @@ export function StepLanes({
                 <path d="M 0 0 L 8 4 L 0 8 z" fill="currentColor" />
               </marker>
             </defs>
-            {drawn.lines.map(({ tie, d }) => (
-              <path
-                key={`${tie.from}>${tie.to}:${tie.of}`}
-                d={d}
-                stroke-dasharray={DASH[tie.of]}
-                data-hot={hot !== null && (tie.from === hot || tie.to === hot) ? "" : undefined}
-                marker-end="url(#lane-arrow)"
-              />
-            ))}
+            {lanes.ties.map((tie) => {
+              const d = laid.paths.get(tieId(tie));
+              return (
+                d && (
+                  <path
+                    key={tieId(tie)}
+                    d={d}
+                    stroke-dasharray={DASH[tie.of]}
+                    data-hot={hot !== null && (tie.from === hot || tie.to === hot) ? "" : undefined}
+                    marker-end="url(#lane-arrow)"
+                  />
+                )
+              );
+            })}
           </svg>
-          {lanes.outside.length > 0 && (
-            <div class="lane-column lane-column-outside">
-              <p class="lane-column-head">Of other parts</p>
-              {lanes.outside.map((need) => (
-                <OutsideBox key={need.key} need={need} />
-              ))}
-            </div>
-          )}
-          {lanes.columns.map((column, at) => (
-            <div class="lane-column" key={column[0]?.step.id ?? at}>
-              <p class="lane-column-head">
-                {at === 0 ? "Column 1 · needs no other row" : `Column ${at + 1}`}
-              </p>
-              {column.map((card) => (
-                <Card key={card.step.id} card={card} hot={hot} onHot={setHot} />
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-      <figcaption class="plan-legend lanes-legend">
-        <span>Rows in one column can be built at the same time.</span>
-        {(Object.keys(NEED_WORDS) as NeedOf[]).map((of) => (
-          <span key={of} class="lanes-key">
-            <svg width="28" height="8" aria-hidden="true">
-              <path d="M 0 4 L 28 4" stroke-dasharray={DASH[of]} />
-            </svg>
-            {NEED_WORDS[of]}
-          </span>
-        ))}
-        <span>* only part of the line</span>
-      </figcaption>
+          {cards}
+        </ZoomFit>
+      ) : (
+        <>
+          <p class="meta">Laying out the rows…</p>
+          {cards}
+        </>
+      )}
+      <Legend />
     </figure>
   );
 }

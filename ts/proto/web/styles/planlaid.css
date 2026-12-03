@@ -109,17 +109,16 @@
   gap: 0.4rem;
   margin: 0;
 }
-.lanes-scroll {
-  overflow: auto hidden;
-  padding-bottom: 0.3rem;
-}
-.lanes-area {
-  position: relative;
+.lanes-measure {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 3rem;
-  width: max-content;
-  min-width: 100%;
+  gap: 1rem;
+  visibility: hidden;
+}
+.lanes-placed {
+  position: absolute;
+  inset: 0;
 }
 .lanes-ties {
   position: absolute;
@@ -147,18 +146,11 @@
   stroke: var(--ink-soft);
   stroke-width: 1.5;
 }
-.lane-column {
-  display: grid;
-  gap: 0.6rem;
-  width: 15rem;
-}
-.lane-column-head {
-  font-size: var(--text-small);
-  color: var(--ink-soft);
-}
 .lane-card,
 .lane-outside {
   position: relative;
+  box-sizing: border-box;
+  width: 15rem;
   display: grid;
   gap: 0.3rem;
   padding: 0.5rem 0.65rem;
@@ -196,6 +188,12 @@
 }
 .lane-outside[data-ready] {
   border-style: solid;
+}
+.lane-whole-need {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem;
 }
 
 .decision-cards {
@@ -324,14 +322,6 @@
     right: auto;
     width: 2px;
     height: auto;
-  }
-  .lanes-area {
-    flex-direction: column;
-    gap: 2rem;
-    width: 100%;
-  }
-  .lane-column {
-    width: 100%;
   }
   .decision-ways,
   .question-columns-pair {
