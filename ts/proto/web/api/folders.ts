@@ -14,3 +14,9 @@ export const readFolders = (project: string | null) =>
   call<Folders>("folders-read", project === null ? {} : { project });
 export const setHome = (path: string) => call("folders-home", { path });
 export const setFolder = (project: string, path: string) => call("folder-set", { project, path });
+// The first lines of a file of the project's folder, and how many lines follow them.
+export const readFile = (project: string, path: string) =>
+  call<{ readonly path: string; readonly text: string; readonly more: number }>("file-read", {
+    project,
+    path,
+  });

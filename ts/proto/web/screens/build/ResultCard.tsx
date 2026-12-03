@@ -5,6 +5,7 @@ import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Markdown } from "../../parts/Markdown.tsx";
 import { useAction } from "../../parts/useAction.ts";
+import { ShowsStep } from "./ShowsStep.tsx";
 
 interface Props {
   readonly project: string;
@@ -12,8 +13,17 @@ interface Props {
   readonly onChanged: () => void;
 }
 
-// lodge runs the result's command or tests here, and shows what they wrote.
-function RunHere({ project, run }: { readonly project: string; readonly run: string }) {
+// The result's command, or its tests, as a button: lodge runs it here and shows what it wrote.
+function RunHere({
+  project,
+  run,
+  command,
+}: {
+  readonly project: string;
+  readonly run: string;
+  // The command the result names; null for the project's tests.
+  readonly command: string | null;
+}) {
   const action = useAction("lodge did not run it");
   const [tried, setTried] = useState<Tried | null>(null);
   return (
@@ -22,7 +32,8 @@ function RunHere({ project, run }: { readonly project: string; readonly run: str
         disabled={action.pending}
         onClick={() => void action.run(async () => setTried(await tryResult(project, run)))}
       >
-        {action.pending ? "Running" : "Run it here"}
+        {action.pending ? "Running " : command === null ? "Run the tests" : "Run "}
+        {command !== null && <code>{command}</code>}
       </Button>
       <Failure of={action} />
       {tried && (
@@ -107,19 +118,24 @@ export function ResultCard({ project, view, onChanged }: Props) {
           {shows.steps && shows.steps.length > 0 && (
             <ol class="build-steps">
               {shows.steps.map((step) => (
-                <li key={step}>{step}</li>
+                <li key={step}>
+                  <ShowsStep
+                    project={project}
+                    step={step}
+                    files={new Set(view.changes.map((change) => change.path))}
+                  />
+                </li>
               ))}
             </ol>
           )}
           <StartHere project={project} view={view} onChanged={onChanged} />
         </>
       ) : (
-        <>
-          <p class="meta">
-            Seen by {shows.kind === "tests" ? "its tests" : <code>{shows.command}</code>}
-          </p>
-          <RunHere project={project} run={view.run} />
-        </>
+        <RunHere
+          project={project}
+          run={view.run}
+          command={shows.kind === "command" ? (shows.command ?? null) : null}
+        />
       )}
       {result.unchecked.length > 0 && (
         <>

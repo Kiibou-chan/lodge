@@ -1,7 +1,8 @@
-import type { BuildView, Waiting } from "../../../shared/build.ts";
+import type { BuildView, Clash, Waiting } from "../../../shared/build.ts";
 import { keepItem, sendItem } from "../../api/buildPage.ts";
 import { sendBack, stopBuilding } from "../../api/builds.ts";
 import { Button } from "../../parts/Button.tsx";
+import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Fold } from "../../parts/Fold.tsx";
 import { Markdown } from "../../parts/Markdown.tsx";
@@ -16,16 +17,43 @@ interface Props {
   readonly onChanged: () => void;
 }
 
+// A judge's finding beside the plain check it pulls against; lodge rules on neither.
+function ClashSides({ clash }: { readonly clash: Clash }) {
+  const { judged, plain } = clash;
+  return (
+    <>
+      <p class="label">Two checks pull against each other</p>
+      <div class="clash-sides">
+        <div class="clash-side">
+          <p class="label">{CHECK_WORDS[judged.check]}</p>
+          <p>{judged.text}</p>
+          {judged.answer !== null && <p class="meta">The builder's answer: {judged.answer}</p>}
+        </div>
+        <div class="clash-side">
+          <p class="label">{CHECK_WORDS[plain.check]}</p>
+          <p>{plain.text}</p>
+        </div>
+      </div>
+      <p class="meta">
+        Keep it to leave the code as it is, or send it back saying which of the two gives way.
+      </p>
+    </>
+  );
+}
+
 // One thing that waits for the author, with her two answers.
 function WaitingItem({
   project,
   run,
   item,
+  clash,
   onChanged,
 }: {
   readonly project: string;
   readonly run: string;
   readonly item: Waiting;
+  // The plain check the finding pulls against, where it does.
+  readonly clash: Clash | undefined;
   readonly onChanged: () => void;
 }) {
   const action = useAction("Your answer was not sent");
@@ -49,6 +77,8 @@ function WaitingItem({
               </ul>
             )}
           </>
+        ) : clash ? (
+          <ClashSides clash={clash} />
         ) : (
           <>
             <p class="label">
@@ -64,6 +94,14 @@ function WaitingItem({
             </p>
           </>
         )}
+        <SayAbout
+          about={{
+            key: `waiting-${item.id}`,
+            label: item.kind === "choice" ? "Choice" : "Finding",
+            text: item.text,
+            id: item.id,
+          }}
+        />
         <div class="step-acts">
           <Button
             variant="primary"
@@ -139,6 +177,7 @@ export function WaitBox({ project, view, onChanged }: Props) {
             project={project}
             run={view.run}
             item={item}
+            clash={view.clashes.find((each) => each.judged.id === item.id)}
             onChanged={onChanged}
           />
         ))}

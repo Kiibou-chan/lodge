@@ -80,6 +80,7 @@ export function BuildScreen({ project, step, run }: Props) {
         view={view}
         plan={plan ?? null}
         plans={plans}
+        step={current}
         onChanged={changed}
       />
     </article>
