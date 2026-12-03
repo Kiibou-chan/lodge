@@ -1,0 +1,83 @@
+import { createInterface } from "node:readline";
+import { BUILDER_TOOLS } from "./tools.ts";
+
+// The program a builder's command line starts to reach lodge: it lists the builder's calls and
+// passes each on to the prototype's server as the operation `build-call`. It speaks the Model
+// Context Protocol over its standard input and output, one JSON message a line, and of that only
+// what listing and calling tools needs.
+const PROTOCOL = "2025-06-18";
+const origin = process.env["LODGE_ORIGIN"] ?? "";
+const project = process.env["LODGE_PROJECT"] ?? "";
+const run = process.env["LODGE_RUN"] ?? "";
+
+interface Message {
+  readonly id?: string | number;
+  readonly method?: string;
+  readonly params?: {
+    readonly protocolVersion?: string;
+    readonly name?: string;
+    readonly arguments?: Readonly<Record<string, unknown>>;
+  };
+}
+const answered = (text: string, isError: boolean) => ({
+  content: [{ type: "text", text }],
+  isError,
+});
+
+// One call, as the server answers it: a text the builder reads.
+async function call(name: string, sent: Readonly<Record<string, unknown>>) {
+  if (!BUILDER_TOOLS.some((each) => each.name === name)) return answered(`no tool "${name}"`, true);
+  const response = await fetch(`${origin}/api/v1/build-call`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...sent, tool: name, project, run }),
+  });
+  const answer = (await response.json()) as {
+    result?: { text?: string };
+    error?: { message?: string };
+  };
+  if (!response.ok) return answered(answer.error?.message ?? "build-call failed", true);
+  return answered(answer.result?.text ?? "Noted.", false);
+}
+
+async function resultOf(message: Message): Promise<unknown> {
+  switch (message.method) {
+    case "initialize":
+      return {
+        protocolVersion: message.params?.protocolVersion ?? PROTOCOL,
+        capabilities: { tools: {} },
+        serverInfo: { name: "lodge", version: "0" },
+      };
+    case "ping":
+      return {};
+    case "tools/list":
+      return {
+        tools: BUILDER_TOOLS.map(({ name, description, inputSchema }) => ({
+          name,
+          description,
+          inputSchema,
+        })),
+      };
+    case "tools/call":
+      return call(message.params?.name ?? "", message.params?.arguments ?? {}).catch(
+        (error: unknown) => answered(error instanceof Error ? error.message : String(error), true),
+      );
+    default:
+      throw new Error(`Method not found: ${message.method ?? ""}`);
+  }
+}
+
+const send = (reply: Readonly<Record<string, unknown>>) =>
+  process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...reply })}\n`);
+
+for await (const line of createInterface({ input: process.stdin })) {
+  if (line.trim() === "") continue;
+  const message = JSON.parse(line) as Message;
+  // A message without an ID is a notice and takes no answer.
+  if (message.id === undefined) continue;
+  const { id } = message;
+  void resultOf(message).then(
+    (result) => send({ id, result }),
+    (error: unknown) => send({ id, error: { code: -32601, message: String(error) } }),
+  );
+}

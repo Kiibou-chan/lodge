@@ -31,13 +31,16 @@ type StepState = "draft" | "planning" | "waits" | "ready" | "building" | "asks" 
 // What happened to a step while it was built, in order. reopened: a decision it depends on was
 // overturned, so it is built again.
 export type Run =
-  | { readonly kind: "started" | "stopped" | "accepted" | "reopened"; readonly at: string }
+  | { readonly kind: "started"; readonly at: string; readonly id: string }
+  | { readonly kind: "stopped" | "accepted" | "reopened"; readonly at: string }
   | { readonly kind: "back"; readonly at: string; readonly text: string }
   | {
       readonly kind: "built" | "asks" | "failed";
       readonly at: string;
       readonly text: string;
       readonly files: readonly string[];
+      // How many findings and choices of the build wait for the author.
+      readonly waits?: number;
     };
 export interface Step {
   readonly id: string;
@@ -203,7 +206,7 @@ function stateOf(step: KeptStep, held: boolean, looks: boolean): StepState {
     case "failed":
       return "asks";
     case "built":
-      return step.look || looks ? "look" : "built";
+      return step.look || looks || (last.waits ?? 0) > 0 ? "look" : "built";
     case "accepted":
       return "built";
     default:
@@ -401,9 +404,15 @@ export function planningOf(events: readonly Listed[]): Planning {
           }));
           if (step.sub && contractOf(step.id).base === null) based(step.id, "plan");
         }
-    } else if (isCall(event, "build")) ran(event.step, { kind: "started", at });
+    } else if (isCall(event, "build")) ran(event.step, { kind: "started", at, id });
     else if (isCall(event, "built"))
-      ran(event.step, { kind: event.outcome, at, text: event.text, files: event.files });
+      ran(event.step, {
+        kind: event.outcome,
+        at,
+        text: event.text,
+        files: event.files,
+        ...(event.waits ? { waits: event.waits } : {}),
+      });
     else if (isCall(event, "build-back")) ran(event.step, { kind: "back", at, text: event.text });
     else if (isCall(event, "build-stop")) ran(event.step, { kind: "stopped", at });
     else if (isCall(event, "step-ok")) ran(event.step, { kind: "accepted", at });

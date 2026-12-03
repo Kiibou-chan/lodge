@@ -1,0 +1,148 @@
+import type { BuildView, Waiting } from "../../../shared/build.ts";
+import { keepItem, sendItem } from "../../api/buildPage.ts";
+import { sendBack, stopBuilding } from "../../api/builds.ts";
+import { Button } from "../../parts/Button.tsx";
+import { Failure } from "../../parts/Failure.tsx";
+import { Fold } from "../../parts/Fold.tsx";
+import { Markdown } from "../../parts/Markdown.tsx";
+import { Memory } from "../../parts/Memory.tsx";
+import { TextForm } from "../../parts/TextForm.tsx";
+import { useAction } from "../../parts/useAction.ts";
+import { CHECK_WORDS } from "./words.ts";
+
+interface Props {
+  readonly project: string;
+  readonly view: BuildView;
+  readonly onChanged: () => void;
+}
+
+// One thing that waits for the author, with her two answers.
+function WaitingItem({
+  project,
+  run,
+  item,
+  onChanged,
+}: {
+  readonly project: string;
+  readonly run: string;
+  readonly item: Waiting;
+  readonly onChanged: () => void;
+}) {
+  const action = useAction("Your answer was not sent");
+  const done = (sent: Promise<unknown>) => sent.then(onChanged);
+  return (
+    <li class="build-waiting">
+      <Memory at={`waiting/${item.id}`}>
+        {item.kind === "choice" ? (
+          <>
+            <p class="label">A choice in your area{item.area ? `: ${item.area}` : ""}</p>
+            <p>{item.text}</p>
+            {item.noticed && <p>{item.noticed}</p>}
+            <p class="meta">The builder's reason: {item.why}</p>
+            {item.dropped.length > 0 && (
+              <ul class="build-dropped">
+                {item.dropped.map((each) => (
+                  <li key={each.text}>
+                    <span>Dropped: {each.text}</span> <span class="meta">({each.why})</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <>
+            <p class="label">
+              {item.about === "clash"
+                ? "A rule for code against your say"
+                : CHECK_WORDS[item.check]}
+            </p>
+            <p>{item.text}</p>
+            <p class="meta">
+              {item.answer === null
+                ? "The builder did not answer it."
+                : `The builder's answer: ${item.answer}`}
+            </p>
+          </>
+        )}
+        <div class="step-acts">
+          <Button
+            variant="primary"
+            disabled={action.pending}
+            onClick={() => void action.run(() => done(keepItem(project, run, item.id)))}
+          >
+            Keep it
+          </Button>
+          <Fold name="send" class="send-back">
+            <summary>Send back with a note</summary>
+            <TextForm
+              label="What the builder should change"
+              submit="Send back"
+              action={action}
+              onSubmit={(text) => done(sendItem(project, run, item.id, text))}
+            />
+          </Fold>
+        </div>
+        <Failure of={action} />
+      </Memory>
+    </li>
+  );
+}
+
+// The one box at the top: what the builder is doing, or what waits for the author.
+export function WaitBox({ project, view, onChanged }: Props) {
+  const stopping = useAction("The builder was not stopped");
+  const answering = useAction("Your answer was not sent");
+  if (view.outcome === "running")
+    return (
+      <section class="build-box" data-tone="go">
+        <p class="step-running">{view.doing ?? "Starting"}</p>
+        <Button
+          disabled={stopping.pending}
+          onClick={() =>
+            void stopping.run(() => stopBuilding(project, view.step.id).then(onChanged))
+          }
+        >
+          Stop the builder
+        </Button>
+        <Failure of={stopping} />
+      </section>
+    );
+  if (view.outcome === "asks")
+    return (
+      <section class="build-box" data-tone="question">
+        <h2>The builder asks you</h2>
+        <Markdown text={view.report ?? ""} />
+        <Memory at={`asks/${view.run}`}>
+          <TextForm
+            label="Your answer to the builder"
+            submit="Send the answer"
+            action={answering}
+            primary
+            onSubmit={(text) => sendBack(project, view.step.id, text).then(onChanged)}
+          />
+        </Memory>
+        <Failure of={answering} />
+      </section>
+    );
+  if (view.waiting.length === 0) return null;
+  return (
+    <section class="build-box" data-tone="question">
+      <h2>
+        {view.waiting.length === 1
+          ? "1 thing waits for you"
+          : `${view.waiting.length} things wait for you`}
+      </h2>
+      <ul>
+        {view.waiting.map((item) => (
+          <WaitingItem
+            key={item.id}
+            project={project}
+            run={view.run}
+            item={item}
+            onChanged={onChanged}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}

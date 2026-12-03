@@ -97,6 +97,9 @@ async function ownRepository(folder: string) {
   );
 }
 
+// Where the working copy of a part is made.
+export const copyPath = (project: string, part: string) => join(COPIES, project, part);
+
 // The working copy that has a branch checked out, from git's own list.
 async function copyOf(folder: string, branch: string): Promise<string | null> {
   const listed = await git(folder, "worktree", "list", "--porcelain");
@@ -119,7 +122,7 @@ async function copyFor(folder: string, project: string, part: string, name: stri
   const branch = (await copyBranch(folder, part)) ?? branchName(part, name);
   let path = await copyOf(folder, branch);
   if (path === null) {
-    path = join(COPIES, project, part);
+    path = copyPath(project, part);
     await git(folder, "worktree", "prune");
     if (await hasBranch(folder, branch)) await git(folder, "worktree", "add", path, branch);
     else await git(folder, "worktree", "add", "-b", branch, path, "HEAD");

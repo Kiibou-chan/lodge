@@ -15,6 +15,7 @@ import type { Ran } from "../../shared/sessions.ts";
 import type { ChatEvent, Fresh } from "../chats/types.ts";
 import { commitAll, workingCopy } from "./git.ts";
 import { merging } from "./merging.ts";
+import { type BuildPages, doingOf } from "./pages.ts";
 import { type BuildRun, runBuild } from "./runner.ts";
 
 type Body = Readonly<Record<string, unknown>>;
@@ -30,6 +31,8 @@ interface Deps {
   readonly live: boolean;
   // The model and effort a step is built with; the builder's own default without it.
   readonly ran?: (project: string, step: Step) => Ran;
+  // The journal of each build, which a build's page reads.
+  readonly pages: Pick<BuildPages, "began" | "heard" | "waits" | "brief">;
 }
 interface Running {
   readonly part: string;
@@ -95,6 +98,7 @@ async function briefOf(deps: Deps, project: string, plans: readonly Plan[], step
           "Act on the author's last words first.",
         ]
       : []),
+    ...(await deps.pages.brief(project)),
   ].join("\n");
 }
 
@@ -143,12 +147,16 @@ export function buildDesk(deps: Deps) {
     });
     const ran = deps.ran?.(project, step);
     deps.note(project, { ...builder, tool: "build", step: step.id, ...(ran ? { ran } : {}) });
+    const id = deps.events(project).at(-1)?.id ?? "";
+    await deps.pages.began(project, id, step.id);
     const brief = await briefOf(deps, project, plans(project), step);
     const run = await runBuild(
       copy.path,
       brief,
-      (status) => {
-        now.status = status;
+      { project, run: id },
+      (entry) => {
+        deps.pages.heard(project, id, entry);
+        now.status = doingOf(entry) ?? now.status;
       },
       ran,
     );
@@ -160,6 +168,7 @@ export function buildDesk(deps: Deps) {
         ended.outcome === "built"
           ? await commitAll(copy.path, `Build step “${step.name}”`).catch(() => null)
           : null;
+      const waits = ended.outcome === "built" ? await deps.pages.waits(project, id) : 0;
       if (running.get(key) !== now) return;
       running.delete(key);
       deps.note(project, {
@@ -169,6 +178,8 @@ export function buildDesk(deps: Deps) {
         ...ended,
         files: run.files(),
         ...(commit !== null ? { commit, branch: copy.branch } : {}),
+        run: id,
+        ...(waits > 0 ? { waits } : {}),
       });
       await git.mergeIfDone(project, step.part);
       next(project);

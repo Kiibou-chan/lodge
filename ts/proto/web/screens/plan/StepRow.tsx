@@ -12,6 +12,7 @@ import { Ref } from "../../parts/Ref.tsx";
 import { TextForm } from "../../parts/TextForm.tsx";
 import { taskPath } from "../../parts/taskPaths.ts";
 import type { Action } from "../../parts/useAction.ts";
+import { BuildLink } from "../build/BuildLink.tsx";
 import { needWords } from "../run/words.ts";
 import { MoreMenu, type Taken } from "../takeback/MoreMenu.tsx";
 import { StepChanges } from "../takeback/StepChanges.tsx";
@@ -177,6 +178,7 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
             )}
             {step.state !== "draft" && !running && <LastReport step={step} />}
             {acts && built && !running && <StepChanges project={project} step={step.id} />}
+            <BuildLink project={project} step={step} />
             {acts && !running && (
               <div class="step-acts">
                 {step.state === "ready" && (

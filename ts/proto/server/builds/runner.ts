@@ -1,15 +1,21 @@
 import { basename, relative } from "node:path";
+import type { Fresh } from "../../shared/build.ts";
 import type { Ran } from "../../shared/sessions.ts";
 import { readStream, STREAM_ARGUMENTS } from "../chats/stream.ts";
 
 const INSTRUCTIONS = new URL("../../BUILD-SESSION.md", import.meta.url);
 export const BUILDER_MODEL = process.env["LODGE_PROTO_BUILDER"] ?? "sonnet";
-// What a builder may do without a check: read, search, and write files.
+// What a builder may do without a check: read, search, and write files, and call lodge.
 const FILE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep"];
 // A builder also has a shell. Each command passes the command line's own check of what a session
 // may do unasked (its permission mode "auto"), as in a session the author starts herself.
 const TOOLS = [...FILE_TOOLS, "Bash"];
 const WRITES = new Set(["Write", "Edit"]);
+const PORT = process.env["PORT"] ?? "4600";
+const TOOL_SERVER = new URL("./toolServer.ts", import.meta.url).pathname;
+const OUTPUT_LENGTH = 4000;
+// The calls to lodge, which the build's journal notes as lodge answers them.
+const OWN = "mcp__lodge__";
 
 // How a builder's run ended: its report, or why there is none.
 type Ended =
@@ -38,18 +44,34 @@ function reportOf(answer: string): Ended {
   };
 }
 
-const COMMAND_LENGTH = 80;
-const firstLine = (command: unknown) =>
-  (typeof command === "string" ? (command.split("\n")[0] ?? "") : "").slice(0, COMMAND_LENGTH);
+// A path the builder named, from the folder; one outside it by its last part alone.
+const pathIn = (folder: string, asked: unknown) => {
+  const within = typeof asked === "string" ? relative(folder, asked) || asked : "";
+  return within.startsWith("..") ? basename(within) : within;
+};
+
+// The one tool server a builder's command line starts, with the build its calls belong to.
+const toolServers = (project: string, run: string) =>
+  JSON.stringify({
+    mcpServers: {
+      lodge: {
+        command: process.execPath,
+        args: [TOOL_SERVER],
+        env: { LODGE_ORIGIN: `http://localhost:${PORT}`, LODGE_PROJECT: project, LODGE_RUN: run },
+      },
+    },
+  });
 
 // Starts one builder on one step: the Claude command line in the project's folder, with the
-// builder's instruction text in place of its system prompt, with file tools and a shell.
-// `doing` is told what it reads, writes, and runs while it runs. `ran` is the model and effort to
-// run with, by default the builder model the prototype was started with.
+// builder's instruction text in place of its system prompt, with file tools, a shell, and
+// lodge's calls for builders. `heard` is told each read, write, search, and command, each
+// command's output, and the cost once the run ends. `ran` is the model and effort to run with,
+// by default the builder model the prototype was started with.
 export async function runBuild(
   folder: string,
   prompt: string,
-  doing: (status: string) => void,
+  build: { readonly project: string; readonly run: string },
+  heard: (entry: Fresh) => void,
   ran: Ran = { model: BUILDER_MODEL, effort: null },
 ): Promise<BuildRun> {
   const process = Bun.spawn(
@@ -64,8 +86,10 @@ export async function runBuild(
       await Bun.file(INSTRUCTIONS).text(),
       "--tools",
       TOOLS.join(","),
+      "--mcp-config",
+      toolServers(build.project, build.run),
       "--allowedTools",
-      FILE_TOOLS.join(" "),
+      [...FILE_TOOLS, "mcp__lodge"].join(" "),
       "--permission-mode",
       "auto",
       ...STREAM_ARGUMENTS,
@@ -76,20 +100,34 @@ export async function runBuild(
     { cwd: folder, stdin: "ignore", stdout: "pipe", stderr: "pipe" },
   );
   const files = new Set<string>();
+  const commands = new Set<string>();
   let answer: string | null = null;
   let stopped = false;
-  const heard = readStream(process.stdout, (said) => {
-    if (said.kind === "end") answer = said.answer;
-    if (said.kind !== "use") return;
-    if (said.name === "Bash") return doing(`Running ${firstLine(said.input["command"])}`);
-    const asked = said.input["file_path"] ?? said.input["pattern"] ?? said.input["path"];
-    // A path outside the folder is named by its last part alone.
-    const within = typeof asked === "string" ? relative(folder, asked) || asked : "";
-    const path = within.startsWith("..") ? basename(within) : within;
-    if (WRITES.has(said.name) && path !== "") files.add(path);
-    doing(
-      `${WRITES.has(said.name) ? "Writing" : said.name === "Read" ? "Reading" : "Searching for"} ${path}`.trim(),
+  const listened = readStream(process.stdout, (said) => {
+    if (said.kind === "end") {
+      answer = said.answer;
+      heard({ kind: "cost", cost: { tokens: said.tokens, dollars: said.cost } });
+    } else if (said.kind === "result" && commands.has(said.id))
+      heard({
+        kind: "output",
+        use: said.id,
+        failed: said.failed,
+        text: said.text.slice(-OUTPUT_LENGTH),
+      });
+    if (said.kind !== "use" || said.name.startsWith(OWN)) return;
+    if (said.name === "Bash") {
+      commands.add(said.id);
+      return heard({ kind: "command", use: said.id, command: String(said.input["command"]) });
+    }
+    const path = pathIn(
+      folder,
+      said.input["file_path"] ?? said.input["pattern"] ?? said.input["path"],
     );
+    if (WRITES.has(said.name) && path !== "") files.add(path);
+    heard({
+      kind: WRITES.has(said.name) ? "write" : said.name === "Read" ? "read" : "search",
+      path,
+    });
   });
   return {
     files: () => [...files],
@@ -98,7 +136,7 @@ export async function runBuild(
       process.kill();
     },
     ended: process.exited.then(async (code): Promise<Ended> => {
-      await heard;
+      await listened;
       if (stopped) return { outcome: "failed", text: "Stopped." };
       if (code !== 0 && answer === null)
         return {

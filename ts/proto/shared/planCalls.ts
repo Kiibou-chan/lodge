@@ -183,6 +183,9 @@ export type PlanCall =
       // The commit lodge made of what it built, on the branch of its part.
       readonly commit?: string;
       readonly branch?: string;
+      // The build, by its "build" event, and how many of its findings and choices wait for the author.
+      readonly run?: string;
+      readonly waits?: number;
     }
   // The author sent a step back with what to change, or answered what its builder asked.
   | { readonly tool: "build-back"; readonly step: string; readonly text: string }

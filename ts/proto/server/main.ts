@@ -1,5 +1,11 @@
+import { existsSync } from "node:fs";
+import { plansOf, stepsOf } from "../shared/plans.ts";
 import index from "../web/index.html";
+import { judgeAsk } from "./builds/checks/ask.ts";
 import { buildDesk } from "./builds/desk.ts";
+import { copyPath } from "./builds/git.ts";
+import { buildJournal } from "./builds/journal.ts";
+import { buildPages } from "./builds/pages.ts";
 import { askClaude, askCommand, noting } from "./chats/asking.ts";
 import { checkers } from "./chats/checkers.ts";
 import { chatDesk } from "./chats/desk.ts";
@@ -9,6 +15,7 @@ import { threadKey } from "./chats/log.ts";
 import { planJudge } from "./chats/planJudge.ts";
 import { runTurn } from "./chats/runner.ts";
 import { initialChats } from "./chats/seed.ts";
+import { codeRuleDesk, codeRuleKeep } from "./codeRules/desk.ts";
 import { debugDesk } from "./debug/desk.ts";
 import { debugKeep } from "./debug/keep.ts";
 import { decisionDesk } from "./decisions.ts";
@@ -117,6 +124,7 @@ A part that nothing settled is about on its own is a gap, such as one of several
 Put what that part needs settled on the list and ask it first; do not fold the part into another one to get around the gap.
 `;
 const options = optionDesk({ kept: await optionKeep.all(), save: optionKeep.save });
+const codeRules = codeRuleDesk(await codeRuleKeep.read(), codeRuleKeep.save);
 const folders = folderDesk({
   kept: await folderKeep.all(),
   save: folderKeep.save,
@@ -139,7 +147,10 @@ const chats = chatDesk(
             // The list of what is still to ask is the project chat's.
             const list = thread === null && options.on("askList");
             const more =
-              preferenceText(project) + (files ? FOLDER_TEXT : "") + (list ? LIST_TEXT : "");
+              preferenceText(project) +
+              (files ? FOLDER_TEXT : "") +
+              (list ? LIST_TEXT : "") +
+              (thread === null ? "" : codeRules.plannerText(project));
             const ran = settings.ranWith(thread === null ? "chat" : "planning", {
               project,
               plan: thread ?? undefined,
@@ -173,19 +184,38 @@ const chats = chatDesk(
   initialChats(seeded.sessions, seeded.shelf),
 );
 await chats.resume();
+const statement = async (project: string, ref: string) => {
+  const shown = (await ask("show", { project, ref, reasoning: false, provenance: false }).catch(
+    () => null,
+  )) as { level1?: { statement?: string } } | null;
+  return shown?.level1?.statement ?? ref;
+};
+// A step is built in the working copy of its part, while that copy exists.
+const buildFolder = (project: string, step?: string) => {
+  const part = stepsOf(plansOf(chats.events(project))).get(step ?? "")?.part;
+  const copy = part === undefined ? undefined : copyPath(project, part);
+  return copy !== undefined && existsSync(copy) ? copy : folders.folderOf(project);
+};
+const pages = buildPages({
+  journal: buildJournal(),
+  events: chats.events,
+  folder: buildFolder,
+  statement,
+  rules: codeRules.inForce,
+  ask: judgeAsk(standIn, live),
+  back: (project, step, text) =>
+    builds.answer("build-back", { project, step, text }) ?? Promise.resolve(),
+  ok: (project, step) => builds.answer("build-ok", { project, step }) ?? Promise.resolve(),
+});
 const builds = buildDesk({
   events: chats.events,
   note: chats.note,
   folder: folders.folderOf,
-  statement: async (project, ref) => {
-    const shown = (await ask("show", { project, ref, reasoning: false, provenance: false }).catch(
-      () => null,
-    )) as { level1?: { statement?: string } } | null;
-    return shown?.level1?.statement ?? ref;
-  },
+  statement,
   label: (project) => marks.label(project) ?? project,
   live,
   ran: (project, step) => settings.ranWith("building", { project, row: step.id }),
+  pages,
 });
 const questionRules = questionRuleDesk({ events: chats.events, keepAsRule: undefined });
 for (const project of chats.projects()) builds.settle(project);
@@ -279,6 +309,8 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await folders.answer(operation, body)) ??
     (await builds.answer(operation, body)) ??
     (await takeBacks.answer(operation, body)) ??
+    (await pages.answer(operation, body)) ??
+    (await codeRules.answer(operation, body)) ??
     (await chats.answer(operation, body)) ??
     (await decisions.answer(operation, body)) ??
     (await sections.answer(operation, body));
