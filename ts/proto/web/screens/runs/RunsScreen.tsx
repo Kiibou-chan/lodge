@@ -1,9 +1,10 @@
-import { Redirect, useLocation } from "wouter-preact";
+import { Link, Redirect, useLocation } from "wouter-preact";
 import { listProjects } from "../../api/records.ts";
 import { readRuns } from "../../api/runs.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
+import { boardPath } from "../../parts/taskPaths.ts";
 import { useLastProject } from "../../parts/useLastProject.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
@@ -34,7 +35,8 @@ export function RunsScreen({ project, step }: Props) {
   return (
     <section class="screen runs-screen">
       <header class="screen-head">
-        <h1>Runs</h1>
+        <h1>Cost</h1>
+        <Link href={boardPath(project)}>Overview</Link>
       </header>
       {!scope && step === undefined && (
         <div class="board-tools">

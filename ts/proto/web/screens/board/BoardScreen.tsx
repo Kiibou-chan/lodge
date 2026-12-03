@@ -16,6 +16,7 @@ import { items } from "../../state/waiting.ts";
 import { viewOf } from "../chat/view.ts";
 import { lanesPath } from "../gitlanes/LanesScreen.tsx";
 import { Roadmap } from "../roadmap/Roadmap.tsx";
+import { runsPath } from "../runs/paths.ts";
 import { TaskPage } from "../tasks/TaskPage.tsx";
 import { byAttention } from "./attention.ts";
 import { ChatCard } from "./ChatCard.tsx";
@@ -174,6 +175,7 @@ export function BoardScreen({ project, task }: Props) {
       <header class="screen-head">
         <h1>Overview</h1>
         <Link href={lanesPath(project)}>Branches and merges</Link>
+        <Link href={runsPath(project)}>Cost</Link>
       </header>
       {!scope && (
         <div class="board-tools">

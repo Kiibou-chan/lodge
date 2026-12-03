@@ -72,7 +72,7 @@ export function CompareView({ project, step }: Props) {
   return (
     <div class="compare-view">
       <nav class="crumbs" aria-label="Where these builds are">
-        <Link href={runsPath(project)}>Runs</Link>
+        <Link href={runsPath(project)}>Cost</Link>
         {read.step.plan && ` › ${read.step.plan}`}
       </nav>
       <header>

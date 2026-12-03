@@ -69,17 +69,17 @@ export function App() {
               <Route path="/board/git">
                 <LanesScreen project={scope} />
               </Route>
+              <Route path="/board/cost/step/:step">
+                {(params) => <RunsScreen project={scope} step={params.step} />}
+              </Route>
+              <Route path="/board/cost">
+                <RunsScreen project={scope} />
+              </Route>
               <Route path="/board/:task?">
                 {(params) => <BoardScreen project={scope} task={params.task} />}
               </Route>
               <Route path="/log">
                 <LogScreen project={scope} />
-              </Route>
-              <Route path="/runs/step/:step">
-                {(params) => <RunsScreen project={scope} step={params.step} />}
-              </Route>
-              <Route path="/runs">
-                <RunsScreen project={scope} />
               </Route>
             </>
           )}
@@ -104,18 +104,18 @@ export function App() {
           <Route path="/board/:project/git">
             {(params) => <LanesScreen project={params.project} />}
           </Route>
+          <Route path="/board/:project/cost/step/:step">
+            {(params) => <RunsScreen project={params.project} step={params.step} />}
+          </Route>
+          <Route path="/board/:project/cost">
+            {(params) => <RunsScreen project={params.project} />}
+          </Route>
           <Route path="/board/:project?/:task?">
             {(params) => <BoardScreen project={params.project} task={params.task} />}
           </Route>
           <Route path="/log/:project?">{(params) => <LogScreen project={params.project} />}</Route>
           <Route path="/running">
             <RunningScreen />
-          </Route>
-          <Route path="/runs/:project/step/:step">
-            {(params) => <RunsScreen project={params.project} step={params.step} />}
-          </Route>
-          <Route path="/runs/:project?">
-            {(params) => <RunsScreen project={params.project} />}
           </Route>
           <Route path="/session/:project/:id">
             {(params) => (
