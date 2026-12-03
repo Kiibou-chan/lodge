@@ -1053,6 +1053,15 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-03 14:37, after the planning chats were built, on what she wants to think about next; nothing of it is built or mocked:
+  - On a plan: "I would like to think about what a plan actually has as data, and what I can see about that. What plan and build sessions report."
+  - On her say in details: "Currently \"Only\" UI needs mocking, but maybe I want to talk through detail questions first and have an influence on that (as I do have opinions on things)."
+    And: "it might make sense to at the beginning of planning figure out what kinds of areas/questions there are and on which I might want to have a say and which are fine to have the agent decide on wholly."
+    And: "Maybe I want to have a say in how modular the software should be, how concerns are separated etc."
+  - On sessions: "I also want to be able to control the provider, model and effort for sessions."
+  - On rules for code: "just like there are writing rules there should be rules for code. From architectural rules and workflow rules (TTD for example) to how comments or functions should be written, etc. And these should be given to an implementer but that too should have some sort of checking built in just like in the initial planning and further planning and so on."
+  - On a builder's report: "The result of an implementer right now is only a bunch of text, that needs improvement too."
+  - On going back: "I need to be able to revert more things, like a dev step or a plan step. Anything really. This is especially important for testing currently as I will do something, then we improve the process and then I will do the process again."
 - 2026-12-03 13:57, on where planning happens, once it was built: "Ah, planning then goes back to the normal chat, I would have expected a separate chat for it as I would expect different planning steps to also be able to happen simultaneously."
 - 2026-12-03 14:01, on the same: "Aside from things happening in parallel it's also good (I think) to have a clean context and re-read from the project records fresh?", and "sometimes parts/subparts/whatever have to be planned consecutively, but not always. There should be some sort of dependency structure built in that makes explicit what can and can't be built before something else."
   Asked whether a dependency says what it needs of the other (DEPS-1), she took that it does: "Sometimes you need the specific implementation to build on, sometimes only the shape of what's to be done. That then means different things in practice (does building need to wait for example, or only planning, etc)."
