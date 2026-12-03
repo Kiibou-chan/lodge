@@ -38,6 +38,17 @@ export type Traced = { readonly at: string } & (
       readonly thinking: readonly string[];
       readonly ms: number;
     }
+  // How one automatic check ended: what it looked at, what it found, and whether that waits
+  // for the person because of it.
+  | {
+      readonly kind: "checked";
+      readonly of: "record" | "point" | "reply" | "assumed" | "entries" | "merged";
+      readonly about: string;
+      readonly title: string;
+      readonly outcome: "clean" | "found" | "failed";
+      readonly findings: readonly { readonly text: string; readonly reasoning?: true }[];
+      readonly waits: boolean;
+    }
 );
 export type TracedOf<K extends Traced["kind"]> = Extract<Traced, { kind: K }>;
 

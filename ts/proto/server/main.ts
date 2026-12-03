@@ -134,9 +134,9 @@ const chats = chatDesk(
               preferenceText(project) + (files ? FOLDER_TEXT : "") + (list ? LIST_TEXT : "");
             return runTurn(project, input, from, { more, files, list }, heard);
           },
-          traced: debug.note,
         }
       : {}),
+    traced: debug.note,
     preferences,
     created: folders.created,
     moved: async (from, to) => {

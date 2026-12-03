@@ -417,6 +417,7 @@ Her question on the list of calls (2026-11-30): "if an agent would actually make
   An automatic check shows the question it put to its model, the model's summarised thinking, and its answer.
   Each entry stands where it happened in time, so a call stands directly before the line it made in the chat.
   The thinking is a summary because the model's own thinking is not sent: a session's command line gets `--thinking-display summarized`, a flag its help does not list, and without it the thinking blocks arrive empty.
+  Each automatic check also leaves how it ended: what it looked at (a record, an open point, the reply), what it found, and whether that waits for her because of it (`server/chats/checks.ts`).
   Everything is kept whether or not the view is on, one file a project under `debug/` in the prototype's cache folder beside the chats, never in the repository; a tool's answer is kept up to 20,000 characters.
   Seen on one made-up project with a real session: a check refused the turn's first reply, and the view showed the refusal's text and the session's thinking before it settled its point and opened it again reworded.
   A rename of the project moved its file along.

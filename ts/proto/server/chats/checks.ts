@@ -1,3 +1,4 @@
+import type { Checked } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { restsOn } from "./answered.ts";
 import type {
@@ -135,12 +136,30 @@ function told(standing: readonly Standing[]): string {
 // The checks of what a session writes in a turn. They run beside its calls, and its reply waits
 // for them: what they found goes to the session once, and what still stands after that is kept
 // in the chat's list for the person. Without checkers nothing is checked.
-export function turnChecks(checkers: Checkers | undefined) {
+export function turnChecks(
+  checkers: Checkers | undefined,
+  traced?: (project: string, entry: Checked) => void,
+) {
   const running = new Map<string, Run[]>();
   const runsOf = (project: string) => {
     const runs = running.get(project) ?? [];
     running.set(project, runs);
     return runs;
+  };
+  // Takes a check into the turn's runs, and notes for the debug view how it ended.
+  const begin = (project: string, run: Run) => {
+    runsOf(project).push(run);
+    const { of, about, title } = run;
+    void run.verdict.then((found) =>
+      traced?.(project, {
+        kind: "checked",
+        of,
+        about,
+        title,
+        ...found,
+        waits: of !== "entries" && of !== "reply" && holds(found),
+      }),
+    );
   };
   // Waits for every check, confirms the records that came out clean, and answers what stands.
   const settled = async (log: ChatLog, seeder: Seeder): Promise<readonly Standing[]> => {
@@ -167,7 +186,7 @@ export function turnChecks(checkers: Checkers | undefined) {
     const earlier = runs.findIndex((run) => run.of === "reply");
     if (earlier >= 0) runs.splice(earlier, 1);
     if (said.some((each) => each.includes("?")))
-      runs.push({
+      begin(log.project, {
         of: "reply",
         about: text,
         title: "",
@@ -184,7 +203,7 @@ export function turnChecks(checkers: Checkers | undefined) {
       words: string,
     ) {
       if (!checkers) return;
-      runsOf(log.project).push({
+      begin(log.project, {
         of: "record",
         about: record,
         title: asked.title,
@@ -197,7 +216,7 @@ export function turnChecks(checkers: Checkers | undefined) {
     },
     assumed(log: ChatLog, record: string, asked: AssumedAsked) {
       if (!checkers) return;
-      runsOf(log.project).push({
+      begin(log.project, {
         of: "assumed",
         about: record,
         title: asked.title,
@@ -206,7 +225,7 @@ export function turnChecks(checkers: Checkers | undefined) {
     },
     entries(log: ChatLog, record: string, title: string, asked: EntriesAsked) {
       if (!checkers) return;
-      runsOf(log.project).push({
+      begin(log.project, {
         of: "entries",
         about: record,
         title,
@@ -215,7 +234,7 @@ export function turnChecks(checkers: Checkers | undefined) {
     },
     merged(log: ChatLog, record: string, asked: MergedAsked, quote: string | undefined) {
       if (!checkers) return;
-      runsOf(log.project).push({
+      begin(log.project, {
         of: "merged",
         about: record,
         title: asked.merged.title,
@@ -225,7 +244,7 @@ export function turnChecks(checkers: Checkers | undefined) {
     },
     point(log: ChatLog, point: string, asked: PointAsked) {
       if (!checkers) return;
-      runsOf(log.project).push({
+      begin(log.project, {
         of: "point",
         about: point,
         title: asked.text,

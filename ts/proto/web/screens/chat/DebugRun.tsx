@@ -67,6 +67,41 @@ function Call({
   );
 }
 
+const CHECKED = {
+  record: "Record in your words",
+  point: "Open point",
+  reply: "Reply",
+  assumed: "Record the session made",
+  entries: "Record entries",
+  merged: "Merged record",
+} as const;
+const ENDED = {
+  clean: "Found nothing",
+  found: "Found something",
+  failed: "Could not run",
+} as const;
+
+function Checked({ entry }: { readonly entry: TracedOf<"checked"> }) {
+  const what = entry.of === "reply" ? "" : ` “${entry.title}”`;
+  return (
+    <details open={entry.outcome !== "clean"}>
+      <summary>
+        Automatic check ended · {CHECKED[entry.of]}
+        {what}
+        <span class="debug-hint">
+          {" "}
+          · {ENDED[entry.outcome]}
+          {entry.waits && " · Waiting for your answer"}
+        </span>
+      </summary>
+      <pre>{entry.about}</pre>
+      {entry.findings.map((found) => (
+        <pre>{found.reasoning ? `Reasoning: ${found.text}` : found.text}</pre>
+      ))}
+    </details>
+  );
+}
+
 function Entry({ entry, results }: { readonly entry: Traced } & Pick<Props, "results">) {
   switch (entry.kind) {
     case "turn":
@@ -115,6 +150,8 @@ function Entry({ entry, results }: { readonly entry: Traced } & Pick<Props, "res
           <pre>{entry.text}</pre>
         </details>
       );
+    case "checked":
+      return <Checked entry={entry} />;
     case "check":
       return (
         <details>

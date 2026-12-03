@@ -78,7 +78,7 @@ const unanswered = (log: ChatLog) => {
 
 export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const logs = new Map(initial.map((log) => [log.project, log]));
-  const checks = turnChecks(deps.checkers);
+  const checks = turnChecks(deps.checkers, deps.traced);
   const turns = chatTurns({ ...deps, ended: (log) => session.ended(log) });
   const session = sessionCalls({
     ...deps,
