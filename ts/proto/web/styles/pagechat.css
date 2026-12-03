@@ -13,19 +13,17 @@
   min-width: 0;
   min-height: 0;
 }
-.page-chat {
-  display: none;
-}
 .page-tabs,
 .page-chat-strip {
   display: none;
 }
-.page-with-chat[data-folded] .page-with-chat[data-folded] .page-chat-strip {
+.page-with-chat[data-folded] .page-chat-strip {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.6rem 0;
+  /* The frame's switch of looks stands at the top right, above the strip. */
+  padding: 2.75rem 0 0.6rem;
   border-left: 1px solid var(--line);
 }
 .page-chat-strip-title {
@@ -65,6 +63,9 @@
   min-width: 0;
   border-left: 1px solid var(--line);
 }
+.page-with-chat[data-folded] .page-chat {
+  display: none;
+}
 .page-chat-head {
   display: flex;
   flex-wrap: wrap;
@@ -88,6 +89,10 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
   min-height: 0;
+}
+.chat-column > *,
+.chat-column .chat-field {
+  min-width: 0;
 }
 .chat-column > .turn-pinned {
   padding: 0.5rem var(--gap) 0;
@@ -115,6 +120,7 @@
 }
 .ref-chips {
   flex-basis: 100%;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
