@@ -1,10 +1,10 @@
 import { Link } from "wouter-preact";
-import { RUN_KINDS, type RunsRead, sumOf } from "../../../shared/runCosts.ts";
+import { type RunsRead, sumOf } from "../../../shared/runCosts.ts";
 import { useRemembered } from "../../parts/Memory.tsx";
 import { CostBars, mostOf } from "./CostBars.tsx";
 import { byKind, byPart, bySteps } from "./costRows.ts";
 import { comparePath } from "./paths.ts";
-import { judgingShare, KIND_WORDS, MEASURES, type Measure, runsWords, sumWords } from "./words.ts";
+import { judgingShare, MEASURES, type Measure, runsWords, sumWords } from "./words.ts";
 
 interface Props {
   readonly project: string;
@@ -29,7 +29,6 @@ export function CostView({ project, read }: Props) {
     sumOf(runs.filter((run) => run.kind === "building")),
     sumOf(runs.filter((run) => run.kind === "judging")),
   );
-  const present = RUN_KINDS.filter((kind) => runs.some((run) => run.kind === kind));
   return (
     <div class="cost-view">
       <p class="cost-total">
@@ -51,16 +50,6 @@ export function CostView({ project, read }: Props) {
             </button>
           ))}
         </fieldset>
-        <ul class="cost-legend" aria-label="Kinds of run">
-          {present.map((kind) => (
-            <li key={kind}>
-              <svg viewBox="0 0 10 10" aria-hidden="true">
-                <rect class={`cost-${kind}`} width={10} height={10} />
-              </svg>
-              {KIND_WORDS[kind]}
-            </li>
-          ))}
-        </ul>
       </div>
       <section>
         <h2>By kind</h2>

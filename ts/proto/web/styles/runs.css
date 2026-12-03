@@ -43,22 +43,6 @@
 .cost-tools .chips {
   flex-wrap: wrap;
 }
-.cost-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 1rem;
-  font-size: var(--text-small);
-  color: var(--ink-soft);
-}
-.cost-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.cost-legend svg {
-  width: 0.7rem;
-  height: 0.7rem;
-}
 .cost-bars {
   display: grid;
   gap: 0.15rem;
