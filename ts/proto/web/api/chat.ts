@@ -337,9 +337,10 @@ export const pauseRun = (project: string, part: string) =>
   call("chat-run-pause", { project, part });
 export const resumeRun = (project: string, part: string) =>
   call("chat-run-resume", { project, part });
-// Overturns a decision of the session: what depends on it is planned again.
-export const overturn = (project: string, decision: string) =>
-  call("chat-overturn", { project, decision });
+// Overturns a decision of the session: what depends on it is planned again, with `take` as the
+// way she takes instead where she names one.
+export const overturn = (project: string, decision: string, take?: string) =>
+  call("chat-overturn", { project, decision, ...(take === undefined ? {} : { take }) });
 // Moves a detail question of a plan to the author or to the session, and confirms the list.
 export const sortQuestion = (
   project: string,

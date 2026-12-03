@@ -28,6 +28,7 @@ import { chatOf } from "./points.ts";
 import { named } from "./progress.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
+import { takenInstead } from "./takenInstead.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
 import type { Answer, Chat, ChatEvent, Fresh, LookUp } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
@@ -529,11 +530,17 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           (each) => each.id === body["decision"] && !each.overturned,
         );
         if (!decision) throw new Error("This decision is no longer there. Reload the page.");
-        return hears(
-          threadOf(log, decision.of),
-          { kind: "call", by: "person", tool: "overturn", decision: decision.id },
-          "",
-        );
+        const taken = takenInstead(decision, body["take"]);
+        const at = threadOf(log, decision.of);
+        const overturned = {
+          kind: "call",
+          by: "person",
+          tool: "overturn",
+          decision: decision.id,
+        } as const;
+        if (taken === null) return hears(at, overturned, "");
+        at.put(overturned);
+        return hears(at, { kind: "message", by: "person", text: taken }, taken);
       }
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);

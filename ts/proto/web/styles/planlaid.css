@@ -218,35 +218,34 @@
 .decision-question {
   font-weight: 600;
 }
-.decision-ways {
+.choice-cards {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.75rem;
-}
-.decision-taken {
-  display: grid;
-  align-content: start;
-  gap: 0.2rem;
-  padding-left: 0.6rem;
-  border-left: 3px solid var(--tone-confirm);
-}
-.decision-way {
-  white-space: pre-line;
-}
-.decision-dropped-ways {
-  display: grid;
-  align-content: start;
-  gap: 0.2rem;
-  padding-left: 0.6rem;
-  border-left: 3px dashed var(--line);
-  color: var(--ink-soft);
-}
-.decision-dropped-ways ul {
-  display: grid;
-  gap: 0.4rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.choice-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+.choice-card[data-picked] {
+  border: 1px solid var(--tone-confirm);
+  border-left-width: 3px;
+  color: inherit;
+}
+.choice-text {
+  white-space: pre-line;
+}
+.choice-take {
+  align-self: end;
 }
 .decision-card .decision-foot {
   display: flex;
@@ -323,7 +322,6 @@
     width: 2px;
     height: auto;
   }
-  .decision-ways,
   .question-columns-pair {
     grid-template-columns: minmax(0, 1fr);
   }
