@@ -20,6 +20,8 @@ export function useRemembered<T>(name: string, initial: T): [T, (value: T) => vo
   const key = useContext(At) + name;
   return [recall(key, initial), (value) => remember(key, value)];
 }
+// The full name under which `useRemembered(name, …)` keeps its value here.
+export const useRememberedName = (name: string): string => useContext(At) + name;
 // Forgets what the parts of the enclosing `Memory` remember.
 export function useForget(): () => void {
   const at = useContext(At);

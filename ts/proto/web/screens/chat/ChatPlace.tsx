@@ -1,5 +1,6 @@
 import { Redirect, useLocation } from "wouter-preact";
 import { listProjects } from "../../api/records.ts";
+import { ChatBoxHere } from "../../parts/chat/chatBox.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { ProjectChips } from "../../parts/ProjectChips.tsx";
 import { chatPath } from "../../parts/taskPaths.ts";
@@ -24,24 +25,28 @@ export function ChatPlace({ project, thread }: Props) {
   if (project !== undefined && thread !== undefined)
     return (
       <Memory key={`${project}/${thread}`} at={`chat/${project}/${thread}`}>
-        <ChatScreen project={project} thread={thread} />
+        <ChatBoxHere>
+          <ChatScreen project={project} thread={thread} />
+        </ChatBoxHere>
       </Memory>
     );
   if (project === undefined) return first ? <Redirect to={chatPath(first)} /> : null;
   return (
     <Memory key={project} at={`chat/${project}`}>
-      <ChatScreen
-        project={project}
-        chooser={
-          !scope && (
-            <ProjectChips
-              projects={projects.data ?? []}
-              current={project}
-              onChoose={(each) => navigate(chatPath(each))}
-            />
-          )
-        }
-      />
+      <ChatBoxHere>
+        <ChatScreen
+          project={project}
+          chooser={
+            !scope && (
+              <ProjectChips
+                projects={projects.data ?? []}
+                current={project}
+                onChoose={(each) => navigate(chatPath(each))}
+              />
+            )
+          }
+        />
+      </ChatBoxHere>
     </Memory>
   );
 }

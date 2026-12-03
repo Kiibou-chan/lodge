@@ -10,6 +10,7 @@
         "@simplewebauthn/server": "14.0.3",
         "diff": "9.0.0",
         "dompurify": "3.4.18",
+        "elkjs": "0.13.0",
         "kysely": "0.29.7",
         "lucide-preact": "1.73.0",
         "marked": "18.2.0",
@@ -211,6 +212,8 @@
     "diff": ["diff@9.0.0", "", {}, "sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw=="],
 
     "dompurify": ["dompurify@3.4.18", "", { "optionalDependencies": { "@types/trusted-types": "^2.0.7" } }, "sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg=="],
+
+    "elkjs": ["elkjs@0.13.0", "", {}, "sha512-Zzpft223EqD9qpNLI3W+e0sxB0Vzhzu66pg8qfq703Kc5OE8QSgxvcPYvZt/Aw2mw7hiTi3vLmk8lvnAvxglsA=="],
 
     "enhanced-resolve": ["enhanced-resolve@5.26.0", "", { "dependencies": { "graceful-fs": "^4.2.4", "tapable": "^2.3.3" } }, "sha512-9vhedylFonb2YGogzUKX6+Ja72gOJbN1QHAqdrvqLwhdl/QWbKopzoUC9EbQNVsAns/bx/4uyqalrQAoy1IByw=="],
 

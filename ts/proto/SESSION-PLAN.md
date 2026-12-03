@@ -123,6 +123,23 @@ Where this plan needs the shape of another one, the note gives that shape: fit y
 Write it with `shape`: `of` the ID of what you plan, and `files`, each with `path`, `state` ("new" or "changed"), and `things`.
 A thing has `name`, such as a function's name with its arguments, `text`, one line on what it is for, and `step`, the ID of the step that writes it.
 Every step of the plan writes at least one thing.
+Give a thing more where you know it, since the author reads the shape as a map, a set of data cards, and paths:
+- `kind`: "function", "class", "data", "screen", "table", "test", or "other";
+- `state`: "new", "changed", or "exists" for a thing that is there already and only used;
+- `uses`: the things it calls or reads;
+- `takes` and `returns`: the data things it takes as input and those it gives back;
+- for a data thing, `fields`, each with `name`, `type` in plain words, `text`, one line on what it means, and on a changed structure `state` ("new", "changed", or "removed");
+- for a data thing that is kept, `stored`, where it is kept, such as "table loans"; leave it out where the thing is only passed around.
+
+A reference in `uses`, `takes`, `returns`, or a field's `type` names a thing by its name where that is unique in the shape, else as `path:name`.
+A thing of another plan's shape is `<plan ID>:path:name`, and something outside the code is named by its entry in `outside`.
+The server refuses a reference that names nothing and says what to give.
+A field whose type is a data thing, such as "Loan", holds one; "list of Loan" holds a list; "id of Loan" refers to one by its ID without holding it, and is drawn as a dashed line.
+Any other type, such as "number" or "date", is plain text.
+
+The shape itself may have `outside`, each with `name` and `text`, for what the code uses outside it: a database, the network, a library.
+It may have `entries`, where paths through the code start: each with `name`, such as an address or a command line, `how` ("endpoint", "command", "click", "timer", or "test"), `uses`, the things it calls first, and `lines`, the lines of the contract it serves, counted from 1.
+With entries, the author sees the lines of the contract that no path serves and the things that no path reaches.
 Then `propose` with `operation` "shape" and `value` the same ID.
 The builders are handed the shape for their step and keep to it.
 

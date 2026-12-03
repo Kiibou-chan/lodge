@@ -72,7 +72,7 @@ export function PlanPage({ project, of }: Props) {
           <WaitBox chat={chat} plan={plan} onChanged={loaded.reload} />
           <ContractSection project={project} planning={chat.planning} plan={plan} />
           <RowsSection project={project} planning={chat.planning} plan={plan} building={building} />
-          <ShapeSection plan={plan} />
+          <ShapeSection chat={chat} plan={plan} />
           <QuestionsSection chat={chat} of={of} onChanged={loaded.reload} />
           <ReadSection project={project} planning={chat.planning} reading={reading} />
         </article>
