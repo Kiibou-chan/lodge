@@ -872,6 +872,14 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 - 2026-12-02 09:25, on who settles what (STYLE-1), where A was "the author decides what a user would notice, and the session decides the rest and shows it": "what would be best for good interaction? A does make sense I think. But it might also depend on the knowledge of the user and working style preferences in general."
   Built as the default; preferences that change it are not built.
 - 2026-12-02 09:17, on the chat between guiding and asking: "As you say, it's a weird place in the middle and that's how it feels."
+- 2026-12-03 10:37, on the Specification tab at the imported project's size: "specs with many entries still are mostly then just a list of entries with little structure there. Could that be improved somehow?"
+  The entries carry no structure to show: in the largest area 47 of 53 stand at the top level, and "rests on" is all there is.
+  Asked where the structure should come from (SECT-1), after a mock of sections inside an area against more areas: "A, sections".
+  - **An area with more than twelve entries offers "Propose sections".** A model sorts the entries into three to eight named sections; the proposal shows on the page as it would read, with "Accept sections", "Change sections", and "Discard proposal".
+  - **The page then reads by section**: the sections as a row of contents at the top, and a heading over each section's entries. An entry that rests on another stays with it, and an entry written later stands under "Not in a section" until it is given one.
+  - **Changing** renames a section and moves an entry to another; a section left empty is dropped.
+  - Sections only order the page, and no record changes. The server has no sections on an area, so the prototype's server keeps them, in its cache folder.
+  - Not there: adding a section by hand, reordering sections, a proposal that comes by itself when an area grows, and sections when the page is grouped by part.
 - 2026-12-03 10:13, on Records > Decisions: "It makes sense to me to have something to view decisions, but currently it reads like a log and is not very informative."
   At 10:17: "Before you mock both, review the general records page with specs and decisions and consider if this shape makes sense in total.", and at 10:20: "I think when reconsidering this whole design we should also look at a project with more entries. Like the imported lodge project."
   On the imported project (348 decisions) grouping by who decided alone gave one page of 274, and grouping by area alone one page of 248, so the list is mixed; mocked in the conversation, her answer: "Yes, build it".

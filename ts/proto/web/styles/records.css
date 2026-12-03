@@ -153,3 +153,75 @@
   align-items: center;
   gap: 0.3rem 0.5rem;
 }
+
+/* An area's sections: what the person can do about them, the contents at the top, and a heading
+   over each section's entries. */
+.section-tools {
+  margin-top: 0.4rem;
+}
+.section-proposal {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.8rem;
+  padding: var(--pad);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+.section-contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.8rem;
+}
+.section-contents button {
+  font: inherit;
+  font-size: var(--text-small);
+  color: inherit;
+  padding: 0.15em 0.7em;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.area-section h3 {
+  margin-top: 1.4rem;
+  font-size: 1rem;
+}
+.group-page .area-section .rows {
+  margin-top: 0.4rem;
+}
+.section-editor {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 0.8rem;
+}
+.section-editor fieldset {
+  display: grid;
+  gap: 0.4rem;
+  border: 0;
+  padding: 0;
+}
+.section-editor input,
+.section-editor select {
+  font: inherit;
+  color: inherit;
+  padding: 0.3em 0.5em;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.section-editor input {
+  font-weight: 600;
+}
+.section-editor ul {
+  display: grid;
+  gap: 0.3rem;
+  list-style: none;
+  padding: 0;
+}
+.section-editor li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem);
+  gap: 0.6rem;
+  align-items: center;
+}

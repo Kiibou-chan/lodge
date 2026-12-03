@@ -26,19 +26,21 @@ export function DecisionPage({ project, group, all, me, openId, entries, onChang
       intro={group.intro}
       facts={count(group.rows.length, "decision")}
     >
-      {group.rows.map((decision) => (
-        <DecisionEntry
-          key={decision.id}
-          project={project}
-          decision={decision}
-          all={all}
-          me={me}
-          open={decision.id === openId}
-          closed={recordPath(project, group.key)}
-          entries={entries}
-          onChanged={onChanged}
-        />
-      ))}
+      <ol class="rows">
+        {group.rows.map((decision) => (
+          <DecisionEntry
+            key={decision.id}
+            project={project}
+            decision={decision}
+            all={all}
+            me={me}
+            open={decision.id === openId}
+            closed={recordPath(project, group.key)}
+            entries={entries}
+            onChanged={onChanged}
+          />
+        ))}
+      </ol>
     </GroupPage>
   );
 }

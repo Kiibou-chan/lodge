@@ -9,6 +9,8 @@ import type { Placings } from "./placing.ts";
 export interface Group {
   // What the group's page is addressed by; never the ID of a record.
   readonly key: string;
+  // The name of the area the group is, where it is one.
+  readonly area?: string;
   readonly title: string;
   readonly intro: string;
   readonly rows: readonly { readonly entry: Summary; readonly depth: number }[];
@@ -22,6 +24,7 @@ export function groupsOf(areas: readonly Area[], { parts, of }: Placings, by: Gr
   if (by === "area")
     return areas.map(({ name, title, intro, placed }) => ({
       key: `a.${name}`,
+      area: name,
       title,
       intro,
       rows: placed,

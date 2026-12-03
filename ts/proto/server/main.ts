@@ -17,6 +17,8 @@ import { optionKeep } from "./options/keep.ts";
 import { preferenceDesk } from "./preferences/desk.ts";
 import { preferenceKeep } from "./preferences/keep.ts";
 import { sampleDesk } from "./samples.ts";
+import { sectionDesk } from "./sections/desk.ts";
+import { sectionKeep } from "./sections/keep.ts";
 import { seedProject } from "./seed/agent.ts";
 import { seed } from "./seed/index.ts";
 import { sessionDesk } from "./sessions/desk.ts";
@@ -148,6 +150,12 @@ const chats = chatDesk(
 await chats.resume();
 // The made-up projects have their agent text checked; the imported one was written before the rules.
 const writing = writingDesk(seeded.writing.runs, new Set(["kiln", "tidepool"]));
+const sections = sectionDesk({
+  kept: await sectionKeep.all(),
+  save: sectionKeep.save,
+  ask: checkAsk ?? undefined,
+  areas: async (project) => ((await ask("spec", { project, area: null })) as [0, 0, never])[2],
+});
 const decisions = decisionDesk(ask, world.person, (project, actor) =>
   world.projects.storeFor(project, actor),
 );
@@ -214,7 +222,8 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
     (await debug.answer(operation, body)) ??
     (await folders.answer(operation, body)) ??
     (await chats.answer(operation, body)) ??
-    (await decisions.answer(operation, body));
+    (await decisions.answer(operation, body)) ??
+    (await sections.answer(operation, body));
   if (sampled !== undefined && operation === "chat-rewind") await rewound(sent["project"]);
   if (sampled !== undefined) return Response.json({ result: sampled });
   if (operation === "launch-read") return Response.json({ result: await briefFor(body) });

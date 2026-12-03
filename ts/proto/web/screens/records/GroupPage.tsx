@@ -8,7 +8,7 @@ interface Props {
   readonly title: ComponentChildren;
   readonly intro: string;
   readonly facts: string;
-  // The group's rows, each a list item.
+  // What the group holds: its rows, under headings where it has them.
   readonly children: ComponentChildren;
 }
 // A group of records as a page to read: what the group is, and its records one under the other.
@@ -22,7 +22,7 @@ export function GroupPage({ project, title, intro, facts, children }: Props) {
       <h2 class="question">{title}</h2>
       <p class="meta">{intro}</p>
       <p class="meta">{facts}</p>
-      <ol class="rows">{children}</ol>
+      {children}
     </article>
   );
 }
