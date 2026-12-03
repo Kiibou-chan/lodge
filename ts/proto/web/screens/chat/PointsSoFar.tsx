@@ -26,7 +26,7 @@ export function PointsSoFar({ points, box = null }: Props) {
         <p class="meta">Answer after the session’s turn has finished.</p>
       ) : (
         <p class="meta">
-          <OnPageLink to={box}>Answer them at the top of the page</OnPageLink>
+          <OnPageLink to={box}>Answer the open points at the top of the page</OnPageLink>
         </p>
       )}
     </section>

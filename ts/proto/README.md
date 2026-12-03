@@ -1207,7 +1207,7 @@ A layout round followed at a 1770 by 900 viewport, which changed how the plan pa
   Each part has a branch of its own and a working copy, and parts build at once.
   The part merges into the folder's branch once every step is built and looked at; a conflict goes to a merging agent that works in the part's working copy and tries the merge again, and "The merging agent could not resolve it" shows its words where it cannot.
 - **Cost** (`/board/:project/cost`, "Cost" in the Overview head): every run notes what it ran with, its tokens, and its dollars.
-  The page shows the whole cost, "Judging cost n% of what building cost", and stacked bars by kind, by part, and by step, with a switch between cost and tokens.
+  The page shows the whole cost, "Judging was n% of the cost", and stacked bars by kind, by part, and by step, with a switch between cost and tokens.
   A step built more than once links to "Compare its n builds" (`/board/:project/cost/step/:step`), which sets two builds side by side with how each started, what it ran with, its cost, its findings, the files, and the diff between them.
   The bars take the room.
 
@@ -1257,6 +1257,40 @@ Found while playing, and fixed:
 - Chips widened the chat column, and "Not there yet" was green.
 - The plan check said the same finding in four places.
 
+### One made-up project through the whole path
+
+On a scratch server with a real session (Sonnet) and real builders (Haiku), on 2026-12-03 from 23:19 to 23:38: a made-up command-line tool for a street's tool shelf, the person's side clicked and typed on the page.
+Three turns in the project's chat gave nine records and a roadmap of two parts.
+The first part's planning chat listed seven detail questions, asked two points, and proposed a contract of five lines; after her go it decided three steps and the shape of the code itself, as she had told it to.
+Three builders built the steps, one step twice after a choice was sent back with a note, and the part merged into the folder's main line.
+The built tool works: its 13 tests pass, and adding a name that exists in another case is refused.
+The whole cost was $2.68 in 98 runs, and judging was 88 to 90% of each build's cost.
+
+Found, and fixed since:
+
+1. A plan's page could not start a build, and did not say that the project had no folder; only the roadmap did.
+   The box at the top now says how many steps are ready with "Start building", or links to the project's settings for the folder.
+2. The Waiting view read only the old workflow's tasks and unanswered proposals, so it listed "needs a go at mock" for a part planned in its chat, and none of the open points, detail questions, built steps waiting for a look, findings, or choices.
+   It now lists those, each with its part and a link to the page whose box answers it (`server/waits/`).
+3. A plan's open points showed three times (cards on the page, the chat, and a line in the box).
+   The box carries the points and "Send answers"; the chat column and the cards point to it.
+4. While the detail questions waited, no box said so, and the plan check listed every contract line as "No row works on this line." before any row existed.
+5. A step marked for her look had "Accept the step" only on the roadmap.
+   The build's page carries it in its box now.
+6. After a send-back the page stayed on the earlier build without saying so.
+   An earlier build says so at its top with a link, and the page follows to the new build.
+7. The roadmap's column was about 530 px wide in a window of 1770 px, counted a step waiting for her look as not built, and said "· now" for a running builder.
+8. The cost page gave judging against building ("804%") where a build's page gave its share of the cost ("89%"); both give the share now.
+
+Found, and open:
+
+- A step of two files gave "13 things wait for you", seven of them from the check of tests written before the code, each with its own "Keep it" (MANY-1 asks her how several are answered).
+- Three lines "Settled without a record: “…”. Reopened with neutral wording." stand in the project's chat after the first turn.
+- "Plan this part" lands in the project's chat with a line and two links, not on the plan's page.
+
+Not run: the second part, subparts, a builder's question, a merge conflict, and taking back.
+The fixes were seen on copies of the run cut back to each state, not in a second real run.
+
 ### Not built, and open
 
 - **Taking back merged work** is refused with a message.
@@ -1270,11 +1304,10 @@ Found while playing, and fixed:
 - **A fix shows the step's whole diff** for each file, not one diff for each fix, since the journal keeps no file contents.
 - **Builder bars** list only the start, the files written, and the outcome, since a builder's own calls are not in the chat's events; the build page's loop has them.
 - **Twice on a page**: where something that waits for her shows in the box at the top and lower on the page, the box carries the buttons and fields, and the other place shows the thing and links to the box.
-  That holds for the go on a plan's page (the chat's card keeps its buttons only where the chat stands on its own), the builder's question, a choice that waits, and a finding that waits.
+  That holds for the go on a plan's page (the chat's card keeps its buttons only where the chat stands on its own), the open points of a plan, the builder's question, a choice that waits, and a finding that waits.
   A contract says once above its lines that they come from the session, and the cost page has no colour legend, since the "By kind" bars carry the colours.
-  Still twice, and left for her to decide:
-  - the subparts (the rows map and the subparts view);
-  - a line no row works on ("No row works on it yet." and the check box).
+  A contract line no row works on is a finding of the plan check only once the plan has rows, and the line does not say it a second time.
+  Still twice, and left for her to decide: the subparts (the rows map and the subparts view).
 - **Where the side column goes** on the build page when the drawing takes the whole width: under the drawing, so the counts sit below the map.
 - **Narrow widths**: a drawing wider than its room starts at full size at its left edge and is dragged or zoomed; the build page's map and trail were not seen that way at 1280 and 375.
   The shape map in bands was not tried with many files, and picking a line that runs between bands was not tried.
@@ -1311,6 +1344,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-03 23:38 to 23:55, after the run of one made-up project through the whole path: the findings were fixed at her word of 23:06, "fix any findings after that."
 - 2026-12-03 23:06 to 23:09, on the same thing shown twice on a page:
   Asked whether one made-up project should go through the whole path next, or the repeats first: "repeats, then run it through and fix any findings after that."
   Asked which of the two places carries the buttons and fields (TWICE-1; A is the box at the top, with the other place showing the thing without controls and pointing to the box): "A".

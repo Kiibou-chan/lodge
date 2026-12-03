@@ -66,7 +66,7 @@ function stepWaits(planning: Planning, step: Step, waiting: readonly Waiting[]):
       ? [
           made(
             "findings",
-            `${waitingWords(waiting)} of the build of ${name} ${waiting.length === 1 ? "waits" : "wait"} for you`,
+            `${waitingWords(waiting)} in the build of ${name} ${waiting.length === 1 ? "waits" : "wait"} for you`,
           ),
         ]
       : []),
@@ -129,7 +129,7 @@ export function partWaitsIn(
         {
           what: "questions",
           id: `questions-${plan.of}`,
-          question: `The detail questions of ${name} wait for you to sort them`,
+          question: `The detail questions of ${name} wait for you to sort and confirm them`,
           options: [],
           task: null,
           by: BY,
