@@ -7,6 +7,7 @@ import { useAction } from "../../parts/useAction.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { SettingSelect } from "../settings/SettingSelect.tsx";
 import { effortName, modelName } from "../settings/sessionWords.ts";
+import { SettingStacks } from "../settingstack/SettingStack.tsx";
 
 const MODEL = modelKey("building");
 const EFFORT = effortKey("building");
@@ -63,6 +64,7 @@ export function StepRunWith({ project, step }: { readonly project: string; reado
         />
       </div>
       <Failure of={action} />
+      <SettingStacks place={place} seen={loaded.data} onChanged={loaded.reload} />
     </Fold>
   );
 }
