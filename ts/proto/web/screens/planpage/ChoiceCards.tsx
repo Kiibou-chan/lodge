@@ -2,7 +2,7 @@ import { Button } from "../../parts/Button.tsx";
 
 // One way of a choice: its text, why it would be taken or was dropped, and whether it is the one
 // taken or recommended.
-export interface Choice {
+interface Choice {
   readonly text: string;
   readonly why: string;
   readonly picked: boolean;

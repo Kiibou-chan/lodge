@@ -1,5 +1,7 @@
 import type { Owner } from "../../../shared/areas.ts";
 import type { Question } from "../../../shared/questions.ts";
+import { OnPageLink } from "../../parts/OnPageLink.tsx";
+import { usePointsInBox } from "../chat/pointsInBox.ts";
 
 interface Props {
   readonly question: Question;
@@ -27,6 +29,8 @@ function stateWords(question: Question): string {
 export function QuestionItem(props: Props) {
   const { question, area, sorting, pending, onMove, onKeep, onDrag } = props;
   const mine = question.by === "author";
+  const box = usePointsInBox();
+  const waits = question.point !== null && !question.answered;
   return (
     <li
       class="question-item"
@@ -64,6 +68,10 @@ export function QuestionItem(props: Props) {
         >
           {mine ? "Leave it to the session" : "Make it mine"}
         </button>
+      ) : waits && box !== null ? (
+        <p class="meta">
+          <OnPageLink to={box}>Waits for your answer at the top of the page</OnPageLink>
+        </p>
       ) : (
         <p class="meta">
           {stateWords(question)}
@@ -73,7 +81,7 @@ export function QuestionItem(props: Props) {
               · <a href={`#${question.decision}`}>Show the decision</a>
             </>
           )}
-          {question.point !== null && !question.answered && (
+          {waits && (
             <>
               {" "}
               · <a href={`#${question.point}`}>Show the question</a>

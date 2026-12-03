@@ -16,6 +16,7 @@ import { StepBar } from "../../parts/RunSteps.tsx";
 import { chatPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { ChatView } from "../chat/view.ts";
+import { NOT_LIVE, NoFolder, StartAll } from "./BuildStart.tsx";
 import { PlanMore } from "./PlanMore.tsx";
 import { type StepActs, StepRow } from "./StepRow.tsx";
 import { SubRow } from "./SubRow.tsx";
@@ -169,28 +170,16 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
               </Button>
             </>
           ) : !building.live ? (
-            <span class="meta">
-              Builders do not run here: this prototype was started without a real session.
-            </span>
+            <span class="meta">{NOT_LIVE}</span>
           ) : building.folder === null ? (
-            <span class="meta">
-              This project has no folder to build in. Choose one in Settings, then start building.
-            </span>
+            <NoFolder project={project} />
           ) : building.going && yours.length > 0 && ready.length === 0 ? (
             <span class="meta">The builder continues once you have answered.</span>
           ) : ready.length > 0 ? (
-            <>
-              <Button
-                variant="primary"
-                disabled={action.pending}
-                onClick={() => void action.run(() => done(startBuilding(project, null)))}
-              >
-                Start building
-              </Button>
-              <span class="meta">
-                Builds every step that is ready, one after another, in the project's folder.
-              </span>
-            </>
+            <StartAll
+              pending={action.pending}
+              onStart={() => void action.run(() => done(startBuilding(project, null)))}
+            />
           ) : (
             yours.length === 0 && <span class="meta">No step is ready to build yet.</span>
           )}

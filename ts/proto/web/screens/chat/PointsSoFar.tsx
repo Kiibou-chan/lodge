@@ -1,12 +1,19 @@
+import { OnPageLink } from "../../parts/OnPageLink.tsx";
 import type { Point } from "./view.ts";
 
-// The open points while the session still works: their questions only, since the session may
-// yet withdraw or reword one. The form to answer in takes their place once the turn has ended.
-export function PointsSoFar({ points }: { readonly points: readonly Point[] }) {
+interface Props {
+  readonly points: readonly Point[];
+  // The box at the top of the page that carries the form, where one does.
+  readonly box?: string | null;
+}
+// The open points without a form: their questions only. While the session still works it may yet
+// withdraw or reword one, and the form takes their place once the turn has ended; where the box
+// at the top of the page carries the form, they point there.
+export function PointsSoFar({ points, box = null }: Props) {
   return (
     <section class="points-form" aria-labelledby="points-so-far-title">
       <h2 class="label" id="points-so-far-title">
-        Open points so far
+        {box === null ? "Open points so far" : "Open points"}
       </h2>
       <ol>
         {points.map((point) => (
@@ -15,7 +22,13 @@ export function PointsSoFar({ points }: { readonly points: readonly Point[] }) {
           </li>
         ))}
       </ol>
-      <p class="meta">Answer after the session’s turn has finished.</p>
+      {box === null ? (
+        <p class="meta">Answer after the session’s turn has finished.</p>
+      ) : (
+        <p class="meta">
+          <OnPageLink to={box}>Answer them at the top of the page</OnPageLink>
+        </p>
+      )}
     </section>
   );
 }

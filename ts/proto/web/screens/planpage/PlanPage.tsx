@@ -10,6 +10,7 @@ import { planningPath, planPagePath } from "../../parts/taskPaths.ts";
 import { usePolled } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
+import { PointsInBoxHere } from "../chat/pointsInBox.ts";
 import { viewOf } from "../chat/view.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
 import { InWaitBoxHere } from "../run/inWaitBox.ts";
@@ -76,46 +77,48 @@ export function PlanPage({ project, of }: Props) {
   const carried = carriedBy(chat, of);
   return (
     <Memory at={`plan/${project}/${of}`}>
-      <PageWithChat
-        title="Planning chat"
-        state={<ChatState chat={chat} />}
-        links={<Link href={planningPath(project, of)}>Open on its own</Link>}
-        chat={
-          <ShownOnPageHere value={{ of, at: "plan-shape" }}>
-            <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: WAIT_BOX }}>
-              <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
-            </InWaitBoxHere>
-          </ShownOnPageHere>
-        }
-      >
-        <article class="screen plan-page">
-          <PlanHead chat={chat} plan={plan} />
-          <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
-          <WaitBox chat={chat} plan={plan} onChanged={loaded.reload} />
-          <CheckBox found={found} />
-          <ContractSection
-            project={project}
-            planning={chat.planning}
-            plan={plan}
-            found={found}
-            trail={trail}
-            onPick={setPicked}
-            onChanged={loaded.reload}
-          />
-          <RowsSection
-            project={project}
-            planning={chat.planning}
-            plan={plan}
-            building={building}
-            trail={trail}
-            onPick={setPicked}
-            onChanged={loaded.reload}
-          />
-          <ShapeSection chat={chat} plan={plan} found={found} line={trail?.line ?? null} />
-          <QuestionsSection chat={chat} of={of} events={read.events} onChanged={loaded.reload} />
-          <ReadSection project={project} planning={chat.planning} reading={reading} />
-        </article>
-      </PageWithChat>
+      <PointsInBoxHere value={WAIT_BOX}>
+        <PageWithChat
+          title="Planning chat"
+          state={<ChatState chat={chat} />}
+          links={<Link href={planningPath(project, of)}>Open on its own</Link>}
+          chat={
+            <ShownOnPageHere value={{ of, at: "plan-shape" }}>
+              <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: WAIT_BOX }}>
+                <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
+              </InWaitBoxHere>
+            </ShownOnPageHere>
+          }
+        >
+          <article class="screen plan-page">
+            <PlanHead chat={chat} plan={plan} />
+            <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
+            <WaitBox chat={chat} plan={plan} building={building} onChanged={loaded.reload} />
+            <CheckBox found={found} />
+            <ContractSection
+              project={project}
+              planning={chat.planning}
+              plan={plan}
+              found={found}
+              trail={trail}
+              onPick={setPicked}
+              onChanged={loaded.reload}
+            />
+            <RowsSection
+              project={project}
+              planning={chat.planning}
+              plan={plan}
+              building={building}
+              trail={trail}
+              onPick={setPicked}
+              onChanged={loaded.reload}
+            />
+            <ShapeSection chat={chat} plan={plan} found={found} line={trail?.line ?? null} />
+            <QuestionsSection chat={chat} of={of} events={read.events} onChanged={loaded.reload} />
+            <ReadSection project={project} planning={chat.planning} reading={reading} />
+          </article>
+        </PageWithChat>
+      </PointsInBoxHere>
     </Memory>
   );
 }

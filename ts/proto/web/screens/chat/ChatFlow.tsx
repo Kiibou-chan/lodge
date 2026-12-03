@@ -19,6 +19,7 @@ import { OwnEntry } from "./OwnEntry.tsx";
 import { PlanningLine } from "./PlanningLine.tsx";
 import { PointsForm } from "./PointsForm.tsx";
 import { PointsSoFar } from "./PointsSoFar.tsx";
+import { usePointsInBox } from "./pointsInBox.ts";
 import { RecordLine } from "./RecordLine.tsx";
 import { useSeen } from "./useSeen.ts";
 import type { ChatView, Proposed } from "./view.ts";
@@ -42,11 +43,13 @@ interface Props {
 const atOf = (items: readonly { readonly at: string }[]) => items[0]?.at ?? "";
 // The chat, oldest first: what was said, the headings the session gave it, and a line for each
 // record and proposal where it came up; at its end, the open points as a form. It opens at its
-// end and follows what arrives while it shows it.
+// end and follows what arrives while it shows it. Where the box at the top of the page carries the
+// form, the open points show without it.
 export function ChatFlow(props: Props) {
   const { chat, records, picked, onPick, onChanged, onRewind, onRoadmap, debug, head } = props;
   const { project, items } = chat;
   const open = chat.points.filter((point) => point.state === "open" && !point.waits);
+  const pointsBox = usePointsInBox();
   // A proposal that waits further up, where later items hide it. A roadmap stands beside the chat.
   const asked = items.findLast(
     (item): item is Proposed =>
@@ -232,7 +235,12 @@ export function ChatFlow(props: Props) {
             </a>
           </li>
         )}
-        {open.length > 0 && chat.state !== "working" && (
+        {open.length > 0 && chat.state !== "working" && pointsBox !== null && (
+          <li>
+            <PointsSoFar points={open} box={pointsBox} />
+          </li>
+        )}
+        {open.length > 0 && chat.state !== "working" && pointsBox === null && (
           <li>
             <PointsForm
               project={project}

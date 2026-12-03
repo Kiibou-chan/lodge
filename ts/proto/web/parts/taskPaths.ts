@@ -1,4 +1,4 @@
-import { projectPath } from "../state/scope.ts";
+import { baseOf, projectPath, scopeIn } from "../state/scope.ts";
 
 export const boardPath = (project: string) => projectPath("board", project);
 export const taskPath = (project: string, task: string) =>
@@ -15,3 +15,6 @@ export const planPagePath = (project: string, of: string) =>
 // The shape of the code of one plan on a page of its own, a level below the plan's page.
 export const shapePagePath = (project: string, of: string) =>
   projectPath("chat", project, `/planning/${of}/plan/shape`);
+// The settings of one project, which hold its folder; the plain `/settings` holds no project.
+export const projectSettingsPath = (project: string) =>
+  scopeIn(location.pathname) === project ? "/settings" : `~${baseOf(project)}/settings`;
