@@ -118,7 +118,11 @@ export function thingsIn(shown: readonly ChatEvent[], planning: Planning) {
           ],
         };
       case "contract": {
-        const own = calls.filter((event) => isCall(event, "contract") && event.of === thing.of);
+        // The lines written on the roadmap, before the part was planned, stay.
+        const own = calls.filter(
+          (event) =>
+            isCall(event, "contract") && event.of === thing.of && event.thread === thing.of,
+        );
         return {
           events: ids([...own, ...gate("contract", thing.of)]),
           more: [
