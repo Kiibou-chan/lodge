@@ -14,7 +14,15 @@ export function OnPageLink({ to, class: className, children }: Props) {
       href={`#${to}`}
       onClick={(event) => {
         event.preventDefault();
-        document.getElementById(to)?.scrollIntoView({ block: "start", behavior: "smooth" });
+        const target = document.getElementById(to);
+        // A fold that hides the place is unfolded first.
+        for (
+          let fold = target?.closest("details:not([open])");
+          fold instanceof HTMLDetailsElement;
+          fold = fold.parentElement?.closest("details:not([open])")
+        )
+          fold.open = true;
+        target?.scrollIntoView({ block: "start", behavior: "smooth" });
       }}
     >
       {children}

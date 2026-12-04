@@ -53,8 +53,31 @@
   align-content: start;
   gap: 0.3rem;
 }
-.build-waiting:has(.clash-sides) {
+.build-waiting:has(.clash-sides),
+.build-group {
   grid-column: 1 / -1;
+}
+/* The findings of one check: one answer for all, and each finding in a fold below it. */
+.build-group {
+  display: grid;
+  gap: 0.3rem;
+}
+.build-each summary {
+  cursor: pointer;
+  padding: 0.45em 0;
+  color: var(--ink-soft);
+}
+/* The group names the check once. */
+.build-each .build-waiting > .label {
+  display: none;
+}
+.build-each > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 0.9rem 1.5rem;
+  list-style: none;
+  padding: 0.3rem 0 0;
 }
 .build-look {
   display: grid;

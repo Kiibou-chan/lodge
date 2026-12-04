@@ -1281,10 +1281,14 @@ Found, and fixed since:
    An earlier build says so at its top with a link, and the page follows to the new build.
 7. The roadmap's column was about 530 px wide in a window of 1770 px, counted a step waiting for her look as not built, and said "· now" for a running builder.
 8. The cost page gave judging against building ("804%") where a build's page gave its share of the cost ("89%"); both give the share now.
+9. A step of two files gave "13 things wait for you", seven of them from the check of tests written before the code, each with its own "Keep it".
+   Two or more findings of one check now stand in the box as one group, with "Keep all" and one note to send all of them back, and a fold with each finding and its own answer (`web/screens/build/waitGroups.ts`).
+   A choice, a clash of two checks, and a rule against her say stay single.
+   Seen on a build with three findings of one check; sending a group back was not run.
 
 Found, and open:
 
-- A step of two files gave "13 things wait for you", seven of them from the check of tests written before the code, each with its own "Keep it" (MANY-1 asks her how several are answered).
+- Why one small step draws seven findings of the same check was not looked at.
 - Three lines "Settled without a record: “…”. Reopened with neutral wording." stand in the project's chat after the first turn.
 - "Plan this part" lands in the project's chat with a line and two links, not on the plan's page.
 
@@ -1344,6 +1348,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-04 11:10, on how a build page with many waiting findings is answered (MANY-1; A groups them by check, each group with one answer for all and a fold with the single findings): "A".
 - 2026-12-03 23:38 to 23:55, after the run of one made-up project through the whole path: the findings were fixed at her word of 23:06, "fix any findings after that."
 - 2026-12-03 23:06 to 23:09, on the same thing shown twice on a page:
   Asked whether one made-up project should go through the whole path next, or the repeats first: "repeats, then run it through and fix any findings after that."

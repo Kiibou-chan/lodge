@@ -18,6 +18,15 @@ interface Deps extends CallDeps {
   readonly ok: (project: string, step: string) => Promise<unknown>;
 }
 
+// The waiting things an answer of the author is about.
+const itemsOf = (body: Body): readonly string[] =>
+  Array.isArray(body["items"]) ? body["items"].map(String) : [];
+// What a note sent back is about: the one thing quoted, or each of several on its own line.
+const aboutWords = (items: readonly { readonly text: string }[]): string =>
+  items.length === 1
+    ? `About “${items[0]?.text ?? ""}”`
+    : `About these ${items.length}:\n${items.map((item) => `- ${item.text}`).join("\n")}\nThe note for all of them`;
+
 // What a builder is doing, as the page's live line says it.
 export function doingOf(entry: Fresh): string | null {
   switch (entry.kind) {
@@ -162,7 +171,8 @@ export function buildPages(deps: Deps) {
           return seenOf(project, run).then(buildView);
         case "build-keep":
           return (async () => {
-            await journal.add(project, run, { kind: "kept", item: String(body["item"]) });
+            for (const item of itemsOf(body))
+              await journal.add(project, run, { kind: "kept", item });
             await settle(project, run);
             return {};
           })();
@@ -171,10 +181,13 @@ export function buildPages(deps: Deps) {
             const text = typeof body["text"] === "string" ? body["text"].trim() : "";
             if (text === "") throw new Error("Write what the builder should know, and try again.");
             const view = buildView(await seenOf(project, run));
-            const item = view.waiting.find((each) => each.id === body["item"]);
-            if (!item) throw new Error("This has been answered already. Reload the page.");
-            await journal.add(project, run, { kind: "sent", item: item.id, text });
-            await deps.back(project, view.step.id, `About “${item.text}”: ${text}`);
+            const asked = itemsOf(body);
+            const items = view.waiting.filter((each) => asked.includes(each.id));
+            if (items.length === 0 || items.length < asked.length)
+              throw new Error("This has been answered already. Reload the page.");
+            for (const item of items)
+              await journal.add(project, run, { kind: "sent", item: item.id, text });
+            await deps.back(project, view.step.id, `${aboutWords(items)}: ${text}`);
             return {};
           })();
         case "build-try":
