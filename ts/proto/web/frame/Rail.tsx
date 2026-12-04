@@ -4,6 +4,7 @@ import { person } from "../state/person.ts";
 import { recall, remember } from "../state/remembered.ts";
 import { ALL, useScope } from "../state/scope.ts";
 import { items } from "../state/waiting.ts";
+import { LookSwitch } from "./LookSwitch.tsx";
 import { ProjectSwitch } from "./ProjectSwitch.tsx";
 import { PLACES } from "./places.ts";
 
@@ -39,6 +40,7 @@ export function Rail() {
           );
         })}
       </ul>
+      <LookSwitch />
       <div class="rail-foot">{person.value ?? ""}</div>
     </nav>
   );

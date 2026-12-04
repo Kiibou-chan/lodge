@@ -21,7 +21,11 @@ export function ShapeSection({ chat, plan, found, line = null }: Props) {
   const only = plan.steps.length > 0 && plan.steps.every((step) => step.sub);
   const files = plan.shape.files.length > 0;
   return (
-    <PlanSection id="plan-shape" stands={only ? null : gateWords(plan.shape)}>
+    <PlanSection
+      id="plan-shape"
+      stands={only ? null : gateWords(plan.shape)}
+      empty={!files && !subparts}
+    >
       {files || subparts ? (
         <>
           <ShapeView plan={plan} chat={chat} line={line} checked={found} />

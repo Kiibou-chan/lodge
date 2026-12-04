@@ -1567,7 +1567,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
   Records in her words, open points, and the reply are checked now, and every run of the roadmap's check is kept.
 - 2026-11-30 12:04, on the three looks (PROTO-2): "Console, but I like the option generally to be able to change the look/theme".
   Console is the default; the look and scheme switch stays as part of the product, no longer a prototype control.
-  Where the switch lives is open: it floats at the top right for now.
+  The switch stands in the rail, after Settings, and lies over no page.
 - 2026-11-30 15:01, on the board in columns: "I don't think this horizontal layout works very well.."
   Stacked as rows first; after "What's the exact purpose of the board screen?" and her "I agree" to an overview by attention, the place is that overview.
 - 2026-11-30 15:02, on a session's steps drawn with text marks: "I don't particularly like this styling."
@@ -1591,3 +1591,18 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
   The planning chat's own screen is gone, its old address opens the plan's page with the chat open, and a roadmap row has the one link "Open plan".
   Where the session waits and the pause of planning moved to the head of the chat in the page.
   Not seen: the mark for new messages on the closed drawer, since no session wrote during the test.
+- 2026-12-04, on the page of a plan whose detail questions wait to be sorted, 712 px wide: "review the currently open screen for usability and how it looks and displays information and such", then "more?", then "fix all".
+  The agent's two passes named 26 things; these are the agent's findings, not hers.
+  What changed: "Confirm the list" stands in a bar above the two columns that stays in sight while they scroll, and the shorter column stays in sight beside the longer one.
+  A question card shows the question in bold, the answer the session would pick with its reason, and the other answers behind a fold; a card that can be dragged has a grip.
+  The buttons of the cards are the application's buttons, no longer the browser's.
+  The links to the sections are chips in the order of the page, and the one that waits says so.
+  The strip of stages keeps each name, mark, and line on one row, its legend names only the marks it shows, and a contract that is written and not proposed is a "Draft".
+  A section with nothing to show yet is one small line, and the line of a plan check that finds nothing is gone, as are "Agent: Claude Code", the count beside "Yours", and the "More" menu that held nothing.
+  The switch of looks moved from over the page into the rail.
+  The chat's bar is lower, its drawer is as tall as the chat up to the old height, and its head says "Asks for your go at:" for the setting of where the session waits.
+  The area for questions that fit no other is named "Other" (shown after the next restart of the server).
+  A reference is never smaller than the small text size, and the browser's tab names the page, its place, and the project.
+  Two findings turned out different from what was reported: the chat field's placeholder was not too faint but cut off, since the field measured its height while the drawer was closed; and "Say something about this" was reachable by touch, but lay over the text there, so it now stands under the text where nothing hovers.
+  The text judge failed "Asks for your go" for the word "go"; it stays, since "Give the go" is the word of every such button.
+  Not seen: dragging a card (the button was used), the page on a screen that cannot hover, and confirming the list, which would start a session.

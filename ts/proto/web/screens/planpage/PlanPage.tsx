@@ -8,6 +8,7 @@ import { Memory } from "../../parts/Memory.tsx";
 import { PageWithChat } from "../../parts/PageWithChat.tsx";
 import { planningPath, planPagePath } from "../../parts/taskPaths.ts";
 import { usePolled } from "../../parts/useLoad.ts";
+import { usePageTitle } from "../../state/pageTitle.ts";
 import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { PointsInBoxHere } from "../chat/pointsInBox.ts";
@@ -69,6 +70,7 @@ export function PlanPage({ project, of }: Props) {
     () => (plan && chat ? checkFound(plan, chat.planning.plans) : []),
     [plan, chat],
   );
+  usePageTitle(plan ? `Plan of “${plan.name}”` : null);
   const { building } = useBuilding(project, plan?.state === "building", loaded.reload);
   if (scope && project !== scope) return <Redirect to={planPagePath(scope, of)} />;
   if (loaded.error) return <Failure of={loaded} page />;
@@ -120,7 +122,7 @@ export function PlanPage({ project, of }: Props) {
           }
         >
           <article class="screen plan-page">
-            <PlanHead chat={chat} plan={plan} />
+            <PlanHead chat={chat} plan={plan} yours={yours?.id ?? null} />
             <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
             <WaitBox chat={chat} plan={plan} building={building} onChanged={loaded.reload} />
             <CheckBox found={found} />

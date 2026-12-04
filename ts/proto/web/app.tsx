@@ -17,8 +17,9 @@ import { RunsScreen } from "./screens/runs/RunsScreen.tsx";
 import { SessionRedirect } from "./screens/sessions/SessionRedirect.tsx";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.tsx";
 import { WaitingScreen } from "./screens/waiting/WaitingScreen.tsx";
-import { loadMarks } from "./state/marks.ts";
+import { labelOf, loadMarks } from "./state/marks.ts";
 import { renewed } from "./state/oldAddress.ts";
+import { pageTitle } from "./state/pageTitle.ts";
 import { loadPerson } from "./state/person.ts";
 import { lastPlace, notePlace } from "./state/places.ts";
 import { ALL, baseOf, scopeIn } from "./state/scope.ts";
@@ -38,6 +39,14 @@ export function App() {
   useEffect(() => {
     if (placed) notePlace(scope ?? ALL, path);
   }, [placed, scope, path]);
+  // The tab is named after the page, its place, and its project, the most particular first.
+  const place = PLACES.find((each) => path.replace(baseOf(scope), "").startsWith(each.path));
+  const title = [pageTitle.value, place?.label, scope === null ? null : labelOf(scope), "lodge"]
+    .filter(Boolean)
+    .join(" · ");
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
   // The bare address opens where she was last.
   if (first === "") return <Redirect to={lastPlace() ?? "/waiting"} replace />;
   if (first === "projects" && scope === null) return <Redirect to="/waiting" replace />;

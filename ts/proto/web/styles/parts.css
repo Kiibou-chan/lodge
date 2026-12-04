@@ -236,7 +236,7 @@ dt {
   background: var(--raised);
   color: var(--ink-soft);
   font-family: var(--font-mono);
-  font-size: 0.85em;
+  font-size: max(0.85em, var(--text-small));
   line-height: 1.5;
   max-width: min(100%, 24em);
   white-space: nowrap;
@@ -251,7 +251,7 @@ dt {
 }
 .ref.titled {
   font-family: inherit;
-  font-size: 0.92em;
+  font-size: max(0.92em, var(--text-small));
 }
 a.ref {
   color: var(--ink);

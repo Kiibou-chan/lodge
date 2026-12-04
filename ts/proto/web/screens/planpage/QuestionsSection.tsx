@@ -28,19 +28,20 @@ export function QuestionsSection({ chat, of, events, onChanged }: Props) {
     <PlanSection id="plan-questions">
       <h3>Detail questions</h3>
       <QuestionColumns project={project} planning={planning} of={of} onChanged={onChanged} />
-      <h3>Decided</h3>
       {cards.length > 0 ? (
-        <DecisionCards
-          project={project}
-          thread={of}
-          planning={planning}
-          cards={cards}
-          onChanged={onChanged}
-        />
+        <>
+          <h3>Decided</h3>
+          <DecisionCards
+            project={project}
+            thread={of}
+            planning={planning}
+            cards={cards}
+            onChanged={onChanged}
+          />
+        </>
       ) : (
         <p class="meta">
-          Each answer of yours and each decision the session makes where it gives the go itself
-          shows here.
+          Nothing is decided yet. Your answers and the session's decisions appear here.
         </p>
       )}
     </PlanSection>

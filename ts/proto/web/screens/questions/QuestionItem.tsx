@@ -1,12 +1,13 @@
+import { GripVertical } from "lucide-preact";
 import type { Owner } from "../../../shared/areas.ts";
 import type { Question } from "../../../shared/questions.ts";
+import { Button } from "../../parts/Button.tsx";
+import { count } from "../../parts/count.ts";
 import { OnPageLink } from "../../parts/OnPageLink.tsx";
 import { usePointsInBox } from "../chat/pointsInBox.ts";
 
 interface Props {
   readonly question: Question;
-  // The name of its area; null where the question stands under its area and its owner already.
-  readonly area: string | null;
   // Whether the list waits for her to sort and confirm it, so that she can move the question.
   readonly sorting: boolean;
   readonly pending: boolean;
@@ -24,13 +25,15 @@ function stateWords(question: Question): string {
   return question.answered ? "Answered by you" : "Asked of you below";
 }
 
-// One detail question of a plan: who decides it, the ways to answer it with the one the session
-// would pick, and what she can do with it.
+// One detail question of a plan as a card: the question, the answer the session would pick with
+// its reason, the other answers behind a fold, and what she can do with it.
 export function QuestionItem(props: Props) {
-  const { question, area, sorting, pending, onMove, onKeep, onDrag } = props;
+  const { question, sorting, pending, onMove, onKeep, onDrag } = props;
   const mine = question.by === "author";
   const box = usePointsInBox();
   const waits = question.point !== null && !question.answered;
+  const pick = question.ways[question.pick];
+  const others = question.ways.filter((way) => way !== pick);
   return (
     <li
       class="question-item"
@@ -39,35 +42,35 @@ export function QuestionItem(props: Props) {
       draggable={onDrag !== undefined}
       onDragStart={onDrag}
     >
-      {(area !== null || question.moved) && (
-        <p class="question-head">
-          {area !== null && <span class="question-area">{area}</span>}
-          {area !== null && (
-            <span class="question-who">{mine ? "You decide" : "The session decides"}</span>
-          )}
-          {question.moved && <span class="meta">Moved by you</span>}
-        </p>
+      <div class="question-top">
+        {onDrag && <GripVertical class="question-grip" size={14} aria-hidden="true" />}
+        <p class="question-text">{question.text}</p>
+      </div>
+      {question.moved && <p class="meta">Moved by you</p>}
+      {pick && (
+        <div class="question-pick">
+          <span class="label">The session would pick</span>
+          <p>{pick.text}</p>
+          <p class="meta">{pick.why}</p>
+        </div>
       )}
-      <p class="question-text">{question.text}</p>
-      <ol class="question-ways">
-        {question.ways.map((way, index) => (
-          <li key={way.text} data-pick={index === question.pick ? "" : undefined}>
-            <span>{way.text}</span>
-            {index === question.pick && (
-              <span class="question-pick">The session would pick this</span>
-            )}
-            <span class="meta option-what">{way.why}</span>
-          </li>
-        ))}
-      </ol>
+      {others.length > 0 && (
+        <details class="question-others">
+          <summary>{count(others.length, pick ? "other answer" : "answer")}</summary>
+          <ul class="question-ways">
+            {others.map((way) => (
+              <li key={way.text}>
+                <p>{way.text}</p>
+                <p class="meta">{way.why}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {sorting ? (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => onMove(mine ? "session" : "author")}
-        >
+        <Button disabled={pending} onClick={() => onMove(mine ? "session" : "author")}>
           {mine ? "Leave it to the session" : "Make it mine"}
-        </button>
+        </Button>
       ) : waits && box !== null ? (
         <p class="meta">
           <OnPageLink to={box}>Waits for your answer at the top of the page</OnPageLink>
@@ -90,9 +93,9 @@ export function QuestionItem(props: Props) {
         </p>
       )}
       {mine && question.answered && (
-        <button type="button" class="quiet" disabled={pending} onClick={onKeep}>
+        <Button variant="quiet" disabled={pending} onClick={onKeep}>
           Keep my answer as a rule for code
-        </button>
+        </Button>
       )}
     </li>
   );

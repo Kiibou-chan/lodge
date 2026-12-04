@@ -4,8 +4,13 @@
   display: grid;
   gap: 0.35rem;
 }
+/* The stages stand side by side, each mark, name, and line on the same three rows. */
 .plan-strip ol {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(3, auto);
+  gap: 0.15rem 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -13,11 +18,10 @@
 .plan-strip li {
   --mark: var(--line);
   position: relative;
-  flex: 1 1 0;
   min-width: 0;
   display: grid;
-  grid-template-rows: auto auto auto;
-  gap: 0.15rem;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
   padding-right: 0.5rem;
 }
 /* The line that joins each stage to the next runs through the marks. */
@@ -261,12 +265,43 @@ figure.lanes {
   display: grid;
   gap: 0.6rem;
 }
+/* What the list waits for, with the button that confirms it: in sight while the columns scroll. */
+.question-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+.question-columns[data-stage="sorting"] .question-bar {
+  position: sticky;
+  /* Up to the edge of the page, over its padding. */
+  top: -0.75rem;
+  z-index: 2;
+  margin-inline: -0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.plan-section[data-yours] .question-columns[data-stage="sorting"] .question-bar {
+  background: var(--surface);
+}
+.question-bar > .meta {
+  flex: 1 1 16rem;
+}
+.question-bar > .btn {
+  flex: none;
+}
 .question-columns-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
   gap: 0.75rem;
 }
+/* The shorter column stays in sight beside the longer one, as the place to drag a card to. */
 .question-column {
+  position: sticky;
+  top: 3.5rem;
   display: grid;
   align-content: start;
   gap: 0.5rem;
@@ -278,17 +313,19 @@ figure.lanes {
 .question-column[data-over] {
   border-color: var(--accent);
 }
-.question-column h3 {
+.question-column h4 {
+  margin: 0;
   font-size: 1em;
 }
 .question-area {
   display: grid;
   gap: 0.35rem;
 }
-.question-area h4 {
-  font-size: var(--text-small);
+.question-area h5 {
+  margin: 0;
+  padding-bottom: 0.15rem;
   font-weight: 600;
-  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
 }
 .question-area ol {
   display: grid;
@@ -297,19 +334,81 @@ figure.lanes {
   padding: 0;
   list-style: none;
 }
-.question-column .question-item[draggable="true"] {
+/* A question as a card: the question stands out, the session's pick under it, the rest folded. */
+.question-item {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: var(--radius);
+  scroll-margin-top: 5rem;
+}
+.question-item[data-by="author"] {
+  border-left-color: var(--accent);
+}
+.question-item[draggable="true"] {
   cursor: grab;
 }
-.question-columns > button {
-  justify-self: start;
+.question-item p {
+  margin: 0;
+}
+.question-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+.question-grip {
+  flex: none;
+  margin: 0.25em 0 0 -0.3rem;
+  color: var(--ink-soft);
+}
+.question-text {
+  font-weight: 600;
+}
+.question-pick {
+  display: grid;
+  gap: 0.1rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--line);
+}
+.question-others {
+  justify-self: stretch;
+}
+.question-others > summary {
+  width: fit-content;
+  padding: 0.25rem 0;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.question-others > summary:hover {
+  color: var(--accent);
+}
+.question-ways {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.question-ways > li {
+  display: grid;
+  gap: 0.1rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--line);
 }
 
-@media (max-width: 700px) {
+@container plan-page (max-width: 640px) {
   .plan-strip ol {
-    flex-direction: column;
+    grid-auto-flow: row;
+    grid-template-rows: none;
     gap: 0.5rem;
   }
   .plan-strip li {
+    grid-row: auto;
     grid-template-columns: 1.3rem 1fr;
     grid-template-rows: auto auto;
   }
@@ -327,6 +426,9 @@ figure.lanes {
   }
   .question-columns-pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .question-column {
+    position: static;
   }
 }
 

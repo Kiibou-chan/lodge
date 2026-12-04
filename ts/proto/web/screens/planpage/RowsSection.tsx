@@ -135,7 +135,11 @@ function Row({ project, planning, plan, building, step, number, trail, onChanged
 export function RowsSection(props: Props) {
   const { plan } = props;
   return (
-    <PlanSection id="plan-rows" stands={rowsWords(plan)}>
+    <PlanSection
+      id="plan-rows"
+      stands={rowsWords(plan)}
+      empty={plan.steps.length === 0 && plan.leaves.length === 0}
+    >
       {plan.steps.length === 0 ? (
         <p class="meta">The session names the rows once the contract is accepted.</p>
       ) : (

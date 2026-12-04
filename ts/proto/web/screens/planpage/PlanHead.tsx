@@ -4,9 +4,7 @@ import { boardPath, chatPath, planPagePath } from "../../parts/taskPaths.ts";
 import { labelOf } from "../../state/marks.ts";
 import type { ChatView } from "../chat/view.ts";
 import { kindOf } from "../run/words.ts";
-import { agentName } from "../sessions/states.ts";
-import { MoreMenu } from "./MoreMenu.tsx";
-import { SECTIONS } from "./PlanSection.tsx";
+import { SECTIONS, type SectionId } from "./PlanSection.tsx";
 
 // The plans above a plan, the part's own first.
 function above(plans: readonly Plan[], plan: Plan): readonly Plan[] {
@@ -17,10 +15,16 @@ function above(plans: readonly Plan[], plan: Plan): readonly Plan[] {
 interface Props {
   readonly chat: ChatView;
   readonly plan: Plan;
+  // The section that waits for the author, which stands first on the page.
+  readonly yours: SectionId | null;
 }
-// Where the plan stands in the project, who plans it, and a line of links to its sections.
-export function PlanHead({ chat, plan }: Props) {
+// Where the plan stands in the project, and links to its sections in the order of the page.
+export function PlanHead({ chat, plan, yours }: Props) {
   const { project } = chat;
+  const sections = [
+    ...SECTIONS.filter((each) => each.id === yours),
+    ...SECTIONS.filter((each) => each.id !== yours),
+  ];
   return (
     <header class="plan-page-head">
       <nav class="crumbs" aria-label="Where this plan is">
@@ -37,14 +41,17 @@ export function PlanHead({ chat, plan }: Props) {
       <div class="plan-page-title">
         <h1>Plan of “{plan.name}”</h1>
         <span class="tag">{kindOf(plan) === "part" ? "Part" : "Subpart"}</span>
-        <MoreMenu />
       </div>
       {plan.text !== "" && <p>{plan.text}</p>}
-      <p class="meta">Agent: {agentName(chat.agent)}</p>
       <nav class="plan-page-sections" aria-label="Sections of the plan">
-        {SECTIONS.map((section) => (
-          <a key={section.id} href={`#${section.id}`}>
+        {sections.map((section) => (
+          <a
+            key={section.id}
+            href={`#${section.id}`}
+            data-yours={section.id === yours ? "" : undefined}
+          >
             {section.title}
+            {section.id === yours && " · waits for you"}
           </a>
         ))}
       </nav>

@@ -24,9 +24,11 @@ interface Props {
   readonly id: SectionId;
   // How far what the section shows is, as a chip beside its heading.
   readonly stands?: { readonly text: string; readonly tone?: string | undefined } | null;
+  // Set where the section has nothing to show yet: its heading and its one line then stand small.
+  readonly empty?: boolean;
   readonly children: ComponentChildren;
 }
-export function PlanSection({ id, stands, children }: Props) {
+export function PlanSection({ id, stands, empty = false, children }: Props) {
   const title = SECTIONS.find((each) => each.id === id)?.title;
   const yours = useContext(Yours);
   const here = yours?.id === id;
@@ -36,6 +38,7 @@ export function PlanSection({ id, stands, children }: Props) {
       id={id}
       aria-labelledby={`${id}-title`}
       data-yours={here ? "" : undefined}
+      data-empty={empty && !here ? "" : undefined}
     >
       <h2 id={`${id}-title`}>
         {title}

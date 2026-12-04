@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import type { Owner } from "../../../shared/areas.ts";
 import type { Planning } from "../../../shared/plans.ts";
 import type { Question } from "../../../shared/questions.ts";
-import { count } from "../../parts/count.ts";
+import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { QuestionItem } from "./QuestionItem.tsx";
 import { STAGE_WORDS } from "./stageWords.ts";
@@ -37,7 +37,7 @@ interface Props {
 }
 // The detail questions of a plan as two columns, hers and the session's, grouped by area inside
 // each. While the list waits for her, a question moves across by its button or by dragging it,
-// and she confirms the list.
+// and she confirms the list in the bar above the columns, which stays in sight.
 export function QuestionColumns({ project, planning, of, onChanged }: Props) {
   const asked = useQuestions(project, planning, of, onChanged);
   const [over, setOver] = useState<Owner | null>(null);
@@ -54,10 +54,16 @@ export function QuestionColumns({ project, planning, of, onChanged }: Props) {
   };
   return (
     <div class="question-columns" data-stage={list.stage}>
-      <p class="meta">
-        {STAGE_WORDS[list.stage]} {sorting && `${count(asked.hers.length, "question")} for you.`}
-      </p>
+      <div class="question-bar">
+        <p class="meta">{STAGE_WORDS[list.stage]}</p>
+        {sorting && (
+          <Button variant="primary" disabled={asked.pending} onClick={asked.confirm}>
+            Confirm the list
+          </Button>
+        )}
+      </div>
       <Failure of={asked.settings} />
+      <Failure of={asked.action} />
       <div class="question-columns-pair">
         {COLUMNS.map((column) => {
           const own = questions.filter((each) => each.by === column.by);
@@ -76,19 +82,18 @@ export function QuestionColumns({ project, planning, of, onChanged }: Props) {
               onDragLeave={() => setOver(null)}
               onDrop={sorting ? drop(column.by) : undefined}
             >
-              <h3>
+              <h4>
                 {column.title} <span class="count">{own.length}</span>
-              </h3>
+              </h4>
               {own.length === 0 && <p class="meta">{column.none}</p>}
               {byArea(own).map((group) => (
                 <div key={group[0]?.area} class="question-area">
-                  <h4>{asked.nameOf(group[0]?.area ?? "")}</h4>
+                  <h5 class="label">{asked.nameOf(group[0]?.area ?? "")}</h5>
                   <ol>
                     {group.map((question) => (
                       <QuestionItem
                         key={question.id}
                         question={question}
-                        area={null}
                         sorting={sorting}
                         pending={asked.pending}
                         onMove={(to) => asked.move(question.id, to)}
@@ -107,12 +112,6 @@ export function QuestionColumns({ project, planning, of, onChanged }: Props) {
           );
         })}
       </div>
-      {sorting && (
-        <button type="button" class="primary" disabled={asked.pending} onClick={asked.confirm}>
-          Confirm the list
-        </button>
-      )}
-      <Failure of={asked.action} />
     </div>
   );
 }

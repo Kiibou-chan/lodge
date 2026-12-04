@@ -48,7 +48,7 @@ export function ContractSection({
   // Not hers to accept yet: the detail questions are still open, and their answers can change it.
   const draft = contract.state !== "accepted" && planning.questions(plan.of).stage !== "done";
   return (
-    <PlanSection id="plan-contract">
+    <PlanSection id="plan-contract" empty={contract.lines.length === 0}>
       {contract.lines.length === 0 && (
         <p class="meta">The session writes the contract first, in the planning chat.</p>
       )}

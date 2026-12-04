@@ -27,7 +27,7 @@ export function ReadSection({ project, planning, reading }: Props) {
   ];
   const shown = groups?.filter((group) => group.items.length > 0) ?? [];
   return (
-    <PlanSection id="plan-read">
+    <PlanSection id="plan-read" empty={shown.length === 0}>
       {shown.length === 0 ? (
         <p class="meta">The session says here what it read once it has read something.</p>
       ) : (

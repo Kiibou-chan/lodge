@@ -16,7 +16,7 @@ export const BUILT_IN_AREAS: readonly Area[] = [
   { id: "libraries", name: "Libraries", what: "What is used from outside, and what is written" },
   { id: "errors", name: "Error handling", what: "What happens when something goes wrong" },
   { id: "tests", name: "Tests", what: "What is tested, and how" },
-  { id: OTHER_AREA, name: "Fits no area", what: "Questions no other area takes" },
+  { id: OTHER_AREA, name: "Other", what: "Questions no other area takes" },
 ];
 // Who decides where no setting says: the author where the way the code is cut shows, and where
 // a question fits no area.

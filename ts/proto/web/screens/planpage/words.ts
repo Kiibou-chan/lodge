@@ -7,9 +7,11 @@ interface Stands {
 }
 const PROPOSED: Stands = { text: "Proposed", tone: "start" };
 
-// How far a contract or a shape of the code is: who gave its go, or "Proposed" while it has none.
+// How far a contract or a shape of the code is: who gave its go, "Proposed" while it waits for
+// one, or "Draft" while it is written and not proposed.
 export function gateWords(gate: Plan["contract"] | Plan["shape"]): Stands | null {
   if (gate.state === "none") return null;
+  if (gate.state === "written") return { text: "Draft" };
   if (gate.state !== "accepted") return PROPOSED;
   return { text: gate.by === "person" ? "Accepted by you" : "Decided by the session" };
 }

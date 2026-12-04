@@ -5,10 +5,9 @@ import type { Found } from "./checkFound.ts";
 const BY_WORDS = { plain: "Plain check", model: "Model's reading" } as const;
 
 // What the plan check finds, at the top of the page: how many, and each with what it is about,
-// linked to where that stands; one line where it finds nothing.
+// linked to where that stands; nothing where it finds nothing.
 export function CheckBox({ found }: { readonly found: readonly Found[] }) {
-  if (found.length === 0)
-    return <p class="meta plan-check-none">The plan check finds nothing in this plan.</p>;
+  if (found.length === 0) return null;
   return (
     <div class="plan-check" id="plan-check">
       <Fold name="plan-check" open>

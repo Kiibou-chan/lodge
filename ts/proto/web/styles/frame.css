@@ -161,30 +161,34 @@ kbd {
 }
 
 .look-switch {
-  position: fixed;
-  top: 0.6rem;
-  right: 0.75rem;
-  z-index: 10;
+  position: relative;
   font-size: var(--text-small);
 }
 .look-switch summary {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
-  margin-left: auto;
-  width: fit-content;
-  padding: 0.25rem 0.6rem;
-  border: 1px solid var(--line);
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
   border-radius: var(--radius);
-  background: var(--surface);
   color: var(--ink-soft);
   cursor: pointer;
   list-style: none;
 }
+.look-switch summary:hover,
+.look-switch[open] summary {
+  color: var(--ink);
+}
+/* The panel opens above the switch, over the page beside the rail. */
 .look-panel {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(22rem, 100vw - 1rem);
   display: grid;
   gap: 0.6rem;
-  margin-top: 0.4rem;
+  margin-bottom: 0.4rem;
   padding: 0.75rem;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -197,7 +201,6 @@ kbd {
   align-items: baseline;
   gap: 0.6rem;
   padding: var(--pad);
-  padding-right: 6rem;
 }
 .screen-head h1 {
   font-size: var(--head-size);
@@ -226,8 +229,16 @@ kbd {
     border-right: 0;
     border-top: 1px solid var(--line);
   }
-  .rail-foot {
+  .rail-foot,
+  .look-switch summary span {
     display: none;
+  }
+  .look-switch {
+    align-self: center;
+  }
+  .look-panel {
+    left: auto;
+    right: 0;
   }
   .places {
     flex: 1;

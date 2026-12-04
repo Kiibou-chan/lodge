@@ -22,7 +22,7 @@
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
-  padding: 0.6rem 0.9rem;
+  padding: 0.3rem 0.9rem;
   font: inherit;
   color: var(--ink);
   text-align: left;
@@ -102,8 +102,6 @@
   align-items: center;
   gap: 0.2rem 0.75rem;
   padding: 0.6rem 0.75rem;
-  /* The frame's switch of looks stands at the top right. */
-  padding-right: 5.5rem;
   border-bottom: 1px solid var(--line);
 }
 .page-chat-head h2 {
@@ -137,7 +135,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.1rem 0.4rem;
+  padding: 0.25rem 0.4rem;
   font-size: var(--text-small);
   color: var(--ink-soft);
   background: transparent;
@@ -217,7 +215,8 @@
     position: absolute;
     inset: auto 0 0;
     z-index: 5;
-    height: min(70%, 34rem);
+    min-height: 14rem;
+    max-height: min(70%, 34rem);
     background: var(--bg);
     border-left: 0;
     border-top: 1px solid var(--line);
@@ -227,8 +226,5 @@
   /* The page's last lines can be scrolled out from under the drawer. */
   .page-with-chat[data-shown] .page-with-chat-page > * {
     padding-bottom: min(70vh, 34rem);
-  }
-  .page-chat-head {
-    padding-right: 0.75rem;
   }
 }

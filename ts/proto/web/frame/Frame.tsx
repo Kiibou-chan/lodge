@@ -1,5 +1,4 @@
 import type { ComponentChildren } from "preact";
-import { LookSwitch } from "./LookSwitch.tsx";
 import { Rail } from "./Rail.tsx";
 
 export function Frame({ children }: { readonly children: ComponentChildren }) {
@@ -7,7 +6,6 @@ export function Frame({ children }: { readonly children: ComponentChildren }) {
     <div class="frame">
       <Rail />
       <main class="main">{children}</main>
-      <LookSwitch />
     </div>
   );
 }

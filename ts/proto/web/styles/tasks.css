@@ -53,9 +53,10 @@
 .crumbs {
   font-size: var(--text-small);
   color: var(--ink-soft);
-  padding-right: 6rem;
 }
 .crumbs a {
+  display: inline-block;
+  padding: 0.25rem 0;
   color: var(--accent);
 }
 .task-head {

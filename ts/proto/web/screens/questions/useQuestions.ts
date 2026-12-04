@@ -39,10 +39,9 @@ export function useQuestions(
     settings,
     action,
     pending: action.pending || !settings.data,
-    nameOf: (area: string) => areas.find((each) => each.id === area)?.name ?? "Fits no area",
+    nameOf: (area: string) => areas.find((each) => each.id === area)?.name ?? "Other",
     move: (question: string, to: Owner) => act(() => sortQuestion(project, of, question, to)),
     keep: (question: string) => act(() => keepAnswerAsRule(project, question)),
     confirm: () => act(() => confirmQuestions(project, of, hers, sessions)),
-    hers,
   };
 }

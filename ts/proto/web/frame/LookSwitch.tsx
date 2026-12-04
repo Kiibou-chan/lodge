@@ -28,7 +28,8 @@ function Segments<T extends string>(props: {
   );
 }
 
-// The look and the colour scheme are the person's choice, kept in the browser.
+// The look and the colour scheme are the person's choice, kept in the browser. The switch stands in
+// the rail, so that it lies over no page.
 export function LookSwitch() {
   return (
     <details class="look-switch">
