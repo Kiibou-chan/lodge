@@ -13,7 +13,7 @@ import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { StepBar } from "../../parts/RunSteps.tsx";
 import { clock, stamp } from "../../parts/stamp.ts";
-import { chatPath } from "../../parts/taskPaths.ts";
+import { planningPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { ChatView } from "../chat/view.ts";
 import { NOT_LIVE, NoFolder, StartAll } from "./BuildStart.tsx";
@@ -140,13 +140,13 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
         {plan.state === "planning" && (
           <span class="meta">
             The session works out this plan in the chat, and asks you its open points.{" "}
-            <Link href={chatPath(project)}>Open the chat</Link>
+            <Link href={planningPath(project, plan.of)}>Open the chat</Link>
           </span>
         )}
         {plan.state === "proposed" && (
           <span class="meta">
             {count(plan.steps.filter((step) => step.state === "draft").length, "row")} proposed.{" "}
-            <Link href={chatPath(project)}>Answer in the chat</Link>
+            <Link href={planningPath(project, plan.of)}>Answer in the chat</Link>
           </span>
         )}
         {yours.length > 0 && (
