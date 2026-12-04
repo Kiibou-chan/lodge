@@ -61,7 +61,7 @@ export function planWords(planning: Planning, plan: Plan): { text: string; tone?
   const going = steps.filter((step) => step.state !== "draft").length;
   if (plan.state === "built") return { text: "Built" };
   if (run?.next?.state === "waits")
-    return { text: `${taskName(run.next)} waits for you`, tone: "start" };
+    return { text: `Waits for you: ${taskName(run.next)}`, tone: "start" };
   if (run?.paused && run.next !== null) return { text: "Planning paused" };
   // A step that waits for her look is built, and says so beside the count.
   const looks = steps.filter((step) => step.state === "look").length;

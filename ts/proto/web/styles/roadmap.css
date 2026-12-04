@@ -29,6 +29,7 @@
 }
 .parts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
 }
 .part {
@@ -61,11 +62,22 @@
   align-items: center;
   gap: 0.3rem 0.6rem;
   padding: 0.45rem 0.75rem 0.45rem 0.4rem;
+  border-radius: var(--radius);
+  cursor: pointer;
 }
+.part-head:hover {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+/* The grip's target is wider than its drawing. */
 .part-grip {
   display: inline-flex;
+  margin: -0.4rem -0.25rem;
+  padding: 0.4rem 0.25rem;
   color: var(--ink-soft);
   cursor: grab;
+}
+.part-grip:hover {
+  color: var(--ink);
 }
 .part-number {
   min-width: 1.2rem;
@@ -75,7 +87,7 @@
   text-align: right;
 }
 .part-name {
-  flex: 1 1 20rem;
+  flex: 1 1 12rem;
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -93,21 +105,50 @@
   flex: none;
   color: var(--ink-soft);
 }
+.part-head:hover .part-name svg {
+  color: var(--accent);
+}
+/* What the part is, on a line of its own under the head; beside the name where the row is wide. */
+.part-text {
+  order: 9;
+  flex: 1 1 100%;
+  min-width: 0;
+  padding-left: 2.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 1200px) {
+  .part-name:has(+ .part-text) {
+    flex: 0 1 auto;
+  }
+  .part-text {
+    order: 0;
+    flex: 1 1 8rem;
+    padding-left: 0;
+  }
+}
 .part-counts {
   white-space: nowrap;
 }
-.part-open {
+a.step-chip:hover {
+  text-decoration: underline;
+}
+/* The one thing to do next with a part, at the right end of its head. */
+.part-go {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   margin-left: auto;
   padding: 0.2em 0.65em;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.part-open {
+  font-weight: 600;
   border-color: var(--accent);
   color: var(--accent);
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
 }
 .part-open:hover {
   background: var(--accent);
@@ -128,12 +169,6 @@
 }
 .part-body > p:first-child {
   padding-top: 0.5rem;
-}
-.part-plan {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
 }
 .part-refs,
 .part-points {
@@ -195,6 +230,17 @@
 .part-acts .btn {
   padding: 0.25em 0.6em;
   font-size: 0.85rem;
+}
+.part-acts[data-tone] {
+  align-items: center;
+}
+/* Dropping stands apart from the part's other actions. */
+.part-drop {
+  margin-left: auto;
+}
+.part-drop .btn:hover {
+  border-color: var(--tone-flag);
+  color: var(--tone-flag);
 }
 .icon-btn {
   display: inline-flex;
@@ -285,9 +331,6 @@
 @media (max-width: 760px) {
   .part-head {
     flex-wrap: wrap;
-  }
-  .part-name {
-    flex-basis: 60%;
   }
   .part-body {
     padding-left: 0.75rem;

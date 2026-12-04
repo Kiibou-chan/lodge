@@ -62,6 +62,9 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
     listed.map((part) => part.id),
     (part, before) => act(() => movePart(project, part, before)),
   );
+  const states = listed.map((part) => planOn(chat.plans, part.id)?.state);
+  const built = states.filter((state) => state === "built").length;
+  const inWork = states.filter((state) => state !== undefined && state !== "built").length;
   const planned = new Set(parts.map((part) => part.task));
   const loose = groups.filter((group) => !planned.has(group.task.id));
   const records = heldRows(
@@ -130,6 +133,12 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       {listed.length === 0 && (
         <p class="meta roadmap-blank">
           No parts yet. The session names the project's parts in the chat, or you add one here.
+        </p>
+      )}
+      {listed.length > 0 && (
+        <p class="meta roadmap-sum">
+          {count(listed.length, "part")} · {listed.length - inWork - built} not planned · {inWork}{" "}
+          in work · {built} built
         </p>
       )}
       <ol class="parts">{listed.map(row)}</ol>

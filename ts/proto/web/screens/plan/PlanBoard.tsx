@@ -137,10 +137,10 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
             }))}
           />
         )}
-        {plan.state === "planning" && (
+        {plan.state === "planning" && !bare && (
           <span class="meta">
             The session works out this plan in the chat, and asks you its open points.{" "}
-            {!bare && <Link href={planningPath(project, plan.of)}>Open the chat</Link>}
+            <Link href={planningPath(project, plan.of)}>Open the chat</Link>
           </span>
         )}
         {plan.state === "proposed" && (

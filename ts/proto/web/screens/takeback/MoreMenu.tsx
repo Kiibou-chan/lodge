@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { TakeBackTarget } from "../../api/takeback.ts";
 import { TakeBackDialog } from "./TakeBackDialog.tsx";
 
@@ -18,6 +18,25 @@ interface Props {
 // A "More" menu with "Run again" and "Take back", each confirmed in the take-back dialogue.
 export function MoreMenu({ project, things, onChanged }: Props) {
   const [open, setOpen] = useState<{ thing: Taken; again: boolean } | null>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
+  // An open menu closes on Escape and on a press anywhere outside it.
+  useEffect(() => {
+    const close = (event: Event) => {
+      const at = menu.current;
+      if (!at?.open) return;
+      const away =
+        event instanceof KeyboardEvent
+          ? event.key === "Escape"
+          : !at.contains(event.target as Node);
+      if (away) at.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
   const [first] = things;
   if (!first) return null;
   // Her look is not run: what she looked at waits for her look again.
@@ -28,8 +47,8 @@ export function MoreMenu({ project, things, onChanged }: Props) {
   };
   return (
     <>
-      <details class="more-menu">
-        <summary>More</summary>
+      <details class="more-menu" ref={menu}>
+        <summary>{runs ? "Run again or take back" : "Take back"}</summary>
         <ul>
           {runs && (
             <li>

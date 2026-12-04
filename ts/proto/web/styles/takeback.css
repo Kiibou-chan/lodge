@@ -65,6 +65,7 @@
 }
 .more-menu button {
   width: 100%;
+  font: inherit;
   padding: 0.3rem 0.5rem;
   color: var(--ink);
   text-align: left;
