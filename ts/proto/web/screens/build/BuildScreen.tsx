@@ -108,6 +108,7 @@ function BuildRun({ project, step, run }: Props) {
         <PageWithChat
           title="Builder chat"
           state={<BuilderState view={view} />}
+          holds={view.stretches.length + view.waiting.length}
           chat={<BuilderChat project={project} step={current} view={view} onChanged={changed} />}
         >
           {page}

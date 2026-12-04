@@ -1,6 +1,6 @@
 import { Link } from "wouter-preact";
 import { type Plan, planOn } from "../../../shared/plans.ts";
-import { boardPath, chatPath, planningPath, planPagePath } from "../../parts/taskPaths.ts";
+import { boardPath, chatPath, planPagePath } from "../../parts/taskPaths.ts";
 import { labelOf } from "../../state/marks.ts";
 import type { ChatView } from "../chat/view.ts";
 import { kindOf } from "../run/words.ts";
@@ -40,10 +40,7 @@ export function PlanHead({ chat, plan }: Props) {
         <MoreMenu />
       </div>
       {plan.text !== "" && <p>{plan.text}</p>}
-      <p class="meta">
-        Planned by {agentName(chat.agent)} in a chat of its own.{" "}
-        <Link href={planningPath(project, plan.of)}>Open the planning chat</Link>
-      </p>
+      <p class="meta">Agent: {agentName(chat.agent)}</p>
       <nav class="plan-page-sections" aria-label="Sections of the plan">
         {SECTIONS.map((section) => (
           <a key={section.id} href={`#${section.id}`}>

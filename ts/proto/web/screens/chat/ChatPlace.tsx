@@ -13,23 +13,13 @@ import { ChatScreen } from "./ChatScreen.tsx";
 // or, while all projects show, from the row of projects above it.
 interface Props {
   readonly project: string | undefined;
-  // The part or subpart whose planning chat is shown, in place of the project's chat.
-  readonly thread?: string;
 }
-export function ChatPlace({ project, thread }: Props) {
+export function ChatPlace({ project }: Props) {
   const [, navigate] = useLocation();
   const projects = useLoad(listProjects, []);
   const scope = useScope();
   const first = useLastProject("chat", project) ?? projects.data?.[0];
   if (scope && project !== scope) return <Redirect to={chatPath(scope)} />;
-  if (project !== undefined && thread !== undefined)
-    return (
-      <Memory key={`${project}/${thread}`} at={`chat/${project}/${thread}`}>
-        <ChatBoxHere>
-          <ChatScreen project={project} thread={thread} />
-        </ChatBoxHere>
-      </Memory>
-    );
   if (project === undefined) return first ? <Redirect to={chatPath(first)} /> : null;
   return (
     <Memory key={project} at={`chat/${project}`}>

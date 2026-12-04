@@ -6,12 +6,11 @@ export const taskPath = (project: string, task: string) =>
 export const logPath = (project: string) => projectPath("log", project);
 // The project's chat, which belongs to the project and no task; it has a place of its own.
 export const chatPath = (project: string) => projectPath("chat", project);
-// The chat in which one part or subpart is planned.
-export const planningPath = (project: string, of: string) =>
-  projectPath("chat", project, `/planning/${of}`);
 // The page of the plan of one part or subpart, where she reads it and gives the go.
 export const planPagePath = (project: string, of: string) =>
   projectPath("chat", project, `/planning/${of}/plan`);
+// The same page with its chat open: the chat in which the part or subpart is planned.
+export const planningPath = (project: string, of: string) => `${planPagePath(project, of)}?chat`;
 // The shape of the code of one plan on a page of its own, a level below the plan's page.
 export const shapePagePath = (project: string, of: string) =>
   projectPath("chat", project, `/planning/${of}/plan/shape`);

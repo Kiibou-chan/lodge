@@ -5,7 +5,7 @@ import type { Question } from "../../../shared/questions.ts";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { QuestionItem } from "./QuestionItem.tsx";
-import { STAGE_WORDS } from "./QuestionList.tsx";
+import { STAGE_WORDS } from "./stageWords.ts";
 import { useQuestions } from "./useQuestions.ts";
 
 const COLUMNS: readonly { readonly by: Owner; readonly title: string; readonly none: string }[] = [

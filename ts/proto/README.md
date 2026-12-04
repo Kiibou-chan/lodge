@@ -1582,3 +1582,12 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
   The agent's proposal: a to-do is only something the person does outside lodge, on a part, ticked with a line on what came of it, which the session turns into a record.
   Her answer (13:50): "I would rather have to get there during working and not synthetically".
   The to-dos stay as they are, undesigned, until work on a real project brings up a case.
+- 2026-12-04 16:52 to 16:55, on the two links of a roadmap row:
+  "\"open plan\" and \"open planning\" is quite confusing as to what the difference there is and why it's called that way."
+  "Why is the chat not just in the plan page?"
+  On where the chat sits in the page: "I guess where it would be could depend on the page size?"
+  The chat was in the plan page already, as a column from 900 px and as a tab below that; the agent had said otherwise.
+  Now a plan has one address: its page, with the chat as a column from 1100 px and as a drawer at the lower edge below that.
+  The planning chat's own screen is gone, its old address opens the plan's page with the chat open, and a roadmap row has the one link "Open plan".
+  Where the session waits and the pause of planning moved to the head of the chat in the page.
+  Not seen: the mark for new messages on the closed drawer, since no session wrote during the test.

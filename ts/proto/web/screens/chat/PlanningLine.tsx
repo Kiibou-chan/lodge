@@ -2,7 +2,7 @@ import { Route } from "lucide-preact";
 import { Link } from "wouter-preact";
 import { type RunTask, runOf } from "../../../shared/run.ts";
 import { count } from "../../parts/count.ts";
-import { planningPath, planPagePath } from "../../parts/taskPaths.ts";
+import { planPagePath } from "../../parts/taskPaths.ts";
 import { taskWords } from "../run/words.ts";
 import type { ChatView } from "./view.ts";
 
@@ -33,7 +33,6 @@ export function PlanningLine({ chat, part }: { readonly chat: ChatView; readonly
               ? `It waits for your answer to ${count(asked, "open point")}.`
               : `Its ${level} ${STANDS[run.next.state](run.next, working)}.`
           }`}{" "}
-      <Link href={planningPath(chat.project, part)}>Open planning</Link> ·{" "}
       <Link href={planPagePath(chat.project, part)}>Open the plan</Link>
     </p>
   );

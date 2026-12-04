@@ -1,11 +1,9 @@
 import { useState } from "preact/hooks";
-import { Link } from "wouter-preact";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { count } from "../../parts/count.ts";
 import { PartNotes } from "../../parts/PartNotes.tsx";
-import { planningPath } from "../../parts/taskPaths.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
 import type { Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
@@ -105,12 +103,6 @@ export function PartRow(props: Props) {
             part.text !== "" && <p>{part.text}</p>
           )}
           <NeedsLine planning={props.planning} needs={props.planning.needs(part.id)} />
-          {plan && (
-            <p class="meta">
-              Planned in its own chat.{" "}
-              <Link href={planningPath(project, part.id)}>Open planning</Link>
-            </p>
-          )}
           {contract && lines > 0 && (
             <section class="part-contract">
               <h3 class="meta">

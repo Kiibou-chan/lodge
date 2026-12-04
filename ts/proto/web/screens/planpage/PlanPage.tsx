@@ -1,5 +1,5 @@
 import { useMemo, useState } from "preact/hooks";
-import { Link, Redirect } from "wouter-preact";
+import { Redirect } from "wouter-preact";
 import { readingOf } from "../../../shared/planRead.ts";
 import { planOn } from "../../../shared/plans.ts";
 import { readChat } from "../../api/chat.ts";
@@ -110,7 +110,7 @@ export function PlanPage({ project, of }: Props) {
         <PageWithChat
           title="Planning chat"
           state={<ChatState chat={chat} />}
-          links={<Link href={planningPath(project, of)}>Open on its own</Link>}
+          holds={chat.items.length}
           chat={
             <ShownOnPageHere value={{ of, at: "plan-shape" }}>
               <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: SECTION_GO }}>

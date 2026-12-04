@@ -2,6 +2,7 @@ import { useEffect } from "preact/hooks";
 import { Redirect, Route, Router, Switch, useLocation } from "wouter-preact";
 import { Frame } from "./frame/Frame.tsx";
 import { PLACES } from "./frame/places.ts";
+import { planningPath } from "./parts/taskPaths.ts";
 import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { BuildScreen } from "./screens/build/BuildScreen.tsx";
 import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
@@ -56,7 +57,7 @@ export function App() {
                 {(params) => <PlanPage project={scope} of={params.of} />}
               </Route>
               <Route path="/chat/planning/:of">
-                {(params) => <ChatPlace project={scope} thread={params.of} />}
+                {(params) => <Redirect to={planningPath(scope, params.of)} replace />}
               </Route>
               <Route path="/chat">
                 <ChatPlace project={scope} />
@@ -94,7 +95,7 @@ export function App() {
             {(params) => <PlanPage project={params.project} of={params.of} />}
           </Route>
           <Route path="/chat/:project/planning/:of">
-            {(params) => <ChatPlace project={params.project} thread={params.of} />}
+            {(params) => <Redirect to={planningPath(params.project, params.of)} replace />}
           </Route>
           <Route path="/chat/:project?">{(params) => <ChatPlace project={params.project} />}</Route>
           <Route path="/records/:project/map">

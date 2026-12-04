@@ -5,6 +5,7 @@ import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { RefChips, useChatRefs, withRefs } from "../../parts/chat/chatRefs.tsx";
 import { SessionDot } from "../../parts/chat/SessionDot.tsx";
 import { boardPath } from "../../parts/taskPaths.ts";
+import { RunCard } from "../run/RunCard.tsx";
 import { agentName } from "../sessions/states.ts";
 import { ChatFlow } from "./ChatFlow.tsx";
 import { useChatRecords } from "./useChatRecords.ts";
@@ -56,6 +57,7 @@ export function ChatColumn({ read, chat, of, onChanged }: Props) {
         onChanged={changed}
         onRewind={(item) => rewind(chat, item)}
         debug={null}
+        head={of !== null ? <RunCard chat={chat} of={of} onChanged={changed} /> : undefined}
         onRoadmap={() => navigate(boardPath(project))}
       />
       {chat.state === "working" && <WorkingTurn chat={chat} />}

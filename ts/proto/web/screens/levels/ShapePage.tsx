@@ -5,7 +5,7 @@ import { readChat } from "../../api/chat.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { PageWithChat } from "../../parts/PageWithChat.tsx";
-import { planningPath, planPagePath, shapePagePath } from "../../parts/taskPaths.ts";
+import { planPagePath, shapePagePath } from "../../parts/taskPaths.ts";
 import { usePolled } from "../../parts/useLoad.ts";
 import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
@@ -54,7 +54,7 @@ export function ShapePage({ project, of }: Props) {
       <PageWithChat
         title="Planning chat"
         state={<ChatState chat={chat} />}
-        links={<Link href={planningPath(project, of)}>Open on its own</Link>}
+        holds={chat.items.length}
         chat={
           <ShownOnPageHere value={{ of, at: SHOWN_AT }}>
             <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />

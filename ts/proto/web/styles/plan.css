@@ -231,13 +231,7 @@ a.step-name:hover {
   border-radius: var(--radius);
   background: var(--surface);
 }
-.run-card > header {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-.run-waits > summary,
-.run-decisions > summary {
+.run-waits > summary {
   cursor: pointer;
   list-style: none;
   display: flex;
@@ -246,28 +240,7 @@ a.step-name:hover {
   font-size: var(--text-small);
   color: var(--ink-soft);
 }
-.run-change,
-.run-decisions > summary {
-  text-decoration: underline;
-}
-.run-tasks {
-  display: grid;
-  gap: 0.15rem;
-}
-.run-tasks li[data-state="todo"] {
-  color: var(--ink-soft);
-}
-.run-tasks li[data-state="waits"] {
-  color: var(--tone-question);
-}
-.run-tasks li[data-state="doing"] {
-  color: var(--tone-go);
-}
-.run-task-name {
-  font-weight: 600;
-  color: var(--ink);
-}
-.run-tasks a {
+.run-change {
   text-decoration: underline;
 }
 .run-paused {
@@ -338,22 +311,4 @@ a.step-name:hover {
 }
 .planning-line > svg {
   vertical-align: -2px;
-}
-.planning-head {
-  display: grid;
-  gap: 0.5rem;
-  width: 100%;
-  max-width: var(--chat-col);
-  margin: 0 auto 1rem;
-}
-.planning-holds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.planning-holds:empty {
-  display: none;
-}
-.run-tasks li[data-state="held"] {
-  color: var(--ink-soft);
 }
