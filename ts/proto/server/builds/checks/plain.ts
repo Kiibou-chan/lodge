@@ -2,7 +2,7 @@
 // the build's own entries and the files it wrote.
 import { isAbsolute, join, normalize } from "node:path";
 import type { CheckName, Found } from "../../../shared/build.ts";
-import { type Context, checkpointsIn, testerOf, testsOf, writtenIn } from "./context.ts";
+import { type Context, checkpointsIn, plainName, testerOf, testsOf, writtenIn } from "./context.ts";
 import { asPlanned } from "./planned.ts";
 import { runIn } from "./shell.ts";
 
@@ -43,33 +43,44 @@ async function testsRun(context: Context): Promise<Checked> {
   return { check: "tests-run", read, found: [said(text)] };
 }
 
-// A thing is written only after its tests were reported failing, and at the end of the step
-// every thing of the shape has had its checkpoints.
+// A thing is written only after its tests were reported failing, in this build or an earlier one
+// of the step, and at the end of the step every thing of the shape that needs one has had its
+// checkpoint. The step's checkpoint does not go over the things again: each had its own.
 function testFirst(context: Context): Checked {
-  const { point, entries, shape } = context;
+  const { point, entries, shape, earlierPoints } = context;
   const isTest = testerOf(entries);
   const points = checkpointsIn(entries);
+  const named = (each: Context["point"], kind: string, thing: string | null) =>
+    each.point === kind && plainName(each.thing) === plainName(thing);
   const found: string[] = [];
-  const things = point.point === "step" ? points.filter((each) => each.point === "thing") : [];
-  for (const thing of point.point === "thing" ? [point] : things) {
-    const tests = points.find((each) => each.point === "tests" && each.thing === thing.thing);
-    if (!tests) {
-      found.push(`“${thing.thing ?? ""}” was written with no checkpoint for its tests before it.`);
-      continue;
-    }
-    const early = entries
-      .slice(0, entries.indexOf(tests))
-      .filter(
-        (each) => each.kind === "write" && thing.files.includes(each.path) && !isTest(each.path),
-      );
+  if (point.point === "thing") {
+    const tests = points.find((each) => named(each, "tests", point.thing));
+    const early = tests
+      ? entries
+          .slice(0, entries.indexOf(tests))
+          .flatMap((each) =>
+            each.kind === "write" && point.files.includes(each.path) && !isTest(each.path)
+              ? [each.path]
+              : [],
+          )
+      : [];
+    if (!tests && !earlierPoints.some((each) => named(each, "tests", point.thing)))
+      found.push(`“${point.thing ?? ""}” was written with no checkpoint for its tests before it.`);
     if (early.length > 0)
       found.push(
-        `${quoted([...new Set(early.map((each) => (each.kind === "write" ? each.path : "")))])} was written before the tests of “${thing.thing ?? ""}”.`,
+        `${quoted([...new Set(early)])} was written before the tests of “${point.thing ?? ""}”.`,
       );
   }
   if (point.point === "step") {
-    const done = new Set(things.map((each) => each.thing));
-    const missing = shape.flatMap((file) => file.things).filter((name) => !done.has(name));
+    const done = new Set(
+      [...earlierPoints, ...points]
+        .filter((each) => each.point === "thing")
+        .map((each) => plainName(each.thing)),
+    );
+    const skipped = new Set(context.unchecked);
+    const missing = shape
+      .flatMap((file) => file.things)
+      .filter((name) => !skipped.has(name) && !done.has(plainName(name)));
     if (missing.length > 0)
       found.push(`No checkpoint says that ${quoted(missing)} of the shape of the code is written.`);
   }

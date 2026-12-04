@@ -12,7 +12,7 @@ import { type Plan, planOn, plansOf, type Step, stepsOf } from "../../shared/pla
 import type { ChatEvent } from "../chats/types.ts";
 import type { JudgeAsk } from "./checks/ask.ts";
 import { checkAt } from "./checks/checkpoint.ts";
-import { type Context, checkpointsIn, earlierTestsOf } from "./checks/context.ts";
+import { type Context, checkpointsIn, earlierPointsOf, earlierTestsOf } from "./checks/context.ts";
 import type { CheckSettings } from "./checks/settings.ts";
 import type { BuildJournal } from "./journal.ts";
 
@@ -92,6 +92,12 @@ async function contextFor(
       const things = file.things.filter((thing) => thing.step === id).map((thing) => thing.name);
       return things.length > 0 ? [{ path: file.path, things }] : [];
     }),
+    unchecked: plan.shape.files.flatMap((file) =>
+      file.things.flatMap((thing) =>
+        thing.step === id && (thing.kind === "test" || thing.kind === "data") ? [thing.name] : [],
+      ),
+    ),
+    earlierPoints: earlierPointsOf(all, id, run),
     earlierTests: earlierTestsOf(all, id),
     testCommand: lastSaid(all, "tests-with")?.command ?? null,
     row: { name: step.name, text: step.text, shows: step.shows },

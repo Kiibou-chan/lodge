@@ -12,6 +12,10 @@ export interface Context {
   readonly entries: readonly BuildEntry[];
   // The files of the shape of the code with a thing this step writes, and the names of those things.
   readonly shape: readonly { readonly path: string; readonly things: readonly string[] }[];
+  // The things of the shape that need no checkpoint of their own: tests and data.
+  readonly unchecked: readonly string[];
+  // The checkpoints of earlier builds of this step.
+  readonly earlierPoints: readonly CheckpointEntry[];
   // The test files that builds of earlier steps named at their checkpoints.
   readonly earlierTests: readonly string[];
   readonly testCommand: string | null;
@@ -68,3 +72,17 @@ export const testerOf = (entries: readonly BuildEntry[]) => {
   const named = new Set(testsOf(entries));
   return (path: string) => named.has(path) || TEST_PATH.test(path);
 };
+
+// The checkpoints that earlier builds of a step called, from every entry of a project.
+export function earlierPointsOf(
+  all: readonly (BuildEntry & { readonly run: string })[],
+  step: string,
+  run: string,
+): readonly CheckpointEntry[] {
+  const runs = new Set(
+    all.flatMap((entry) => (entry.kind === "began" && entry.step === step ? [entry.run] : [])),
+  );
+  return checkpointsIn(all.filter((entry) => entry.run !== run && runs.has(entry.run)));
+}
+// A thing's name as two places may write it: without its brackets and what is in them.
+export const plainName = (name: string | null): string => (name ?? "").replace(/\(.*$/s, "").trim();
