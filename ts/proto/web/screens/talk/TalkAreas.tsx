@@ -1,5 +1,6 @@
 import type { Talk } from "../../../shared/talk.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
+import { count } from "../../parts/count.ts";
 
 // The areas of a talk as a map: each area a card with the things that belong to it, and under
 // them what the talk settled there. A settled thing of no listed area stands under its own name.
@@ -23,10 +24,12 @@ export function TalkAreas({ talk }: { readonly talk: Talk }) {
             <section key={area.name} class="talk-area" data-decides={area.decides}>
               <h4>
                 {area.name}
-                <span class="tag">{area.decides === "author" ? "Yours" : "The sessions'"}</span>
+                <span class="tag">
+                  {area.decides === "author" ? "You decide" : "The sessions decide"}
+                </span>
               </h4>
               {area.belongs.length > 0 && (
-                <ul class="talk-belongs" aria-label="What belongs to it">
+                <ul class="talk-belongs" aria-label="Things in this area">
                   {area.belongs.map((thing) => (
                     <li key={thing}>{thing}</li>
                   ))}
@@ -34,7 +37,7 @@ export function TalkAreas({ talk }: { readonly talk: Talk }) {
               )}
               {own.length > 0 && (
                 <details class="talk-settled">
-                  <summary>{own.length} settled</summary>
+                  <summary>{count(own.length, "settled thing")}</summary>
                   <ul>
                     {own.map((each) => (
                       <li key={each.id}>

@@ -6,6 +6,7 @@ import { questionsOf } from "../../shared/questions.ts";
 import { talkOf } from "../../shared/talk.ts";
 import {
   type LaterTask,
+  TALK_NAMES,
   TALK_TASKS,
   type TalkArea,
   type TalkTask,
@@ -18,17 +19,18 @@ type Body = Readonly<Record<string, unknown>>;
 const session = { kind: "call", by: "session" } as const;
 const person = { kind: "call", by: "person" } as const;
 const LATER: readonly LaterTask[] = ["plan", "shape", "build"];
-const NAMES: Readonly<Record<TalkTask, string>> = {
-  contract: "contract",
-  plan: "rows",
-  shape: "shape of the code",
-};
 
 const textIn = (body: Body, name: string) => {
   const value = body[name];
   if (typeof value !== "string" || value.trim() === "")
     throw new Error(`${String(body["tool"])} needs "${name}" as text`);
   return value.trim();
+};
+const textsIn = (body: Body, name: string) => {
+  const value = body[name] ?? [];
+  if (!Array.isArray(value) || value.some((each) => typeof each !== "string"))
+    throw new Error(`${String(body["tool"])} takes "${name}" as a list of texts`);
+  return value as string[];
 };
 const optional = (body: Body, name: string) =>
   typeof body[name] === "string" && body[name].trim() !== "" ? body[name].trim() : undefined;
@@ -113,20 +115,30 @@ export function talkCall(log: ChatLog, body: Body): unknown {
         throw new Error('talk-later says the task it is "for": "plan", "shape", or "build"');
       return { id: log.put({ ...own, tool, for: later, thing: textIn(body, "thing") }).id };
     }
-    case "talk-withdraw": {
-      const keys = body["keys"];
-      if (!Array.isArray(keys) || keys.some((each) => typeof each !== "string"))
-        throw new Error('talk-withdraw takes "keys" as a list of texts');
-      return { id: log.put({ ...own, tool, keys: keys as string[] }).id };
-    }
+    case "talk-withdraw":
+      return { id: log.put({ ...own, tool, keys: textsIn(body, "keys") }).id };
     case "talk-say":
       if (talk.open !== null)
         throw new Error(
           "what you asked last has no answer yet: end your turn after your reply, and the answer arrives with the next one",
         );
-      return { id: log.put({ ...own, tool, text: textIn(body, "text") }).id };
-    case "talk-done":
-      return { id: log.put({ ...own, tool }).id };
+      return {
+        id: log.put({
+          ...own,
+          tool,
+          text: textIn(body, "text"),
+          toAsk: textsIn(body, "toAsk"),
+          ...(body["raised"] === undefined ? {} : { raised: textsIn(body, "raised") }),
+        }).id,
+      };
+    case "talk-done": {
+      const left = textsIn(body, "left");
+      if (left.length < talk.toAsk.length)
+        throw new Error(
+          `your list still holds ${talk.toAsk.length} matters: ${talk.toAsk.join("; ")}. Ask them with talk-say, or say in "left" what became of each: settled with its key, asked of the author, set aside, or dropped with why`,
+        );
+      return { id: log.put({ ...own, tool, ...(left.length > 0 ? { left } : {}) }).id };
+    }
     default:
       throw new Error(`no tool "${tool}"`);
   }
@@ -143,7 +155,7 @@ export function talkTooEarly(log: ChatLog, of: string, task: TalkTask): string |
       : plan?.[task].state === "accepted" || plan?.[task].state === "proposed";
   return before
     ? null
-    : `the talk before the ${NAMES[task]} is not done: lay out what is open with talk-say, and send talk-done, "task": "${task}", once nothing is left to ask`;
+    : `the talk before the ${TALK_NAMES[task]} is not done: lay out what is open with talk-say, and send talk-done, "task": "${task}", once nothing is left to ask`;
 }
 
 // The author's moves on a plan's talks: who sits in her seat, and an unconfirmed list of detail
@@ -155,7 +167,8 @@ export function talkAct(
   hears: (log: ChatLog, event: Fresh, text: string) => Promise<unknown>,
 ): Promise<unknown> | undefined {
   if (operation !== "chat-talk-seat" && operation !== "chat-questions-drop") return undefined;
-  if (at.thread === null) throw new Error("A talk is held in a plan's own chat.");
+  if (at.thread === null)
+    throw new Error("Talks happen only in a plan's own chat. Open the plan's chat and try again.");
   if (operation === "chat-talk-seat") {
     const to = body["to"];
     if (to !== "agent" && to !== "author")
@@ -166,7 +179,7 @@ export function talkAct(
   const list = questionsOf(at.events, at.thread);
   if (!list.started || list.confirmed)
     throw new Error(
-      "The list of questions has changed since the page was loaded. Reload the page.",
+      "The list of detail questions has changed since the page was loaded. Reload the page.",
     );
   return hears(at, { ...person, tool: "questions-drop", of: at.thread }, "");
 }

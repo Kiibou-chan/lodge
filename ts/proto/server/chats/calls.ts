@@ -52,6 +52,8 @@ interface Deps {
   readonly judge?: Judge | undefined;
   // Checks a part's plan before a real session's proposal of it reaches the person.
   readonly planJudge?: PlanJudge | undefined;
+  // Reads a plan's talk as its session says it is done; a text sends the session back to it.
+  readonly talkEnd?: (log: ChatLog, seeder: Seeder, body: Body) => Promise<string | null>;
   // The working preferences a session of a project works under.
   readonly preferences?: ((project: string) => readonly Followed[]) | undefined;
   // Gives the session's own go for a contract, a plan, or a shape of the code it proposed.
@@ -172,6 +174,8 @@ export function sessionCalls(deps: Deps) {
     const checked =
       judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };
     if ("error" in checked) return checked;
+    const unasked = tool === "talk-done" ? await deps.talkEnd?.(log, seeder, body) : null;
+    if (typeof unasked === "string") return { error: unasked };
     const planned =
       tool === "propose" && body["operation"] === "plan"
         ? await planning(log, seeder, body)

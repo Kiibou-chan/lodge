@@ -86,10 +86,15 @@
   display: grid;
   gap: 0.4rem;
   padding-left: 1.1rem;
+  list-style: disc;
+}
+.talk-asks {
+  margin: 0 0 0.5rem;
 }
 .talk-hangs summary,
 .talk-settled summary,
-.talk-exchanges summary {
+.talk-exchanges summary,
+.talk-to-ask summary {
   color: var(--ink-soft);
   cursor: pointer;
 }
@@ -122,9 +127,17 @@
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: 0.6rem;
 }
-.talk-later-group ul {
+.talk-later-group ul,
+.talk-to-ask :where(ul, ol),
+.talk-turn ul {
+  display: grid;
+  gap: 0.3rem;
   margin: 0;
   padding-left: 1.1rem;
+  list-style: disc;
+}
+.talk-to-ask ol {
+  list-style: decimal;
 }
 
 .talk-exchanges {
@@ -151,6 +164,14 @@
 .talk-turn :where(p, ul) {
   margin: 0;
 }
-.talk-text {
-  white-space: pre-line;
+.talk-turn .markdown {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.talk-turn .markdown > :first-child {
+  margin-top: 0;
+}
+.talk-turn .markdown > :last-child {
+  margin-bottom: 0;
 }

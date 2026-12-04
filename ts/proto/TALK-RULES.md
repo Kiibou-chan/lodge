@@ -9,11 +9,23 @@ The author can write in the plan's chat at any time, and what they write is then
 The talk has no number of turns: it is done when the framing session has nothing left to ask that could change the task.
 These rules hold for both sessions, and for the check that reads each turn.
 
+## How the framing session works
+
+It draws the areas first, as one map, since an area's border is only clear against the others.
+Then it goes area by area and thing by thing.
+It keeps a list of what is still to ask.
+After each answer it goes through the answer: what does it bring up that nothing settles yet.
+That goes on the list, and something that only became clear now may change the map.
+It asks about everything a builder or a later task would otherwise have to guess, and not only about what the records name.
+What other parts of the roadmap rely on belongs to the map, since those parts are planned against this one.
+
 ## Before the contract
 
 0. This talk settles and asks only what changes a line of the contract, what a reader could expect of the part that another part covers, and what this part needs of another part.
 A matter that belongs to the rows, the shape of the code, or the build is not asked and not settled here: it is set aside for that task, and the talk goes on.
 The talk is done when nothing is left to ask that could change the contract, however much is set aside.
+
+For each other part of the roadmap, the talk goes through what that part needs of this one, read from that part's records.
 
 ## Before the rows
 

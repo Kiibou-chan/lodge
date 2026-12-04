@@ -4,7 +4,7 @@ import type { LaterTask, TalkTask } from "../../../shared/talkCalls.ts";
 export const TASK_WORDS: Readonly<Record<TalkTask, string>> = {
   contract: "Before the contract",
   plan: "Before the rows",
-  shape: "Before the shape",
+  shape: "Before the shape of the code",
 };
 export const LATER_WORDS: Readonly<Record<LaterTask, string>> = {
   plan: "For the rows",
@@ -24,5 +24,7 @@ export function standsOf(
     return seat === "author"
       ? { text: "Waits for your answer", tone: "question" }
       : { text: "The session in your seat answers", tone: "go" };
-  return working ? { text: "The planning session frames", tone: "go" } : { text: "Paused" };
+  return working
+    ? { text: "The planning session lays out the next thing", tone: "go" }
+    : { text: "Paused" };
 }

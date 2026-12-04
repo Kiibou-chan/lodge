@@ -15,6 +15,8 @@ import type { Seat } from "./seat.ts";
 // Exchanges after which a talk waits for the author; the talk itself has no count.
 const GUARD = 40;
 
+const STOPPED = `This talk has gone through ${GUARD} exchanges and waits for you.\nWrite in the chat what should happen next.`;
+
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
   readonly label: (project: string) => string | undefined;
@@ -62,7 +64,13 @@ export function talkDesk(deps: Deps) {
   };
 
   return {
-    answering: (log: ChatLog) => answering.has(log.key),
+    // Whether what a plan's chat asked last in its talk has no answer yet.
+    waits(log: ChatLog): boolean {
+      const task = talkNow(log);
+      return (
+        log.thread !== null && task !== null && talkOf(log.events, log.thread, task).open !== null
+      );
+    },
     // Has the seat answer what a plan's chat asked last, where nobody else does.
     async after(log: ChatLog): Promise<void> {
       const { seat } = deps;
@@ -103,7 +111,7 @@ export function talkDesk(deps: Deps) {
         if (talkOf(log.events, of, task).open?.id === open.id)
           says(
             log,
-            `The session in your seat did not answer: ${why}\nAnswer in the chat yourself, or write “go on” to have it try again.`,
+            `The session in your seat did not answer: ${why}\nAnswer in the chat yourself, or press “Answer yourself” and then “Let a session answer” to have it try again.`,
           );
       } finally {
         answering.delete(log.key);
@@ -111,5 +119,4 @@ export function talkDesk(deps: Deps) {
     },
   };
 }
-const STOPPED = `This talk has gone through ${GUARD} exchanges and waits for you.\nWrite in the chat what should happen next.`;
 export type TalkDesk = ReturnType<typeof talkDesk>;

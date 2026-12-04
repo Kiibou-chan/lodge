@@ -11,8 +11,9 @@ import { questionAct } from "../questions/calls.ts";
 import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { talkAct } from "../talk/calls.ts";
-import type { TalkCheck } from "../talk/check.ts";
+import type { TalkCheck, TalkMissed } from "../talk/check.ts";
 import { talkDesk } from "../talk/desk.ts";
+import { talkEnding } from "../talk/ending.ts";
 import type { Seat } from "../talk/seat.ts";
 import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
@@ -71,6 +72,7 @@ interface Deps {
   // The session in the author's seat of a plan's talks, and the check beside each answer.
   readonly seat?: Seat | undefined;
   readonly talkCheck?: TalkCheck | undefined;
+  readonly talkMissed?: TalkMissed | undefined;
   // Check what a session writes in a turn; without them nothing of it is checked.
   readonly checkers?: Checkers | undefined;
   // The person's working preferences: those in force in a project, and keeping a new one.
@@ -119,6 +121,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   });
   const session = sessionCalls({
     ...deps,
+    talkEnd: talkEnding(deps.talkMissed, deps.label),
     turns,
     checks,
     preferences: deps.preferences?.inForce,
@@ -242,6 +245,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       const log = threadOf(base, plan.of);
       if (turns.status(log.key) !== undefined) continue;
       void talk.after(log);
+      if (talk.waits(log)) continue;
       const written =
         next.level === "plan"
           ? plan.steps.length > 0

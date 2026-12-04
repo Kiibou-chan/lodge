@@ -34,14 +34,14 @@ export function TalkSection({ project, planning, of, events, working, onChanged 
     talks.findLast((talk) => talk.started);
   const [picked, setPicked] = useState<TalkTask | null>(null);
   const seat = seatOf(events, of);
-  const action = useAction("The seat was not changed");
+  const action = useAction("Who answers did not change. Try again.");
   const talk = talks.find((each) => each.task === (picked ?? current?.task));
   if (!talk)
     return (
       <PlanSection id="plan-talk" empty>
         <p class="meta">
-          No talk has started. Before each task the session talks through what is open, and asks you
-          only what is yours.
+          No talk has started. The planning session starts one before each task and asks you only
+          the questions that are yours.
         </p>
       </PlanSection>
     );
@@ -105,7 +105,7 @@ export function TalkSection({ project, planning, of, events, working, onChanged 
           </div>
         </>
       )}
-      <TalkExchanges talk={talk} seat={seat} />
+      <TalkExchanges project={project} talk={talk} seat={seat} />
     </PlanSection>
   );
 }

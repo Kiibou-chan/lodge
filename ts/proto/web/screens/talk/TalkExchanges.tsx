@@ -1,13 +1,15 @@
 import type { Talk } from "../../../shared/talk.ts";
 import { count } from "../../parts/count.ts";
+import { Markdown } from "../../parts/Markdown.tsx";
 
 interface Props {
+  readonly project: string;
   readonly talk: Talk;
   readonly seat: "agent" | "author";
 }
 // The talk itself, exchange by exchange: what the planning session laid out and asked, who
 // answered and what, and what the check beside the answer found. The last one stands open.
-export function TalkExchanges({ talk, seat }: Props) {
+export function TalkExchanges({ project, talk, seat }: Props) {
   if (talk.exchanges.length === 0) return null;
   return (
     <>
@@ -26,7 +28,7 @@ export function TalkExchanges({ talk, seat }: Props) {
               </summary>
               <div class="talk-turn" data-by="session">
                 <p class="label">The planning session</p>
-                <p class="talk-text">{each.say}</p>
+                <Markdown text={each.say} project={project} />
               </div>
               {each.answer === null ? (
                 <p class="meta">
@@ -39,7 +41,7 @@ export function TalkExchanges({ talk, seat }: Props) {
               ) : (
                 <div class="talk-turn" data-by={each.by ?? undefined}>
                   <p class="label">{each.by === "author" ? "You" : "The session in your seat"}</p>
-                  <p class="talk-text">{each.answer}</p>
+                  <Markdown text={each.answer} project={project} />
                 </div>
               )}
               {each.findings.length > 0 && (
@@ -56,6 +58,28 @@ export function TalkExchanges({ talk, seat }: Props) {
           </li>
         ))}
       </ol>
+      {talk.missed.map((findings, at) => (
+        <details key={findings[0]} class="talk-to-ask">
+          <summary>
+            Review {at + 1} before the talk ended: {count(findings.length, "thing")} not asked
+          </summary>
+          <ul>
+            {findings.map((each) => (
+              <li key={each}>{each}</li>
+            ))}
+          </ul>
+        </details>
+      ))}
+      {talk.toAsk.length > 0 && (
+        <details class="talk-to-ask">
+          <summary>{count(talk.toAsk.length, "thing")} still to ask</summary>
+          <ol>
+            {talk.toAsk.map((each) => (
+              <li key={each}>{each}</li>
+            ))}
+          </ol>
+        </details>
+      )}
     </>
   );
 }

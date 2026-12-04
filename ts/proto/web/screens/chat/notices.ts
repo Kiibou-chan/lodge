@@ -1,8 +1,7 @@
 import { ranWords } from "../../../shared/sessions.ts";
+import { TALK_NAMES } from "../../../shared/talkCalls.ts";
 import type { ChatEvent } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
-
-const TALK_NAMES = { contract: "contract", plan: "rows", shape: "shape of the code" } as const;
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
 
@@ -67,13 +66,15 @@ export function noticeOf(call: Call, title: string): string | null {
     case "questions-confirm":
       return `You confirmed the detail questions: ${count(call.hers.length, "question")} for you, ${call.sessions.length} for the session.`;
     case "questions-drop":
-      return "You set the list of detail questions aside. The session talks them through.";
+      return "You dismissed the list of detail questions. The session talks them through.";
     case "talk-say":
-      return "The session laid out the next matter of the talk. It is under “Talks” on the plan's page.";
+      return "The session laid out the next thing of the talk. It is under “Talks” on the plan's page.";
     case "talk-answer":
       return "The session in your seat answered.";
     case "talk-check":
-      return `The check found ${count(call.findings.length, "thing")} in the session's turn of the talk.`;
+      return `The check of the session's turn of the talk has ${count(call.findings.length, "finding")}.`;
+    case "talk-missed":
+      return `A review of the talk before it ended found ${count(call.findings.length, "thing")} it had not asked. The session takes them up.`;
     case "talk-done":
       return `The talk before the ${TALK_NAMES[call.task]} is done.`;
     case "talk-seat":

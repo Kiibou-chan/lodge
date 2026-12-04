@@ -6,6 +6,12 @@ import type { Owner } from "./areas.ts";
 // The task a talk comes before.
 export type TalkTask = "contract" | "plan" | "shape";
 export const TALK_TASKS: readonly TalkTask[] = ["contract", "plan", "shape"];
+// What each talk comes before, as it stands in a sentence.
+export const TALK_NAMES: Readonly<Record<TalkTask, string>> = {
+  contract: "contract",
+  plan: "rows",
+  shape: "shape of the code",
+};
 // A later task that something is set aside for.
 export type LaterTask = "plan" | "shape" | "build";
 
@@ -54,12 +60,23 @@ export type TalkCall =
   // The session took back settled things or questions, by their keys.
   | ({ readonly tool: "talk-withdraw"; readonly keys: readonly string[] } & Of)
   // The session laid something out and asked it of the seat.
-  | ({ readonly tool: "talk-say"; readonly text: string } & Of)
+  // `toAsk` is its list of the matters still to ask after this one, in order, and `raised` what
+  // the last answer brought up, each with where it went.
+  | ({
+      readonly tool: "talk-say";
+      readonly text: string;
+      readonly toAsk: readonly string[];
+      readonly raised?: readonly string[];
+    } & Of)
   // The session in the author's seat answered what was asked last.
   | ({ readonly tool: "talk-answer"; readonly text: string } & Of)
   // What the check found in the session's last turn of the talk, each as a sentence.
   | ({ readonly tool: "talk-check"; readonly findings: readonly string[] } & Of)
   // The session has nothing left to ask in this talk.
-  | ({ readonly tool: "talk-done" } & Of)
+  // The session has nothing left to ask in this talk. `left` says what became of each matter
+  // that was still on its list.
+  | ({ readonly tool: "talk-done"; readonly left?: readonly string[] } & Of)
+  // A read of the talk as it was about to end found matters it had not asked, each as a sentence.
+  | ({ readonly tool: "talk-missed"; readonly findings: readonly string[] } & Of)
   // The author chose who answers in the talks of a plan: a session in her seat, or herself.
   | { readonly tool: "talk-seat"; readonly of: string; readonly to: "agent" | "author" };

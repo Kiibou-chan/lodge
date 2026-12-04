@@ -11,12 +11,12 @@ interface Props {
 // The way out of an unconfirmed list of detail questions: the session takes each question up in
 // the talk of the task it belongs to.
 export function TalkInstead({ project, of, onChanged }: Props) {
-  const action = useAction("The list was not set aside");
+  const action = useAction("The list of detail questions was not dismissed. Try again.");
   return (
     <div class="talk-instead">
       <p class="meta">
-        You can set this list aside. The session then talks each question through before the task it
-        belongs to, and asks you only what is yours.
+        Dismiss this list, and the session talks each question through before the task it belongs
+        to. It asks you only the questions that are yours.
       </p>
       <Button
         disabled={action.pending}
@@ -27,7 +27,7 @@ export function TalkInstead({ project, of, onChanged }: Props) {
           })
         }
       >
-        Talk these through instead
+        Dismiss the list and talk it through
       </Button>
       <Failure of={action} />
     </div>

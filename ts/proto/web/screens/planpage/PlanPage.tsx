@@ -16,6 +16,7 @@ import { viewOf } from "../chat/view.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
 import { InWaitBoxHere } from "../run/inWaitBox.ts";
 import { ShownOnPageHere } from "../shape/shownOnPage.ts";
+import { TalkAsks } from "../talk/TalkAsks.tsx";
 import { TalkSection } from "../talk/TalkSection.tsx";
 import { CheckBox } from "./CheckBox.tsx";
 import { ContractSection } from "./ContractSection.tsx";
@@ -95,13 +96,16 @@ export function PlanPage({ project, of }: Props) {
     ? {
         id: SECTION_OF[carried.task.level],
         go: (
-          <WaitGo
-            project={project}
-            proposal={carried.proposal}
-            held={carried.task.level === "contract" && asked > 0}
-            chatHref={planningPath(project, of)}
-            onChanged={loaded.reload}
-          />
+          <>
+            <TalkAsks events={read.events} of={of} level={carried.task.level} />
+            <WaitGo
+              project={project}
+              proposal={carried.proposal}
+              held={carried.task.level === "contract" && asked > 0}
+              chatHref={planningPath(project, of)}
+              onChanged={loaded.reload}
+            />
+          </>
         ),
       }
     : sorting

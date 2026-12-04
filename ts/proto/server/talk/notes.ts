@@ -3,13 +3,8 @@
 import type { Listed } from "../../shared/planCalls.ts";
 import type { Question } from "../../shared/questions.ts";
 import { type Talk, talkOf } from "../../shared/talk.ts";
-import { TALK_TASKS, type TalkTask } from "../../shared/talkCalls.ts";
+import { TALK_NAMES, TALK_TASKS, type TalkTask } from "../../shared/talkCalls.ts";
 
-const NAMES: Readonly<Record<TalkTask, string>> = {
-  contract: "contract",
-  plan: "rows",
-  shape: "shape of the code",
-};
 const LATER_NAMES = {
   plan: "the rows",
   shape: "the shape of the code",
@@ -50,7 +45,7 @@ export function talksSoFar(
     const talk = talkOf(events, of, task);
     return talk.started
       ? [
-          `The talk before the ${NAMES[task]}${talk.done ? "" : ", which is not done"}:`,
+          `The talk before the ${TALK_NAMES[task]}${talk.done ? "" : ", which is not done"}:`,
           ...talkStands(talk),
         ]
       : [];
@@ -64,15 +59,25 @@ export function talkNext(
   task: TalkTask,
   talk: Talk,
   dropped: readonly Question[],
+  others: readonly string[],
 ): string {
   const thing = `“${name}” (${of})`;
   const begin = talk.started
     ? talk.open === null
-      ? "Take the last answer in, write down what it settles, and lay out the next matter with talk-say, or send talk-done where nothing is left to ask."
+      ? "Take the last answer in: write down what it settles, go through what it brings up that nothing settles yet and put that on your list, then lay out the next matter with talk-say, or send talk-done once your list is empty."
       : "What you asked last has no answer yet. End your turn after your reply."
-    : `Begin with the map of areas, talk-areas, "of": "${of}", "task": "${task}", then lay out the first matter with talk-say, and end your turn after a one-line reply.`;
+    : `Begin with the map of areas, talk-areas, "of": "${of}", "task": "${task}", then lay out the first matter with talk-say, with your list of what is still to ask in "toAsk", and end your turn after a one-line reply. Read every record of this part, and with search what the project settled about the parts that rely on this one, before you draw the map.`;
   return [
-    `Next is the talk before the ${NAMES[task]} of ${thing}, under the rules of the talk. ${begin}`,
+    `Next is the talk before the ${TALK_NAMES[task]} of ${thing}, under the rules of the talk. ${begin}`,
+    ...(talk.toAsk.length > 0
+      ? ["Your list of what is still to ask:", ...talk.toAsk.map((each) => `  - ${each}`)]
+      : []),
+    ...(others.length > 0
+      ? [
+          "The other parts of the roadmap, which may rely on this one. Read their records with show, and ask in the talk what each needs of this part:",
+          ...others,
+        ]
+      : []),
     ...(dropped.length > 0
       ? [
           "The author set the earlier list of detail questions aside to talk them through. Take each up in the talk of the task it belongs to:",

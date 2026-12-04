@@ -13,6 +13,7 @@ const TALK_TOOLS = [
   "talk-say",
   "talk-answer",
   "talk-check",
+  "talk-missed",
   "talk-done",
 ] as const;
 
@@ -61,6 +62,10 @@ export interface Talk {
   readonly asked: readonly Asked[];
   readonly later: readonly Later[];
   readonly exchanges: readonly Exchange[];
+  // What each read of the talk found that it had not asked, as it was about to end.
+  readonly missed: readonly (readonly string[])[];
+  // The matters the framing session still means to ask, as its last turn listed them.
+  readonly toAsk: readonly string[];
   // The exchange that waits for an answer.
   readonly open: Exchange | null;
 }
@@ -85,6 +90,8 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
   const later: Later[] = [];
   const exchanges: Exchange[] = [];
   let done = false;
+  let toAsk: readonly string[] = [];
+  const missed: (readonly string[])[] = [];
   let started = false;
   const last = () => exchanges.at(-1);
   const answer = (text: string, by: "seat" | "author") => {
@@ -133,6 +140,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
       }
     else if (isCall(event, "talk-say")) {
       done = false;
+      toAsk = event.toAsk;
       exchanges.push({
         id: event.id,
         at: event.at,
@@ -145,7 +153,8 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
     else if (isCall(event, "talk-check")) {
       const open = last();
       if (open) exchanges[exchanges.length - 1] = { ...open, findings: event.findings };
-    } else if (isCall(event, "talk-done")) done = true;
+    } else if (isCall(event, "talk-missed")) missed.push(event.findings);
+    else if (isCall(event, "talk-done")) done = true;
   }
   const open = last();
   return {
@@ -164,6 +173,8 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
     asked: [...asked.values()].map((each) => ({ ...each, answered: answered.has(each.key) })),
     later,
     exchanges,
+    missed,
+    toAsk: done ? [] : toAsk,
     open: open && open.answer === null && !done ? open : null,
   };
 }

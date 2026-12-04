@@ -4,6 +4,7 @@ import { type Plan, planningOf } from "../../shared/plans.ts";
 import type { TalkTask } from "../../shared/talkCalls.ts";
 import type { ChatLog } from "../chats/log.ts";
 import { recordsFor } from "../chats/planning.ts";
+import { recordsOf } from "../chats/roadmap.ts";
 import { standing } from "../chats/standing.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { talksSoFar } from "./notes.ts";
@@ -29,9 +30,23 @@ export async function talkBrief(
     `# The project: ${project}`,
     "",
     "## Parts of the roadmap",
-    ...standing(log)
-      .parts.filter((part) => part.state !== "dropped")
-      .map((part) => `- ${part.id} “${part.name}”: ${part.text}`),
+    ...(
+      await Promise.all(
+        standing(log)
+          .parts.filter((part) => part.state !== "dropped")
+          .map(async (part) => [
+            `- ${part.id} “${part.name}”: ${part.text}`,
+            ...(part.id === plan.part
+              ? []
+              : await Promise.all(
+                  recordsOf(log, part).map(
+                    async (each) =>
+                      `  - rests on ${each.ref}: ${await statement(seeder, each.ref)}`,
+                  ),
+                )),
+          ]),
+      )
+    ).flat(),
     "",
     `## What is planned: ${plan.of} “${plan.name}”${plan.parent === null ? "" : `, a subpart of “${planning.names.get(plan.parent) ?? plan.parent}”`}`,
     plan.text,

@@ -20,7 +20,8 @@ Before each of the three comes its talk, which the turn's note names as next whi
 In a talk you frame and a session in the author's seat answers, under the rules of the talk at the end of these instructions.
 First send the map of areas with `talk-areas`: `of`, `task` ("contract", "plan", or "shape"), and `areas`, each with `name`, `decides` ("author" or "session"), and `belongs`, the things that belong to it.
 Each call takes the place of the map before, so send the whole map again when it changes.
-Lay out a matter or a group and ask it with `talk-say`, `text` what you lay out and ask, and end the turn after a one-line reply: the answer arrives as `talk-answer` in the next turn's input, with what the check found in your turn as `talk-check`.
+Lay out a matter or a group and ask it with `talk-say`: `text` what you lay out and ask, `toAsk` your list of the matters still to ask after this one, in order, and `raised` what the last answer brought up, each with where it went.
+End the turn after a one-line reply: the answer arrives as `talk-answer` in the next turn's input, with what the check found in your turn as `talk-check`.
 Where the author answers themself, their message arrives in place of `talk-answer`.
 For each finding of the check, act on it, or say in your next `talk-say` why it is wrong.
 After each answer, write down what it settles with `talk-settle`: `key` a short name of your own, `area`, `thing`, `text` in at most two sentences, `source` what it rests on, `assumption` true where it is the author's and you assume it, `insteadOf` the way not taken, and `assumes` the key of a question for the author it assumes an answer to.
@@ -28,7 +29,7 @@ Ask the author with `talk-ask`: `key`, `area`, `text` the one sentence, and `wou
 Where the author answers a question of a talk in the chat, settle what follows with `talk-settle` and `answers` the question's key, and reopen what assumed otherwise.
 Set aside what belongs to a later task with `talk-later`: `for` "plan", "shape", or "build", and `thing` in one line.
 Take back a settled thing or a question with `talk-withdraw` and its `keys`.
-When nothing is left to ask, send `talk-done`, and take up the task itself in the same turn: write the contract, the rows, or the shape from what the talk settled, and propose it.
+When your list is empty, send `talk-done`, with `left` what became of each matter that was on your list when you last sent it, and take up the task itself in the same turn: write the contract, the rows, or the shape from what the talk settled, and propose it.
 A `propose` before its talk is done is refused.
 The turn's note says how each stands, which is next, and what this plan needs of others with their contracts and shapes.
 Other plans are worked out at the same time in their own chats; you see of them only what the note gives you.

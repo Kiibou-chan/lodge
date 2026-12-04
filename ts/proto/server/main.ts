@@ -43,7 +43,7 @@ import { sessionDesk } from "./sessions/desk.ts";
 import { runAsSession } from "./sessions/runs.ts";
 import { sessionSettings } from "./settings/sessions.ts";
 import { takeBackDesk } from "./takeback/desk.ts";
-import { talkCheck } from "./talk/check.ts";
+import { talkCheck, talkMissed } from "./talk/check.ts";
 import { seatClaude } from "./talk/seat.ts";
 import { timelineDesk } from "./timeline/desk.ts";
 import { waitDesk } from "./waits/desk.ts";
@@ -198,6 +198,7 @@ const chats = chatDesk(
           judge: roadmapJudge(checkAsk),
           planJudge: planJudge(checkAsk),
           talkCheck: talkCheck(checkAsk),
+          talkMissed: talkMissed(checkAsk),
           checkers: checkers(checkAsk),
         }
       : {}),

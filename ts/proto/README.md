@@ -1345,12 +1345,87 @@ The fixes were seen on copies of the run cut back to each state, not in a second
   - line notes show only while a plan's proposal is asked (the plain check's findings stay live on the page);
   - the plain "no row works on this line" finding needs a plan judge or the plain check to run at the proposal.
 
+## A talk before each task: what is there
+
+Before the contract, before the rows, and before the shape of the code, the plan's session and a second session talk through what is open.
+It takes the place of the list of detail questions that she sorted before the contract.
+
+### Steps
+
+1. Start the prototype with a real session, and plan a part from the roadmap.
+2. Open the plan's page: the section "Talks" shows the talk before the contract as it grows.
+3. Read "Questions for you" and "Assumed for you", and press "Say something about this" on a card to answer it in the planning chat.
+4. Write in the planning chat while the talk runs: what she writes is then the answer in place of the second session's.
+5. Press "Answer yourself" to have every matter wait for her, and "Let a session answer" to hand the seat back.
+6. On a plan that still has an unconfirmed list of detail questions, press "Dismiss the list and talk it through" under "Questions and decisions".
+
+### What is built
+
+- **Two sessions.** The plan's session frames: it draws a map of areas, each defined by the things that belong to it, lays out one matter or a group of up to four, and asks.
+  A session in her seat answers, and looks things up on the web where an answer rests on how something is done outside the project.
+  The talk has no number of turns: it ends when the framing session's list of what is still to ask is empty.
+- **Per task.** Each talk keeps to its task, and sets aside what belongs to a later one, which the note of that later talk then lists.
+  A contract, a plan, or a shape of the code is refused before its talk is done.
+- **What reaches her.** A question for her is one sentence with what the sessions do until she answers, and it does not stop the talk.
+  What assumes her answer is marked and reopened when she answers otherwise.
+  What is hers but cheap to undo is settled as an assumption she can overturn, with the way not taken.
+  An assumption never narrows what a record or a contract line promises: that is a question.
+- **A check beside each answer** reads what the framing session's turn settled and asked against the rules, and its findings go to the framing session with the answer.
+- **A read before a talk ends** holds the whole talk against the records of this part and of the parts that rely on it, and sends the session back to the talk with what it did not ask, twice at most.
+- **Her seat.** She can write in the plan's chat at any time, during a talk or after it, and choose to answer every matter herself.
+- **The rules** of the talk are one text, `TALK-RULES.md`, read by both sessions and both checks.
+- **On the plan's page**, "Talks" has one tab for each task, the cards of what is hers, the areas as cards with what was settled in each, what is set aside, and each exchange with its check findings.
+  The section that waits for her go says how many questions and assumptions its talk left.
+
+### What was played, and what it showed
+
+The design was first tried as scripts outside the prototype, on a copy of a real plan read without writing to it.
+One talk through all four tasks took 18 min 55 s and left 58 settled things and 11 questions, which was too much before a contract.
+Per task it took 6 min 49 s before the contract, 4 min 21 s before the rows, and 20 min 15 s before the shape.
+For the shape four ways were compared: the talk in one piece, in three waves of parallel talks (22 min 49 s, and two of four questions about a narrowed contract line lost), one draft with a review (5 min 41 s, five of six questions lost), and a mix of an open talk on the shared structures with one whole row laid out per turn and independent rows laid out at once (11 min 55 s, no such question lost).
+
+In the prototype, on a copy of the same plan with real sessions:
+
+1. The first run ended after one exchange, and a turn of the framing session started by itself while the seat was answering.
+   The framing session now sends its list of what is still to ask with each matter, and no turn starts by itself while a matter waits for an answer.
+2. The second run also ended after one exchange: the session had read only the part's own record.
+   Its note now names the other parts with the records each rests on, and the read before a talk ends was added.
+3. The third run took 3 min 8 s: four exchanges, two reads that sent the session back, four questions for her, one assumption, and a contract of eight lines proposed.
+4. An answer written in the planning chat to one of the four questions was taken up: the question counted as answered, the line changed, and the contract was proposed again.
+5. A text judge on Sonnet read the 83 new strings against `UI-TEXT.md` and had 22 findings.
+   Nineteen were changed, and three wordings stay: "in your seat", "check", and "rows".
+
+### Not built, and open
+
+- **The mix for the shape** is in the rules as one whole row per turn, but rows that do not need each other are not laid out by separate sessions at once.
+- **Changing the rules on a page**: she reads and changes `TALK-RULES.md` as a file.
+- **A go after her own talk** does not yet start the next task from the changed result by itself where the session had given its own go.
+- **A decision noted with `decide` and a thing settled in a talk** are two lists, on two sections of the page.
+- **Subparts** have their own talks by the same code, which no run has shown.
+- The seat reads the project from a brief the server writes for it, and has no tool to read records or the project's folder itself.
+- The talks before the rows and before the shape were run as scripts only, not in the prototype.
+- Not seen in a browser: a talk while it runs, the tabs of a second and third talk, and "Answer yourself".
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-04 18:51 to 22:11, on the section "Questions and decisions" of a plan's page: "a bit overwhelming and I'm not sure if those are points that should be talked through/corrected in some cases? Review this as it is right now, let's talk this through."
+  On what comes first: "Areas first", and "not everything can be known to be asked at first, because some things only become clear when thinking about other things".
+  On the two kinds of areas: "for the 'automatic' areas there exists a draft-review loop (or should exist), but the other areas I think should rather be talked through, maybe? Similarly to how the first roadmap chat works, I like how that is designed."
+  On speed and the end: "It's fine if it gets slower for more thorough work.", "the roadmap planning also stops without any rounds or anything, that's just when the agent has no more open points left.", and "It's fine any ways but if it can be faster that's preferred".
+  On watching: "for the real thing it would be nice to be able to watch that live then.", "with the option to steer".
+  On areas: "It might make sense to define what an area is not through questions but through what belongs to it?", "so propose the areas and what belongs to each".
+  On what the sessions may read: "so web access, file access to the project as well as access to the information recorded".
+  On the two sessions: "not 'proposer' and 'reviewer' but a chat which frames things for me and I answer them step by step, that's not a review process, that's collaborative.", "it's an agent filling in my seat.", and "and I could always pick to do this interactively myself".
+  On turns: "Could it make sense to group some things per turn?"
+  On the first full test: "Is it now doing too much for this part of the planning?", then "Check this against the whole planning processed as set right now", and to when the talk runs: "Per task".
+  On talking afterwards: "After each of these steps, can I also talk with the chat that was used to get there to settle things I would like to talk about when reading these?"
+  On the shape talk: "could some of that run in parallel?", "Is the run length here appropriate?", "Because at this point there is already so much fixed that this is more straight forward, but a review is beneficial still?", and "could a mixed model work here, which works as a talk but in bigger chunks and partly parallelised?"
+  To the comparison of the four ways: "Build it".
+  What was built is under "A talk before each task".
 - 2026-12-04 16:38 to 16:44, on how the contract is displayed: "mock it", "mock it here in the chat first", "show it in the context it would be shown in", "self review", "redo it", and to the second mock "Build it". On a plan's page the section that waits for her stands first under the head and holds her go under what she gives it for (`web/screens/planpage/PlanSection.tsx`), so the box at the top no longer carries a proposal's go. A contract's lines are cards with their marks in every place (`web/screens/run/ContractLines.tsx`), dashed while the contract has no go, with the rows that work on a line wired to it on the plan's page, and the first three shown in a planned part's row on the roadmap. Seen on a copy of the data: the detail questions on top with the contract as a draft below, and the roadmap row. Not seen: a contract that waits for the go, since no project is in that state, and the wires with real rows, since no plan in the data has rows that name their lines; the wires were looked at with rows put into the page by hand.
 - 2026-12-04 16:27 to 16:33, asked for more to improve on the roadmap ("Other things that could be improved on this?", "More?", "Also in the interaction"), then to fixing the fifteen points found: "All fifteen", and "don't only look at it flat but judge how the interactions with it work". A part's row now has its head in `web/screens/roadmap/PartHead.tsx` and its actions in `web/screens/roadmap/PartActs.tsx`: the whole head unfolds the row, an unplanned part has "Plan this part" where a planned one has "Open plan", the chip of a planned part is a link, a folded row says what the part is, dropping asks once more, the list has a line of counts above it, and the menu of a plan closes on Escape and on a press outside it. Tried with clicks on a copy of the data at 375, 744, and 1400 wide: unfolding, the menu, dropping and putting back, the chip's link and the way back. Not tried: dragging a row, and "Plan this part", which starts a session.
 - 2026-12-04 16:24 to 16:25, on that link as first built: "that's there now but visually very non-obvious", and to fixing the five problems of a visual review, "Yes, fix them". "Open plan" is an outlined button at the right end of the row at every width, the row has one underlined link to the planning chat, and the part's own actions are smaller (`web/styles/roadmap.css`).

@@ -10,6 +10,8 @@ import { talkNext, talksSoFar } from "../talk/notes.ts";
 import type { ChatLog } from "./log.ts";
 import { recordsFor } from "./planning.ts";
 import { askedIn } from "./points.ts";
+import { recordsOf } from "./roadmap.ts";
+import { standing } from "./standing.ts";
 import type { ChatEvent } from "./types.ts";
 
 type Proposal = Extract<ChatEvent, { tool: "propose" }>;
@@ -71,7 +73,17 @@ function nextIn(log: ChatLog, task: RunTask | null): string {
   if (talk.done)
     return `${nextWords(task)} Write it from what its talk settled, and note with decide what the author could have decided differently.`;
   const list = planningOf(log.events).questions(task.of);
-  return talkNext(task.name, task.of, level, talk, list.dropped ? list.questions : []);
+  const others = standing(log)
+    .parts.filter((part) => part.id !== task.of && part.state !== "dropped")
+    .map(
+      (part) =>
+        `  - ${part.id} “${part.name}”: ${part.text} It rests on: ${
+          recordsOf(log, part)
+            .map((each) => `${each.ref} “${each.title}”`)
+            .join(", ") || "no record"
+        }.`,
+    );
+  return talkNext(task.name, task.of, level, talk, list.dropped ? list.questions : [], others);
 }
 
 // What the session is told once it has proposed a contract, a plan, or a shape of the code.

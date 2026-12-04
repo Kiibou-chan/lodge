@@ -373,18 +373,21 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     where: "plan",
   },
   {
-    ...tool("talk-say", "Lays something out and asks it of the session in the author's seat.", {
-      of: TEXT,
-      task: TALK_TASK,
-      text: TEXT,
-    }),
+    ...tool(
+      "talk-say",
+      "Lays something out and asks it of the session in the author's seat.",
+      { of: TEXT, task: TALK_TASK, text: TEXT, toAsk: TEXTS },
+      { raised: TEXTS },
+    ),
     where: "plan",
   },
   {
-    ...tool("talk-done", "Says that nothing is left to ask in a talk.", {
-      of: TEXT,
-      task: TALK_TASK,
-    }),
+    ...tool(
+      "talk-done",
+      "Says that nothing is left to ask in a talk.",
+      { of: TEXT, task: TALK_TASK },
+      { left: TEXTS },
+    ),
     where: "plan",
   },
   {

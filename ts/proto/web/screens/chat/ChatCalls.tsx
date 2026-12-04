@@ -69,6 +69,7 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   "talk-say": "no",
   "talk-answer": "no",
   "talk-check": "no",
+  "talk-missed": "no",
   "talk-done": "no",
   "talk-seat": "no",
   ran: "no",
