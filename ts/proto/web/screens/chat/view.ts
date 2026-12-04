@@ -6,6 +6,7 @@ import { extendedIn, heldOf } from "./entries.ts";
 import { noticeOf } from "./notices.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
 import { draftOf } from "./pointDrafts.ts";
+import { type TalkLine, talkLineShows, talkLines } from "./talkLines.ts";
 
 interface Placed {
   readonly id: string;
@@ -182,7 +183,8 @@ type ChatItem =
   | Recorded
   | Proposed
   | RoadmapChecked
-  | Unanswered;
+  | Unanswered
+  | TalkLine;
 
 // A chat as its page draws it.
 export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
@@ -279,8 +281,14 @@ export function viewOf(
   const items: ChatItem[] = [];
   // Where the items stood when the person last wrote or answered.
   let lastOwn = -1;
+  const talks = talkLines();
   for (const event of events) {
     const { id, at } = event;
+    const talk = talks.take(event);
+    if (talk) {
+      items.push(...talk);
+      continue;
+    }
     // The server reads a turn's start the same way (server/chats/instead.ts).
     if (
       event.by === "person" &&
@@ -536,7 +544,11 @@ export function viewOf(
           : { ...item, running };
       })
       // The project's chat says where each part's planning is; the planning itself is elsewhere.
-      .filter((item) => own.has(item.id) || (thread === null && item.kind === "run")),
+      .filter((item) =>
+        item.kind === "talk"
+          ? own.has(item.from) && talkLineShows(item)
+          : own.has(item.id) || (thread === null && item.kind === "run"),
+      ),
     points: listed,
     roadmap,
     plans: planning.plans,

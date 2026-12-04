@@ -175,3 +175,105 @@
 .talk-turn .markdown > :last-child {
   margin-bottom: 0;
 }
+
+/* The lines of a talk in the chat of its plan. */
+.talk-line {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.1rem 0 0.1rem 0.75rem;
+  border-left: 3px solid var(--line);
+}
+.talk-line :where(p, ul) {
+  margin: 0;
+}
+.talk-line > .label {
+  margin: 0;
+}
+.talk-line[data-what="start"],
+.talk-line[data-what="done"] {
+  padding-left: 0;
+  border-left: 0;
+}
+.talk-line[data-what="start"] > .label,
+.talk-line[data-what="done"] > .label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.talk-line[data-what="start"] > .label::after,
+.talk-line[data-what="done"] > .label::after {
+  flex: 1;
+  height: 1px;
+  content: "";
+  background: var(--line);
+}
+.talk-line[data-what="answer"] {
+  margin-left: 1.5rem;
+  border-left-color: var(--tone-go);
+}
+.talk-line[data-what="asked"] {
+  border-left-color: var(--tone-question);
+}
+.talk-line[data-what="check"],
+.talk-line[data-what="missed"] {
+  border-left-color: var(--tone-flag);
+}
+.talk-line[data-what="withdrawn"] li {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+.talk-line-text[data-cut] {
+  max-height: 4.6em;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+.talk-line-text .markdown {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.talk-line-text .markdown > :first-child {
+  margin-top: 0;
+}
+.talk-line-text .markdown > :last-child {
+  margin-bottom: 0;
+}
+.talk-line > .btn {
+  justify-self: start;
+}
+.talk-line-things {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.talk-line-things .tag {
+  margin-left: 0.4rem;
+  font-weight: 400;
+}
+.talk-line-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0;
+  list-style: none;
+}
+.talk-line-areas .tag {
+  color: var(--ink);
+}
+.talk-line-areas .meta {
+  margin-left: 0.4em;
+}
+.talk-line details ul {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.talk-line summary {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  cursor: pointer;
+}

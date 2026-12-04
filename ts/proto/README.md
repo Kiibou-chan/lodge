@@ -1376,6 +1376,12 @@ It takes the place of the list of detail questions that she sorted before the co
 - **The rules** of the talk are one text, `TALK-RULES.md`, read by both sessions and both checks.
 - **On the plan's page**, "Talks" has one tab for each task, the cards of what is hers, the areas as cards with what was settled in each, what is set aside, and each exchange with its check findings.
   The section that waits for her go says how many questions and assumptions its talk left.
+- **In the plan's chat**, each thing a talk does stands as a line with a label that says who spoke or what happened (`web/screens/chat/talkLines.ts`, `web/screens/chat/TalkLine.tsx`).
+  A heading starts each talk and another ends it.
+  The planning session's turn and the answer from her seat show their first lines and open in place.
+  What was settled, asked, set aside, and taken back is listed in full, things of one kind that follow each other in one line; a thing settled or asked again is marked "Changed".
+  The findings of a check or a review open under their count.
+  The labels went through the text judge: 15 strings, 5 findings, 4 changed; the count noun "things" went, and "turn" stays as on the plan's page.
 
 ### What was played, and what it showed
 
@@ -1412,6 +1418,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-04 23:07, on the lines of a talk in the plan's chat: "could the chat infos be formatted better? and is everything that should be shown there shown, and well?" Not everything was: what the talk settled, set aside, and took back had no line at all, a check showed only its number of findings, and every line was one grey sentence that began alike. Each is now a labelled line with its content (see "In the plan's chat" under "A talk before each task"). Seen on her plan's chat: 17 lines for its talk, and a turn opened and closed.
 - 2026-12-04 23:00, on the plan's page while its talk ran: "the page was just saying \"not finished and no session is working on it\" which was false", and "I don't see anything about what the chat is actually doing." No turn runs while the session in her seat answers, so the plan's chat read as idle; it now reads as working, with "The session in your seat is answering" and the time (`server/talk/desk.ts`, `server/chats/desk.ts`). The chat's lines for a talk now carry what was said: the start of what the session laid out and of the seat's answer, each question for her in full, and the map's number of areas (`web/screens/chat/notices.ts`). Seen on her plan's chat after its talk: the lines. Seen on a copy with a real session: the status changing between the two, never idle, through three exchanges.
 - 2026-12-04 22:59: "why does \"plan this part\" still navigate to the project chat?" It was left from before a plan had a page of its own. The button now leads to the plan's page (`web/screens/roadmap/Roadmap.tsx`). Not tried with a click, since the click starts a session on her plan.
 - 2026-12-04 22:47, on the part whose planning was taken back: "clicking \"plan this part\" now does.. nothing?" The server still counted the plan that was taken back and refused, and the refusal showed far from the button. The roadmap, the open points, the question list, and the talks now read a chat without what was taken back (`server/chats/roadmap.ts`, `server/chats/points.ts`, `shared/questions.ts`, `shared/talk.ts`), and a part planned again starts a chat of its own. Tried on a copy: the plan starts and its talk before the contract runs. Not changed: where the refusal shows.

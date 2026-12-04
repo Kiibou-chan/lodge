@@ -21,6 +21,7 @@ import { PointsForm } from "./PointsForm.tsx";
 import { PointsSoFar } from "./PointsSoFar.tsx";
 import { usePointsInBox } from "./pointsInBox.ts";
 import { RecordLine } from "./RecordLine.tsx";
+import { TalkLine } from "./TalkLine.tsx";
 import { useSeen } from "./useSeen.ts";
 import type { ChatView, Proposed } from "./view.ts";
 
@@ -122,6 +123,12 @@ export function ChatFlow(props: Props) {
         return (
           <li key={item.id} id={item.id}>
             <Notice text={item.text} at={item.at} />
+          </li>
+        );
+      case "talk":
+        return (
+          <li key={item.id} id={item.id}>
+            <TalkLine project={project} line={item} />
           </li>
         );
       case "records":

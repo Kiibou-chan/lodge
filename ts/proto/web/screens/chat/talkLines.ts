@@ -1,0 +1,177 @@
+// The lines a plan's chat shows for the talk before a task: what the planning session laid out,
+// what was answered, and what the talk settled, asked, set aside, and took back, each as it
+// happened. Things of one kind that follow each other stand in one line.
+import type { LaterTask, TalkArea, TalkTask } from "../../../shared/talkCalls.ts";
+import type { ChatEvent } from "../../api/chat.ts";
+
+type Call = Extract<ChatEvent, { kind: "call" }>;
+
+export interface SettledThing {
+  readonly key: string;
+  readonly thing: string;
+  readonly text: string;
+  readonly source: string;
+  readonly assumption: boolean;
+  // Whether it stands in place of a thing of the same key from earlier in the talk.
+  readonly again: boolean;
+}
+export interface AskedThing {
+  readonly key: string;
+  readonly text: string;
+  readonly would: string;
+  readonly again: boolean;
+}
+interface LaterThing {
+  readonly for: LaterTask;
+  readonly thing: string;
+}
+// The lists are filled while the chat is read: a line takes what follows it of its own kind.
+type TalkWhat =
+  | { readonly what: "start"; readonly task: TalkTask }
+  | { readonly what: "areas"; readonly areas: readonly TalkArea[] }
+  | { readonly what: "say"; readonly text: string }
+  | { readonly what: "answer"; readonly text: string }
+  | { readonly what: "settled"; readonly things: SettledThing[] }
+  | { readonly what: "asked"; readonly questions: AskedThing[] }
+  | { readonly what: "later"; readonly things: LaterThing[] }
+  | { readonly what: "withdrawn"; readonly things: string[] }
+  | { readonly what: "check"; readonly findings: readonly string[] }
+  | { readonly what: "missed"; readonly findings: readonly string[] }
+  | { readonly what: "done"; readonly task: TalkTask; readonly left: readonly string[] };
+export type TalkLine = TalkWhat & {
+  readonly kind: "talk";
+  readonly id: string;
+  // The entry of the chat it is read from.
+  readonly from: string;
+  readonly at: string;
+};
+
+const TOOLS: readonly string[] = [
+  "talk-areas",
+  "talk-settle",
+  "talk-ask",
+  "talk-later",
+  "talk-withdraw",
+  "talk-say",
+  "talk-answer",
+  "talk-check",
+  "talk-missed",
+  "talk-done",
+];
+
+// Reads the entries of a chat one after another and gives each talk call its lines.
+export function talkLines() {
+  // The talk that runs, by its plan and task.
+  let running: string | null = null;
+  // What each key names, as it was settled or asked last.
+  const named = new Map<string, string>();
+  // The keys that were taken back, each with the line that says so.
+  const taken = new Map<string, Extract<TalkLine, { what: "withdrawn" }>>();
+  let last: TalkLine | null = null;
+
+  // Whether a key comes back after it was taken back; the line that took it back lets it go.
+  const again = (key: string) => {
+    const line = taken.get(key);
+    if (!line) return false;
+    const at = line.things.indexOf(named.get(key) ?? "");
+    if (at !== -1) line.things.splice(at, 1);
+    taken.delete(key);
+    return true;
+  };
+
+  // The new lines of one entry of the chat: none where it joins the line before, null where it
+  // is no call of a talk.
+  function take(event: ChatEvent): readonly TalkLine[] | null {
+    if (event.kind !== "call" || !TOOLS.includes(event.tool)) {
+      last = null;
+      if (event.kind === "call" && event.tool === "part-plan") running = null;
+      return null;
+    }
+    const { id, at } = event;
+    const own = event as Call & { readonly of: string; readonly task: TalkTask };
+    const lines: TalkLine[] = [];
+    const push = (line: TalkWhat) => {
+      last = { kind: "talk", id, from: id, at, ...line };
+      lines.push(last);
+    };
+    const talk = `${own.of}:${own.task}`;
+    if (running !== talk) {
+      running = talk;
+      named.clear();
+      taken.clear();
+      lines.push({
+        kind: "talk",
+        id: `${id}-start`,
+        from: id,
+        at,
+        what: "start",
+        task: own.task,
+      });
+      last = null;
+    }
+    switch (event.tool) {
+      case "talk-areas":
+        push({ what: "areas", areas: event.areas });
+        break;
+      case "talk-say":
+        push({ what: "say", text: event.text });
+        break;
+      case "talk-answer":
+        push({ what: "answer", text: event.text });
+        break;
+      case "talk-settle": {
+        const thing: SettledThing = {
+          key: event.key,
+          thing: event.thing,
+          text: event.text,
+          source: event.source,
+          assumption: event.assumption === true,
+          again: again(event.key) || named.has(event.key),
+        };
+        named.set(event.key, event.thing);
+        if (last?.what === "settled") last.things.push(thing);
+        else push({ what: "settled", things: [thing] });
+        break;
+      }
+      case "talk-ask": {
+        const question: AskedThing = {
+          key: event.key,
+          text: event.text,
+          would: event.would,
+          again: again(event.key) || named.has(event.key),
+        };
+        named.set(event.key, event.text);
+        if (last?.what === "asked") last.questions.push(question);
+        else push({ what: "asked", questions: [question] });
+        break;
+      }
+      case "talk-later": {
+        const thing = { for: event.for, thing: event.thing };
+        if (last?.what === "later") last.things.push(thing);
+        else push({ what: "later", things: [thing] });
+        break;
+      }
+      case "talk-withdraw": {
+        push({ what: "withdrawn", things: event.keys.flatMap((key) => named.get(key) ?? []) });
+        if (last?.what === "withdrawn") for (const key of event.keys) taken.set(key, last);
+        break;
+      }
+      case "talk-check":
+        if (event.findings.length > 0) push({ what: "check", findings: event.findings });
+        break;
+      case "talk-missed":
+        push({ what: "missed", findings: event.findings });
+        break;
+      case "talk-done":
+        push({ what: "done", task: event.task, left: event.left ?? [] });
+        running = null;
+        break;
+    }
+    return lines;
+  }
+  return { take };
+}
+
+// Whether a line has something to show: a taking back whose things all came back has not.
+export const talkLineShows = (line: TalkLine) =>
+  line.what !== "withdrawn" || line.things.length > 0;

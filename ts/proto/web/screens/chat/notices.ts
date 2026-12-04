@@ -1,20 +1,8 @@
 import { ranWords } from "../../../shared/sessions.ts";
-import { TALK_NAMES } from "../../../shared/talkCalls.ts";
 import type { ChatEvent } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
-
-// The start of a longer text, cut at a word, for a line that points to the whole of it.
-const CLIP = 160;
-function clip(text: string): string {
-  const plain = text
-    .replace(/[*_`#]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (plain.length <= CLIP) return plain;
-  return `${plain.slice(0, plain.lastIndexOf(" ", CLIP))} …`;
-}
 
 // What a quiet line says about a call made beside the conversation, given the title of the
 // record, the text of the point, or the name of the part it concerns. A change to the roadmap's
@@ -78,20 +66,6 @@ export function noticeOf(call: Call, title: string): string | null {
       return `You confirmed the detail questions: ${count(call.hers.length, "question")} for you, ${call.sessions.length} for the session.`;
     case "questions-drop":
       return "You dismissed the list of detail questions. The session talks them through.";
-    case "talk-say":
-      return `The session laid out the next thing of the talk: “${clip(call.text)}”`;
-    case "talk-answer":
-      return `The session in your seat answered: “${clip(call.text)}”`;
-    case "talk-ask":
-      return `The session has a question for you: “${call.text}”`;
-    case "talk-areas":
-      return `The session drew the map of the talk: ${count(call.areas.length, "area")}.`;
-    case "talk-check":
-      return `The check of the session's turn of the talk has ${count(call.findings.length, "finding")}.`;
-    case "talk-missed":
-      return `A review of the talk before it ended found ${count(call.findings.length, "thing")} it had not asked. The session takes them up.`;
-    case "talk-done":
-      return `The talk before the ${TALK_NAMES[call.task]} is done.`;
     case "talk-seat":
       return call.to === "author"
         ? "You chose to answer in the talks of this plan yourself."
