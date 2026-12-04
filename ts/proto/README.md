@@ -1412,6 +1412,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-04 22:42, after taking back the planning of a part: "taking a whole plan back dropped all rows, not just what was added through planning." The taking back had also hidden the contract lines written on the roadmap before the part was planned. It now takes only the contract written in the plan's own chat (`server/takeback/things.ts`). Seen after a restart: the part is "Not planned" again and shows its two lines from the roadmap.
 - 2026-12-04 18:51 to 22:11, on the section "Questions and decisions" of a plan's page: "a bit overwhelming and I'm not sure if those are points that should be talked through/corrected in some cases? Review this as it is right now, let's talk this through."
   On what comes first: "Areas first", and "not everything can be known to be asked at first, because some things only become clear when thinking about other things".
   On the two kinds of areas: "for the 'automatic' areas there exists a draft-review loop (or should exist), but the other areas I think should rather be talked through, maybe? Similarly to how the first roadmap chat works, I like how that is designed."
