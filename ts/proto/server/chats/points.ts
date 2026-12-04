@@ -1,3 +1,4 @@
+import { visible } from "../../shared/takeback.ts";
 import { heldRecords } from "./held.ts";
 import { standing } from "./standing.ts";
 import type { ChatEvent } from "./types.ts";
@@ -32,7 +33,7 @@ export function waitingPoints(events: Events): readonly Asked[] {
   const { ofPoint } = standing({ events });
   const planned = new Set<string>();
   const taken = new Set<string>();
-  for (const event of events) {
+  for (const event of visible(events)) {
     if (event.kind !== "call") continue;
     if (event.tool === "part-plan") planned.add(event.part);
     if (event.tool === "point-now") taken.add(event.point);
@@ -57,7 +58,7 @@ export function askedNow(events: Events): readonly Asked[] {
 export function chatOf(log: { readonly events: Events }, point: Asked): string | null {
   if (point.thread !== undefined) return point.thread;
   const part = standing(log).ofPoint.get(point.id);
-  const planned = log.events.some(
+  const planned = visible(log.events).some(
     (event) => event.kind === "call" && event.tool === "part-plan" && event.part === part,
   );
   return point.later === true && part !== undefined && planned ? part : null;

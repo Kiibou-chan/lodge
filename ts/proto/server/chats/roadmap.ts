@@ -1,4 +1,5 @@
 import { LEVELS, type Level } from "../../shared/planCalls.ts";
+import { visible } from "../../shared/takeback.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { standingHeld } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
@@ -12,7 +13,7 @@ type Part = Extract<ChatEvent, { tool: "part" }>;
 const STANDINGS: readonly string[] = ["on", "later", "dropped"] satisfies PartStanding[];
 
 const callsOf = <T extends string>(log: ChatLog, tool: T) =>
-  log.events.filter(
+  visible(log.events).filter(
     (event): event is Extract<ChatEvent, { tool: T }> =>
       event.kind === "call" && event.tool === tool,
   );
@@ -136,6 +137,8 @@ export function roadmapAct(
         })
         .then((task) => {
           const id = task["id"] as string;
+          // A part planned again after its planning was taken back starts a chat of its own.
+          log.threads.get(part.id)?.splice(0);
           log.put({ ...call, tool: "part-plan", part: part.id, task: id });
           return { task: id };
         });

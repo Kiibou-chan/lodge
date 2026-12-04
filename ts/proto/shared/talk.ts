@@ -2,6 +2,7 @@
 // what it asks the author, what it set aside, and the exchanges between the framing session and
 // the seat. The server and the page both read it from here.
 import { isCall, type Listed } from "./planCalls.ts";
+import { visible } from "./takeback.ts";
 import type { LaterTask, TalkArea, TalkTask } from "./talkCalls.ts";
 
 const TALK_TOOLS = [
@@ -78,7 +79,8 @@ type Message = Listed & {
 // Who answers in the talks of a plan: a session in the author's seat unless she chose herself.
 export function seatOf(events: readonly Listed[], of: string): "agent" | "author" {
   let seat: "agent" | "author" = "agent";
-  for (const event of events) if (isCall(event, "talk-seat") && event.of === of) seat = event.to;
+  for (const event of visible(events))
+    if (isCall(event, "talk-seat") && event.of === of) seat = event.to;
   return seat;
 }
 
@@ -99,7 +101,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
     if (open && open.answer === null)
       exchanges[exchanges.length - 1] = { ...open, answer: text, by };
   };
-  for (const event of events) {
+  for (const event of visible(events)) {
     const message = event as Message;
     // What the author writes in the plan's chat while something is asked is her answer to it.
     if (event.kind === "message" && event.by === "person" && message.thread === of && !done)

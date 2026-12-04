@@ -4,6 +4,7 @@
 // from here.
 import type { Owner } from "./areas.ts";
 import { isCall, type Listed, type Way } from "./planCalls.ts";
+import { visible } from "./takeback.ts";
 
 export interface Question {
   readonly id: string;
@@ -59,7 +60,7 @@ export function questionsOf(
   let ready = false;
   let dropped = false;
   let confirmed: { hers: ReadonlySet<string> } | null = null;
-  for (const event of events) {
+  for (const event of visible(events)) {
     const call = event as Listed & Readonly<Record<string, unknown>>;
     if (isCall(event, "question") && event.of === of)
       asked.set(event.id, {
