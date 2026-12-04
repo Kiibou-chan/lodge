@@ -1,7 +1,6 @@
 import { lineMark, linesOf } from "../../../shared/lines.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
-import { count } from "../../parts/count.ts";
 import { Ref } from "../../parts/Ref.tsx";
 import { needWords } from "../run/words.ts";
 import { CheckMark } from "../shape/CheckMark.tsx";
@@ -10,7 +9,7 @@ import { LineTrail } from "./LineTrail.tsx";
 import type { Trail } from "./lineTrail.ts";
 import { NeedKind } from "./NeedKind.tsx";
 import { PlanSection } from "./PlanSection.tsx";
-import { authorWords, gateWords } from "./words.ts";
+import { authorWords } from "./words.ts";
 
 interface Props {
   readonly project: string;
@@ -40,13 +39,21 @@ export function ContractSection({
   const waiting = new Set([...held.plan, ...held.shape, ...held.build].map((hold) => hold.on));
   const lines = linesOf(plan);
   const authors = authorWords(lines);
+  // One source for every line is said once, under the lines.
+  const [first] = lines;
+  const shared =
+    first && lines.length > 1 && first.from.length > 0
+      ? lines.every((line) => line.from.join() === first.from.join())
+      : false;
+  // Not hers to accept yet: the detail questions are still open, and their answers can change it.
+  const draft = contract.state !== "accepted" && planning.questions(plan.of).stage !== "done";
   return (
-    <PlanSection id="plan-contract" stands={gateWords(contract)}>
+    <PlanSection id="plan-contract">
       {contract.lines.length === 0 && (
         <p class="meta">The session writes the contract first, in the planning chat.</p>
       )}
       {authors && <p class="meta">{authors}</p>}
-      <ol class="plan-lines">
+      <ol class={draft ? "plan-lines draft-lines" : "plan-lines"}>
         {lines.map((line) => {
           const rows = new Set(line.rows.map((row) => row.step.id)).size;
           const fresh = contract.lines[line.line - 1]?.fresh === true;
@@ -57,15 +64,7 @@ export function ContractSection({
               data-picked={trail?.line === line.line ? "" : undefined}
               data-bare={rows === 0 ? "" : undefined}
             >
-              <button
-                type="button"
-                class="plan-mark plan-mark-pick"
-                aria-pressed={trail?.line === line.line}
-                title="Follow this line over the page"
-                onClick={() => onPick(trail?.line === line.line ? null : line.line)}
-              >
-                {lineMark(line.line)}
-              </button>
+              <span class="plan-mark">{lineMark(line.line)}</span>
               <div class="plan-line-body">
                 <p data-fresh={fresh ? "" : undefined}>
                   {line.text}{" "}
@@ -76,7 +75,7 @@ export function ContractSection({
                   />
                 </p>
                 {trail?.line === line.line && <LineTrail trail={trail} numbers={numbers} />}
-                {line.from.length > 0 && (
+                {line.from.length > 0 && !shared && (
                   <p class="meta plan-refs">
                     From:
                     {line.from.map((id) => (
@@ -85,19 +84,16 @@ export function ContractSection({
                   </p>
                 )}
                 {rows > 0 && (
-                  <p class="meta">
-                    Worked on by{" "}
-                    {line.rows.map((row, at) => (
-                      <span key={`${row.step.id}/${row.part}`}>
-                        {at > 0 && ", "}
-                        <a href={`#row-${row.step.id}`}>
-                          {numbers.get(row.step.id)} {row.step.name}
-                        </a>
-                        {row.part !== null && ` (only: ${row.part})`}
-                      </span>
-                    ))}{" "}
-                    · {line.built} of {count(rows, "row")} built
-                  </p>
+                  <button
+                    type="button"
+                    class="link plan-follow"
+                    aria-pressed={trail?.line === line.line}
+                    onClick={() => onPick(trail?.line === line.line ? null : line.line)}
+                  >
+                    {trail?.line === line.line
+                      ? "Stop following"
+                      : "Follow this line over the page"}
+                  </button>
                 )}
                 <SayAbout
                   about={{
@@ -107,10 +103,33 @@ export function ContractSection({
                   }}
                 />
               </div>
+              {rows > 0 && (
+                <ul class="plan-wired" aria-label={`Rows that work on ${lineMark(line.line)}`}>
+                  {line.rows.map((row) => (
+                    <li key={`${row.step.id}/${row.part}`}>
+                      <a
+                        href={`#row-${row.step.id}`}
+                        data-built={row.step.state === "built" ? "" : undefined}
+                      >
+                        {numbers.get(row.step.id)} {row.step.name}
+                        {row.part !== null && ` (only: ${row.part})`}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           );
         })}
       </ol>
+      {shared && first && (
+        <p class="meta plan-refs">
+          Every line comes from:
+          {first.from.map((id) => (
+            <Ref key={id} project={project} id={id} />
+          ))}
+        </p>
+      )}
       {contract.elsewhere.map((each) => (
         <p key={each.text} class="meta">
           Covered by another part: {each.text}, in “{planning.names.get(each.part) ?? ""}”.

@@ -61,10 +61,101 @@
   padding: 0;
   list-style: none;
 }
+/* A contract line as a card: its mark, what it says, and the rows that work on it wired to it. */
 .plan-lines > li {
   display: grid;
-  grid-template-columns: 2.5rem 1fr;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
   gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  scroll-margin-top: 0.75rem;
+}
+.draft-lines > li {
+  background: none;
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+.plan-follow {
+  justify-self: start;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.plan-follow[aria-pressed="true"] {
+  color: var(--accent);
+}
+.plan-wired {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0 0 1.4rem;
+  list-style: none;
+  border-left: 2px solid var(--line-strong, var(--ink-soft));
+}
+.plan-wired::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -0.6rem;
+  width: 0.6rem;
+  border-top: 2px solid var(--line-strong, var(--ink-soft));
+}
+.plan-wired a {
+  display: block;
+  padding: 0.15rem 0.55rem;
+  font-size: var(--text-small);
+  white-space: nowrap;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.plan-wired a:hover {
+  border-color: var(--accent);
+}
+.plan-wired a[data-built] {
+  border-color: var(--tone-confirm);
+}
+@media (max-width: 560px) {
+  .plan-lines > li {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+  .plan-wired {
+    grid-column: 2;
+    justify-items: start;
+    border-left: 0;
+    padding-left: 0;
+  }
+  .plan-wired::before {
+    display: none;
+  }
+}
+/* The section that waits for the author stands first under the page's head, with her go under
+   what she gives it for. */
+.plan-page > :not(.plan-section) {
+  order: -2;
+}
+.plan-page > .plan-section[data-yours] {
+  order: -1;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone-question);
+  border-radius: var(--radius);
+}
+.plan-go {
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
   scroll-margin-top: 0.75rem;
 }
 .plan-mark {
@@ -160,7 +251,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  background: var(--bg);
+  background: var(--surface);
 }
 .plan-row > .say-about {
   top: 0.45rem;
@@ -208,4 +299,7 @@
   gap: var(--gap);
   padding: var(--pad);
   padding-top: 0.75rem;
+}
+.plan-section[data-yours] .plan-lines > li {
+  background: var(--bg);
 }

@@ -21,14 +21,23 @@ import { carriedBy, WAIT_BOX } from "./carried.ts";
 import { checkFound } from "./checkFound.ts";
 import { trailOf } from "./lineTrail.ts";
 import { PlanHead } from "./PlanHead.tsx";
+import { SECTION_GO, type SectionId, YoursHere } from "./PlanSection.tsx";
 import { PlanStrip } from "./PlanStrip.tsx";
 import { QuestionsSection } from "./QuestionsSection.tsx";
 import { ReadSection } from "./ReadSection.tsx";
 import { RowsSection } from "./RowsSection.tsx";
 import { ShapeSection } from "./ShapeSection.tsx";
 import { WaitBox } from "./WaitBox.tsx";
+import { WaitGo } from "./WaitGo.tsx";
 
 const POLL_MS = 2000;
+// The section that shows what a task of a plan's run works out.
+const SECTION_OF: Readonly<Record<"contract" | "plan" | "shape" | "questions", SectionId>> = {
+  contract: "plan-contract",
+  plan: "plan-rows",
+  shape: "plan-shape",
+  questions: "plan-questions",
+};
 
 interface Props {
   readonly project: string;
@@ -75,6 +84,26 @@ export function PlanPage({ project, of }: Props) {
     );
   const reading = readingOf(read.events, of);
   const carried = carriedBy(chat, of);
+  const asked = chat.points.filter((point) => point.state === "open" && !point.waits).length;
+  const sorting = chat.planning.questions(of).stage === "sorting";
+  // A contract waits for the answers to the points asked about the part, as its card in the chat
+  // does.
+  const yours = carried
+    ? {
+        id: SECTION_OF[carried.task.level],
+        go: (
+          <WaitGo
+            project={project}
+            proposal={carried.proposal}
+            held={carried.task.level === "contract" && asked > 0}
+            chatHref={planningPath(project, of)}
+            onChanged={loaded.reload}
+          />
+        ),
+      }
+    : sorting
+      ? { id: SECTION_OF.questions, go: null }
+      : null;
   return (
     <Memory at={`plan/${project}/${of}`}>
       <PointsInBoxHere value={WAIT_BOX}>
@@ -84,7 +113,7 @@ export function PlanPage({ project, of }: Props) {
           links={<Link href={planningPath(project, of)}>Open on its own</Link>}
           chat={
             <ShownOnPageHere value={{ of, at: "plan-shape" }}>
-              <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: WAIT_BOX }}>
+              <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: SECTION_GO }}>
                 <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
               </InWaitBoxHere>
             </ShownOnPageHere>
@@ -95,27 +124,34 @@ export function PlanPage({ project, of }: Props) {
             <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
             <WaitBox chat={chat} plan={plan} building={building} onChanged={loaded.reload} />
             <CheckBox found={found} />
-            <ContractSection
-              project={project}
-              planning={chat.planning}
-              plan={plan}
-              found={found}
-              trail={trail}
-              onPick={setPicked}
-              onChanged={loaded.reload}
-            />
-            <RowsSection
-              project={project}
-              planning={chat.planning}
-              plan={plan}
-              building={building}
-              trail={trail}
-              onPick={setPicked}
-              onChanged={loaded.reload}
-            />
-            <ShapeSection chat={chat} plan={plan} found={found} line={trail?.line ?? null} />
-            <QuestionsSection chat={chat} of={of} events={read.events} onChanged={loaded.reload} />
-            <ReadSection project={project} planning={chat.planning} reading={reading} />
+            <YoursHere value={yours}>
+              <ContractSection
+                project={project}
+                planning={chat.planning}
+                plan={plan}
+                found={found}
+                trail={trail}
+                onPick={setPicked}
+                onChanged={loaded.reload}
+              />
+              <RowsSection
+                project={project}
+                planning={chat.planning}
+                plan={plan}
+                building={building}
+                trail={trail}
+                onPick={setPicked}
+                onChanged={loaded.reload}
+              />
+              <ShapeSection chat={chat} plan={plan} found={found} line={trail?.line ?? null} />
+              <QuestionsSection
+                chat={chat}
+                of={of}
+                events={read.events}
+                onChanged={loaded.reload}
+              />
+              <ReadSection project={project} planning={chat.planning} reading={reading} />
+            </YoursHere>
           </article>
         </PageWithChat>
       </PointsInBoxHere>

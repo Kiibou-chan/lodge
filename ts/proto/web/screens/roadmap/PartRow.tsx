@@ -4,7 +4,6 @@ import type { Plan, Planning } from "../../../shared/plans.ts";
 import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { count } from "../../parts/count.ts";
-import { Fold } from "../../parts/Fold.tsx";
 import { PartNotes } from "../../parts/PartNotes.tsx";
 import { planningPath } from "../../parts/taskPaths.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
@@ -51,6 +50,9 @@ interface Props {
   readonly acts: Acts;
   readonly placing: Placing;
 }
+
+// How many contract lines a row shows of a part that has a plan with a page of its own.
+const SHOWN_LINES = 3;
 
 // One part of the roadmap as a row: its place, its name, how far it is, and how much the chat
 // settled and left open for it. Unfolded, it shows its plan, those records, and those points.
@@ -110,10 +112,17 @@ export function PartRow(props: Props) {
             </p>
           )}
           {contract && lines > 0 && (
-            <Fold name={`contract/${part.id}`} class="contract-fold">
-              <summary>Contract, {count(lines, "line")}</summary>
-              <ContractLines contract={contract} parts={props.planning.names} />
-            </Fold>
+            <section class="part-contract">
+              <h3 class="meta">
+                Contract{contract.state === "accepted" ? "" : ", not accepted yet"} ·{" "}
+                {count(lines, "line")}
+              </h3>
+              <ContractLines
+                contract={contract}
+                parts={props.planning.names}
+                limit={plan ? SHOWN_LINES : undefined}
+              />
+            </section>
           )}
           {mostlyOpen && !plan && (
             <p class="meta" data-tone="question">

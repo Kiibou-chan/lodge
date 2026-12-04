@@ -1,4 +1,5 @@
-import type { ComponentChildren } from "preact";
+import { type ComponentChildren, createContext } from "preact";
+import { useContext } from "preact/hooks";
 
 // The sections of a plan's page in their order, with the address of each.
 export const SECTIONS = [
@@ -8,7 +9,16 @@ export const SECTIONS = [
   { id: "plan-questions", title: "Questions and decisions" },
   { id: "plan-read", title: "What the session read" },
 ] as const;
-type SectionId = (typeof SECTIONS)[number]["id"];
+export type SectionId = (typeof SECTIONS)[number]["id"];
+
+// The ID of the go that a section carries while it waits for the author.
+export const SECTION_GO = "plan-go";
+// The section that waits for the author, with her go where a proposal waits in it. That section
+// stands first on the page, and its go stands under what she gives it for.
+const Yours = createContext<{ readonly id: SectionId; readonly go: ComponentChildren } | null>(
+  null,
+);
+export const YoursHere = Yours.Provider;
 
 interface Props {
   readonly id: SectionId;
@@ -18,8 +28,15 @@ interface Props {
 }
 export function PlanSection({ id, stands, children }: Props) {
   const title = SECTIONS.find((each) => each.id === id)?.title;
+  const yours = useContext(Yours);
+  const here = yours?.id === id;
   return (
-    <section class="plan-section" id={id} aria-labelledby={`${id}-title`}>
+    <section
+      class="plan-section"
+      id={id}
+      aria-labelledby={`${id}-title`}
+      data-yours={here ? "" : undefined}
+    >
       <h2 id={`${id}-title`}>
         {title}
         {stands && (
@@ -29,6 +46,11 @@ export function PlanSection({ id, stands, children }: Props) {
         )}
       </h2>
       {children}
+      {here && yours.go && (
+        <div class="plan-go" id={SECTION_GO}>
+          {yours.go}
+        </div>
+      )}
     </section>
   );
 }

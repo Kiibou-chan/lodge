@@ -143,18 +143,32 @@ a.step-name:hover {
 }
 .contract-lines {
   display: grid;
-  gap: 0.25rem;
-  padding-left: 1.1rem;
-  list-style: disc;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.contract-lines li {
-  display: list-item;
+.contract-lines > li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.1rem 0.5rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 .contract-lines .meta {
-  display: block;
+  grid-column: 2;
 }
-.contract-lines [data-fresh] > span:first-child {
+.contract-lines [data-fresh] > span:nth-child(2) {
   border-bottom: 1px dashed var(--tone-question);
+}
+.part-contract {
+  display: grid;
+  gap: 0.3rem;
+}
+.part-contract h3 {
+  font-weight: 400;
 }
 .contract-fold summary {
   cursor: pointer;

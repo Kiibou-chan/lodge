@@ -56,8 +56,6 @@ export function PartHead(props: Props) {
   const standing = standingOf(props);
   const Chevron = open ? ChevronDown : ChevronRight;
   const listed = part.state === "on" || part.state === "proposed";
-  const contract = props.planning.contracts.get(part.id);
-  const lines = contract?.lines.length ?? 0;
   const chip = standing && {
     class: "step-chip",
     "data-done": standing.done ? "" : undefined,
@@ -104,11 +102,6 @@ export function PartHead(props: Props) {
           .filter(Boolean)
           .join(" · ")}
       </span>
-      {listed && plan && lines > 0 && contract?.state !== "accepted" && (
-        <span class="step-chip" data-done="" title="You accept the contract on the plan's page.">
-          Contract not accepted yet
-        </span>
-      )}
       {listed && plan?.state !== "built" && <HoldChips planning={props.planning} of={part.id} />}
       {chip &&
         (plan ? (
