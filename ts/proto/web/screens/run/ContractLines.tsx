@@ -41,7 +41,11 @@ export function ContractLines({ contract, parts, sources, limit }: Props) {
           </li>
         ))}
       </ol>
-      {more > 0 && <p class="meta">And {more} more on the plan's page.</p>}
+      {more > 0 && (
+        <p class="meta">
+          {more} more {more === 1 ? "line" : "lines"} on the plan's page
+        </p>
+      )}
       {contract.elsewhere.map((each) => (
         <p key={each.text} class="meta">
           Covered by another part: {each.text}, in “{parts.get(each.part) ?? ""}”.

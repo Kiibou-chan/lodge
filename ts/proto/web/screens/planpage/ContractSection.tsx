@@ -91,8 +91,8 @@ export function ContractSection({
                     onClick={() => onPick(trail?.line === line.line ? null : line.line)}
                   >
                     {trail?.line === line.line
-                      ? "Stop following"
-                      : "Follow this line over the page"}
+                      ? "Remove the marks"
+                      : "Mark what works on this line"}
                   </button>
                 )}
                 <SayAbout
