@@ -98,8 +98,23 @@
 }
 .part-open {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  padding: 0.2em 0.65em;
+  border-color: var(--accent);
+  color: var(--accent);
   font-size: 0.85rem;
+  font-weight: 600;
   white-space: nowrap;
+}
+.part-open:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.part-body > .meta a {
+  text-decoration: underline;
 }
 .part-head .step-chip[data-tone] {
   border-color: var(--tone);
@@ -176,6 +191,10 @@
 .part-acts {
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);
+}
+.part-acts .btn {
+  padding: 0.25em 0.6em;
+  font-size: 0.85rem;
 }
 .icon-btn {
   display: inline-flex;

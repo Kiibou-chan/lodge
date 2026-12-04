@@ -1,4 +1,11 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical } from "lucide-preact";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  GripVertical,
+} from "lucide-preact";
 import { useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import type { Plan, Planning } from "../../../shared/plans.ts";
@@ -143,8 +150,9 @@ export function PartRow(props: Props) {
           </span>
         )}
         {plan && (
-          <Link class="part-open" href={planPagePath(project, part.id)}>
+          <Link class="btn part-open" href={planPagePath(project, part.id)}>
             Open plan
+            <ArrowRight size={14} aria-hidden="true" />
           </Link>
         )}
       </div>

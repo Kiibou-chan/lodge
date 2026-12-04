@@ -140,13 +140,13 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
         {plan.state === "planning" && (
           <span class="meta">
             The session works out this plan in the chat, and asks you its open points.{" "}
-            <Link href={planningPath(project, plan.of)}>Open the chat</Link>
+            {!bare && <Link href={planningPath(project, plan.of)}>Open the chat</Link>}
           </span>
         )}
         {plan.state === "proposed" && (
           <span class="meta">
             {count(plan.steps.filter((step) => step.state === "draft").length, "row")} proposed.{" "}
-            <Link href={planningPath(project, plan.of)}>Answer in the chat</Link>
+            {!bare && <Link href={planningPath(project, plan.of)}>Answer in the chat</Link>}
           </span>
         )}
         {yours.length > 0 && (
