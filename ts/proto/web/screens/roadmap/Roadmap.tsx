@@ -18,7 +18,7 @@ import { Failure } from "../../parts/Failure.tsx";
 import { ListGroup } from "../../parts/group/ListGroup.tsx";
 import { useGroups } from "../../parts/group/useGroups.ts";
 import { useRemembered } from "../../parts/Memory.tsx";
-import { chatPath } from "../../parts/taskPaths.ts";
+import { chatPath, planPagePath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import { PlanCard } from "../board/PlanCard.tsx";
 import type { Views } from "../board/steps.ts";
@@ -103,11 +103,11 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       placing={placing}
       acts={{
         busy: action.pending,
-        // The plan is worked out in the chat, so starting it leads there.
+        // The plan is worked out on its own page, so starting it leads there.
         plan: () =>
           act(async () => {
             await planPart(project, part.id);
-            navigate(chatPath(project));
+            navigate(planPagePath(project, part.id));
           }),
         set: (state) => act(() => setPart(project, part.id, state)),
         edit: ({ name, text, mock }) => act(() => editPart(project, part.id, name, text, mock)),
