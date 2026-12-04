@@ -3,6 +3,7 @@ import { useContext } from "preact/hooks";
 
 // The sections of a plan's page in their order, with the address of each.
 export const SECTIONS = [
+  { id: "plan-talk", title: "Talks" },
   { id: "plan-contract", title: "Contract" },
   { id: "plan-rows", title: "Rows" },
   { id: "plan-shape", title: "Shape of the code" },

@@ -2,6 +2,7 @@
 import type { Owner } from "./areas.ts";
 import type { Ran } from "./sessions.ts";
 import type { Outside, ShapeEntry, ShapeThing } from "./shapeTypes.ts";
+import type { TalkCall } from "./talkCalls.ts";
 
 // A place where the session waits for the author where she chose so: at a contract, at a plan,
 // at the shape of the code, or at every built step.
@@ -163,6 +164,9 @@ export type PlanCall =
       readonly hers: readonly string[];
       readonly sessions: readonly string[];
     }
+  // The author set a plan's unconfirmed list of detail questions aside, to talk them through.
+  | { readonly tool: "questions-drop"; readonly of: string }
+  | TalkCall
   // A turn of a chat's session ended; it ran with this model and effort, from `started` on.
   | ({ readonly tool: "ran"; readonly started?: string } & Ran)
   // The author overturned a decision of the session: what depends on it is planned again.

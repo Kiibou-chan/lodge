@@ -1,5 +1,6 @@
 import { tmpdir } from "node:os";
 import type { Ran } from "../../shared/sessions.ts";
+import { talkRules } from "../talk/rules.ts";
 import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
 import type { ChatEvent } from "./types.ts";
 
@@ -12,7 +13,8 @@ const PORT = process.env["PORT"] ?? "4600";
 const ORIGIN = `http://localhost:${PORT}`;
 const TOOL_SERVER = new URL("./toolServer.ts", import.meta.url).pathname;
 const instructions = async (thread: string | null) =>
-  (await Bun.file(INSTRUCTIONS).text()) + (thread === null ? "" : await Bun.file(PLANNING).text());
+  (await Bun.file(INSTRUCTIONS).text()) +
+  (thread === null ? "" : (await Bun.file(PLANNING).text()) + (await talkRules()));
 // The one tool server a turn's command line starts, and the project its calls are about.
 const toolServers = (project: string, thread: string | null, files: boolean, list: boolean) =>
   JSON.stringify({

@@ -23,6 +23,7 @@ export interface SessionTool {
 const TEXT: Property = { type: "string" };
 const TEXTS: Property = { type: "array", items: { type: "string" } };
 const FLAG: Property = { type: "boolean" };
+const TALK_TASK: Property = { type: "string", enum: ["contract", "plan", "shape"] };
 const NEEDS: Property = {
   type: "array",
   description:
@@ -315,16 +316,74 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     where: "plan",
   },
   {
+    ...tool("talk-areas", "Sends the map of a talk's areas, in place of the one before.", {
+      of: TEXT,
+      task: TALK_TASK,
+      areas: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name: TEXT,
+            decides: { type: "string", enum: ["author", "session"] },
+            belongs: TEXTS,
+          },
+          required: ["name", "decides", "belongs"],
+          additionalProperties: false,
+        },
+      },
+    }),
+    where: "plan",
+  },
+  {
     ...tool(
-      "question",
-      "Names one detail question of a plan, with the ways to answer it and the one you would pick.",
-      { of: TEXT, area: TEXT, text: TEXT, ways: WAYS, pick: { type: "integer", minimum: 0 } },
+      "talk-settle",
+      "Writes down one thing a talk settled, with what it rests on.",
+      { of: TEXT, task: TALK_TASK, key: TEXT, area: TEXT, thing: TEXT, text: TEXT, source: TEXT },
+      { assumption: FLAG, insteadOf: TEXT, assumes: TEXT, answers: TEXT },
     ),
     where: "plan",
   },
   {
-    ...tool("questions-ready", "Says that the list of a plan's detail questions is complete.", {
+    ...tool("talk-ask", "Asks the author one thing in a talk, which goes on meanwhile.", {
       of: TEXT,
+      task: TALK_TASK,
+      key: TEXT,
+      area: TEXT,
+      text: TEXT,
+      would: TEXT,
+    }),
+    where: "plan",
+  },
+  {
+    ...tool("talk-later", "Sets something aside for a later task.", {
+      of: TEXT,
+      task: TALK_TASK,
+      for: { type: "string", enum: ["plan", "shape", "build"] },
+      thing: TEXT,
+    }),
+    where: "plan",
+  },
+  {
+    ...tool("talk-withdraw", "Takes back settled things or questions of a talk, by their keys.", {
+      of: TEXT,
+      task: TALK_TASK,
+      keys: TEXTS,
+    }),
+    where: "plan",
+  },
+  {
+    ...tool("talk-say", "Lays something out and asks it of the session in the author's seat.", {
+      of: TEXT,
+      task: TALK_TASK,
+      text: TEXT,
+    }),
+    where: "plan",
+  },
+  {
+    ...tool("talk-done", "Says that nothing is left to ask in a talk.", {
+      of: TEXT,
+      task: TALK_TASK,
     }),
     where: "plan",
   },

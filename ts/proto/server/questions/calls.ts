@@ -87,10 +87,7 @@ export const isQuestion = (log: ChatLog, id: unknown) =>
 // Why the contract of a plan cannot be proposed yet for its questions; null where it can.
 export function questionsTooEarly(log: ChatLog, of: string): string | null {
   const list = listOf(log, of);
-  const contract = planOf(log, of).contract.state;
-  // A plan whose contract was proposed before plans had questions has no list.
-  const before = !list.started && (contract === "accepted" || contract === "proposed");
-  if (before || list.stage === "done") return null;
+  if (!list.started || list.stage === "done") return null;
   return list.stage === "listing"
     ? "list the detail questions of this plan first: name each with question, and send questions-ready"
     : "the detail questions of this plan are not settled yet: the contract is proposed once each is answered or decided";

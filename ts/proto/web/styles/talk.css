@@ -1,0 +1,156 @@
+/* The talks of a plan on its page: the bar with the three talks and the seat, the cards of what
+   is the author's, the map of areas, and the exchange. */
+.talk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+.talk-tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+.talk-tab {
+  padding: 0.2rem 0.6rem;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+  font: inherit;
+  cursor: pointer;
+}
+.talk-tab[aria-selected="true"] {
+  border-color: var(--tone-go);
+  color: inherit;
+}
+.talk-tab:disabled {
+  border-style: dashed;
+  cursor: default;
+}
+.talk-seat {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.talk-instead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+.talk-cards,
+.talk-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-card,
+.talk-area {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.talk-card :where(p, ul),
+.talk-area :where(p, ul, h4) {
+  margin: 0;
+}
+.talk-card[data-kind="question"] {
+  border-left: 3px solid var(--tone-question);
+}
+.talk-card[data-kind="assumption"] {
+  border-style: dashed;
+}
+.talk-card-text,
+.talk-card-thing {
+  font-weight: 600;
+}
+.talk-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.75rem;
+}
+.talk-hangs ul,
+.talk-settled ul {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.1rem;
+}
+.talk-hangs summary,
+.talk-settled summary,
+.talk-exchanges summary {
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.talk-area h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.talk-area[data-decides="author"] {
+  border-left: 3px solid var(--tone-question);
+}
+.talk-belongs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+.talk-belongs li {
+  padding: 0.05em 0.45em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+}
+
+.talk-later {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.6rem;
+}
+.talk-later-group ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.talk-exchanges {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-exchanges details {
+  display: grid;
+  gap: 0.5rem;
+}
+.talk-turn {
+  margin-top: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--line);
+}
+.talk-turn[data-by="seat"],
+.talk-turn[data-by="author"] {
+  margin-left: 1.5rem;
+  border-left-color: var(--tone-go);
+}
+.talk-turn :where(p, ul) {
+  margin: 0;
+}
+.talk-text {
+  white-space: pre-line;
+}

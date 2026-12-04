@@ -2,6 +2,7 @@ import type { LineNote, PlanNote, ShapeNote, StepNote } from "../../shared/planC
 import { type Plan, planningOf, planOn, plansOf, stepsOf } from "../../shared/plans.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { suggestsIn } from "../settings/suggests.ts";
+import { talkTooEarly } from "../talk/calls.ts";
 import type { ChatLog } from "./log.ts";
 import { needsIn } from "./needs.ts";
 import { askedIn } from "./points.ts";
@@ -172,7 +173,7 @@ export function proposePlan(log: ChatLog, body: Body, found: readonly PlanNote[]
   const lineNotes = found.filter((note): note is LineNote => "line" in note);
   const plan = planOf(log, body["value"]);
   const leaves = recordsIn(log, plan, textsOf(body, "leaves"));
-  const early = planTooEarly(log, plan, leaves);
+  const early = planTooEarly(log, plan, leaves) ?? talkTooEarly(log, plan.of, "plan");
   if (early !== null) throw new Error(early);
   if (plan.proposal !== null) log.put({ ...call, tool: "retract", proposal: plan.proposal });
   const must = plan.hers ? "change" : found.length > 0 ? "problem" : null;

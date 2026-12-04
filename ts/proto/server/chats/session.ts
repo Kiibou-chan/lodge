@@ -2,6 +2,7 @@ import type { PlanNote } from "../../shared/planCalls.ts";
 import { planningOf } from "../../shared/plans.ts";
 import type { Followed } from "../preferences/types.ts";
 import { isQuestion, questionCall } from "../questions/calls.ts";
+import { talkCall } from "../talk/calls.ts";
 import { restsOn, wordsOf } from "./answered.ts";
 import { combining } from "./choices.ts";
 import { contractCall, proposeContract, proposeShape } from "./contracts.ts";
@@ -407,7 +408,8 @@ export async function sessionCall(
         planCall(log, body) ??
         contractCall(log, body) ??
         planReadCall(log, body) ??
-        questionCall(log, body);
+        questionCall(log, body) ??
+        talkCall(log, body);
       if (planned !== undefined) return planned;
       throw new Error(`no tool "${String(tool)}"`);
     }

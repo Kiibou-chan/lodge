@@ -16,6 +16,7 @@ import { viewOf } from "../chat/view.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
 import { InWaitBoxHere } from "../run/inWaitBox.ts";
 import { ShownOnPageHere } from "../shape/shownOnPage.ts";
+import { TalkSection } from "../talk/TalkSection.tsx";
 import { CheckBox } from "./CheckBox.tsx";
 import { ContractSection } from "./ContractSection.tsx";
 import { carriedBy, WAIT_BOX } from "./carried.ts";
@@ -127,6 +128,14 @@ export function PlanPage({ project, of }: Props) {
             <WaitBox chat={chat} plan={plan} building={building} onChanged={loaded.reload} />
             <CheckBox found={found} />
             <YoursHere value={yours}>
+              <TalkSection
+                project={project}
+                planning={chat.planning}
+                of={of}
+                events={read.events}
+                working={chat.state === "working"}
+                onChanged={loaded.reload}
+              />
               <ContractSection
                 project={project}
                 planning={chat.planning}

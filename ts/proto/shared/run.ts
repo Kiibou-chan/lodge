@@ -46,12 +46,10 @@ export interface Run {
 const rowsDone = (plan: Plan) =>
   plan.steps.length > 0 && plan.steps.every((step) => step.state !== "draft");
 
-// The detail questions of a plan as its first task. A plan whose contract was proposed before
-// plans had questions has them done. `asks`: the list or her questions wait for the author.
+// The detail questions of a plan as its first task, where it has a list of them: a plan without
+// one talks each task through, and has them done. `asks`: the list or her questions wait for the author.
 function questionsTask(plan: Plan, list: QuestionList) {
-  const before =
-    !list.started && (plan.contract.state === "accepted" || plan.contract.state === "proposed");
-  const stage = before ? "done" : list.stage;
+  const stage = list.started ? list.stage : "done";
   return {
     of: plan.of,
     name: plan.name,

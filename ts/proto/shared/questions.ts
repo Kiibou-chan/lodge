@@ -32,6 +32,8 @@ export interface QuestionList {
   readonly questions: readonly Question[];
   // Whether any call of the list was made; a plan from before questions has none.
   readonly started: boolean;
+  // Whether the author set the unconfirmed list aside, to talk its questions through.
+  readonly dropped: boolean;
   readonly confirmed: boolean;
   readonly stage: QuestionStage;
 }
@@ -55,6 +57,7 @@ export function questionsOf(
   const decisions = new Map<string, string>();
   const overturned = new Set<string>();
   let ready = false;
+  let dropped = false;
   let confirmed: { hers: ReadonlySet<string> } | null = null;
   for (const event of events) {
     const call = event as Listed & Readonly<Record<string, unknown>>;
@@ -69,6 +72,7 @@ export function questionsOf(
         pick: event.pick,
       });
     else if (isCall(event, "questions-ready") && event.of === of) ready = true;
+    else if (isCall(event, "questions-drop") && event.of === of) dropped = true;
     else if (isCall(event, "question-sort")) sorted.set(event.question, event.to);
     else if (isCall(event, "questions-confirm") && event.of === of)
       confirmed = { hers: new Set(event.hers) };
@@ -107,6 +111,7 @@ export function questionsOf(
     };
   });
   const stage = (): QuestionStage => {
+    if (dropped) return "done";
     if (!ready) return "listing";
     if (!confirmed) return "sorting";
     const hers = questions.filter((each) => each.by === "author");
@@ -118,7 +123,8 @@ export function questionsOf(
   return {
     of,
     questions,
-    started: asked.size > 0 || ready,
+    started: !dropped && (asked.size > 0 || ready),
+    dropped,
     confirmed: confirmed !== null,
     stage: stage(),
   };

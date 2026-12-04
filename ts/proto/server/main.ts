@@ -43,6 +43,8 @@ import { sessionDesk } from "./sessions/desk.ts";
 import { runAsSession } from "./sessions/runs.ts";
 import { sessionSettings } from "./settings/sessions.ts";
 import { takeBackDesk } from "./takeback/desk.ts";
+import { talkCheck } from "./talk/check.ts";
+import { seatClaude } from "./talk/seat.ts";
 import { timelineDesk } from "./timeline/desk.ts";
 import { waitDesk } from "./waits/desk.ts";
 import { openWorld } from "./world.ts";
@@ -156,6 +158,7 @@ const chats = chatDesk(
     // A real session answers in the chats only where the prototype is started to.
     ...(live
       ? {
+          seat: seatClaude(),
           runTurn: (project, input, from, heard, note, thread) => {
             const files = folders.has(project);
             // The list of what is still to ask is the project chat's.
@@ -194,6 +197,7 @@ const chats = chatDesk(
       ? {
           judge: roadmapJudge(checkAsk),
           planJudge: planJudge(checkAsk),
+          talkCheck: talkCheck(checkAsk),
           checkers: checkers(checkAsk),
         }
       : {}),

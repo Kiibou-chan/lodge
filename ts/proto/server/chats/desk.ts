@@ -10,6 +10,10 @@ import type { Followed } from "../preferences/types.ts";
 import { questionAct } from "../questions/calls.ts";
 import type { ProjectRows } from "../rows.ts";
 import type { Seeder } from "../seed/agent.ts";
+import { talkAct } from "../talk/calls.ts";
+import type { TalkCheck } from "../talk/check.ts";
+import { talkDesk } from "../talk/desk.ts";
+import type { Seat } from "../talk/seat.ts";
 import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
@@ -64,6 +68,9 @@ interface Deps {
   // Checks a roadmap before a real session's proposal of it reaches the person.
   readonly judge?: Judge | undefined;
   readonly planJudge?: PlanJudge | undefined;
+  // The session in the author's seat of a plan's talks, and the check beside each answer.
+  readonly seat?: Seat | undefined;
+  readonly talkCheck?: TalkCheck | undefined;
   // Check what a session writes in a turn; without them nothing of it is checked.
   readonly checkers?: Checkers | undefined;
   // The person's working preferences: those in force in a project, and keeping a new one.
@@ -97,7 +104,18 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const turns = chatTurns({
     ...deps,
     ended: (log) => session.ended(log),
-    over: (log) => advance(logOf(log.project)),
+    over: (log) => {
+      advance(logOf(log.project));
+      void talk.after(log);
+    },
+  });
+  const talk = talkDesk({
+    seeders: deps.seeders,
+    label: deps.label,
+    seat: deps.seat,
+    check: deps.talkCheck,
+    busy: (log) => turns.status(log.key) !== undefined,
+    start: (log) => turns.start(log, ""),
   });
   const session = sessionCalls({
     ...deps,
@@ -223,6 +241,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       if (next?.state !== "doing") continue;
       const log = threadOf(base, plan.of);
       if (turns.status(log.key) !== undefined) continue;
+      void talk.after(log);
       const written =
         next.level === "plan"
           ? plan.steps.length > 0
@@ -550,6 +569,10 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       default:
         return (
           questionAct(at, operation, body, hears) ??
+          talkAct(at, operation, body, hears)?.then((done) => {
+            void talk.after(at);
+            return done;
+          }) ??
           needKindAct(at, operation, body) ??
           offerAct(log, operation, body, deps.preferences?.add) ??
           roadmapAct(log, deps.seeders.get(log.project), operation, body)
@@ -563,7 +586,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     const threadOfEvent = (id: unknown) =>
       log.events.find((event) => event.id === id)?.thread ?? null;
     if (operation === "chat-act") return [threadOfEvent(body["item"])];
-    if (operation === "chat-question-sort" || operation === "chat-questions-confirm")
+    if (
+      operation === "chat-question-sort" ||
+      operation === "chat-questions-confirm" ||
+      operation === "chat-talk-seat" ||
+      operation === "chat-questions-drop"
+    )
       return [typeof body["thread"] === "string" ? body["thread"] : null];
     if (operation === "chat-respond")
       return (body["answers"] as Answer[]).map((answer) => threadOfEvent(answer.point));

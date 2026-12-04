@@ -1,6 +1,7 @@
 import type { ChatEvent } from "../../api/chat.ts";
 import type { ChatView } from "../chat/view.ts";
 import { QuestionColumns } from "../questions/QuestionColumns.tsx";
+import { TalkInstead } from "../talk/TalkInstead.tsx";
 import { DecisionCards } from "./DecisionCards.tsx";
 import { decidedCards } from "./decided.ts";
 import { PlanSection } from "./PlanSection.tsx";
@@ -23,11 +24,19 @@ export function QuestionsSection({ chat, of, events, onChanged }: Props) {
         : [],
     ),
   );
-  const cards = decidedCards(planning, of, planning.questions(of).questions, chat.points, reasons);
+  const list = planning.questions(of);
+  const cards = decidedCards(planning, of, list.questions, chat.points, reasons);
   return (
     <PlanSection id="plan-questions">
-      <h3>Detail questions</h3>
-      <QuestionColumns project={project} planning={planning} of={of} onChanged={onChanged} />
+      {list.started && (
+        <>
+          <h3>Detail questions</h3>
+          {list.stage === "sorting" && (
+            <TalkInstead project={project} of={of} onChanged={onChanged} />
+          )}
+          <QuestionColumns project={project} planning={planning} of={of} onChanged={onChanged} />
+        </>
+      )}
       {cards.length > 0 ? (
         <>
           <h3>Decided</h3>

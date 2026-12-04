@@ -2,6 +2,8 @@ import { ranWords } from "../../../shared/sessions.ts";
 import type { ChatEvent } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
 
+const TALK_NAMES = { contract: "contract", plan: "rows", shape: "shape of the code" } as const;
+
 type Call = Extract<ChatEvent, { kind: "call" }>;
 
 // What a quiet line says about a call made beside the conversation, given the title of the
@@ -64,6 +66,20 @@ export function noticeOf(call: Call, title: string): string | null {
       return "The session listed the detail questions of this plan. They wait for you above.";
     case "questions-confirm":
       return `You confirmed the detail questions: ${count(call.hers.length, "question")} for you, ${call.sessions.length} for the session.`;
+    case "questions-drop":
+      return "You set the list of detail questions aside. The session talks them through.";
+    case "talk-say":
+      return "The session laid out the next matter of the talk. It is under “Talks” on the plan's page.";
+    case "talk-answer":
+      return "The session in your seat answered.";
+    case "talk-check":
+      return `The check found ${count(call.findings.length, "thing")} in the session's turn of the talk.`;
+    case "talk-done":
+      return `The talk before the ${TALK_NAMES[call.task]} is done.`;
+    case "talk-seat":
+      return call.to === "author"
+        ? "You chose to answer in the talks of this plan yourself."
+        : "You chose a session to answer in your seat in the talks of this plan.";
     default:
       return null;
   }

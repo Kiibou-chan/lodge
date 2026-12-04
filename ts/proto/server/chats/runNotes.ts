@@ -3,7 +3,10 @@
 import type { Level, Need } from "../../shared/planCalls.ts";
 import { type Hold, type Planning, planningOf, planOn } from "../../shared/plans.ts";
 import { type RunTask, runOf } from "../../shared/run.ts";
+import { talkOf } from "../../shared/talk.ts";
+import { TALK_TASKS } from "../../shared/talkCalls.ts";
 import { questionsNext } from "../questions/notes.ts";
+import { talkNext, talksSoFar } from "../talk/notes.ts";
 import type { ChatLog } from "./log.ts";
 import { recordsFor } from "./planning.ts";
 import { askedIn } from "./points.ts";
@@ -59,6 +62,18 @@ const nextWords = (task: RunTask | null) => {
   return `Next is the shape of the code for ${thing}: write it with shape and propose it.`;
 };
 
+// What is next in a plan's chat: the talk before its next task while that is not done, and the
+// task itself after it.
+function nextIn(log: ChatLog, task: RunTask | null): string {
+  const level = TALK_TASKS.find((each) => each === task?.level);
+  if (task === null || task.state !== "doing" || level === undefined) return nextWords(task);
+  const talk = talkOf(log.events, task.of, level);
+  if (talk.done)
+    return `${nextWords(task)} Write it from what its talk settled, and note with decide what the author could have decided differently.`;
+  const list = planningOf(log.events).questions(task.of);
+  return talkNext(task.name, task.of, level, talk, list.dropped ? list.questions : []);
+}
+
 // What the session is told once it has proposed a contract, a plan, or a shape of the code.
 // `given` says whether the go was its own.
 export function afterProposal(log: ChatLog, proposal: Proposal, given: boolean): string {
@@ -84,7 +99,7 @@ export function afterProposal(log: ChatLog, proposal: Proposal, given: boolean):
       : "",
     run?.paused && run.next !== null
       ? "The author paused this part's planning after the task that ran: end your turn after your reply, and start nothing further."
-      : nextWords(run?.next ?? null),
+      : nextIn(log, run?.next ?? null),
   ]
     .filter(Boolean)
     .join(" ");
@@ -143,7 +158,7 @@ export function threadNote(log: ChatLog, of: string): string {
       ? "She paused this part's planning: plan nothing further until she resumes, and answer what she writes."
       : run.next?.level === "questions"
         ? questionsNext(plan.name, of, planning.questions(of))
-        : nextWords(run.next),
+        : nextIn(log, run.next),
     open.length > 0 ? `Asked now here: ${open.map((point) => point.id).join(", ")}.` : "",
     ...run.tasks.map((task) => `- Its ${NAMES[task.level]}: ${STANDS[task.state](task)}.`),
     plan.contract.lines.length > 0 ? "Its contract as it stands:" : "It has no contract yet.",
@@ -155,6 +170,7 @@ export function threadNote(log: ChatLog, of: string): string {
     plan.steps.length > 0
       ? `Its rows: ${plan.steps.map((step) => `${step.id} “${step.name}” (${step.sub ? "subpart, " : ""}${step.state})`).join(", ")}.`
       : "It has no rows yet.",
+    ...talksSoFar(log.events, of, "shape"),
     ...(needs.length > 0 ? ["What it needs of others:"] : []),
     ...needs.flatMap((need) => needWords(planning, need)),
   ]

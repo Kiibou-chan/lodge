@@ -3,6 +3,7 @@
 import type { ContractLine, Elsewhere, PlanNote, ShapeFile } from "../../shared/planCalls.ts";
 import { type Plan, planningOf, planOn, plansOf, stepsOf } from "../../shared/plans.ts";
 import { decidedQuestion, questionsTooEarly, waysIn } from "../questions/calls.ts";
+import { talkTooEarly } from "../talk/calls.ts";
 import type { ChatLog } from "./log.ts";
 import { planOf, shapeNotesOf } from "./planning.ts";
 import { partOf, recordsOf } from "./roadmap.ts";
@@ -170,7 +171,7 @@ export function proposeContract(log: ChatLog, body: Body) {
         ? `the author has not started the plan of “${thing.name}”: a part's contract is proposed when she plans the part, and until then it stands as you wrote it`
         : `the subpart “${thing.name}” has no plan yet: its contract is proposed once the plan it is in has its go`,
     );
-  const early = questionsTooEarly(log, plan.of);
+  const early = questionsTooEarly(log, plan.of) ?? talkTooEarly(log, plan.of, "contract");
   if (early !== null) throw new Error(early);
   const contract = contracts.get(thing.id) ?? plan.contract;
   if (contract.lines.length === 0)
@@ -211,7 +212,7 @@ export function shapeTooEarly(plan: Plan): string | null {
 // Puts the proposal of a shape of the code, in place of an earlier one that still waits.
 export function proposeShape(log: ChatLog, body: Body, found: readonly PlanNote[] = []) {
   const plan = planOf(log, body["value"]);
-  const early = shapeTooEarly(plan);
+  const early = shapeTooEarly(plan) ?? talkTooEarly(log, plan.of, "shape");
   if (early !== null) throw new Error(early);
   if (plan.shape.proposal !== null)
     log.put({ ...call, tool: "retract", proposal: plan.shape.proposal });

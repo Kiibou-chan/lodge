@@ -1,0 +1,172 @@
+// The talk before each task of a plan as calls: the plan's session sends its map of areas, what
+// it settles, asks, and sets aside, and what it lays out for the seat; the author chooses who
+// sits in her seat.
+import { planningOf, planOn } from "../../shared/plans.ts";
+import { questionsOf } from "../../shared/questions.ts";
+import { talkOf } from "../../shared/talk.ts";
+import {
+  type LaterTask,
+  TALK_TASKS,
+  type TalkArea,
+  type TalkTask,
+} from "../../shared/talkCalls.ts";
+import type { ChatLog } from "../chats/log.ts";
+import { planOf } from "../chats/planning.ts";
+import type { Fresh } from "../chats/types.ts";
+
+type Body = Readonly<Record<string, unknown>>;
+const session = { kind: "call", by: "session" } as const;
+const person = { kind: "call", by: "person" } as const;
+const LATER: readonly LaterTask[] = ["plan", "shape", "build"];
+const NAMES: Readonly<Record<TalkTask, string>> = {
+  contract: "contract",
+  plan: "rows",
+  shape: "shape of the code",
+};
+
+const textIn = (body: Body, name: string) => {
+  const value = body[name];
+  if (typeof value !== "string" || value.trim() === "")
+    throw new Error(`${String(body["tool"])} needs "${name}" as text`);
+  return value.trim();
+};
+const optional = (body: Body, name: string) =>
+  typeof body[name] === "string" && body[name].trim() !== "" ? body[name].trim() : undefined;
+const taskIn = (body: Body): TalkTask => {
+  const task = body["task"] as TalkTask;
+  if (!TALK_TASKS.includes(task))
+    throw new Error(`"task" names the talk: "contract", "plan" for the rows, or "shape"`);
+  return task;
+};
+function areasIn(body: Body): readonly TalkArea[] {
+  const value = body["areas"];
+  if (!Array.isArray(value) || value.length === 0)
+    throw new Error(
+      'talk-areas takes "areas" as a list, each with "name", "decides", and "belongs"',
+    );
+  return (value as Body[]).map((area) => {
+    const decides = area["decides"];
+    const belongs = area["belongs"];
+    if (decides !== "author" && decides !== "session")
+      throw new Error('an area says who "decides" in it: "author" or "session"');
+    if (!Array.isArray(belongs) || belongs.some((each) => typeof each !== "string"))
+      throw new Error(
+        'an area names the things that belong to it in "belongs", as a list of texts',
+      );
+    return {
+      name: textIn({ ...area, tool: "an area" }, "name"),
+      decides,
+      belongs: belongs as string[],
+    };
+  });
+}
+
+// The calls of a session in a plan's talk. Answers undefined for any other tool.
+export function talkCall(log: ChatLog, body: Body): unknown {
+  const tool = body["tool"];
+  if (typeof tool !== "string" || !tool.startsWith("talk-")) return undefined;
+  const of = planOf(log, body["of"]).of;
+  const task = taskIn(body);
+  const own = { ...session, of, task } as const;
+  const talk = talkOf(log.events, of, task);
+  switch (tool) {
+    case "talk-areas":
+      return { id: log.put({ ...own, tool, areas: areasIn(body) }).id };
+    case "talk-settle": {
+      const assumes = optional(body, "assumes");
+      const answers = optional(body, "answers");
+      for (const key of [assumes, answers])
+        if (key !== undefined && !talk.asked.some((each) => each.key === key))
+          throw new Error(
+            `no question ${key} for the author in this talk: ask it with talk-ask first`,
+          );
+      const insteadOf = optional(body, "insteadOf");
+      const made = log.put({
+        ...own,
+        tool,
+        key: textIn(body, "key"),
+        area: textIn(body, "area"),
+        thing: textIn(body, "thing"),
+        text: textIn(body, "text"),
+        source: textIn(body, "source"),
+        ...(body["assumption"] === true ? { assumption: true } : {}),
+        ...(insteadOf === undefined ? {} : { insteadOf }),
+        ...(assumes === undefined ? {} : { assumes }),
+        ...(answers === undefined ? {} : { answers }),
+      });
+      return { id: made.id };
+    }
+    case "talk-ask": {
+      const made = log.put({
+        ...own,
+        tool,
+        key: textIn(body, "key"),
+        area: textIn(body, "area"),
+        text: textIn(body, "text"),
+        would: textIn(body, "would"),
+      });
+      return { id: made.id };
+    }
+    case "talk-later": {
+      const later = body["for"] as LaterTask;
+      if (!LATER.includes(later))
+        throw new Error('talk-later says the task it is "for": "plan", "shape", or "build"');
+      return { id: log.put({ ...own, tool, for: later, thing: textIn(body, "thing") }).id };
+    }
+    case "talk-withdraw": {
+      const keys = body["keys"];
+      if (!Array.isArray(keys) || keys.some((each) => typeof each !== "string"))
+        throw new Error('talk-withdraw takes "keys" as a list of texts');
+      return { id: log.put({ ...own, tool, keys: keys as string[] }).id };
+    }
+    case "talk-say":
+      if (talk.open !== null)
+        throw new Error(
+          "what you asked last has no answer yet: end your turn after your reply, and the answer arrives with the next one",
+        );
+      return { id: log.put({ ...own, tool, text: textIn(body, "text") }).id };
+    case "talk-done":
+      return { id: log.put({ ...own, tool }).id };
+    default:
+      throw new Error(`no tool "${tool}"`);
+  }
+}
+
+// Why a task's result cannot be proposed yet for its talk; null where it can.
+export function talkTooEarly(log: ChatLog, of: string, task: TalkTask): string | null {
+  if (talkOf(log.events, of, task).done) return null;
+  const plan = planOn(planningOf(log.events).plans, of);
+  // What was proposed before plans had talks is not held back.
+  const before =
+    task === "plan"
+      ? plan?.steps.some((step) => step.state !== "draft")
+      : plan?.[task].state === "accepted" || plan?.[task].state === "proposed";
+  return before
+    ? null
+    : `the talk before the ${NAMES[task]} is not done: lay out what is open with talk-say, and send talk-done, "task": "${task}", once nothing is left to ask`;
+}
+
+// The author's moves on a plan's talks: who sits in her seat, and an unconfirmed list of detail
+// questions set aside, which `hears` puts and answers with a turn. Undefined for any other.
+export function talkAct(
+  at: ChatLog,
+  operation: string,
+  body: Body,
+  hears: (log: ChatLog, event: Fresh, text: string) => Promise<unknown>,
+): Promise<unknown> | undefined {
+  if (operation !== "chat-talk-seat" && operation !== "chat-questions-drop") return undefined;
+  if (at.thread === null) throw new Error("A talk is held in a plan's own chat.");
+  if (operation === "chat-talk-seat") {
+    const to = body["to"];
+    if (to !== "agent" && to !== "author")
+      throw new Error("The seat was not changed. Reload the page and try again.");
+    at.put({ ...person, tool: "talk-seat", of: at.thread, to });
+    return Promise.resolve({});
+  }
+  const list = questionsOf(at.events, at.thread);
+  if (!list.started || list.confirmed)
+    throw new Error(
+      "The list of questions has changed since the page was loaded. Reload the page.",
+    );
+  return hears(at, { ...person, tool: "questions-drop", of: at.thread }, "");
+}

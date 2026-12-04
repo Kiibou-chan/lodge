@@ -1,0 +1,81 @@
+
+# The talk before each task
+
+Each task of a plan has a talk before it: one before the contract, one before the rows, and one before the shape of the code.
+Two sessions hold it.
+The session of the plan's chat frames: it lays out what is there for the next matter and asks about it.
+A session in the author's seat answers, as the person who thinks it through with the framing session.
+The author can write in the plan's chat at any time, and what they write is then the answer.
+The talk has no number of turns: it is done when the framing session has nothing left to ask that could change the task.
+These rules hold for both sessions, and for the check that reads each turn.
+
+## Before the contract
+
+0. This talk settles and asks only what changes a line of the contract, what a reader could expect of the part that another part covers, and what this part needs of another part.
+A matter that belongs to the rows, the shape of the code, or the build is not asked and not settled here: it is set aside for that task, and the talk goes on.
+The talk is done when nothing is left to ask that could change the contract, however much is set aside.
+
+## Before the rows
+
+0. This talk settles and asks only the cut into rows: which rows there are, what belongs to each by name, which is a step and which a subpart, what each needs of another row or part, which lines of the contract each works on, what shows that a row is built, and the order.
+A row is a step, which one builder builds directly, or a subpart, which gets a contract, rows, and talks of its own.
+A part that three to seven steps cover has steps alone, and a piece too large or too unclear for one builder is a subpart.
+Every line of the contract is worked on by a row.
+An area of this talk is a row, and the map of areas is the cut, worked out first and as one map.
+What a row holds inside, such as data structures, names, and libraries, is set aside for the shape or the build.
+A matter that would change a line of the contract goes to the author as a question.
+
+## Before the shape
+
+0. This talk settles and asks only the shape of the code: for each row the files it writes, and in each file the modules, classes, and functions by name with what each uses; the data structures with their fields and types and where each is stored; the entries that other parts, commands, or tests call; and the things outside the code, such as a library.
+An area of this talk is a row.
+The data structures that more than one row uses are asked first, as open matters.
+After them a turn of the framing session lays out one whole row as it would write it, and asks what the other session would do otherwise, with up to four matters of that row it holds open itself.
+The answer is to the whole row: what to change and why, what is missing, what clashes with another row, and what is the author's.
+A row that is laid out is not settled before it is answered.
+What happens inside a function, the wording of a message, the test cases, and how a builder goes about it are set aside for the build.
+A matter that would change the cut into rows or a line of the contract goes to the author as a question.
+
+## Rules
+
+What is the author's:
+
+1. Whether something belongs to this part at all is theirs.
+2. What a person who uses the software would notice is theirs.
+3. What another part of the roadmap must do or change because of a decision here is theirs.
+What another part merely reads from this part is not: this part's own formats and structures are the sessions'.
+4. A settled thing says neither less nor more than the records.
+Where it would allow less, or promise something no record asks for, it is a question for the author with the record named.
+4a. An assumption never narrows what a record or a line of the contract promises.
+Where the result would allow less than a line says, such as a fixed list where the line says any, that is a question for the author with the line named, however cheap it seems to undo.
+
+What reaches the author, and how:
+
+5. A question for the author is one decision in one sentence of at most 25 words, in plain words.
+What the sessions do until the answer comes is a second short phrase.
+What hangs on the question is not written into it: the settled things that assume its answer show that.
+6. Before a question goes to the author, check whether a record already settles it.
+If one does, the thing is settled with that record as its source, and nothing is asked.
+7. A question reaches the author only where rules 1 to 4a make it theirs and a wrong guess would be noticed by a person using the software or be costly to undo once other parts are built on it.
+Anything else of theirs the sessions assume: it is settled, marked as an assumption they can overturn, with the way not taken named.
+"To be safe" is no reason to ask.
+7a. An area is named for one kind of thing in this part, and is defined by the things that belong to it, never by a list of questions.
+A question for the author is filed under the area of the thing it is about, whoever decides the rest of that area.
+
+How the talk goes:
+
+8. The framing session lays out what is there and asks openly: a group of up to four matters of one area that do not hang on each other, or one matter alone.
+It does not put its own answer into the question, and it does not offer two ways with one of them plainly preferred.
+9. A thing that hangs on a question for the author does not stop the talk.
+It is settled for the answer the sessions expect, marked as assuming that question, and reopened if the author answers otherwise.
+10. Something that only became clear now may change the areas or reopen a settled thing.
+The framing session says so, with what changed.
+When the author writes, what hangs on their point is reopened.
+
+What a settled thing rests on:
+
+11. Each settled thing names what it rests on: a record, an answer in this talk, or an address.
+Where it is a choice between ways that no record decides, it names the way not taken.
+12. Where a line of the contract rests on how something is done outside the project, that is looked up on the web, and the addresses are named.
+The session that answers reads for itself what its answer rests on.
+Something outside that was not looked up is marked as unchecked, and nothing is settled on it alone.

@@ -1,0 +1,169 @@
+// The talk before one task of a plan, as the chat's list gives it: its areas, what it settled,
+// what it asks the author, what it set aside, and the exchanges between the framing session and
+// the seat. The server and the page both read it from here.
+import { isCall, type Listed } from "./planCalls.ts";
+import type { LaterTask, TalkArea, TalkTask } from "./talkCalls.ts";
+
+const TALK_TOOLS = [
+  "talk-areas",
+  "talk-settle",
+  "talk-ask",
+  "talk-later",
+  "talk-withdraw",
+  "talk-say",
+  "talk-answer",
+  "talk-check",
+  "talk-done",
+] as const;
+
+export interface Settled {
+  readonly id: string;
+  readonly key: string;
+  readonly area: string;
+  readonly thing: string;
+  readonly text: string;
+  readonly source: string;
+  readonly assumption: boolean;
+  readonly insteadOf: string;
+  // The open question for the author it assumes an answer to, by its key.
+  readonly assumes: string | null;
+}
+export interface Asked {
+  readonly id: string;
+  readonly key: string;
+  readonly area: string;
+  readonly text: string;
+  readonly would: string;
+  // Whether a settled thing says her answer settled it.
+  readonly answered: boolean;
+}
+export interface Later {
+  readonly id: string;
+  readonly for: LaterTask;
+  readonly thing: string;
+}
+// One thing the framing session laid out and asked, with the answer and who gave it.
+export interface Exchange {
+  readonly id: string;
+  readonly at: string;
+  readonly say: string;
+  readonly answer: string | null;
+  readonly by: "seat" | "author" | null;
+  readonly findings: readonly string[];
+}
+export interface Talk {
+  readonly of: string;
+  readonly task: TalkTask;
+  readonly started: boolean;
+  readonly done: boolean;
+  readonly areas: readonly TalkArea[];
+  readonly settled: readonly Settled[];
+  readonly asked: readonly Asked[];
+  readonly later: readonly Later[];
+  readonly exchanges: readonly Exchange[];
+  // The exchange that waits for an answer.
+  readonly open: Exchange | null;
+}
+type Message = Listed & {
+  readonly kind: "message";
+  readonly text?: string;
+  readonly thread?: string;
+};
+
+// Who answers in the talks of a plan: a session in the author's seat unless she chose herself.
+export function seatOf(events: readonly Listed[], of: string): "agent" | "author" {
+  let seat: "agent" | "author" = "agent";
+  for (const event of events) if (isCall(event, "talk-seat") && event.of === of) seat = event.to;
+  return seat;
+}
+
+export function talkOf(events: readonly Listed[], of: string, task: TalkTask): Talk {
+  let areas: readonly TalkArea[] = [];
+  const settled = new Map<string, Settled>();
+  const asked = new Map<string, Omit<Asked, "answered">>();
+  const answered = new Set<string>();
+  const later: Later[] = [];
+  const exchanges: Exchange[] = [];
+  let done = false;
+  let started = false;
+  const last = () => exchanges.at(-1);
+  const answer = (text: string, by: "seat" | "author") => {
+    const open = last();
+    if (open && open.answer === null)
+      exchanges[exchanges.length - 1] = { ...open, answer: text, by };
+  };
+  for (const event of events) {
+    const message = event as Message;
+    // What the author writes in the plan's chat while something is asked is her answer to it.
+    if (event.kind === "message" && event.by === "person" && message.thread === of && !done)
+      answer(message.text ?? "", "author");
+    const call = TALK_TOOLS.find((tool) => isCall(event, tool));
+    if (call === undefined) continue;
+    const own = event as Listed & { readonly of: string; readonly task: TalkTask };
+    if (own.of !== of || own.task !== task) continue;
+    started = true;
+    if (isCall(event, "talk-areas")) areas = event.areas;
+    else if (isCall(event, "talk-settle")) {
+      settled.set(event.key, {
+        id: event.id,
+        key: event.key,
+        area: event.area,
+        thing: event.thing,
+        text: event.text,
+        source: event.source,
+        assumption: event.assumption === true,
+        insteadOf: event.insteadOf ?? "",
+        assumes: event.assumes ?? null,
+      });
+      if (event.answers !== undefined) answered.add(event.answers);
+    } else if (isCall(event, "talk-ask"))
+      asked.set(event.key, {
+        id: event.id,
+        key: event.key,
+        area: event.area,
+        text: event.text,
+        would: event.would,
+      });
+    else if (isCall(event, "talk-later"))
+      later.push({ id: event.id, for: event.for, thing: event.thing });
+    else if (isCall(event, "talk-withdraw"))
+      for (const key of event.keys) {
+        settled.delete(key);
+        asked.delete(key);
+      }
+    else if (isCall(event, "talk-say")) {
+      done = false;
+      exchanges.push({
+        id: event.id,
+        at: event.at,
+        say: event.text,
+        answer: null,
+        by: null,
+        findings: [],
+      });
+    } else if (isCall(event, "talk-answer")) answer(event.text, "seat");
+    else if (isCall(event, "talk-check")) {
+      const open = last();
+      if (open) exchanges[exchanges.length - 1] = { ...open, findings: event.findings };
+    } else if (isCall(event, "talk-done")) done = true;
+  }
+  const open = last();
+  return {
+    of,
+    task,
+    started,
+    done,
+    areas,
+    settled: [...settled.values()].map((each) => ({
+      ...each,
+      assumes:
+        each.assumes !== null && asked.has(each.assumes) && !answered.has(each.assumes)
+          ? each.assumes
+          : null,
+    })),
+    asked: [...asked.values()].map((each) => ({ ...each, answered: answered.has(each.key) })),
+    later,
+    exchanges,
+    open: open && open.answer === null && !done ? open : null,
+  };
+}

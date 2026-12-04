@@ -47,6 +47,10 @@ interface Deps {
 // What the author says and does to a builder is the builder's, and no turn is handed it: the
 // session would take her words to a builder as said to itself.
 const TO_BUILDER: readonly string[] = ["build-back", "build-stop", "step-ok"];
+// What the seat of a plan's talk answered and what the check beside it found are handed to the
+// plan's session like the author's own words.
+const fromSeat = (event: ChatEvent) =>
+  event.kind === "call" && (event.tool === "talk-answer" || event.tool === "talk-check");
 const toBuilder = (event: ChatEvent) => event.kind === "call" && TO_BUILDER.includes(event.tool);
 
 // The session's turns in the project chats: which one runs, and how one starts and ends.
@@ -104,7 +108,12 @@ export function chatTurns(deps: Deps) {
     const from = log.turns.at(-1) ?? null;
     const input = log.events
       .slice(from?.upTo ?? 0)
-      .filter((event) => event.by === "person" && !toBuilder(event) && inThread(event, log.thread));
+      .filter(
+        (event) =>
+          (event.by === "person" || fromSeat(event)) &&
+          !toBuilder(event) &&
+          inThread(event, log.thread),
+      );
     const upTo = log.events.length;
     const started = log.now();
     begins(log.key, "Working");
