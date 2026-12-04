@@ -142,6 +142,11 @@ export function PartRow(props: Props) {
             {standing.text}
           </span>
         )}
+        {plan && (
+          <Link class="part-open" href={planPagePath(project, part.id)}>
+            Open plan
+          </Link>
+        )}
       </div>
       {open && (
         <div class="part-body">
@@ -159,8 +164,8 @@ export function PartRow(props: Props) {
           <NeedsLine planning={props.planning} needs={props.planning.needs(part.id)} />
           {plan && (
             <p class="meta">
-              <Link href={planPagePath(project, part.id)}>Open plan</Link> · Planned in its own
-              chat. <Link href={planningPath(project, part.id)}>Open planning</Link>
+              Planned in its own chat.{" "}
+              <Link href={planningPath(project, part.id)}>Open planning</Link>
             </p>
           )}
           {contract && lines > 0 && (

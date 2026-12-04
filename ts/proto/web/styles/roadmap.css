@@ -96,6 +96,11 @@
 .part-counts {
   white-space: nowrap;
 }
+.part-open {
+  flex: none;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
 .part-head .step-chip[data-tone] {
   border-color: var(--tone);
   color: var(--tone);

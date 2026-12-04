@@ -1351,6 +1351,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-04 16:18 to 16:21, on Overview: "There is no obvious way to get from the overview a specific plan page.", and on a plan's "Open the chat" leading to the project chat: "it does not in any way make sense why that goes to the project chat". The link now goes to the plan's planning chat (`web/screens/plan/PlanBoard.tsx`). Asked where the way to the plan page goes on a part's row (OPEN-1; A is a link "Open plan" in the row's head, shown without unfolding): "A" (`web/screens/roadmap/PartRow.tsx`). The cards of the view by attention still lead to the old task page.
 - 2026-12-04 15:59 to 16:00, asked whether to look at why one small step drew seven findings of one check, and then whether to fix the three causes found: "Yes, look at it", "Yes, fix all three".
 - 2026-12-04 11:10, on how a build page with many waiting findings is answered (MANY-1; A groups them by check, each group with one answer for all and a fold with the single findings): "A".
 - 2026-12-03 23:38 to 23:55, after the run of one made-up project through the whole path: the findings were fixed at her word of 23:06, "fix any findings after that."
