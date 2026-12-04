@@ -5,6 +5,17 @@ import { count } from "../../parts/count.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
 
+// The start of a longer text, cut at a word, for a line that points to the whole of it.
+const CLIP = 160;
+function clip(text: string): string {
+  const plain = text
+    .replace(/[*_`#]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length <= CLIP) return plain;
+  return `${plain.slice(0, plain.lastIndexOf(" ", CLIP))} …`;
+}
+
 // What a quiet line says about a call made beside the conversation, given the title of the
 // record, the text of the point, or the name of the part it concerns. A change to the roadmap's
 // parts has none: the roadmap stands beside the chat.
@@ -68,9 +79,13 @@ export function noticeOf(call: Call, title: string): string | null {
     case "questions-drop":
       return "You dismissed the list of detail questions. The session talks them through.";
     case "talk-say":
-      return "The session laid out the next thing of the talk. It is under “Talks” on the plan's page.";
+      return `The session laid out the next thing of the talk: “${clip(call.text)}”`;
     case "talk-answer":
-      return "The session in your seat answered.";
+      return `The session in your seat answered: “${clip(call.text)}”`;
+    case "talk-ask":
+      return `The session has a question for you: “${call.text}”`;
+    case "talk-areas":
+      return `The session drew the map of the talk: ${count(call.areas.length, "area")}.`;
     case "talk-check":
       return `The check of the session's turn of the talk has ${count(call.findings.length, "finding")}.`;
     case "talk-missed":

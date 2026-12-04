@@ -40,6 +40,8 @@ import type { Answer, Chat, ChatEvent, Fresh, LookUp } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
 
 const AGENT = "claude-code";
+// The status of a plan's chat while the session in her seat answers in its talk.
+const SEAT_ANSWERS = "The session in your seat is answering";
 // How many sessions work at the same time, in all chats together.
 const AT_ONCE = 3;
 // The local date, as a new project's default name carries it.
@@ -172,13 +174,18 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const working = (log: ChatLog, threads: readonly (string | null)[]) =>
     threads.some((thread) => turns.status(threadKey(log.project, thread)) !== undefined);
   const everyThread = (log: ChatLog) => [null, ...log.threads.keys()];
-  // What each plan's own chat is doing, where a turn runs in it.
+  // What each plan's own chat is doing, where a turn runs in it or the seat answers.
   const threadsOf = (log: ChatLog) =>
     Object.fromEntries(
       [...log.threads.keys()].flatMap((thread) => {
         const key = threadKey(log.project, thread);
         const status = turns.status(key);
-        return status === undefined ? [] : [[thread, { status, turn: turns.progress(key) }]];
+        if (status !== undefined) return [[thread, { status, turn: turns.progress(key) }]];
+        // No turn runs while the session in her seat answers, and the chat is at work all the same.
+        const since = talk.answering(key);
+        return since === undefined
+          ? []
+          : [[thread, { status: SEAT_ANSWERS, turn: { since, steps: [] } }]];
       }),
     );
   const view = (log: ChatLog): Chat => {

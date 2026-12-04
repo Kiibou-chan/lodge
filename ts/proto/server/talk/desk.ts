@@ -37,8 +37,8 @@ export function talkNow(log: ChatLog): TalkTask | null {
 }
 
 export function talkDesk(deps: Deps) {
-  // The plans' chats whose seat answers now.
-  const answering = new Set<string>();
+  // The plans' chats whose seat answers now, each with when it started.
+  const answering = new Map<string, string>();
   const says = (log: ChatLog, text: string) => log.put({ kind: "message", by: "session", text });
 
   // What the framing session settled and asked since the exchange before the open one.
@@ -64,6 +64,8 @@ export function talkDesk(deps: Deps) {
   };
 
   return {
+    // Since when the seat answers in a plan's chat, where it does.
+    answering: (key: string) => answering.get(key),
     // Whether what a plan's chat asked last in its talk has no answer yet.
     waits(log: ChatLog): boolean {
       const task = talkNow(log);
@@ -88,7 +90,7 @@ export function talkDesk(deps: Deps) {
           says(log, STOPPED);
         return;
       }
-      answering.add(log.key);
+      answering.set(log.key, new Date().toISOString());
       try {
         const [rules, brief] = await Promise.all([
           rulesFor(task),
