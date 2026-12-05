@@ -32,12 +32,14 @@ export function PlanStrip({ project, planning, plan, working }: Props) {
           <li key={stage.name} data-state={stage.state}>
             <span class="plan-strip-mark" aria-hidden="true" />
             <span class="plan-strip-name">{stage.name}</span>
-            {stage.line !== "" && <span class="plan-strip-line">{stage.line}</span>}
-            {stage.build && plan.state !== "planning" && plan.state !== "proposed" && (
-              <Link class="plan-strip-line" href={buildingPath(project, plan.of)}>
-                Open the build
-              </Link>
-            )}
+            <span class="plan-strip-line">
+              {stage.line}
+              {stage.build && plan.state !== "planning" && plan.state !== "proposed" && (
+                <Link class="plan-strip-link" href={buildingPath(project, plan.of)}>
+                  Open the build
+                </Link>
+              )}
+            </span>
           </li>
         ))}
       </ol>

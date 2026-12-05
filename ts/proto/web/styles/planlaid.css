@@ -71,6 +71,9 @@
   color: var(--ink-soft);
   overflow-wrap: anywhere;
 }
+.plan-strip-link {
+  display: block;
+}
 .plan-strip li[data-state="waits"] .plan-strip-line {
   color: var(--tone-start);
 }
