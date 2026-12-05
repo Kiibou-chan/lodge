@@ -45,14 +45,20 @@ export function ContractSection({
       : false;
   const sourced = lines.filter((line) => line.from.length > 0).length;
   const added = contract.lines.filter((line) => line.fresh === true).length;
+  const noun = (n: number, one = "line", many = "lines") => (n === 1 ? one : many);
+  const others = contract.elsewhere.length;
   const sums = [
-    { n: lines.length, label: lines.length === 1 ? "line" : "lines", source: undefined },
-    { n: sourced, label: "from your records", source: "record" },
-    { n: lines.length - sourced, label: "written by the session", source: "session" },
-    { n: added, label: "new since the roadmap", source: undefined },
+    { n: lines.length, label: noun(lines.length), source: undefined },
+    { n: sourced, label: `${noun(sourced)} from your records`, source: "record" },
     {
-      n: contract.elsewhere.length,
-      label: "covered by other parts",
+      n: lines.length - sourced,
+      label: `${noun(lines.length - sourced)} written by the session`,
+      source: "session",
+    },
+    { n: added, label: `${noun(added)} new since the roadmap`, source: undefined },
+    {
+      n: others,
+      label: `${noun(others, "thing", "things")} covered by other parts`,
       source: undefined,
     },
   ].filter((each, at) => at === 0 || each.n > 0);
