@@ -16,6 +16,7 @@ export const REWORK_STATES: Readonly<Record<RoadmapState, string>> = {
   done: "Finished: every stage is built. Building the features goes on.",
 };
 
-// What the features' roadmap says while a rework holds their building.
+// What the features' roadmap, and each place a build of a feature would start, says while a
+// rework holds their building.
 export const heldWords = (rework: RoadmapInfo) =>
-  `Building is held while the rework “${rework.name}” is under way. Planning goes on.`;
+  `Building the features is held while the rework “${rework.name}” is under way. Planning goes on.`;

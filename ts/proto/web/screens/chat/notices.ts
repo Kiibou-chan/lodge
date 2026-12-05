@@ -38,6 +38,12 @@ export function noticeOf(call: Call, title: string): string | null {
         later: `You moved the part “${title}” to later.`,
         dropped: `You dropped the part “${title}”.`,
       }[call.state];
+    case "part-again":
+      return call.by === "person"
+        ? `You took up “${title}” again for a new round: ${call.text}`
+        : `The session took up “${title}” again for a new round: ${call.text}`;
+    case "roadmap-new":
+      return `The session named the rework “${call.name}”: ${call.text}`;
     case "run-pause":
       return `You paused the planning of “${title}” after its current task.`;
     case "run-resume":

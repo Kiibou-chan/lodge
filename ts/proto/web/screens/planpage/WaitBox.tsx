@@ -64,7 +64,13 @@ export function WaitBox({ chat, plan, building, onChanged }: Props) {
         </div>
       )}
       {ready > 0 && building && (
-        <WaitBuild project={project} ready={ready} building={building} onChanged={onChanged} />
+        <WaitBuild
+          project={project}
+          ready={ready}
+          building={building}
+          held={chat.planning.heldBy(plan.part)}
+          onChanged={onChanged}
+        />
       )}
       {yours.length > 0 && (
         <p class="plan-wait-item">

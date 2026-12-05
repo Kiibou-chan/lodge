@@ -154,6 +154,7 @@ export function PartRow(props: Props) {
               project={project}
               part={part.id}
               round={plan.round + 1}
+              noun={part.roadmap === FEATURES ? "part" : "stage"}
               onChanged={props.onChanged}
             />
           )}

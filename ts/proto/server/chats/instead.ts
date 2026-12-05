@@ -5,13 +5,14 @@ import { takeBack } from "./undo.ts";
 
 // Whether an event is something of the person's that a turn of the session answers: what she
 // wrote, her answers to open points, her wish to decide something the session concluded, or
-// her start of a part's plan, or her confirmed list of a plan's detail questions. The page reads the same from the same list (web/screens/chat/view.ts).
+// her start of a part's plan or of a further round of it, or her confirmed list of a plan's detail questions. The page reads the same from the same list (web/screens/chat/view.ts).
 export const startsTurn = (event: ChatEvent) =>
   event.by === "person" &&
   (event.kind === "message" ||
     event.tool === "respond" ||
     event.tool === "ask-instead" ||
     event.tool === "part-plan" ||
+    event.tool === "part-again" ||
     event.tool === "run-resume" ||
     event.tool === "overturn" ||
     event.tool === "questions-confirm" ||

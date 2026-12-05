@@ -9,18 +9,20 @@ interface Props {
   readonly part: string;
   // The round the part would start.
   readonly round: number;
+  // What the thing taken up is called: part, or stage of a rework.
+  readonly noun: string;
   readonly onChanged: () => void;
 }
 // Takes a built part up again: what the new round is for, in the author's words, starts its
 // planning from what is built. A wholly new feature is a part of its own instead.
-export function AgainForm({ project, part, round, onChanged }: Props) {
+export function AgainForm({ project, part, round, noun, onChanged }: Props) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const action = useAction("The new round did not start");
   if (!open)
     return (
       <div class="button-row part-again">
-        <Button onClick={() => setOpen(true)}>Take this part up again</Button>
+        <Button onClick={() => setOpen(true)}>Take this {noun} up again</Button>
       </div>
     );
   return (

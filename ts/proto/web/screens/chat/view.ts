@@ -318,6 +318,7 @@ export function viewOf(
         event.tool === "respond" ||
         event.tool === "ask-instead" ||
         event.tool === "part-plan" ||
+        event.tool === "part-again" ||
         event.tool === "run-resume" ||
         event.tool === "overturn" ||
         event.tool === "questions-confirm" ||

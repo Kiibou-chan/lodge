@@ -1,5 +1,6 @@
 import { FileSignature } from "lucide-preact";
 import { planOn } from "../../../shared/plans.ts";
+import { FEATURES } from "../../../shared/roadmapCalls.ts";
 import { count } from "../../parts/count.ts";
 import type { ChatView, Proposed } from "../chat/view.ts";
 import { ContractLines } from "./ContractLines.tsx";
@@ -51,7 +52,12 @@ export function ContractCard({ chat, item, onChanged }: Props) {
       {...(folded ? { folded } : {})}
       onChanged={onChanged}
     >
-      <ContractLines contract={plan.contract} parts={chat.planning.names} sources />
+      <ContractLines
+        contract={plan.contract}
+        parts={chat.planning.names}
+        sources
+        stage={plan.parent === null && chat.planning.roadmaps.of(plan.part) !== FEATURES}
+      />
     </GateLine>
   );
 }
