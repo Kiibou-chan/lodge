@@ -3,7 +3,7 @@ import type { ScopeValue } from "../../web/api/settings.ts";
 import { pathOfAnchor } from "../../web/screens/shape/code/anchors.ts";
 import { styleOfSettings } from "../../web/screens/shape/code/style.ts";
 import { closeTab, openTab } from "../../web/screens/shape/code/tabs.ts";
-import { startsOf, stepTag } from "../../web/screens/shape/code/tags.ts";
+import { startsOf } from "../../web/screens/shape/code/tags.ts";
 import { fileTree } from "../../web/screens/shape/code/tree.ts";
 
 describe("the style a project's settings give", () => {
@@ -119,16 +119,6 @@ describe("the address of a file", () => {
     expect(pathOfAnchor("p1", "#shape-p2-file-src/shelf.ts")).toBeNull();
     expect(pathOfAnchor("p1", "#plan-check")).toBeNull();
     expect(pathOfAnchor("p1", "")).toBeNull();
-  });
-});
-
-describe("what stands in a doc comment", () => {
-  test("the step and the lines of the contract it serves", () => {
-    expect(stepTag(2, [7, 8])).toBe("Step 2, lines 7 and 8 of the contract");
-    expect(stepTag(2, [1, 4, 7])).toBe("Step 2, lines 1, 4, and 7 of the contract");
-    expect(stepTag(2, [7])).toBe("Step 2, line 7 of the contract");
-    expect(stepTag(1, [])).toBe("Step 1");
-    expect(stepTag(null, [3])).toBe("");
   });
 });
 

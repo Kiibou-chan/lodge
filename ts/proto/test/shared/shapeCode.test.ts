@@ -1,11 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  codeStyle,
-  docLines,
-  fieldPieces,
-  linesText,
-  templateRefusal,
-} from "../../shared/shapeCode.ts";
+import { codeStyle, fieldPieces, linesText, templateRefusal } from "../../shared/shapeCode.ts";
 import { bareName } from "../../shared/shapeRefs.ts";
 import { refsNote, signatureBrief, stubLines } from "../../shared/shapeStub.ts";
 import { parseType } from "../../shared/shapeTerms.ts";
@@ -106,16 +100,6 @@ describe("signatures in a language", () => {
       },
     });
     expect(note).toContainEqual({ link: "src/a.ts:Grid", text: "Grid" });
-    expect(linesText(docLines("Check it.", "", "typescript", note ? [note] : []))).toEqual([
-      "/**",
-      " * Check it.",
-      " * Takes Grid, Cell. Returns RuleCheck. Uses ops table.",
-      " */",
-    ]);
-    expect(linesText(docLines("Check it.", "", "plain", note ? [note] : []))).toEqual([
-      "// Check it.",
-      "// Takes Grid, Cell. Returns RuleCheck. Uses ops table.",
-    ]);
   });
 
   test("a method name is written as a method", () => {
@@ -239,19 +223,6 @@ describe("the signature a builder is handed", () => {
       "addSeed takes seed (Seed) and tray (list of text), gives back id of Seed, or none, can fail with Full or Duplicate, and its result arrives later",
       "As written in the project's language: fun addSeed(): Unit",
     ]);
-  });
-});
-
-describe("doc comments", () => {
-  test("TypeScript and Kotlin write a block, plain words a line each", () => {
-    expect(
-      linesText(docLines("Put a seed on the shelf.", "Step 2 · L1, L3", "typescript")),
-    ).toEqual(["/**", " * Put a seed on the shelf.", " * Step 2 · L1, L3", " */"]);
-    expect(linesText(docLines("Put a seed on the shelf.", "Step 2", "plain"))).toEqual([
-      "// Put a seed on the shelf.",
-      "// Step 2",
-    ]);
-    expect(docLines("Put.", "Step 1", "kotlin")).toEqual(docLines("Put.", "Step 1", "typescript"));
   });
 });
 

@@ -1,0 +1,112 @@
+/* A name of the shape of the code as documentation: description in prose, tags, then the declaration. */
+.code-body {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.35rem 0;
+}
+.code-main {
+  container-type: inline-size;
+}
+.code-name + .code-name {
+  margin-top: 1.6rem;
+}
+.code-heading {
+  margin: 0;
+  font-size: 1rem;
+}
+.code-heading code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.code-doc {
+  margin: 0;
+  max-width: 70ch;
+}
+.code-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+}
+.code-tag {
+  text-decoration: none;
+}
+a.code-tag:hover {
+  text-decoration: underline;
+}
+.code-tag[data-kind="stored"] {
+  color: var(--tone-question);
+}
+.code-tag[data-kind="state"] {
+  margin-left: 0.4rem;
+}
+.code-refs {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.code-decl {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.code-decl > .code-block {
+  padding: 0;
+  overflow-x: visible;
+}
+.code-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+  gap: 0.15rem 1.2rem;
+  margin: 0;
+  padding: 0 0 0 1.5ch;
+  list-style: none;
+}
+.code-field {
+  display: contents;
+}
+.code-field-code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-field-text {
+  min-width: 0;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.code-field[data-state="removed"] .code-field-code {
+  text-decoration: line-through;
+}
+.code-words {
+  font-family: var(--font-body);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.code-unfinished {
+  color: var(--tone-flag);
+}
+.code-nofields {
+  margin: 0;
+  padding-left: 1.5ch;
+  font-size: var(--text-small);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.code-type[data-nothing] {
+  color: var(--tone-flag);
+  text-decoration: underline dashed;
+  cursor: help;
+}
+@container (max-width: 34rem) {
+  .code-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .code-field-text {
+    padding: 0 0 0.3rem 1.5ch;
+  }
+}
