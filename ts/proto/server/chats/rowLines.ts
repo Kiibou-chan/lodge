@@ -3,7 +3,7 @@ import type { RowLine } from "../../shared/planCalls.ts";
 import type { Plan } from "../../shared/plans.ts";
 
 const SHAPE =
-  '"lines" names the lines of the plan\'s contract the row works on, each with "line", its place in the contract from 1, and where the row does only a part of the line "part", a few words that name which part';
+  '"lines" names the lines of the plan\'s contract the step works on. Give each "line", its place in the contract from 1. Where the step does only a piece of the line, give "part" too, a few words that name which piece';
 
 // The lines a row names, or a refusal: each a line of the plan's contract, named once.
 export function rowLinesIn(plan: Plan, value: unknown): readonly RowLine[] {
@@ -24,7 +24,7 @@ export function rowLinesIn(plan: Plan, value: unknown): readonly RowLine[] {
   const twice = lines.find((each, at) => lines.findIndex((o) => o.line === each.line) !== at);
   if (twice)
     throw new Error(
-      `line ${twice.line} is named twice: name each line once, with "part" where the row does only a part of it`,
+      `line ${twice.line} is named twice: name each line once, with "part" where the step does only a piece of it`,
     );
   return lines;
 }

@@ -55,7 +55,7 @@ export function roadmapTooEarly(log: ChatLog, roadmap: string = FEATURES): strin
       !contracts.get(part.id)?.lines.length,
   );
   if (apart.length === 0 && bare.length > 0)
-    return `${bare.map((part) => `${part.id} “${part.name}”`).join(", ")} ${bare.length === 1 ? "has" : "have"} no contract: write what each part can do when it is built with contract, "of" the part's ID, each line with the records it comes from; the author reads a part's contract when she plans the part, and the check of the roadmap reads them now`;
+    return `${bare.map((part) => `${part.id} “${part.name}”`).join(", ")} ${bare.length === 1 ? "has" : "have"} no contract: write what each part can do when it is built with contract, "of" the part's ID, each line with the records it comes from; the author reads a part's contract when the author plans the part, and the check of the roadmap reads them now`;
   if (apart.length === 0) return null;
   const one = apart.length === 1;
   return `${apart.map((each) => each.id).join(", ")} ${one ? "waits" : "wait"} for a part's plan and ${one ? "belongs" : "belong"} to no part: give each to its part with place, in "points"`;

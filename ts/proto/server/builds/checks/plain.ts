@@ -44,8 +44,8 @@ async function testsRun(
   if (argv === null)
     return answer(
       testCommand === null
-        ? "No test command is known yet. Propose one."
-        : "The project's test command is waiting for approval.",
+        ? "No test command is known yet. Propose one with `tests-with`."
+        : "The project's test command is waiting for the author's approval. Continue with the step; lodge runs the tests once it is approved.",
     );
   const targeted = point.point !== "step";
   const current = testsOf(entries, point.thing);
@@ -56,7 +56,7 @@ async function testsRun(
     ? await testPaths(context.folder, current.length > 0 ? current : (earlier?.files ?? []))
     : [];
   if (files === null || (targeted && files.length === 0))
-    return answer("Name the new test files in the working copy.");
+    return answer("Name the new test files in `files` when you call `checkpoint` again.");
   if (targeted && (argv[0] !== "bun" || argv[1] !== "test"))
     return answer(
       "The approved command cannot check single test files. Use an approved Bun test command that names them.",
@@ -71,11 +71,14 @@ async function testsRun(
     output: String(error),
     evidence: undefined,
   }));
-  if (ran.timedOut) return answer("The tests ran longer than two minutes.");
+  if (ran.timedOut)
+    return answer(
+      "The tests ran longer than two minutes, the limit for one checkpoint. Make them faster or run fewer files.",
+    );
   const evidence = ran.evidence ?? evidenceFrom(ran.output, files);
   if (targeted && !evidence.ranFiles)
     return answer(
-      `Lodge could not confirm that Bun ran the named tests. Check the output and try again:\n${tail(ran.output)}`,
+      `lodge could not confirm that Bun ran the named tests. Check the output and try again:\n${tail(ran.output)}`,
     );
   if (point.point === "tests") {
     if (ran.code === 1 && evidence.failed) return answer();
@@ -84,7 +87,7 @@ async function testsRun(
         `The new tests for “${point.thing ?? "the step"}” already pass before the step is written, so they do not test it yet.`,
       );
     return answer(
-      `Lodge could not tell why the tests failed. Check the output and try again:\n${tail(ran.output)}`,
+      `lodge could not tell why the tests failed. Check the output and try again:\n${tail(ran.output)}`,
     );
   }
   return ran.code === 0 ? answer() : answer(`The tests fail:\n${tail(ran.output)}`);
@@ -112,10 +115,12 @@ function testFirst(context: Context): Checked {
           )
       : [];
     if (!tests && !earlierPoints.some((each) => named(each, "tests", point.thing)))
-      found.push(`“${point.thing ?? ""}” was written with no checkpoint for its tests before it.`);
+      found.push(
+        `“${point.thing ?? ""}” was written with no checkpoint for its tests before it. Call \`checkpoint\` with kind \`tests\` for it first.`,
+      );
     if (early.length > 0)
       found.push(
-        `${quoted([...new Set(early)])} was written before the tests of “${point.thing ?? ""}”.`,
+        `${quoted([...new Set(early)])} was written before the tests of “${point.thing ?? ""}”. Write the tests first, then the code.`,
       );
   }
   if (point.point === "step") {
@@ -129,7 +134,9 @@ function testFirst(context: Context): Checked {
       .flatMap((file) => file.things)
       .filter((name) => !skipped.has(name) && !done.has(plainName(name)));
     if (missing.length > 0)
-      found.push(`No checkpoint says that ${quoted(missing)} of the shape of the code is written.`);
+      found.push(
+        `No checkpoint says that ${quoted(missing)} of the shape of the code is written. Call \`checkpoint\` with kind \`thing\` for each.`,
+      );
   }
   return {
     check: "test-first",
@@ -156,11 +163,13 @@ function inShape(context: Context): Checked {
     check: "in-shape",
     read: `${files.length} written files against the shape of the code`,
     found: [
-      ...escaped.map((path) => said(`This write reaches outside the folder: ${path}`)),
+      ...escaped.map((path) =>
+        said(`This write reaches outside the folder: ${path}. Write inside the folder.`),
+      ),
       ...(outside.length > 0
         ? [
             said(
-              `${quoted(outside)} is in no file of the shape of the code and in no thing of the builder's own.`,
+              `${quoted(outside)} is in no file of the shape of the code and in no thing of your own. Name it as your own thing at the checkpoint with \`own\`, or move the code into a file of the shape.`,
             ),
           ]
         : []),
@@ -174,10 +183,15 @@ async function size(context: Context): Promise<Checked> {
     files.map(async (path) => {
       const file = await readWorktreeFile(context.folder, path);
       if (file === null) return [];
-      if (file.truncated) return [said(`“${path}” is too large to count its lines.`)];
+      if (file.truncated)
+        return [said(`“${path}” is too large to count its lines. Split it into smaller files.`)];
       const lines = file.text.split("\n").length;
       return lines > SIZE_LIMIT
-        ? [said(`“${path}” has ${lines} lines, over the limit of ${SIZE_LIMIT}.`)]
+        ? [
+            said(
+              `“${path}” has ${lines} lines, over the limit of ${SIZE_LIMIT} lines for one file. Split it.`,
+            ),
+          ]
         : [];
     }),
   );
@@ -195,7 +209,11 @@ function earlierTestFiles(context: Context): Checked {
     read: `${context.earlierTests.length} test files of earlier steps`,
     found:
       changed.length > 0
-        ? [said(`${quoted(changed)} belongs to an earlier step and was changed.`)]
+        ? [
+            said(
+              `${quoted(changed)} belongs to an earlier step and was changed. Undo the change; tests of earlier steps stay as they were.`,
+            ),
+          ]
         : [],
   };
 }
@@ -233,10 +251,12 @@ function insideFolder(context: Context): Checked {
     read: `${commands.length} commands of the builder`,
     found: [
       ...out.map((command) =>
-        said(`This command reaches outside the folder: ${command.split("\n")[0]}`),
+        said(
+          `This command reaches outside the folder: ${command.split("\n")[0]}. Run it inside the folder.`,
+        ),
       ),
       ...escapedWrites(context).map((path) =>
-        said(`This write reaches outside the folder: ${path}`),
+        said(`This write reaches outside the folder: ${path}. Write inside the folder.`),
       ),
     ],
   };
@@ -261,15 +281,15 @@ function resultRan(context: Context): Checked {
   if (shows.kind === "look")
     return found(
       (shows.steps ?? []).length === 0
-        ? "The result says to look, and gives no steps to follow."
+        ? "The result says the author should look, and gives no instructions for the author. Add them with `result`."
         : null,
     );
   const wanted = shows.kind === "tests" ? testCommand : (shows.command ?? null);
-  if (wanted === null) return found("The result names no command to run.");
+  if (wanted === null) return found("The result names no command to run. Name one in `result`.");
   return found(
     commands.some((command) => command.includes(wanted.trim()))
       ? null
-      : `The result says “${wanted}” shows the step, and the builder never ran it.`,
+      : `The result says “${wanted}” shows the step, and you never ran it. Run it.`,
   );
 }
 

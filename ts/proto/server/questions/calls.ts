@@ -42,7 +42,7 @@ export function questionCall(log: ChatLog, body: Body): unknown {
     );
   if (list.stage === "sorting")
     throw new Error(
-      "your list is complete and waits for the author: end your turn, and she confirms it",
+      "your list is complete and waits for the author: end your turn, and the author confirms it",
     );
   if (tool === "questions-ready")
     return { id: log.put({ ...session, tool: "questions-ready", of: plan.of }).id };

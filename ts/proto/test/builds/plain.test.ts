@@ -110,3 +110,19 @@ test("uses earlier test files for a thing checkpoint without current test files"
     );
     expect(checks.find((check) => check.check === "tests-run")?.found).toEqual([]);
   }));
+
+test("a finding that has no test command, or a write outside the folder, says what to do", async () => {
+  const context = checkpoint("/seed-shelf", ["sort.test.ts"]);
+  const none = await plainChecks({ ...context, testCommand: null });
+  expect(none.find((check) => check.check === "tests-run")?.found[0]?.text).toContain(
+    "`tests-with`",
+  );
+  const step = checkpoint("/seed-shelf", [], "step");
+  const outside = await plainChecks({
+    ...step,
+    entries: [...step.entries, { at, kind: "write", path: "/neighbour/sort.ts" }],
+  });
+  expect(outside.find((check) => check.check === "in-shape")?.found[0]?.text).toContain(
+    "Write inside the folder.",
+  );
+});

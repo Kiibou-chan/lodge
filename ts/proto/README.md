@@ -1587,12 +1587,33 @@ Replaces the Data view, the Paths view, and the file list under the views of the
 - **Not seen**: no server was started for this round, so the page was not looked at in a browser: the layout at 1280 and 1500 px, the gutter bars, the tabs, scrolling to a linked name, and the settings section are unseen.
 - **Not done**: the "Waiting for approval" box of the plan page (`WaitGo.tsx`) and `checkFound.ts` in the plan page's folder, which other branches own; the Map's two seconds of "Drawing the map…" on first open; a failure line that says what to do next (the page's `Failure` joins the line with the server's message, so a next step cannot end it); a check that compares built code with the signatures; `written` is not checked against the neutral signature; a class is projected only as a constructor; a type of another plan's shape links nowhere (it says which shape it is from); the kinds of a name (function, class, table) are no longer drawn as icons.
 
+## Instruction texts judged against rules: what is there
+
+Every text a model reads as instructions in the prototype is judged against devflow's `agent-text.md`, by a judge that reads devflow's `agent-text-judge.md`; `AGENT-TEXT.md` names the texts and this project's own words.
+
+### What is built
+
+- **The rules**: 19 rules for instruction files, agent definitions, briefs, prompts, notes, tool and parameter descriptions, and tool answers, drawn from Anthropic's, OpenAI's, Google's, and Meta's published guidance and the author's standing rules, so they hold for other providers' models too (devflow `agent-text-sources.md`).
+- **The instruction files**: the project's chat now holds the contract section and the calls it is told to use, since it reads only `SESSION-CHAT.md`; the plan-only calls sit in `SESSION-PLAN.md`; "approve" and "step" throughout; reasons and actions for each rule; long sentences as lists.
+- **The texts in code**: tool and parameter descriptions say what a tool returns and when to use it; the coordinator's refusals say what it can do (`server/builds/refusals.ts`); the asked model knows it has no tools (`asking.ts`); a cut report in a builder's brief is marked (`server/builds/cut.ts`); notes call the author "the author".
+
+### What was checked
+
+- The rules were judged against themselves twice and revised; six judges then read every instruction text (about 240 findings); two builders fixed them; each half was rechecked (0 Blocking, 0 Important after its last round); the gate holds 494 tests.
+
+### Not built, and open
+
+- The agent definitions in `.claude/agents/` have findings ("her rulings" with no name, the same block in five files, no fallback without a report path); they belong on `main`, not this branch.
+- `server/chats/checkers.ts`, `server/sessionTexts.ts`, and the type lists of the `shape` tool were not judged.
+- What the session in the author's seat may decide (SEAT-1), and the reasons for the numbers in the instructions (two to four ways, 100 and 250 words, four matters, three to seven steps), wait for the author.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-05 16:29 to 16:41, on instruction texts: "Can you also run a text judge over all text that is used as instructions to a subagent. First write a set of rules for such text. Then run them on itself and then on the texts.", "after judging the rules against themselves revise them based on that.", "don't only take anthropics guidance into account, as lodge may also run other providers models", and "can you put that into dev tools? the text for agent rules and judge? I imagine that being useful elsewhere too." The rules and the judge went to devflow.
 - 2026-12-05 15:01, "is visual mocking already implemented in any way? How is that integrated into planning?" Only as a mark on a part and a first step of its plan that a builder writes as files; the page does not show a mock, and since building is apart from planning, that step now sits in the build, while lodge's default workflow puts the mock before the plan (s-0tn1e8).
 - 2026-12-05 14:56 to 14:59, on the shape of the code: "could it make sense to display this in a more code like manner? with \"files\" in tabs and functions and datastructures as stubs with comments on them as \"documentation\"?", then "A" for signatures only for names another step or part uses (SHAPECODE-2), "Maybe this should be saved in a \"neutral\" description that can simply be projected in whatever form is wanted?", and "A" for a neutral core with per-project projection rules and a written signature where it falls short (SHAPECODE-3). Recorded as d-sbner1 (entry s-5g5ak3); not built yet.
 - 2026-12-05 14:20 and 14:52, asking for a review of the plan page and of the shape of the code page "for usability and how well everything can be read". Found, among others: the approval about 2,600 px down the plan page, the step map running off its right edge, no approval on the shape page, and the same structures shown twice there. At 14:35, on when to fix them (PLANUX-1): "A: after the merge". Not fixed yet.

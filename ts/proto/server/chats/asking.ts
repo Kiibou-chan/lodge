@@ -3,8 +3,15 @@ import type { Ran } from "../../shared/sessions.ts";
 import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
 
 export const CHECK_MODEL = "sonnet";
-const ROLE =
-  "You check one thing about a software project. You answer exactly in the format asked for.";
+// What the model reads before each question: its role, what it may touch, and what to do where
+// it cannot answer. The callers' prompts give the form of the answer.
+export const ROLE = [
+  "You check one thing about a software project.",
+  "You have no tools and cannot read files, so everything you need is in the question.",
+  "Answer exactly in the form the question asks for.",
+  "If you cannot answer in that form, reply with one plain sentence that says what is missing, for example what the question lacks.",
+  "Do not guess an answer.",
+].join(" ");
 
 // Puts one question to a model and answers with its text.
 export type Ask = (prompt: string) => Promise<string>;

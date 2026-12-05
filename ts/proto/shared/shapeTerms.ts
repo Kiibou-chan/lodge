@@ -36,7 +36,7 @@ const PRIMITIVES: Readonly<Record<string, Term>> = {
   boolean: { is: "flag" },
 };
 const GRAMMAR =
-  "write a type as text, number, yes or no, date, the name of a data thing, list of Seed, map of text to Seed, id of Seed, or any of these followed by “, or none”";
+  "write a type as one of: text, number, yes or no, date, the name of a data thing, list of Seed, map of text to Seed, id of Seed. Any of these may be followed by “, or none”";
 
 const refuse = (refused: string): Parsed => ({ refused });
 const isName = (text: string) => NAME.test(text) && !RESERVED.has(text);

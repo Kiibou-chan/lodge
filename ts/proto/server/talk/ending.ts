@@ -33,6 +33,11 @@ export const talkEnding =
     return [
       "Not done yet. A read of the talk against the records and the other parts found matters it did not ask:",
       ...findings.map((each) => `- ${each}`),
-      "Take each up: lay it out with talk-say, settle it with what it rests on, ask the author, or set it aside with talk-later where it belongs to a later task. Where a finding is wrong, say why in your next talk-say. Then send talk-done again.",
+      "Take each up in one of four ways.",
+      "- State it with talk-say.",
+      "- Settle it with what it rests on.",
+      "- Ask the author.",
+      "- Set it aside with talk-later, where it belongs to a later task.",
+      "Where a finding is wrong, say why in your next talk-say. Then send talk-done again.",
     ].join("\n");
   };

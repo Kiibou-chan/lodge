@@ -28,10 +28,9 @@ function standing(step: BuildStep): string {
         ? null
         : "you have its question";
   const waits = step.look ? "waits for the author's look" : null;
-  const more = [holder, waits, step.waitsFor === null ? null : `for ${step.waitsFor}`]
-    .filter((each) => each !== null)
-    .join(", ");
-  return `- ${step.id}: ${step.name}, ${step.state === "asks" ? "asks" : step.state}${more === "" ? "" : `, ${more}`}`;
+  const state = step.waitsFor === null ? step.state : `waits for ${step.waitsFor}`;
+  const more = [holder, waits].filter((each) => each !== null).join(", ");
+  return `- ${step.id}: ${step.name}, ${state}${more === "" ? "" : `, ${more}`}`;
 }
 
 // The note of a turn of the build chat; empty where the plan has no build.
@@ -58,11 +57,11 @@ export function buildNote(log: ChatLog): string {
   ].join("\n");
 }
 
-// What the turn is told of whether the author lets the build run without her.
+// What the turn is told of whether the author lets the build run without them.
 export const withoutNote = (without: boolean) =>
   without
-    ? "\n\nThis build runs without the author. Answer the builders' questions yourself and accept the steps that wait for a look. Record each answer with `add` as your own decision, for her to confirm later. Do not ask her."
-    : "\n\nThis build does not run without the author. She looks at every step that waits for a look, and you ask her with `talk-ask` what you cannot answer.";
+    ? "\n\nThis build runs without the author. Answer the builders' questions yourself and accept the steps that wait for the author's look. Record each answer with `add` as your own decision, for the author to confirm later. Do not ask the author, because the author is not reading this build: take the way you would have marked as assumed."
+    : "\n\nThis build does not run without the author. The author looks at every step that waits for a look. Ask the author with `talk-ask` what you cannot answer.";
 
 // Whether what happened in a build chat since the place `upTo` starts a turn of its coordinator.
 export const wakesTurn = (log: ChatLog, upTo: number) =>

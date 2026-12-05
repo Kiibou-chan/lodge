@@ -80,7 +80,7 @@ export function sessionCalls(deps: Deps) {
     // since it leaves the answer out otherwise.
     if (id === undefined && names && known.length > 0)
       throw new Error(
-        `give "preference": the ID of the working preference that made this call different from what you would have done without it (${known.join(", ")}), or null where none did`,
+        `give "preference": the ID of the working preference that changed this call (${known.join(", ")}), or null where none did`,
       );
     if (id == null) return undefined;
     const found = inForce(log).find((each) => each.id === id);

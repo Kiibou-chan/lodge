@@ -43,8 +43,8 @@ const planOfProposal = (log: ChatLog, proposal: Proposal) => {
   return { planning, plan: planOn(planning.plans, proposal.value) };
 };
 
-// Whether the session gives the go for what it proposed here itself: the author did not choose
-// to wait at this level, and none of the three cases holds in which it always waits for her.
+// Whether the session approves what it proposed here itself: the author did not choose to wait
+// at this level, and none of the three cases holds in which it always waits for the author.
 export function sessionGives(log: ChatLog, proposal: Proposal): boolean {
   if (!GATED.includes(proposal.operation) || proposal.must !== undefined) return false;
   const { planning, plan } = planOfProposal(log, proposal);
@@ -56,14 +56,14 @@ const heldWords = (held: readonly Hold[]) =>
   held.map((hold) => `${NEEDED[hold.of]} “${hold.name}” (${hold.on})`).join(", ");
 const nextWords = (task: RunTask | null) => {
   if (task === null)
-    return "The contract, the plan, and the shape of the code here have their go. End your turn after your reply.";
+    return "The contract, the plan, and the shape of the code here are approved. End your turn after your reply.";
   const thing = `“${task.name}” (${task.of})`;
   if (task.state === "held")
-    return `The ${NAMES[task.level]} of ${thing} waits for something it needs that is not there yet: ${heldWords(task.held)}. End your turn after your reply; this chat goes on by itself once that is there.`;
+    return `The ${NAMES[task.level]} of ${thing} waits for something it needs that is not there yet: ${heldWords(task.held)}. End your turn after your reply, because nothing can be planned until that is there. This chat continues by itself once it is.`;
   if (task.level === "contract")
     return `Next is the contract of ${thing}: read it against the records, tighten it with contract where it is rough, ask what only the author can settle, and propose it.`;
   if (task.level === "plan")
-    return `Next is the plan of ${thing}: name its rows with step, "of": "${task.of}", each with the contract lines it works on and what it needs of other rows and parts, write the contract of each subpart, and propose the plan.`;
+    return `Next is the plan of ${thing}. Name its steps with step, "of": "${task.of}". Give each step the contract lines it works on and what it needs of other steps and parts. Write the contract of each subpart, then propose the plan.`;
   return `Next is the shape of the code for ${thing}: write it with shape and propose it.`;
 };
 
@@ -90,7 +90,7 @@ function nextIn(log: ChatLog, task: RunTask | null): string {
 }
 
 // What the session is told once it has proposed a contract, a plan, or a shape of the code.
-// `given` says whether the go was its own.
+// `given` says whether the approval was its own.
 export function afterProposal(log: ChatLog, proposal: Proposal, given: boolean): string {
   const { planning, plan } = planOfProposal(log, proposal);
   const run = plan ? runOf(planning, plan.of) : null;
@@ -98,22 +98,22 @@ export function afterProposal(log: ChatLog, proposal: Proposal, given: boolean):
   if (!given) {
     const why =
       proposal.must === "change"
-        ? "it changes something she accepted"
+        ? "it changes something the author approved"
         : proposal.must === "problem"
           ? "the check still finds something that you did not fix"
           : plan && askedIn(log, plan).length > 0 && !run?.waits.includes("contract")
             ? "points are asked here and not settled; propose the contract again once they are"
-            : `she chose to look at each ${name} of this part`;
-    return `The ${name} waits for the author: ${why}. End your turn after your reply, and plan nothing further in it.`;
+            : `the author chose to look at each ${name} of this part`;
+    return `The ${name} waits for the author: ${why}. End your turn after your reply, because what comes next depends on the author's answer. Plan nothing further in it.`;
   }
   const subparts = proposal.operation === "plan" && plan?.steps.some((step) => step.sub);
   return [
-    `You gave the go for this ${name} yourself: the author does not look at each ${name} of this part. Note each decision in it that she could have made differently with decide, if you have not.`,
+    `You approved this ${name} yourself: the author does not look at each ${name} of this part. Note each decision in it that the author could have made differently with decide, if you have not.`,
     subparts
       ? "Each subpart is planned in a chat of its own by a session of its own, which starts by itself: plan nothing of a subpart here."
       : "",
     run?.paused && run.next !== null
-      ? "The author paused this part's planning after the task that ran: end your turn after your reply, and start nothing further."
+      ? "The author paused this part's planning after the task that ran. End your turn after your reply, and start nothing further."
       : nextIn(log, run?.next ?? null),
   ]
     .filter(Boolean)
@@ -121,8 +121,9 @@ export function afterProposal(log: ChatLog, proposal: Proposal, given: boolean):
 }
 
 const STANDS = {
-  done: (task: RunTask) => (task.by === "person" ? "has her go" : "has your go"),
-  waits: () => "proposed, and it waits for her go",
+  done: (task: RunTask) =>
+    task.by === "person" ? "is approved by the author" : "is approved by you",
+  waits: () => "proposed, and it waits for the author's approval",
   doing: () => "to work out now",
   held: (task: RunTask) => `waits for ${heldWords(task.held)}`,
   todo: () => "later",
@@ -138,13 +139,13 @@ function needWords(planning: Planning, { on, of }: Need): readonly string[] {
     `- It needs ${NEEDED[of]} “${name}” (${on}).`,
     ...(contract && contract.lines.length > 0
       ? [
-          `  The contract of “${name}” ${contract.state === "accepted" ? "has its go" : "has no go yet"}:`,
+          `  The contract of “${name}” ${contract.state === "accepted" ? "is approved" : "is not approved yet"}:`,
           ...contract.lines.map((line) => `    - ${line.text}`),
         ]
       : []),
     ...(of !== "contract" && shape && shape.files.length > 0
       ? [
-          `  Its shape of the code ${shape.state === "accepted" ? "has its go" : "has no go yet"}:`,
+          `  Its shape of the code ${shape.state === "accepted" ? "is approved" : "is not approved yet"}:`,
           ...shape.files.flatMap((file) => [
             `    ${file.path} (${file.state})`,
             ...file.things.map((thing) => `      ${thing.name}: ${thing.text}`),
@@ -169,13 +170,15 @@ export function threadNote(log: ChatLog, of: string): string {
   return [
     "",
     `This chat is the planning of “${plan.name}” (${of}), ${above === null ? "a part of the project" : `a subpart of “${above}”`}: ${plan.text}`,
-    `The author waits to be asked at: ${waits || "nothing, so you give each go yourself"}. Whatever she chose, you wait for her with a question only she can settle, with a problem you cannot fix, and with a change to something she accepted.`,
+    `The author waits to be asked at: ${waits || "nothing, so you approve each one yourself"}. Whatever the author chose, you wait for the author in three cases. One is a question only the author can settle. One is a problem you cannot fix. One is a change to something the author approved.`,
     run.paused
-      ? "She paused this part's planning: plan nothing further until she resumes, and answer what she writes."
+      ? "The author paused this part's planning. Plan nothing further until they resume, and answer what they write."
       : run.next?.level === "questions"
         ? questionsNext(plan.name, of, planning.questions(of))
         : nextIn(log, run.next),
-    open.length > 0 ? `Asked now here: ${open.map((point) => point.id).join(", ")}.` : "",
+    open.length > 0
+      ? `Points asked in this chat and not yet settled: ${open.map((point) => point.id).join(", ")}.`
+      : "",
     ...run.tasks.map((task) => `- Its ${NAMES[task.level]}: ${STANDS[task.state](task)}.`),
     plan.contract.lines.length > 0 ? "Its contract as it stands:" : "It has no contract yet.",
     ...plan.contract.lines.map(

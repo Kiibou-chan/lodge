@@ -37,8 +37,8 @@ function sourceIds(log: ChatLog): ReadonlySet<string> {
 const sameAs = (word: string) => word.trim().toLowerCase().replace(/\s+/gu, " ").replace(/s$/u, "");
 const wordOf = (body: Body) => {
   const word = textOf(body, "word");
-  if (word.length < 2) throw new Error("a term's word has two characters or more");
-  if (!/\p{L}/u.test(word)) throw new Error("a term's word has a letter in it");
+  if (word.length < 2) throw new Error('term needs "word" with two characters or more');
+  if (!/\p{L}/u.test(word)) throw new Error('term needs "word" with at least one letter');
   return word;
 };
 
@@ -52,7 +52,10 @@ export function termCall(log: ChatLog, body: Body): unknown {
   const replaces = body["replaces"] == null ? undefined : textOf(body, "replaces");
   const known = sourceIds(log);
   const apart = from.find((id) => !known.has(id));
-  if (apart !== undefined) throw new Error(`no record or entry ${apart} in this chat`);
+  if (apart !== undefined)
+    throw new Error(
+      `"from" names no record or entry ${apart} in this chat: give the IDs of records or entries of this chat`,
+    );
   const current = termsOf(log.events);
   if (replaces !== undefined && !current.some((each) => each.id === replaces))
     throw new Error(

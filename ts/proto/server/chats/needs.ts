@@ -1,11 +1,11 @@
-// What a part or a row needs of others, as a session's call names it.
+// What a part or a step needs of others, as a session's call names it.
 import { NEEDS_OF, type Need, type NeedOf } from "../../shared/planCalls.ts";
 import { planningOf, ringWith } from "../../shared/plans.ts";
 import type { ChatLog } from "./log.ts";
 import { standing } from "./standing.ts";
 
 const HOW =
-  '"needs" is a list, each entry with "on": the ID of what is needed, and "of": "contract" where only what the other promises is needed, "shape" where its shape of the code is needed to work out this one\'s, "built" where it has to be built before this one is built, or "built-first" where this one can only be planned once the other is built';
+  '"needs" is a list. Each entry has "on", the ID of what is needed, and "of", one of four. "contract" is where only what the other promises is needed. "shape" is where its shape of the code is needed to work out this one\'s. "built" is where it has to be built before this one is built. "built-first" is where this one can only be planned once the other is built';
 
 // The needs a call gives to `of`, checked, or a refusal: each names a part, or for a row a part or
 // a row, and nothing ends up needing itself. `of` is null for something the call only now names.
@@ -28,7 +28,7 @@ export function needsIn(
       throw new Error(
         kind === "part"
           ? `${on} is no other part: a part needs something of parts, which are ${[...parts].filter((id) => id !== of).join(", ") || "none"}. ${HOW}`
-          : `${on} is no part and no row of this chat. ${HOW}`,
+          : `${on} is no part and no step of this chat. ${HOW}`,
       );
     if (!NEEDS_OF.includes(each["of"] as NeedOf)) throw new Error(HOW);
     return { on, of: each["of"] as NeedOf };

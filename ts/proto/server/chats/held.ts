@@ -61,7 +61,7 @@ export function waitingRecords(
 }
 
 const line = (each: Waiting) =>
-  `- ${each.record} “${each.title}”: ${each.findings.join(" ") || "its check could not be run."}`;
+  `- ${each.record} “${each.title}”: ${each.findings.join(" ") || "its check could not be run, so the author has to look at the record."}`;
 // What a turn is told at its start about the records that wait; empty where none does.
 export function waitingNote(events: readonly ChatEvent[]): string {
   const waiting = waitingRecords(events);
@@ -73,8 +73,8 @@ export function waitingNote(events: readonly ChatEvent[]): string {
       (each) =>
         `${line(each)} ${
           each.asked === null
-            ? `Not asked yet: open an open-point with "about": "${each.record}" that asks her what the finding names, or replace the record so that it says only what she said.`
-            : `Asked in ${each.asked}: once she has answered, replace the record from her answer, with her answer as the quote.`
+            ? `Not asked yet: open an open-point with "about": "${each.record}" that asks the author what the finding names, or replace the record so that it says only what the author said.`
+            : `Asked in ${each.asked}: once the author has answered, replace the record from their answer, with their answer as the quote.`
         }`,
     ),
   ].join("\n");
@@ -85,8 +85,8 @@ export function unasked(events: readonly ChatEvent[], running: readonly Found[])
   const silent = waitingRecords(events, running).filter((each) => each.asked === null);
   if (silent.length === 0) return null;
   return [
-    "These records wait for the author after a check, and nothing in the chat asks her about them. A record that waits is not in force, and she is not told unless a point asks her.",
+    "These records wait for the author after a check, and nothing in the chat asks the author about them. A record that waits is not in force. The author is not told unless a point asks them.",
     ...silent.map(line),
-    'For each: open an open-point with "about": the record\'s ID that asks her what the finding names, in words she can answer without reading the record; or replace the record so that it says only what she said. Then send say again.',
+    'For each, do one of two things. Open an open-point with "about": the record\'s ID that asks the author what the finding names, in words they can answer without reading the record. Or replace the record so that it says only what the author said. Where you can do neither, tell the author in your reply. Then send say again.',
   ].join("\n");
 }

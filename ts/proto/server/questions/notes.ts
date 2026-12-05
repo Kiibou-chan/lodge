@@ -23,23 +23,23 @@ export function questionsNext(name: string, of: string, list: QuestionList): str
   const thing = `“${name}” (${of})`;
   switch (list.stage) {
     case "listing":
-      return `Next are the detail questions of ${thing}: before the contract, name each question of how it is built that you see with question, "of": "${of}", its "area", "text", the "ways" to answer it each with "why", and "pick", the index of the way you would take. Then send questions-ready, and end your turn after your reply: the author sorts the list and confirms it.`;
+      return `Next are the detail questions of ${thing}. Before the contract, name each question of how it is built that you see with question, "of": "${of}". Give each question its "area", its "text", the "ways" to answer it each with "why", and "pick", the index of the way you would take. Then send questions-ready, and end your turn after your reply, because the author sorts the list and confirms it.`;
     case "sorting":
-      return "The list of detail questions waits for the author to sort and confirm it. End your turn after your reply.";
+      return "The list of detail questions waits for the author to sort and confirm it. End your turn after your reply, because nothing more is asked until they have.";
     case "asking":
-      return "The author's detail questions are asked and wait for her answers. End your turn after your reply.";
+      return "The author's detail questions are asked and wait for their answers. End your turn after your reply, because the contract is proposed once each is answered.";
     default: {
-      const hers = list.questions.filter((each) => each.by === "author" && each.point === null);
+      const theirs = list.questions.filter((each) => each.by === "author" && each.point === null);
       const yours = list.questions.filter(
         (each) => each.by === "session" && each.decision === null,
       );
       return [
         "The author confirmed the list of detail questions.",
-        hers.length > 0
-          ? `Ask each of hers with open-point, "about" the question's ID, its ways as "choices" with the one you would take as "recommended", and end your turn after your reply:\n${listed(hers)}`
+        theirs.length > 0
+          ? `Ask each of the author's with open-point, "about" the question's ID, and its ways as "choices" with the one you would take as "recommended". End your turn after your reply, because the author answers next:\n${listed(theirs)}`
           : "",
         yours.length > 0
-          ? `Decide each of yours with decide, "of": "${of}", "level": "plan", "question" its ID, "text" the way you take, "why", and "dropped" the ways you did not take with why:\n${listed(yours)}`
+          ? `Decide each of yours with decide, "of": "${of}", "level": "plan". Give "question" its ID, "text" the way you take, "why", and "dropped" the ways you did not take with why:\n${listed(yours)}`
           : "",
       ]
         .filter(Boolean)

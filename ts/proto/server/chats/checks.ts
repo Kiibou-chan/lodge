@@ -94,7 +94,7 @@ async function earlierBy(
     .slice(0, EARLIER)
     .map(
       ({ title: named, statement, quote }) =>
-        `${named}: ${statement}${quote ? ` (her words: “${quote.text}”)` : ""}`,
+        `${named}: ${statement}${quote ? ` (the author's words: “${quote.text}”)` : ""}`,
     );
 }
 // What the person wrote since the session's last reply, and what the session made since.
@@ -131,7 +131,23 @@ function told(standing: readonly Standing[]): string {
           : `- ${NAMES[each.of]} ${each.about} “${each.title}”: ${finding.text}`,
       ),
     ),
-    'Fix what you agree with, and leave what you find wrong. A record: replace it so that it says only what her words say, with the quote; a point you open about a record that keeps its finding carries "about": the record\'s ID, so that her answer reaches it; what you added is an open-point with means and no recommendation where a person who uses the project would notice it, and a record of your own without a quote where it only changes how the project is built; where only its reasoning is found wrong, replace it with the same text and a corrected why. A record of your own that a person who uses the project would notice: replace it with a record that keeps only what they would not notice, and open an open-point with means and no recommendation for the rest; where nothing is left, leave the record, since the page shows the finding under it and the author can take it back. An open point: settle-point it with the reason, and open a better one; one that cannot wait is opened again without later, and one that recommends where the author decides is opened again with means and without recommended. An entry that is not read on its own: replace its record with a title and a text that are, and the same quote. An entry that belongs in another one: fold it in with merge, with the entry it belongs in as into. A merged record that says more or less than the entries before: replace it with a text that says what they said. A question of hers: answer it in your reply, or take it up as an open point; where she wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point. Then send say again. What the checks still find then is shown to the author.',
+    "Fix what you agree with, and leave what you find wrong. Handle each kind of finding as follows.",
+    "- A record: replace it so that it says only what the author's words say, with the quote.",
+    '- A point you open about a record that keeps its finding carries "about": the record\'s ID, so that the answer of the author reaches it.',
+    "- What you added where a person who uses the project would notice it: open an open-point with means and no recommendation.",
+    "- What you added where it only changes how the project is built: a record of your own without a quote.",
+    "- A record whose reasoning only is found wrong: replace it with the same text and a corrected why.",
+    "- A record of your own that a person who uses the project would notice: replace it with a record that keeps only what they would not notice.",
+    "- For the rest of that record, open an open-point with means and no recommendation. Where nothing is left, leave the record, since the page shows the finding under it and the author can take it back.",
+    "- An open point: settle it with settle-point and the reason, and open a better one.",
+    "- An open point that cannot wait: open it again without later.",
+    "- An open point that recommends where the author decides: open it again with means and without recommended.",
+    "- An entry that is not read on its own: replace its record with a title and a text that are, and the same quote.",
+    "- An entry that belongs in another one: merge it with merge, giving the entry it belongs in as into.",
+    "- A merged record that says more or less than the entries before: replace it with a text that says what they said.",
+    "- A question of the author's: answer it in your reply, or take it up as an open point.",
+    "- Where the author wanted to discuss something, talk about it in your reply, and call discuss where it is about an open point.",
+    "Then send say again. What the checks still find then is shown to the author.",
   ].join("\n");
 }
 

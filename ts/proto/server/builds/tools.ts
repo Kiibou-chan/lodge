@@ -27,16 +27,20 @@ function tool(
 export const BUILDER_TOOLS: readonly SessionTool[] = [
   tool(
     "checkpoint",
-    "Tells lodge that the tests of one thing are written and fail (tests), that the thing is written (thing), or that the step is done (step). lodge checks, and answers with what it found.",
+    "Tells lodge about one stage of your work: kind `tests` (the tests of one thing are written and fail), `thing` (the thing is written), or `step` (the step is done). lodge checks and answers with what it found.",
     {
       kind: { type: "string", enum: ["tests", "thing", "step"] },
-      files: { ...TEXTS, description: "The files written for it, from the folder." },
+      files: {
+        ...TEXTS,
+        description:
+          "Paths of the files you wrote for it, relative to the root of the working copy.",
+      },
     },
     {
       thing: {
         ...TEXT,
         description:
-          "The name of the thing of the shape of the code; absent at the step's checkpoint.",
+          "The name of the thing, an item of the shape of the code, that this checkpoint is about. Leave it out at the step's checkpoint.",
       },
       own: {
         type: "boolean",
@@ -45,7 +49,7 @@ export const BUILDER_TOOLS: readonly SessionTool[] = [
       tests: {
         type: "array",
         description:
-          "At kind tests: each test you wrote by its name, with the lines of the contract it stands for, counted from 1; none where it stands for what the step builds only.",
+          "At kind `tests`: each test you wrote, by name, with the lines of the contract it covers, counted from 1. Give an empty list for a test that covers only what the step builds.",
         items: {
           type: "object",
           properties: { name: TEXT, lines: { type: "array", items: { type: "integer" } } },
@@ -55,7 +59,8 @@ export const BUILDER_TOOLS: readonly SessionTool[] = [
       },
       answers: {
         type: "array",
-        description: "At the call after findings: what you did about each, or why it stands.",
+        description:
+          "At the call after findings: for each finding, what you did, or why you left it as it is.",
         items: {
           type: "object",
           properties: { finding: TEXT, text: TEXT },
@@ -97,13 +102,17 @@ export const BUILDER_TOOLS: readonly SessionTool[] = [
     },
     unchecked: { ...TEXTS, description: "What nobody has run or checked yet." },
   }),
-  tool("starts-with", "How the project is started, and the address it answers on.", {
-    command: TEXT,
-    address: TEXT,
-  }),
+  tool(
+    "starts-with",
+    "Tells lodge the command that starts the project and the address it answers on.",
+    {
+      command: TEXT,
+      address: TEXT,
+    },
+  ),
   tool(
     "tests-with",
-    "The command that runs the project's tests; lodge adds test files after it to run only those.",
+    "Tells lodge the command that runs the project's tests. lodge adds test files after it to run only those files.",
     { command: TEXT },
   ),
 ];

@@ -69,7 +69,7 @@ export function roundCall(log: ChatLog, body: Body): unknown {
       );
       if (open)
         throw new Error(
-          `the rework “${open.name}” (${open.id}) is not finished: a project has one rework at a time, so name its stages with part and "roadmap": "${open.id}", or change those it has`,
+          `the rework “${open.name}” (${open.id}) is not finished, and a project has one rework at a time. Name its stages with part and "roadmap": "${open.id}", or change the stages it has`,
         );
       const made = log.put({
         kind: "call",
@@ -87,10 +87,10 @@ export function roundCall(log: ChatLog, body: Body): unknown {
     case "part-again": {
       const made = partAgain(log, body, "session", {
         unbuilt: (name) =>
-          `“${name}” is not built: a part is taken up again once all of it is built, and until then its own planning chat takes the change`,
+          `“${name}” is not built. A part is taken up again once all of it is built; until then its own planning chat takes the change`,
         off: (name) =>
-          `“${name}” is set aside, for later or dropped: a part is taken up again only while it is on the roadmap, and the author puts it back`,
-        text: 'part-again needs "text": what the new round is for, in the author\'s words where she gave them',
+          `“${name}” is set aside, for later or dropped. A part is taken up again only while it is on the roadmap, and the author puts it back`,
+        text: 'part-again needs "text": what the new round is for, in the author\'s words where they gave them',
       });
       return { id: made.id };
     }

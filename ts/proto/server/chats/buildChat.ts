@@ -3,6 +3,7 @@
 import { buildingOf, buildOf, buildThread, isBuildThread } from "../../shared/building.ts";
 import { wokenBy } from "../../shared/buildWake.ts";
 import { planningOf } from "../../shared/plans.ts";
+import { forCoordinator } from "../builds/refusals.ts";
 import { type BuildHands, buildCall } from "./buildCalls.ts";
 import { withoutNote } from "./buildNotes.ts";
 import { type ChatLog, threadOf } from "./log.ts";
@@ -15,11 +16,15 @@ interface Builds {
 // What the coordinator does in a project's build, where `without` says whether it runs without the
 // author.
 export const buildHands = (builds: () => Builds, without: BuildHands["without"]): BuildHands => ({
-  build: (project, step) => builds().coordinate(project, step),
-  back: (project, step, text) => builds().back(project, step, text),
-  accept: (project, step, why) => builds().accept(project, step, why),
+  build: (project, step) => told(builds().coordinate(project, step)),
+  back: (project, step, text) => told(builds().back(project, step, text)),
+  accept: (project, step, why) => told(builds().accept(project, step, why)),
   without,
 });
+const told = (done: Promise<void>) =>
+  done.catch((error: unknown) => {
+    throw new Error(forCoordinator(error instanceof Error ? error.message : String(error)));
+  });
 
 // The kind of session a turn of a chat is, and the plan whose settings it reads.
 export const turnKindOf = (thread: string | null) =>

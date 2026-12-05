@@ -11,27 +11,35 @@ const REFS = {
   type: "array",
   items: { type: "string" },
   description:
-    "Other things by name where it is unique in the shape, else path:name; <plan ID>:path:name for a thing of another plan's shape; a name from outside.",
+    "Other things, each by its name where the name is unique in the shape, else as path:name. Use <plan ID>:path:name for a thing of another plan's shape, and the name of an item in `outside` for something outside the code.",
 };
 const NAMED = {
   type: "array",
   items: {
     type: "object",
-    properties: { name: TEXT, text: TEXT },
+    properties: {
+      name: { ...TEXT, description: "The name of the thing outside the code." },
+      text: { ...TEXT, description: "What it is, in a few words." },
+    },
     required: ["name", "text"],
     additionalProperties: false,
   },
 };
 
 export const THING_MORE: Properties = {
-  kind: { type: "string", enum: THING_KINDS },
-  state: { type: "string", enum: THING_STATES },
+  kind: { type: "string", enum: THING_KINDS, description: "What kind of thing it is." },
+  state: {
+    type: "string",
+    enum: THING_STATES,
+    description:
+      "new where this step writes it, changed where it edits an existing one, exists where it is only used.",
+  },
   uses: REFS,
-  takes: { ...REFS, description: "The data things it takes as input, named as in uses." },
-  returns: { ...REFS, description: "The data things it gives back, named as in uses." },
+  takes: { ...REFS, description: "The things of kind data it takes as input, named as in `uses`." },
+  returns: { ...REFS, description: "The things of kind data it gives back, named as in `uses`." },
   fields: {
     type: "array",
-    description: "For a data thing: its fields.",
+    description: "For a thing of kind data: its fields.",
     items: {
       type: "object",
       properties: {
@@ -41,8 +49,12 @@ export const THING_MORE: Properties = {
           description:
             'In plain words: "text", "number", "yes or no", "date", a name such as "Seed", "list of Seed", "map of text to Seed", "id of Seed", each also followed by ", or none". A field type outside this stays as written; a parameter or result type outside it is refused.',
         },
-        text: TEXT,
-        state: { type: "string", enum: FIELD_STATES },
+        text: { ...TEXT, description: "What the field holds, in a few words." },
+        state: {
+          type: "string",
+          enum: FIELD_STATES,
+          description: "How a changed data thing changes this field: new, changed, or removed.",
+        },
       },
       required: ["name", "text"],
       additionalProperties: false,
@@ -93,9 +105,13 @@ export const SHAPE_MORE: Properties = {
       type: "object",
       properties: {
         name: TEXT,
-        how: { type: "string", enum: ENTRY_HOWS },
+        how: { type: "string", enum: ENTRY_HOWS, description: "How the path is started." },
         uses: REFS,
-        lines: { type: "array", items: { type: "integer" } },
+        lines: {
+          type: "array",
+          items: { type: "integer" },
+          description: "The lines of the plan's contract the path serves, counted from 1.",
+        },
       },
       required: ["name", "how", "uses"],
       additionalProperties: false,

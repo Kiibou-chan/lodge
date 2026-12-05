@@ -15,10 +15,10 @@ export function asPlanned(context: Context): Checked {
     read: `${planned.length} names planned for the step against what the build wrote`,
     found: [
       ...untouched.map((name) => ({
-        text: `“${name.name}” in “${name.path}” was planned for this step and not written.`,
+        text: `“${name.name}” in “${name.path}” was planned for this step and not written. Write it, or say in your report why you did not.`,
       })),
       ...against.unplanned.map((name) => ({
-        text: `“${name.name}” was written and not planned; the builder added it as its own.`,
+        text: `“${name.name}” was written and not planned; you added it as your own.`,
       })),
     ],
   };

@@ -3,6 +3,7 @@ import { shapeGraph } from "../../shared/shapeMap.ts";
 import { bareName } from "../../shared/shapeRefs.ts";
 import { signatureBrief } from "../../shared/shapeStub.ts";
 import type { Signature } from "../../shared/shapeTypes.ts";
+import { cut } from "./cut.ts";
 import type { BuildPages } from "./pages.ts";
 
 const REPORT_LENGTH = 1200;
@@ -59,7 +60,7 @@ export async function briefOf(deps: Deps, project: string, plans: readonly Plan[
     "",
     `Step to build: ${step.name}`,
     `What it builds: ${step.text}`,
-    `Done when: ${step.shows}`,
+    `How one sees that it is built: ${step.shows}`,
     "",
     "The shape of the code agreed for this step, which you keep to:",
     ...(writes.length > 0 ? writes : ["- (none)"]),
@@ -74,10 +75,11 @@ export async function briefOf(deps: Deps, project: string, plans: readonly Plan[
     ...(before.length > 0
       ? before.map((each) => {
           const run = reported(each);
-          const text = run && "text" in run ? run.text.slice(0, REPORT_LENGTH) : "";
+          const text = run && "text" in run ? cut(run.text, REPORT_LENGTH) : "";
           return `- ${each.name}: ${text}`;
         })
       : ["- (none)"]),
+    ...(await deps.pages.brief(project)),
     ...(own.length > 0
       ? [
           "",
@@ -85,11 +87,10 @@ export async function briefOf(deps: Deps, project: string, plans: readonly Plan[
           ...own.map((run) =>
             run.kind === "back"
               ? `- ${run.by === "session" ? "The coordinator" : "The author"} wrote: ${run.text}`
-              : `- A builder ${run.kind === "built" ? "reported" : "asked"}: ${"text" in run ? run.text.slice(0, REPORT_LENGTH) : ""}`,
+              : `- An earlier builder of this step ${run.kind === "built" ? "reported" : "asked"}: ${"text" in run ? cut(run.text, REPORT_LENGTH) : ""}`,
           ),
-          "Act on the last words written to you first.",
+          "Where the author and the coordinator both wrote, the later words win. Act on those first.",
         ]
       : []),
-    ...(await deps.pages.brief(project)),
   ].join("\n");
 }

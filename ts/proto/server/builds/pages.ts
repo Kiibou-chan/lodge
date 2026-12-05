@@ -206,8 +206,8 @@ export function buildPages(deps: Deps, runtime = commandRuntime) {
         tests
           ? `The approved test command is: ${tests.join(" ")}`
           : proposed === null
-            ? "No test command has been proposed yet."
-            : `The proposed test command is waiting for approval: ${proposed.command}`,
+            ? "No test command has been proposed yet. Propose one with `tests-with`."
+            : `The proposed test command is waiting for the author's approval: ${proposed.command}. Continue with the step; lodge runs the tests once it is approved.`,
       ];
     },
     // The desk's answer to one of its operations, or undefined for any other.

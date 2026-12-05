@@ -14,7 +14,7 @@ export function suggestsIn(body: Readonly<Record<string, unknown>>): Suggests | 
   if (effort !== undefined && !(EFFORTS as readonly unknown[]).includes(effort))
     throw new Error(`"suggests" takes "effort" as one of ${EFFORTS.join(", ")}`);
   if (typeof why !== "string" || why.trim() === "")
-    throw new Error('"suggests" needs "why": one sentence on why this row needs it');
+    throw new Error('"suggests" needs "why": one sentence on why this step needs it');
   if (model === undefined && effort === undefined)
     throw new Error('"suggests" names a "model", an "effort", or both');
   return {
@@ -24,8 +24,8 @@ export function suggestsIn(body: Readonly<Record<string, unknown>>): Suggests | 
   };
 }
 
-// What a planning session is told about suggesting a model and an effort for its rows.
+// What a planning session is told about suggesting a model and an effort for its steps.
 export const suggestsNote = (use: SuggestionUse) =>
   use === "off"
-    ? '\nThe author does not ask for a model or an effort for rows: give no "suggests".'
-    : `\nWhere a step needs a stronger or a lighter builder than most, give it "suggests" with a "model" (${MODELS.join(", ")}), an "effort" (${EFFORTS.join(", ")}), or both, and "why". ${use === "use" ? "Her go for the plan takes it." : "The author sees it beside the row and decides."}`;
+    ? '\nThe author does not ask for a model or an effort for steps: give no "suggests".'
+    : `\nWhere a step needs a stronger or a lighter builder than most, give it "suggests" with "why". Add a "model" (${MODELS.join(", ")}), an "effort" (${EFFORTS.join(", ")}), or both. ${use === "use" ? "The author's approval of the plan takes it." : "The author sees it beside the step and decides."}`;

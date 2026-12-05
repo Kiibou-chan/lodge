@@ -73,7 +73,8 @@ function talkIn(log: ChatLog, body: Body) {
   const of = planOf(log, body["of"]).of;
   const task = taskIn(body);
   const talk = talkOf(log.events, of, task);
-  if (of !== log.thread) throw new Error("this talk belongs to another planning chat");
+  if (of !== log.thread)
+    throw new Error(`this talk belongs to the planning chat of ${of}: make this call in that chat`);
   if (task === talkNow(log)) return talk;
   const run = runOf(planningOf(log.events), of);
   const earlier = run?.tasks.some((each) => each.level === task && each.state === "done");
@@ -82,11 +83,16 @@ function talkIn(log: ChatLog, body: Body) {
     return talk;
   // An earlier talk can still receive an answer to a question or withdraw a settled thing or question.
   if (!run?.paused && earlier && (body["tool"] === "talk-withdraw" || answering)) return talk;
-  throw new Error("this call requires the current task's talk");
+  throw new Error(
+    `this call is for the talk of the current task, "${talkNow(log) ?? "none"}": set "task" to it`,
+  );
 }
 
 function dispositions(talk: Talk, body: Body) {
-  if (talk.open !== null) throw new Error("the last exchange still needs an answer");
+  if (talk.open !== null)
+    throw new Error(
+      "the last exchange still needs an answer: end your turn after your reply, and the answer arrives with the next one",
+    );
   const left = textsIn(body, "left").map((entry) => entry.trim());
   const missing = talk.toAsk.find((matter, index) => {
     const prefix = `${matter.trim()}: `;
@@ -134,7 +140,7 @@ export function talkCall(log: ChatLog, body: Body): unknown {
         const words = herWords(log.events, talk.of, talk.task, answers, by);
         if (words === null || !quotesHer(words, textIn(body, "source")))
           throw new Error(
-            `question ${answers} is the author's: settle it with "answers" only with "answeredBy", the ID of their answer to it or of a message of theirs after it, and "source" quoting that entry's words (at least 12 characters, or all of it where shorter); until then it stays open on its assumed answer`,
+            `question ${answers} is the author's. Settle it with "answers" only together with "answeredBy" and "source". "answeredBy" is the ID of their answer to it, or of a message of theirs after it. "source" quotes that entry's words, at least 12 characters or all of it where shorter, so that the author's words are checked. Until then the question stays open on its assumed answer`,
           );
       }
       const insteadOf = optional(body, "insteadOf");
@@ -193,7 +199,9 @@ export function talkCall(log: ChatLog, body: Body): unknown {
       return { id: log.put({ ...own, tool, ...(left.length > 0 ? { left } : {}) }).id };
     }
     default:
-      throw new Error(`no tool "${tool}"`);
+      throw new Error(
+        `no tool "${tool}" in a talk: use talk-areas, talk-settle, talk-ask, talk-later, talk-withdraw, talk-say, or talk-done`,
+      );
   }
 }
 
@@ -208,7 +216,7 @@ export function talkTooEarly(log: ChatLog, of: string, task: TalkTask): string |
       : plan?.[task].state === "accepted" || plan?.[task].state === "proposed";
   return before
     ? null
-    : `the talk before the ${TALK_NAMES[task]} is not done: lay out what is open with talk-say, and send talk-done, "task": "${task}", once nothing is left to ask`;
+    : `the talk before the ${TALK_NAMES[task]} is not done. State what is open with talk-say. Once nothing is left to ask, send talk-done with "task": "${task}"`;
 }
 
 // The author's moves on a plan's talks: who sits in her seat, and an unconfirmed list of detail

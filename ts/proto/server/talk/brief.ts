@@ -60,7 +60,7 @@ export async function talkBrief(
     ...(plan.steps.length > 0
       ? plan.steps.map(
           (step, at) =>
-            `- row ${at + 1} “${step.name}” (${step.sub ? "subpart" : "step"}): ${step.text}${step.sub ? "" : ` Shows it is built: ${step.shows}`}`,
+            `- ${at + 1}. “${step.name}” (${step.sub ? "subpart" : "step"}): ${step.text}${step.sub ? "" : ` How one sees that it is built: ${step.shows}`}`,
         )
       : ["(none yet)"]),
     "",

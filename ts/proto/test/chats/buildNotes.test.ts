@@ -24,7 +24,7 @@ describe("what the coordinator is told at the start of a turn", () => {
     expect(note).toContain("Since your last turn:");
     expect(note).toContain("Sort seeds: the builder asks: Which tray?");
     expect(note).toContain(`${sort}: Sort seeds, asks, you have its question`);
-    expect(note).toContain(`${label}: Label seeds, waits, for Sort seeds`);
+    expect(note).toContain(`${label}: Label seeds, waits for Sort seeds`);
   });
 
   test("a first turn has no events to report, only the steps", () => {

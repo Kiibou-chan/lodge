@@ -31,9 +31,9 @@ ${asked.join("\n") || "(none)"}
 What the framing session laid out and asked in this turn:
 ${said}
 
-Report only what clearly breaks one of the rules 0, 3, 4, 4a, 5, 6, 7, 8, 9, 11, or 12; an answer in this talk counts as something a settled thing rests on.
-${JSON_ONLY}: {"findings": [{"finding": "<one sentence that names the settled thing or the question in double quotes, the rule by its number, and what breaks it>"}]}
-An empty list is a good answer. A finding is one plain sentence in British English.`;
+Report only what clearly breaks one of the rules 0, 3, 4, 4a, 5, 6, 7, 8, 9, 11, or 12. A settled thing may rest on an answer given in this talk.
+${JSON_ONLY}: {"findings": [{"finding": "<one sentence: the settled thing or question in double quotes, the rule number, and what breaks it>"}]}
+An empty list means no rule is broken. A finding is one plain sentence in British English.`;
 
 export const talkCheck =
   (ask: Ask): TalkCheck =>
@@ -60,11 +60,11 @@ The talk before the ${task} says it has nothing left to ask. What it settled, as
 Name each matter of this talk's task under rule 0 that the talk neither settled, nor asked of the author, nor set aside:
 A: something another part of the roadmap needs of this part according to that part's records, which nothing here covers;
 B: something a record of this part says that nothing here covers;
-C: a settled thing that allows less than a record or a line of the contract promises and is not a question for the author (rule 4a);
+C: a settled thing that allows less than a record or a line of the contract promises (rule 4a), where the author need not decide it;
 D: something a builder or the next task would have to guess, and that changes this talk's result.
 Matters that belong to a later task are no finding.
 ${JSON_ONLY}: {"findings": [{"finding": "<one sentence that names the matter and the record or part it comes from>"}]}
-An empty list is a good answer. Report only what you are sure of, at most eight findings, the weightiest first.
+An empty list means nothing is missing. Report only what you are sure of, at most eight findings, the weightiest first.
 A finding is one plain sentence in British English.`;
 
 export const talkMissed =

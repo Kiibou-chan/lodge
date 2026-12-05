@@ -20,7 +20,10 @@ const callsOf = <T extends string>(log: ChatLog, tool: T) =>
 // The part of a chat with this ID, or a refusal.
 export function partOf(log: ChatLog, id: unknown): Part {
   const part = standing(log).parts.find((each) => each.id === id);
-  if (!part) throw new Error(`There is no part ${String(id)} in this project. Reload the page.`);
+  if (!part)
+    throw new Error(
+      `There is no part ${String(id)} in this project. Name a part by an ID that chat-parts lists.`,
+    );
   return part;
 }
 // The records and open points of a chat among these IDs, or a refusal.

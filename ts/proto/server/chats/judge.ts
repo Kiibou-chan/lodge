@@ -21,12 +21,16 @@ interface JudgedPart {
 export type Judge = (project: string, parts: readonly JudgedPart[]) => Promise<Verdict>;
 
 const FRAME = (project: string) =>
-  `The project is called "${project}". Its roadmap lists parts in an order in which they can be planned and built, each on its own in some form. A part is split into smaller steps only when it is planned, and those steps may depend on steps of other parts, so the building may leave this order later. That a part is fully used or seen only once another part exists is nothing wrong.`;
+  `You check one roadmap, and you read only this text.
+The project is called "${project}". Its roadmap lists parts in an order in which they can be planned and built, each on its own in some form.
+A part is split into steps only when it is planned. Those steps may depend on steps of other parts. So the building may leave this order later.
+A part that is fully used or seen only once another part exists is no finding.`;
 const ANSWER = `${JSON_ONLY}: {"findings": [{"part": "<P number>", "finding": "<one sentence>"}]}.
-An empty list means nothing is wrong. Report only what you are sure of, and nothing about wording.
+An empty list means nothing is wrong. Report only what you are sure of, and leave out wording.
 An open question that is left for when its part is planned is meant to wait, and is no finding.
 A record marked as shared with other parts is built by those parts together: each part builds its portion of it, and that is no finding.
-A finding is one plain sentence in British English that names parts by their names in double quotes, never by a P or R number.`;
+A finding is one plain sentence in British English. Name parts by their names in double quotes, never by a P or R number, because the author does not see the numbers.
+Quote the line, record, or open question that shows what is wrong. Mark what you could not check as unchecked.`;
 
 const label = (at: number) => `P${at + 1}`;
 const body = (part: JudgedPart) =>
@@ -61,7 +65,10 @@ B: Does the part's line claim something that none of its records backs and none 
 C: Does the part's line say something about another part, about a record, or about the roadmap, where it should say only what this part is?
 D: Does a line of the part's contract say something that none of its records backs and none of its open questions asks about? Or does a contract line say what another part in the list does, so that it belongs to that part's contract?
 E: Does a record of the part say something the part has to do that no line of its contract covers?
-F: Does the part need another part built before it is planned where that part's contract or shape would do, so that its planning waits for nothing? Or can it only be worked out once another part exists, as when it changes or measures that part's code, and its needs do not say "built before it is planned"?
+F1: Does the part need another part built before it is planned, where that part's contract or shape of the code would do?
+If so, the wait is needless.
+F2: Can the part only be worked out once another part exists, as when it changes or measures that part's code?
+If so, do its needs fail to say "built before it is planned"?
 
 ${ANSWER}`;
 // Asks about the roadmap as a whole: whether a part holds unrelated things. What a part needs of another is

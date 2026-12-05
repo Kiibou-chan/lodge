@@ -85,7 +85,7 @@ const question = (asked: RecordAsked["asked"][number]) =>
       : "",
     asked.recommended === undefined
       ? ""
-      : ` The assistant recommended "${asked.recommended}"${asked.why === undefined ? "" : `, and showed her this reason: ${asked.why}`}`,
+      : ` The assistant recommended "${asked.recommended}"${asked.why === undefined ? "" : `, and showed the author this reason: ${asked.why}`}`,
   ].join("");
 const aboutRecord = (r: RecordAsked) => `${FRAME}
 It wrote the record below and marked it as the author's own words restated, so that it counts as confirmed by the author without asking.
@@ -100,13 +100,13 @@ Title: ${r.title}
 Statement: ${r.text}${r.why === undefined ? "" : `\nReasoning: ${r.why}`}
 
 Questions:
-A: Does the title, the statement, or an entry say something the author wrote nowhere in this conversation, or say it more firmly than she did? What she wrote outside the part the assistant names counts as hers too, and so does what a decision she made before says. A question, a "maybe", an "ideally", or an "or" of hers that the record turns into a settled fact counts. Taking one of the assistant's offered answers word for word is a clear answer, and it says what that offered answer says. "Both" or "all" takes the offered answers it points at. Words of hers after an offered answer add to it.
-${r.why === undefined ? "" : 'B: Does the reasoning only say that the author chose it, without a reason, or pass off a reason the assistant thought of as one the author gave? "No reason was given" is fine, so is a reason the author gave, and so is the reason of a recommendation she took, said as the recommendation.\n'}
+A: Does the title, the statement, or an entry say something the author wrote nowhere in this conversation, or say it more firmly than the author did? What the author wrote outside the part the assistant names counts as the author's too, and so does what a decision the author made before says. A question, a "maybe", an "ideally", or an "or" of the author's that the record turns into a settled fact counts. Taking one of the assistant's offered answers word for word is a clear answer, and it says what that offered answer says. "Both" or "all" takes the offered answers it points at. Words of the author's after an offered answer add to it.
+${r.why === undefined ? "" : 'B: Does the reasoning only say that the author chose it, without a reason, or pass off a reason the assistant thought of as one the author gave? "No reason was given" is fine, so is a reason the author gave, and so is the reason of a recommendation the author took, said as the recommendation.\n'}
 ${TO_AUTHOR}
 ${ANSWER("<the finding>", ', "about": "statement" or "reasoning"')}
 "about" is "reasoning" where only the reasoning is wrong, and "statement" otherwise.`;
 const aboutPoint = (p: PointAsked) => `${FRAME}
-It puts the open point below to the author, who answers by taking ${p.several ? "any of the choices" : "one choice"}, by writing her own words, or both.
+It puts the open point below to the author, who answers by taking ${p.several ? "any of the choices" : "one choice"}, by writing their own words, or both.
 
 The point: ${p.text}
 ${p.choices.length > 0 ? `Choices:\n${list(p.choices.map((each, at) => (p.means[at] === undefined ? each : `${each} (what the assistant says it means: ${p.means[at]})`)))}` : "No choices are offered."}${p.recommended === undefined ? "" : `\nRecommended: ${p.recommended}${p.why === undefined ? "" : `, because: ${p.why}`}`}
@@ -114,7 +114,7 @@ ${p.choices.length > 0 ? `Choices:\n${list(p.choices.map((each, at) => (p.means[
 ${asked(p.preferences)}
 Questions:
 A: Does the point ask more than one thing, so that one answer cannot settle it?
-${p.several || p.choices.length === 0 ? "" : 'B: Can two of the choices be true together, so that taking one is the wrong form of answer? A choice that joins others, such as "Both", shows that they can. Choices that each go one step further than the one before, such as "Also since when", exclude each other.\n'}${
+${p.several || p.choices.length === 0 ? "" : 'B: Can two of the choices be true together, so that taking one is the wrong form of answer? A choice that joins others, such as "Both", shows that they can. Choices that each add one step to the one before, such as "Also since when", exclude each other.\n'}${
   p.later
     ? `C: The assistant leaves this point for later, when one part of the project is planned. The project is done in parts${p.parts.length > 0 ? `: ${p.parts.map((each) => `"${each}"`).join(", ")}` : ""}. Would one of the answers add a part, take one away, or change their order? Then the point cannot wait.\n`
     : ""
@@ -181,9 +181,9 @@ ${r.made.length > 0 ? list(r.made) : "- nothing"}
 
 The assistant's reply: ${r.reply.trim() === "" ? "(none)" : r.reply}
 
-Question: Which questions did the author put to the assistant that nothing above answers: not the reply, not something written down, and not a new question that takes it up? Count only real questions of hers, short asides in brackets included. An answer of hers that ends in a question mark because she is unsure is not a question to the assistant. A wish of hers to discuss or talk something through counts as a question: only a reply that talks about it answers it, and a new question or something written down does not.
+Question: Which questions did the author put to the assistant that nothing above answers: not the reply, not something written down, and not a new question that takes it up? Count only real questions of the author's, short asides in brackets included. An answer of the author's that ends in a question mark because they are unsure is not a question to the assistant. A wish of the author's to discuss or talk something through counts as a question: only a reply that talks about it answers it, and a new question or something written down does not.
 
-${ANSWER("<her question, word for word>")}`;
+${ANSWER("<the author's question, word for word>")}`;
 
 async function verdictOf(ask: Ask, prompt: string): Promise<Verdict> {
   const found = await ask(prompt)

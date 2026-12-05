@@ -13,6 +13,7 @@ import { cleanCopy, commitAll, serialRepository, workingCopy } from "./git.ts";
 import { allowRepository, registerRepository } from "./gitProcess.ts";
 import { merging } from "./merging.ts";
 import { type BuildPages, doingOf } from "./pages.ts";
+import { type By, COMMIT_FAILED, refusals } from "./refusals.ts";
 import { type BuildRun, runBuild } from "./runner.ts";
 
 type Body = Readonly<Record<string, unknown>>;
@@ -46,8 +47,6 @@ interface Running {
   readonly idle: PromiseWithResolvers<void>;
 }
 const person = { kind: "call", by: "person" } as const;
-const COMMIT_FAILED =
-  "Git could not save this step. Resolve the Git error and send the step back. ";
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const builder = { kind: "call", by: "session" } as const;
@@ -77,10 +76,14 @@ export function buildDesk(
   const plans = (project: string) => plansOf(deps.events(project));
   // The rework that holds the building of a part; null where nothing does.
   const heldBy = (project: string, part: string) => planningOf(deps.events(project)).heldBy(part);
-  const stepOf = (project: string, id: unknown, states: readonly Step["state"][]) => {
+  const stepOf = (
+    project: string,
+    id: unknown,
+    states: readonly Step["state"][],
+    by: By = "person",
+  ) => {
     const step = stepsOf(plans(project)).get(String(id));
-    if (!step || !states.includes(step.state))
-      throw new Error("This step has changed since the page was loaded. Reload the page.");
+    if (!step || !states.includes(step.state)) throw new Error(refusals(by).stepChanged);
     return step;
   };
   const changedBuild = () => new Error("This build has changed. Reload the page and try again.");
@@ -111,13 +114,10 @@ export function buildDesk(
     }
     return unsaved.entries().next().value;
   };
-  const requireSaved = (project: string, step: Step, retry: boolean) => {
+  const requireSaved = (project: string, step: Step, retry: boolean, by: By = "person") => {
     const unsaved = unsavedStep(project, step.part);
     if (!unsaved || (retry && unsaved[0] === step.id)) return;
-    const refusal = () =>
-      new Error(
-        "Git could not save the previous step. Resolve the Git error and send that step back before building this part.",
-      );
+    const refusal = () => new Error(refusals(by).previousUnsaved);
     const folder = deps.folder(project);
     if (!work.clean || !folder) throw refusal();
     return work
@@ -129,12 +129,11 @@ export function buildDesk(
         if (unsavedStep(project, step.part)) throw refusal();
       });
   };
-  const requireIdle = (project: string) => {
-    if (pausedForTakeBack.has(project))
-      throw new Error("Work is being taken back. Wait for it to finish, then try again.");
+  const requireIdle = (project: string, by: By = "person") => {
+    if (pausedForTakeBack.has(project)) throw new Error(refusals(by).takenBack);
   };
-  const merge = (project: string, part: string, force = false) => {
-    requireIdle(project);
+  const merge = (project: string, part: string, force = false, by: By = "person") => {
+    requireIdle(project, by);
     const jobs = mergingNow.get(project) ?? new Set<Promise<void>>();
     mergingNow.set(project, jobs);
     const folder = deps.folder(project);
@@ -170,23 +169,21 @@ export function buildDesk(
       now.cancel.signal.removeEventListener("abort", release);
     }
   };
-  const start = async (project: string, step: Step, retry = false) => {
-    requireIdle(project);
+  const start = async (project: string, step: Step, retry = false, by: By = "person") => {
+    requireIdle(project, by);
     refuseHeld(project, step.part);
-    const cleanedCopy = requireSaved(project, step, retry);
+    const cleanedCopy = requireSaved(project, step, retry, by);
     if (cleanedCopy) await cleanedCopy;
     const folder = deps.folder(project);
     if (!deps.live)
       throw new Error(
-        "Builders do not run here: this prototype was started without a real session. Start it with one to build.",
+        by === "session"
+          ? "Builders do not run here: this prototype was started without a real session. Tell the author to start it with one."
+          : "Builders do not run here: this prototype was started without a real session. Start it with one to build.",
       );
-    if (folder === undefined)
-      throw new Error(
-        "This project has no folder to build in. Choose one in Settings, then start again.",
-      );
+    if (folder === undefined) throw new Error(refusals(by).noFolder);
     const key = keyOf(project, step.part);
-    if (running.has(key))
-      throw new Error("A builder is already working on this part. Wait until it has finished.");
+    if (running.has(key)) throw new Error(refusals(by).working);
     const now: Running = {
       part: step.part,
       step: step.id,
@@ -348,24 +345,24 @@ export function buildDesk(
   // Sends a step back to its builder with words, as the author does and as the coordinator does
   // with its answer to the builder's question.
   const sendBack = async (project: string, body: Body, by: "person" | "session") => {
-    const step = stepOf(project, body["step"], ["built", "look", "asks", "ready"]);
-    requireIdle(project);
+    const step = stepOf(project, body["step"], ["built", "look", "asks", "ready"], by);
+    requireIdle(project, by);
     requireRun(step, body["run"]);
     const text = typeof body["text"] === "string" ? body["text"].trim() : "";
     if (text === "") throw new Error("Write what the builder should know, and try again.");
-    const cleanedCopy = requireSaved(project, step, true);
+    const cleanedCopy = requireSaved(project, step, true, by);
     if (cleanedCopy) {
       await cleanedCopy;
-      requireRun(stepOf(project, step.id, ["built", "look", "asks", "ready"]), body["run"]);
+      requireRun(stepOf(project, step.id, ["built", "look", "asks", "ready"], by), body["run"]);
     }
     if (!running.has(keyOf(project, step.part))) refuseHeld(project, step.part);
     const back = { kind: "call", by, tool: "build-back", step: step.id, text } as const;
     const preview = [...deps.events(project), { ...back, id: "", at: "" }];
     if (stepsOf(plansOf(preview)).get(step.id)?.state !== "ready")
-      throw new Error("This step needs fresh approval. Review its plan before sending it back.");
+      throw new Error(refusals(by).needsApproval);
     deps.note(project, back);
     if (!running.has(keyOf(project, step.part)))
-      await start(project, stepOf(project, step.id, ["ready"]), true);
+      await start(project, stepOf(project, step.id, ["ready"], by), true, by);
     return {};
   };
   // Accepts a step that waits for a look: the author's, or the coordinator's where the build runs
@@ -376,14 +373,12 @@ export function buildDesk(
     by: "person" | "session",
     why?: string,
   ) => {
-    const step = stepOf(project, body["step"], ["look"]);
+    const step = stepOf(project, body["step"], ["look"], by);
     const run = requireRun(step, body["run"]);
     if (run !== null && (await deps.pages.waits(project, run)) > 0)
-      throw new Error(
-        `This step is waiting for ${by === "person" ? "your" : "the author's"} answer. Review the build before accepting it.`,
-      );
-    requireRun(stepOf(project, step.id, ["look"]), run);
-    requireIdle(project);
+      throw new Error(refusals(by).waitsForAnswer);
+    requireRun(stepOf(project, step.id, ["look"], by), run);
+    requireIdle(project, by);
     deps.note(project, {
       kind: "call",
       by,
@@ -391,7 +386,7 @@ export function buildDesk(
       step: step.id,
       ...(why === undefined ? {} : { why }),
     });
-    await merge(project, step.part);
+    await merge(project, step.part, false, by);
     return {};
   };
   return {
@@ -443,7 +438,7 @@ export function buildDesk(
     // The coordinator starts a step that is ready: not where the part's planning is paused, and
     // after the builder that ended last has released the part and the merge under way has ended.
     coordinate: async (project: string, id: string) => {
-      const step = stepOf(project, id, ["ready"]);
+      const step = stepOf(project, id, ["ready"], "session");
       if (planningOf(deps.events(project)).paused.has(step.part))
         throw new Error(
           "The planning of this part is paused. Tell the author, who resumes it on the roadmap.",
@@ -452,7 +447,7 @@ export function buildDesk(
       if (current && (current.finishing || current.cancel.signal.aborted))
         await current.idle.promise;
       await Promise.allSettled(mergingNow.get(project) ?? []);
-      await start(project, stepOf(project, id, ["ready"]));
+      await start(project, stepOf(project, id, ["ready"], "session"), false, "session");
     },
     // A step that the list calls building while nothing runs was cut off, as by a restart.
     settle(project: string) {

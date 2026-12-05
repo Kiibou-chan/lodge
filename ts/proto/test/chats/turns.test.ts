@@ -83,8 +83,12 @@ describe("real chat turns", () => {
     await Promise.resolve();
     expect(secret).toBeString();
     expect(turns.credentialRefusal(bed, secret, "say")).toBeNull();
-    expect(turns.credentialRefusal(bed, secret, "step")).toContain("unavailable");
-    expect(turns.credentialRefusal(shelf, secret, "say")).toContain("credential");
+    expect(turns.credentialRefusal(bed, secret, "step")).toContain(
+      "`step` is not a tool of this turn. The tools of this turn are: say.",
+    );
+    expect(turns.credentialRefusal(shelf, secret, "say")).toContain(
+      "Use the credential you were given for this turn with each call.",
+    );
     expect(turns.credentialRefusal({ ...bed, project: "orchard" }, secret, "say")).toContain(
       "credential",
     );

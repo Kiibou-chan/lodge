@@ -63,8 +63,8 @@ export function waitingPartsNote(events: readonly ChatEvent[]): string {
       (each) =>
         `${line(each)} ${
           each.asked === null
-            ? `Not asked yet: fix the part and propose the roadmap again, or open an open-point with "about": "${each.part}" that asks her what the finding names.`
-            : `Asked in ${each.asked}: once she has answered, change the part or its records from her answer and propose the roadmap again; where her answer leaves more to settle, ask her that.`
+            ? `Not asked yet: fix the part and propose the roadmap again, or open an open-point with "about": "${each.part}" that asks the author what the finding names.`
+            : `Asked in ${each.asked}: once the author has answered, change the part or its records from their answer and propose the roadmap again. Where their answer leaves more to settle, ask the author that.`
         }`,
     ),
   ].join("\n");
@@ -75,8 +75,8 @@ export function unaskedParts(events: readonly ChatEvent[]): string | null {
   const silent = waitingParts(events).filter((each) => each.asked === null);
   if (silent.length === 0) return null;
   return [
-    "The roadmap is proposed with these findings on its parts, and nothing in the chat asks the author about them. A finding is either fixed by you or put to her as a question.",
+    "The roadmap is proposed with these findings on its parts, and nothing in the chat asks the author about them. You either fix a finding or put it to the author as a question.",
     ...silent.map(line),
-    'For each: where you see a good fix, change the part or its records and propose the roadmap again; where you do not, or where it is hers to decide, open an open-point with "about": the part\'s ID that asks her what the finding names, in words she can answer without reading the finding. Where you find the finding wrong, ask her all the same, and say in the point what speaks against it. Then send say again.',
+    'For each: where you see a good fix, change the part or its records and propose the roadmap again. Where you see none, or where the author decides, open an open-point with "about": the part\'s ID that asks the author what the finding names, in words they can answer without reading the finding. Where you find the finding wrong, ask the author all the same, and say in the point what speaks against it. Then send say again.',
   ].join("\n");
 }

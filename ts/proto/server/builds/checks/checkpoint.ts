@@ -43,13 +43,13 @@ function toBuilder(round: number, entries: readonly CheckEntry[]): string {
   const hers = all.length - its.length;
   const forHer =
     hers > 0
-      ? `\n${hers === 1 ? "One finding goes" : `${hers} findings go`} to the author; go on.`
+      ? `\n${hers === 1 ? "One finding is" : `${hers} findings are`} left for the author. Continue with the step.`
       : "";
   if (its.length === 0)
-    return `lodge ran ${entries.length} checks and found nothing for you. Go on.${forHer}`;
+    return `lodge ran ${entries.length} checks and found nothing for you. Continue with the step.${forHer}`;
   if (round > 1)
-    return `These still stand and wait for the author; go on with the step:\n${its.map(line).join("\n")}${forHer}`;
-  return `lodge found:\n${its.map(line).join("\n")}\nFix what you agree with. Then call checkpoint again with the same kind and thing, and in "answers" say for each finding by its ID what you did, or why it stands.${forHer}`;
+    return `These findings remain open and wait for the author. Continue with the step:\n${its.map(line).join("\n")}${forHer}`;
+  return `lodge found:\n${its.map(line).join("\n")}\nFix what you agree with. Then call \`checkpoint\` again with the same \`kind\` and \`thing\`. In \`answers\`, give each finding's ID and say what you did, or why the finding does not apply.${forHer}`;
 }
 
 // The ID a finding had at the round before, where it stands again: the same text of the same

@@ -7,7 +7,7 @@ import { talkOf } from "../../shared/talk.ts";
 import { TALK_TASKS } from "../../shared/talkCalls.ts";
 import type { ChatLog } from "./log.ts";
 
-// A later round: what it is for, how its contract, talks, rows, and shape start, and what the
+// A later round: what it is for, how its contract, talks, steps, and shape start, and what the
 // earlier rounds built and settled.
 function roundLines(log: ChatLog, plan: Plan): readonly string[] {
   if (plan.parent !== null || plan.again === null) return [];
@@ -19,14 +19,14 @@ function roundLines(log: ChatLog, plan: Plan): readonly string[] {
   );
   return [
     `This is round ${plan.round} of “${plan.name}”. Its earlier rounds are built, and the author took it up again for this: ${plan.again.text}`,
-    "The round builds on what is there. Its contract starts as the built one: send the whole contract with contract, keep each line it does not change word for word, give a line that changes a built line `was`, the place of that line, and add what is new. A line you keep is not asked again.",
-    "Each talk is only about what changes. What the talks of earlier rounds settled stands as given unless the change touches it; settle such a thing again with talk-settle and its key.",
-    "Name only the rows this round builds. The shape of the code starts as built: send it whole, with what this round adds or changes.",
+    "The round builds on what is there. Its contract starts as the built one. Send the whole contract with contract. Keep each unchanged line word for word. Give each changed line `was` with the place of the built line it replaces, and add the new lines. A line you keep is not asked again, because the author approved it in an earlier round.",
+    "Each talk is only about what changes. What the talks of earlier rounds settled stands as given, unless the change touches it. Settle such a thing again with talk-settle and its key.",
+    "Name only the steps this round builds. The shape of the code starts as built. Send it whole, with what this round adds or changes.",
     ...(built
       ? [
           "The contract as built:",
           ...built.lines.map((line, at) => `  - line ${at + 1}: ${line.text}`),
-          `The rows built before: ${plan.earlier.flatMap((round) => round.steps.map((step) => `${step.id} “${step.name}”`)).join(", ") || "none"}.`,
+          `The steps built before: ${plan.earlier.flatMap((round) => round.steps.map((step) => `${step.id} “${step.name}”`)).join(", ") || "none"}.`,
         ]
       : []),
     ...(settled.length > 0 ? ["What earlier talks settled:", ...settled] : []),
@@ -43,7 +43,7 @@ function reworkLines(log: ChatLog, plan: Plan): readonly string[] {
     const going = planning.heldBy(plan.part);
     return going
       ? [
-          `Building the features is held while the rework “${going.name}” goes on. Plan as usual; nothing of this part is built until the rework is finished.`,
+          `Building the features is held while the rework “${going.name}” is under way. Plan as usual. Nothing of this part is built until the rework is finished.`,
         ]
       : [];
   }
@@ -53,7 +53,7 @@ function reworkLines(log: ChatLog, plan: Plan): readonly string[] {
   ]);
   return [
     `“${plan.name}” is a stage of the rework “${roadmap.name}”: ${roadmap.text}`,
-    "A stage reworks the code as it is and changes nothing a person who uses the project would notice. Its contract says what is better in the code after it, in lines that can be checked.",
+    "A stage reworks the code as it is and changes nothing a person who uses the project would notice. Its contract says what is better in the code after it. Write each line so that it can be checked.",
     'Every contract of the features is its fixed check: each must still hold after this stage. The page shows "All contracts of the features still hold." above the stage\'s lines, so no line of yours says it.',
     ...(checks.length > 0 ? ["The contracts of the features:", ...checks] : []),
   ];
@@ -68,7 +68,7 @@ export function roadmapsNote(log: ChatLog): string {
   if (reworks.length === 0) return "";
   const going = planning.holding;
   const STATES = {
-    draft: "its stages wait for the author's go",
+    draft: "its stages wait for the author's approval",
     going: "under way",
     done: "finished",
   } as const;
@@ -82,7 +82,7 @@ export function roadmapsNote(log: ChatLog): string {
       return `- ${each.id}, the rework “${each.name}”, ${STATES[planning.roadmapState(each.id)]}: ${stages.join(", ") || "no stages yet"}.`;
     }),
     going
-      ? `Building the features is held while “${going.name}” is under way: a feature wish is planned now and built after it.`
+      ? `Building the features is held while “${going.name}” is under way. A feature wish is planned now and built after it.`
       : "",
   ]
     .filter(Boolean)

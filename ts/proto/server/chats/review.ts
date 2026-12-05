@@ -70,9 +70,16 @@ export function sentBack(log: ChatLog, findings: readonly Found[], again = false
     ...findings.map(
       (each) => `- ${each.part ?? ""} "${names.get(each.part ?? "") ?? ""}": ${each.text}`,
     ),
-    "Fix what you agree with, and leave what you find wrong. Where a finding comes from one record that two parts each build a portion of, fix that and not the part's line: put the record into the other part as well with share; replace it with entries, one for each part, only where it says two separate things that read as well apart. Change a part in place with part-edit, part-move, and place; or call withdraw-parts, which takes back every part you named, and name them again. A part's line says only what the part is: a finding is never answered by a sentence in the line about a record, another part, or the check. Then propose the roadmap again.",
+    "Fix what you agree with, and leave what you find wrong.",
+    "Where a finding comes from one record that two parts each build a portion of, fix the record and not the part's line.",
+    "Put the record into the other part as well with share.",
+    "Replace the record with entries, one for each part, only where it says two separate things that read as well apart.",
+    "Change a part in place with part-edit, part-move, and place.",
+    "Or call withdraw-parts, which takes back every part you named, and name them again.",
+    "A part's line says only what the part is. Answer a finding by changing the part or its records, never by a sentence in the line about a record, another part, or the check.",
+    "Then propose the roadmap again.",
     again
-      ? 'This is the last time the proposal comes back: what the check finds after this is shown to the author on the part. For each finding that stays, open an open-point with "about": the part\'s ID that asks her what the finding names, before your reply.'
+      ? 'This is the last time the proposal comes back: what the check finds after this is shown to the author on the part. For each finding that stays, open an open-point with "about": the part\'s ID that asks the author what the finding names, before your reply.'
       : "The proposal comes back once more where the check still finds something.",
   ].join("\n");
 }

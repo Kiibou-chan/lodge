@@ -28,7 +28,9 @@ export function waysIn(body: Body): {
   } = body as { ways?: unknown; assumed?: unknown; would?: unknown };
   if (given === undefined) {
     if (assumed !== undefined)
-      throw new Error('"assumed" names one of the "ways"; this call gives none');
+      throw new Error(
+        '"assumed" names one of the "ways"; this call gives none: give "ways", or leave out "assumed"',
+      );
     return null;
   }
   if (!Array.isArray(given) || given.length < WAYS_MIN || given.length > WAYS_MAX)
@@ -37,7 +39,7 @@ export function waysIn(body: Body): {
     );
   const ways = given.map(wayIn);
   if (new Set(ways.map((way) => way.text)).size !== ways.length)
-    throw new Error('each way of "talk-ask" has its own "text"');
+    throw new Error('give each way of "talk-ask" its own "text"');
   if (
     typeof assumed !== "number" ||
     !Number.isInteger(assumed) ||

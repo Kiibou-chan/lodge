@@ -15,6 +15,7 @@ import type { JudgeAsk } from "./checks/ask.ts";
 import { checkAt } from "./checks/checkpoint.ts";
 import { type Context, checkpointsIn, earlierPointsOf, earlierTestsOf } from "./checks/context.ts";
 import type { CheckSettings } from "./checks/settings.ts";
+import { cut } from "./cut.ts";
 import type { BuildJournal } from "./journal.ts";
 
 type Body = Readonly<Record<string, unknown>>;
@@ -107,9 +108,7 @@ async function contextFor(
     later: plan.steps.slice(at + 1).map((each) => `${each.name}: ${each.text}`),
     earlier: [...stepsOf(plans).values()].flatMap((each) => {
       const report = each.id === id ? undefined : each.runs.findLast((r) => r.kind === "built");
-      return report && "text" in report
-        ? [`${each.name}: ${report.text.slice(0, REPORT_LENGTH)}`]
-        : [];
+      return report && "text" in report ? [`${each.name}: ${cut(report.text, REPORT_LENGTH)}`] : [];
     }),
     records: await Promise.all(step.records.map((record) => deps.statement(project, record))),
     answers: step.runs.flatMap((each) => (each.kind === "back" ? [each.text] : [])),

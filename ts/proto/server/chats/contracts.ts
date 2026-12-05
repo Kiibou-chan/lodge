@@ -34,7 +34,7 @@ function thingOf(log: ChatLog, id: unknown) {
   const row = stepsOf(plans).get(String(id));
   if (row && !row.sub)
     throw new Error(
-      `“${row.name}” is a step: a contract is of a part or of a subpart, and a step says what it builds in its own text`,
+      `“${row.name}” is a step: a contract is of a part or of a subpart. A step says what it builds in its own text`,
     );
   const part = partOf(log, row ? row.part : id);
   return { id: row?.id ?? part.id, name: row?.name ?? part.name, part };
@@ -108,7 +108,7 @@ export function contractCall(log: ChatLog, body: Body): unknown {
         id: made.id,
         ...(before?.state === "accepted"
           ? {
-              note: `the contract of “${thing.name}” had its go: propose it again, and say in your reply which line changed and why`,
+              note: `the contract of “${thing.name}” was approved: propose it again, and say in your reply which line changed and why`,
             }
           : {}),
       };
@@ -161,7 +161,7 @@ export function contractCall(log: ChatLog, body: Body): unknown {
         touches !== undefined &&
         (!Array.isArray(touches) || touches.some((row) => !rows.has(String(row))))
       )
-        throw new Error('"touches" names the rows that depend on the decision, by their IDs');
+        throw new Error('"touches" names the steps that depend on the decision, by their IDs');
       const dropped = waysIn(body, "dropped", "decide");
       const question =
         body["question"] == null ? undefined : decidedQuestion(log, of, body["question"]);
@@ -191,8 +191,8 @@ export function proposeContract(log: ChatLog, body: Body) {
   if (!plan)
     throw new Error(
       thing.id === thing.part.id
-        ? `the author has not started the plan of “${thing.name}”: a part's contract is proposed when she plans the part, and until then it stands as you wrote it`
-        : `the subpart “${thing.name}” has no plan yet: its contract is proposed once the plan it is in has its go`,
+        ? `the author has not started the plan of “${thing.name}”: a part's contract is proposed when the author plans the part, and until then it stands as you wrote it`
+        : `the subpart “${thing.name}” has no plan yet: its contract is proposed once the author has approved the plan it is in`,
     );
   const early = questionsTooEarly(log, plan.of) ?? talkTooEarly(log, plan.of, "contract");
   if (early !== null) throw new Error(early);
@@ -201,7 +201,7 @@ export function proposeContract(log: ChatLog, body: Body) {
     throw new Error(`“${thing.name}” has no contract yet: write it with contract first`);
   if (contract.state === "accepted")
     throw new Error(
-      `the contract of “${thing.name}” has its go already, and nothing in it changed`,
+      `the contract of “${thing.name}” is approved already, and nothing in it changed`,
     );
   if (contract.proposal !== null)
     log.put({ ...call, tool: "retract", proposal: contract.proposal });
@@ -219,11 +219,11 @@ export function proposeContract(log: ChatLog, body: Body) {
 // Why the shape of the code of a plan cannot be proposed yet; null where it can.
 export function shapeTooEarly(plan: Plan): string | null {
   if (plan.proposal !== null || plan.steps.some((step) => step.state === "draft"))
-    return `the plan of “${plan.name}” has rows without a go: the shape of the code is proposed once the plan is accepted`;
+    return `the plan of “${plan.name}” has steps the author has not approved: the shape of the code is proposed once the author has approved the plan`;
   if (plan.shape.files.length === 0)
     return `“${plan.name}” has no shape of the code yet: write it with shape first`;
   if (plan.shape.state === "accepted")
-    return `the shape of the code for “${plan.name}” has its go already, and nothing in it changed`;
+    return `the shape of the code for “${plan.name}” is approved already, and nothing in it changed`;
   const written = new Set(
     plan.shape.files.flatMap((file) => file.things.flatMap((thing) => thing.step ?? [])),
   );

@@ -84,8 +84,18 @@ export function planSentBack(
           ? `- line ${each.line} of the contract, “${lines[each.line - 1]?.text ?? ""}”: ${each.text}`
           : `- ${each.name === undefined ? `the file ${each.path}` : `${each.name} in ${each.path}`}: ${each.text}`,
     ),
-    level === "shape"
-      ? 'Fix what you agree with: write the shape again with shape, giving each thing what it uses, takes, and returns and each entry the contract lines it serves, mark a file that another shape names as "changed", and name in "needs" the shape it comes from, with step-edit or part-edit. Then propose the shape again. What the check still finds then waits for the author, on the thing it is about.'
-      : 'Fix what you agree with, with step-edit, step-drop, and step, naming in "lines" the lines each row works on, and leave what you find wrong. Then propose the plan again. What the check still finds then is a problem you did not fix: the plan waits for the author whatever she chose, and she sees each finding on its row.',
+    ...(level === "shape"
+      ? [
+          "Fix what you agree with.",
+          "Write the shape again with shape. Give each thing what it uses, takes, and returns, and each entry the contract lines it serves.",
+          'Mark a file that another shape names as "changed". Name in "needs" the shape it comes from, with step-edit or part-edit.',
+          "Then propose the shape again. What the check still finds then waits for the author, on the thing it is about.",
+        ]
+      : [
+          "Fix what you agree with, and leave what you find wrong.",
+          'Use step-edit, step-drop, and step, and name in "lines" the lines each step works on.',
+          "Then propose the plan again. What the check still finds then is a problem you did not fix.",
+          "The plan waits for the author whatever the author chose, and the author sees each finding on its step.",
+        ]),
   ].join("\n");
 }

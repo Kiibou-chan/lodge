@@ -8,7 +8,7 @@ const object = (
   required: readonly string[],
 ) => ({ type: "object", properties, required, additionalProperties: false }) as const;
 
-// The roadmap a part is a stage of, or a roadmap proposal asks the go for.
+// The roadmap a part is a stage of, or a roadmap proposal asks the author to approve.
 export const ROADMAP = {
   type: "string",
   description:
@@ -37,7 +37,7 @@ export const ROUND_TOOLS: readonly SessionTool[] = [
   {
     name: "part-again",
     description:
-      "Takes a built part up again: a new round of its contract, plan, shape of the code, and building starts from what is built.",
+      "Takes a built part up again. A new round of its contract, plan, and shape of the code starts, and building starts from what is built. `text` is what the new round is for.",
     inputSchema: object({ part: TEXT, text: TEXT }, ["part", "text"]),
     where: "project",
   },

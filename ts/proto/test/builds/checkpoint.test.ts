@@ -28,6 +28,6 @@ describe("checkpoint rounds", () => {
     expect(result.checks.find((entry) => entry.check === "tests-run")?.found).toMatchObject([
       { id: "f1" },
     ]);
-    expect(result.text).toContain("still stand and wait for the author");
+    expect(result.text).toContain("remain open and wait for the author");
   });
 });

@@ -46,7 +46,7 @@ function stepFor(building: Building, body: Body, states: readonly string[], refu
 }
 
 const WITHOUT_REFUSAL =
-  "This build runs without the author, so you cannot ask her. Take the way you would have assumed, and record it with `add` as your own decision.";
+  "This build runs without the author, so you cannot ask the author. Take the way you would have assumed, and record it with `add` as your own decision.";
 
 // One call of the coordinator; undefined for any other tool.
 export function buildCall(
@@ -104,7 +104,9 @@ export function buildCall(
         );
       if (step.holder === "you")
         return Promise.resolve(
-          refused(`${step.name} was passed to the author, so she answers it. Wait for her answer.`),
+          refused(
+            `${step.name} was passed to the author, who answers it. Do not answer it yourself; the answer arrives in a later turn.`,
+          ),
         );
       const text = textIn(body, "text");
       if (text === "")
@@ -117,7 +119,7 @@ export function buildCall(
       if (!without)
         return Promise.resolve(
           refused(
-            `${named(found)} waits for the author's look, because this build does not run without her. Do not accept it; say in your reply that it waits for her.`,
+            `${named(found)} waits for the author's look, because this build does not run without the author. Do not accept it; say in your reply that it waits for the author.`,
           ),
         );
       const why = textIn(body, "why");
@@ -142,6 +144,10 @@ export function buildCall(
       return Promise.resolve({ passed: found.step.name });
     }
     default:
-      return Promise.resolve(refused(`There is no tool called ${tool} in a build chat.`));
+      return Promise.resolve(
+        refused(
+          `There is no tool called ${tool} in a build chat. Use \`build-steps\`, \`build-step\`, \`build-answer\`, \`build-accept\`, \`build-pass\`, or \`talk-ask\`.`,
+        ),
+      );
   }
 }

@@ -94,7 +94,9 @@ describe("the session records a term", () => {
 
   test("refuses a word of one letter or without a letter", () => {
     const { log } = shelf();
-    expect(() => termCall(log, { ...tray, word: "a" })).toThrow("two characters");
+    expect(() => termCall(log, { ...tray, word: "a" })).toThrow(
+      'term needs "word" with two characters or more',
+    );
     expect(() => termCall(log, { ...tray, word: "--" })).toThrow("letter");
   });
 

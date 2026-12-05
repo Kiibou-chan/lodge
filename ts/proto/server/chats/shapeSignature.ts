@@ -28,7 +28,10 @@ function paramsOf(given: unknown, where: string): readonly Param[] {
   });
   const seen = new Set<string>();
   for (const param of params) {
-    if (seen.has(param.name)) throw new Error(`${where} names the parameter “${param.name}” twice`);
+    if (seen.has(param.name))
+      throw new Error(
+        `${where} names the parameter “${param.name}” twice: give each parameter its own name`,
+      );
     seen.add(param.name);
   }
   return params;

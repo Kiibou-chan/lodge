@@ -70,11 +70,11 @@ export function talkNext(
   const thing = `“${name}” (${of})`;
   const begin = talk.started
     ? talk.open === null
-      ? "Take the last answer in: write down what it settles, go through what it brings up that nothing settles yet and put that on your list, then lay out the next matter with talk-say, or send talk-done once your list is empty."
-      : "What you asked last has no answer yet. End your turn after your reply."
-    : `Begin with the map of areas, talk-areas, "of": "${of}", "task": "${task}", then lay out the first matter with talk-say, with your list of what is still to ask in "toAsk", and end your turn after a one-line reply. Read every record of this part, and with search what the project settled about the parts that rely on this one, before you draw the map.`;
+      ? "Read the author's last answer. Write down what it settles. Check what it raises that nothing settles yet, and add that to your list. Then state the next matter with talk-say, or send talk-done once your list is empty."
+      : "What you asked last has no answer yet. End your turn after your reply, because the answer comes with the next turn."
+    : `Begin with the list of areas, talk-areas, "of": "${of}", "task": "${task}". Then state the first matter with talk-say, with your list of what is still to ask in "toAsk". End your turn after a one-line reply, because the author answers next. Before you draw up the areas, read every record of this part. Also read with search what the project settled about the parts that rely on this one.`;
   return [
-    `Next is the talk before the ${TALK_NAMES[task]} of ${thing}, under the rules of the talk. ${begin}`,
+    `Next is the talk before the ${TALK_NAMES[task]} of ${thing}, under the rules in TALK-RULES.md. ${begin}`,
     ...(talk.toAsk.length > 0
       ? ["Your list of what is still to ask:", ...talk.toAsk.map((each) => `  - ${each}`)]
       : []),

@@ -97,3 +97,43 @@ test("the brief gives each name the step writes its signature, and the signature
   );
   expect(second).toContain("As written in the project's language: fun labelAll()");
 });
+
+test("a report longer than the limit is cut with a mark that says so", async () => {
+  const { log, sort, label } = gardenPlan();
+  const long = "Sorted. ".repeat(300);
+  log.put({ ...session, tool: "build", step: sort });
+  log.put({
+    ...session,
+    tool: "built",
+    step: sort,
+    outcome: "built",
+    text: long,
+    files: [],
+    run: log.events.at(-1)?.id ?? "",
+  });
+  const plans = planningOf(log.events).plans;
+  const step = plans.flatMap((plan) => plan.steps).find((each) => each.id === label);
+  if (!step) throw new Error("no step");
+  const brief = await briefOf(deps, "garden", plans, step);
+  expect(brief).toContain("(cut here: the text is longer)");
+  expect(brief).not.toContain(long);
+});
+
+test("the instruction about the latest words is the last line of the brief", async () => {
+  const { log, sort } = gardenPlan();
+  log.put({ ...session, tool: "build-back", step: sort, text: "The top tray." });
+  const plans = planningOf(log.events).plans;
+  const step = plans.flatMap((plan) => plan.steps).find((each) => each.id === sort);
+  if (!step) throw new Error("no step");
+  const brief = await briefOf(
+    {
+      ...deps,
+      pages: { brief: async () => ["", "The rules for code of this project:", "- Small."] },
+    },
+    "garden",
+    plans,
+    step,
+  );
+  const last = brief.split("\n").at(-1) ?? "";
+  expect(last).toContain("later words win");
+});

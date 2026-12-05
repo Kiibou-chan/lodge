@@ -256,16 +256,18 @@ export function chatTurns(deps: Deps) {
         credential.thread !== log.thread ||
         secret !== credential.secret
       )
-        return "a valid turn credential is required for this chat";
+        return "This call did not carry the credential of your current turn in this chat. Use the credential you were given for this turn with each call.";
       if (typeof tool !== "string" || !credential.tools.has(tool))
-        return "this tool is unavailable in your turn";
+        return `\`${String(tool)}\` is not a tool of this turn. The tools of this turn are: ${[...credential.tools].join(", ")}.`;
       return null;
     },
     // Why a real session may not make a call now, or null where it may: a turn's reply ends it.
     refusal(project: string): string | null {
       if (!deps.runTurn) return null;
-      if (!real.has(project)) return "no turn of yours runs in this chat";
-      if (spoke.has(project)) return "your reply ended this turn; wait for the next one";
+      if (!real.has(project))
+        return "No turn of yours is running in this chat, so this call did nothing. Make no further calls.";
+      if (spoke.has(project))
+        return "Your reply ended this turn, so this call did nothing. Make no further calls; the next turn starts when the author writes.";
       return null;
     },
     replied(project: string) {
