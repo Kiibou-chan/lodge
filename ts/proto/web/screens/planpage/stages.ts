@@ -90,7 +90,7 @@ export function stagesOf(planning: Planning, plan: Plan, working: boolean): read
   return [
     ...questions,
     { ...taskStage("Contract", task("contract"), working, plan.contract), step: "contract" },
-    { ...taskStage("Plan", task("plan"), working), step: "plan" },
+    { ...taskStage("Steps", task("plan"), working), step: "plan" },
     { ...taskStage("Shape of the code", task("shape"), working, plan.shape), step: "shape" },
     building,
   ];

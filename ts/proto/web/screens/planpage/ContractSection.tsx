@@ -1,3 +1,4 @@
+import { Link } from "wouter-preact";
 import { lineMark, linesOf } from "../../../shared/lines.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
@@ -11,6 +12,7 @@ import { LineTrail } from "./LineTrail.tsx";
 import type { Trail } from "./lineTrail.ts";
 import { NeedKind } from "./NeedKind.tsx";
 import { PlanSection } from "./PlanSection.tsx";
+import { rowHref } from "./stageLinks.ts";
 
 interface Props {
   readonly project: string;
@@ -86,9 +88,7 @@ export function ContractSection({
   const draft = contract.state !== "accepted" && planning.questions(plan.of).stage !== "done";
   return (
     <PlanSection id="plan-contract" empty={contract.lines.length === 0}>
-      {contract.lines.length === 0 && (
-        <p class="meta">The session writes the contract first, in the planning chat.</p>
-      )}
+      {contract.lines.length === 0 && <p class="meta">Start the contract in the contract chat.</p>}
       {lines.length > 0 && (
         <ul class="contract-sums" aria-label="The contract in numbers">
           {sums.map((each) => (
@@ -178,13 +178,13 @@ export function ContractSection({
                 <ul class="plan-wired" aria-label={`Rows that work on ${lineMark(line.line)}`}>
                   {line.rows.map((row) => (
                     <li key={`${row.step.id}/${row.part}`}>
-                      <a
-                        href={`#row-${row.step.id}`}
+                      <Link
+                        href={rowHref(project, plan.of, row.step.id)}
                         data-built={row.step.state === "built" ? "" : undefined}
                       >
                         {numbers.get(row.step.id)} {row.step.name}
                         {row.part !== null && ` (only: ${row.part})`}
-                      </a>
+                      </Link>
                     </li>
                   ))}
                 </ul>

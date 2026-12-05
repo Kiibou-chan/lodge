@@ -5,6 +5,7 @@
 import { isPlanStep } from "../../shared/planSteps.ts";
 import { planningOf } from "../../shared/plans.ts";
 import { runOf } from "../../shared/run.ts";
+import { supersededProposals } from "../../shared/superseded.ts";
 import { visible } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Followed } from "../preferences/types.ts";
@@ -369,6 +370,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   ) => {
     const proposal = unanswered(log).find((each) => each.id === id);
     if (!proposal) return {};
+    if (supersededProposals(log.events).has(id))
+      throw new Error("A newer proposal replaced this one. Answer the newer proposal.");
     if (accept) checkRevision(log, proposal);
     if (proposal.operation === "plan") {
       const other = calls(log, "propose").some(

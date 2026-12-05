@@ -61,6 +61,7 @@ const WORDS: Readonly<Record<string, Words>> = {
   "step-drop": makes("Taking back", "Took back", "a step of the plan", "steps of the plan"),
   shape: does("Writing the shape of the code", "Wrote the shape of the code"),
   decide: makes("Noting", "Noted", "a decision", "decisions"),
+  "plan-shape": does("Reading the shape of the code", "Read the shape of the code"),
   "plan-read": does("Noting what it read", "Noted what it read"),
   "withdraw-proposal": does("Taking back a proposal", "Took back a proposal"),
   "suggest-name": does("Suggesting a name", "Suggested a name"),

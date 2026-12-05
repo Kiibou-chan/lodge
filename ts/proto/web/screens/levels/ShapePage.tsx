@@ -1,17 +1,17 @@
 import { useMemo } from "preact/hooks";
-import { Link, Redirect } from "wouter-preact";
+import { Redirect } from "wouter-preact";
 import { planOn } from "../../../shared/plans.ts";
 import { readChat } from "../../api/chat.ts";
-import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { PageWithChat } from "../../parts/PageWithChat.tsx";
-import { planPagePath, shapePagePath } from "../../parts/taskPaths.ts";
+import { shapePagePath } from "../../parts/taskPaths.ts";
 import { usePolled } from "../../parts/useLoad.ts";
 import { usePageTitle } from "../../state/pageTitle.ts";
 import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
 import { CHAT_NAMES, StepChatLinks } from "../planpage/StepChats.tsx";
+import { LoadFailed, NoPlan, NoShape } from "../planpage/StepEmpty.tsx";
 import { gateWords } from "../planpage/words.ts";
 import { shapeProposal } from "../shape/approval.ts";
 import { ShapeApproval } from "../shape/ShapeApproval.tsx";
@@ -43,17 +43,9 @@ export function ShapePage({ project, of }: Props) {
   const plan = whole ? planOn(whole.planning.plans, of) : undefined;
   usePageTitle(plan ? `Shape of the code of “${plan.name}”` : null);
   if (scope && project !== scope) return <Redirect to={shapePagePath(scope, of)} />;
-  if (loaded.error) return <Failure of={loaded} page />;
+  if (loaded.error) return <LoadFailed of={loaded} />;
   if (!whole || !chat || !read) return null;
-  if (!plan || plan.shape.files.length === 0)
-    return (
-      <section class="screen">
-        <p class="empty">
-          This plan has no shape of the code yet. The session writes it once the plan's steps are
-          accepted. <Link href={planPagePath(project, of)}>Open the plan</Link>
-        </p>
-      </section>
-    );
+  if (!plan) return <NoPlan project={project} of={of} plans={whole.planning.plans} />;
   const stands = gateWords(plan.shape);
   const waiting = shapeProposal(whole, of);
   return (
@@ -87,7 +79,11 @@ export function ShapePage({ project, of }: Props) {
           {waiting && (
             <ShapeApproval project={project} proposal={waiting} of={of} onChanged={loaded.reload} />
           )}
-          <ShapeView plan={plan} chat={whole} />
+          {plan.shape.files.length === 0 ? (
+            <NoShape project={project} of={of} />
+          ) : (
+            <ShapeView plan={plan} chat={whole} />
+          )}
         </article>
       </PageWithChat>
     </Memory>

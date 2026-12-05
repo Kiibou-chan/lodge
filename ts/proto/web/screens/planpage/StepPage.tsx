@@ -7,7 +7,6 @@ import { FEATURES } from "../../../shared/roadmapCalls.ts";
 import { termsOf } from "../../../shared/terms.ts";
 import { readChat } from "../../api/chat.ts";
 import { ChatBoxHere } from "../../parts/chat/chatBox.tsx";
-import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { PageWithChat } from "../../parts/PageWithChat.tsx";
 import { planPagePath, stepPagePath } from "../../parts/taskPaths.ts";
@@ -28,6 +27,7 @@ import { trailOf } from "./lineTrail.ts";
 import { PlanChatHeld, PlanChatOutline } from "./PlanChatSides.tsx";
 import { RowsSection } from "./RowsSection.tsx";
 import { CHAT_NAMES, StepChatLinks } from "./StepChats.tsx";
+import { LoadFailed, NoPlan } from "./StepEmpty.tsx";
 import { WaitGo } from "./WaitGo.tsx";
 
 const POLL_MS = 2000;
@@ -68,14 +68,9 @@ export function StepPage({ project, of, step }: Props) {
   usePageTitle(plan ? `${PAGES[step].title} of “${plan.name}”` : null);
   const { building } = useBuilding(project, plan?.state === "building", loaded.reload);
   if (scope && project !== scope) return <Redirect to={stepPagePath(scope, of, step)} />;
-  if (loaded.error) return <Failure of={loaded} page />;
+  if (loaded.error) return <LoadFailed of={loaded} />;
   if (!whole || !chat || !read) return null;
-  if (!plan)
-    return (
-      <section class="screen">
-        <p class="empty">This plan is not started. A part's plan starts from the roadmap.</p>
-      </section>
-    );
+  if (!plan) return <NoPlan project={project} of={of} plans={whole.planning.plans} />;
   const carried = carriedBy(whole, of);
   const asked = whole.points.filter((point) => point.state === "open" && !point.waits).length;
   const waiting = carried?.task.level === step ? carried : null;

@@ -129,4 +129,90 @@ describe("stepsOfEvents", () => {
     const by = stepsOfEvents(log.events, part).of;
     expect(by.has("p")).toBe(false);
   });
+
+  test("a thread of a few thousand events takes under 100 ms", () => {
+    const log = thread();
+    log.approve("contract");
+    const id = log.call({ ...row });
+    for (let at = 0; at < 3000; at++) {
+      log.call({ tool: "step-edit", step: id, text: `Show the seeds, take ${at}.` });
+      if (at % 10 === 0) log.message("person");
+    }
+    log.approve("plan");
+    const started = performance.now();
+    const steps = stepsOfEvents(log.events, part);
+    expect(performance.now() - started).toBeLessThan(100);
+    expect(steps.turn).toBe("shape");
+  });
+
+  test("an answer to a point asked in the contract chat stays in the contract chat after the approval", () => {
+    const log = thread();
+    const asked = log.call({ tool: "open-point", text: "Which colour?" });
+    log.approve("contract");
+    const answered = log.call(
+      { tool: "respond", answers: [{ point: asked, text: "Blue" }] },
+      "person",
+    );
+    const steps = stepsOfEvents(log.events, part);
+    expect(steps.of.get(asked)).toBe("contract");
+    expect(steps.of.get(answered)).toBe("contract");
+    expect(steps.turn).toBe("contract");
+  });
+
+  test("taking back the approval itself returns the plan to the contract", () => {
+    const log = thread();
+    const { answer } = log.approve("contract");
+    const between = log.message("person");
+    log.call({
+      tool: "take-back",
+      what: "message",
+      plan: part,
+      text: "",
+      also: [],
+      events: [answer],
+      branches: [],
+      keep: false,
+    });
+    const after = log.message("person");
+    const steps = stepsOfEvents(log.events, part);
+    expect(steps.of.get(between)).toBe("plan");
+    expect(steps.of.get(answer)).toBe("contract");
+    expect(steps.of.get(after)).toBe("contract");
+    expect(steps.turn).toBe("contract");
+  });
+
+  test("a proposal the author refuses leaves the plan in its step", () => {
+    const log = thread();
+    const proposal = log.call({ tool: "propose", operation: "contract", value: part });
+    const refusal = log.call({ tool: "answer", proposal, accept: false }, "person");
+    const after = log.message("person");
+    const steps = stepsOfEvents(log.events, part);
+    expect(steps.of.get(refusal)).toBe("contract");
+    expect(steps.of.get(after)).toBe("contract");
+    expect(steps.turn).toBe("contract");
+  });
+
+  test("a proposal the session withdraws leaves the plan in its step", () => {
+    const log = thread();
+    const proposal = log.call({ tool: "propose", operation: "contract", value: part });
+    log.call({ tool: "retract", proposal });
+    const after = log.message("person");
+    const steps = stepsOfEvents(log.events, part);
+    expect(steps.of.get(after)).toBe("contract");
+    expect(steps.turn).toBe("contract");
+  });
+
+  test("a change to the approved contract returns the plan to the contract", () => {
+    const log = thread();
+    log.call({ tool: "contract", of: part, lines: [{ text: "Show.", from: [] }] });
+    const proposal = log.call({ tool: "propose", operation: "contract", value: part });
+    log.call({ tool: "answer", proposal, accept: true }, "person");
+    const approved = log.message("person");
+    log.call({ tool: "contract", of: part, lines: [{ text: "Show more.", from: [] }] });
+    const changed = log.message("person");
+    const steps = stepsOfEvents(log.events, part);
+    expect(steps.of.get(approved)).toBe("plan");
+    expect(steps.of.get(changed)).toBe("contract");
+    expect(steps.turn).toBe("contract");
+  });
 });

@@ -517,6 +517,14 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
   },
   {
     ...tool(
+      "plan-shape",
+      "Reads the plan's current shape of the code: each file with its things, their text and signatures, and the findings of the plan check with the names each lists.",
+      { of: OF },
+    ),
+    where: "plan",
+  },
+  {
+    ...tool(
       "step-edit",
       "Changes a step in place that the author has not yet approved.",
       { step: STEP },

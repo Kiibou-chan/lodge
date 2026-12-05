@@ -13,7 +13,7 @@ import { type ChatLog, inThread } from "./log.ts";
 import { needsIn } from "./needs.ts";
 import { entriesIn, sameSubject } from "./noting.ts";
 import { planCall, proposePlan } from "./planning.ts";
-import { planReadCall } from "./planRead.ts";
+import { planReadCall, planShapeCall } from "./planRead.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { roadmapIn, roundCall } from "./rounds.ts";
@@ -427,6 +427,7 @@ export async function sessionCall(
         planCall(log, body) ??
         contractCall(log, body) ??
         planReadCall(log, body) ??
+        planShapeCall(log, body) ??
         questionCall(log, body) ??
         talkCall(log, body) ??
         termCall(log, body) ??

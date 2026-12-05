@@ -2,6 +2,7 @@ import { passedOn } from "../../../shared/passedOn.ts";
 import type { MustWait } from "../../../shared/planCalls.ts";
 import { type PlanStep, stepsOfEvents } from "../../../shared/planSteps.ts";
 import { type Plan, type Planning, planningOf } from "../../../shared/plans.ts";
+import { supersededProposals } from "../../../shared/superseded.ts";
 import { visible } from "../../../shared/takeback.ts";
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
 import { CHANGES, type CheckRun, checksOf } from "./checks.ts";
@@ -284,7 +285,7 @@ export function viewOf(
   // The records she took back to decide them herself, and the records that took them back.
   const asked = new Set<string>();
   const takings = new Set<string>();
-  const retracted = new Set<string>();
+  const retracted = new Set<string>(supersededProposals(events));
   let suggested: ChatView["suggested"] = null;
   let offered: ChatView["offered"] = null;
   for (const event of events) {

@@ -109,7 +109,16 @@ export function chatTurns(deps: Deps) {
     const credential = turnCredential(log.project, log.thread);
     authorised.set(log.key, credential);
     const current = () => authorised.get(log.key) === credential;
-    const from = log.turns.at(-1) ?? null;
+    const step =
+      log.thread === null || isBuildThread(log.thread)
+        ? undefined
+        : stepsOfEvents(visible(log.events), log.thread).turn;
+    // The conversation to continue is the last turn of the same step; where there is none, the
+    // last turn, which the runner does not continue, and whose cursor says what the new one reads.
+    const from =
+      log.turns.findLast((mark) => step !== undefined && mark.step === step) ??
+      log.turns.at(-1) ??
+      null;
     const visibleSince = (index: number) => {
       const { hidden } = takenBackIn(log.events);
       return log.events.slice(index).filter((event) => !hidden.has(event.id));
@@ -121,10 +130,6 @@ export function chatTurns(deps: Deps) {
         inThread(event, log.thread),
     );
     const upTo = log.events.length;
-    const step =
-      log.thread === null || isBuildThread(log.thread)
-        ? undefined
-        : stepsOfEvents(visible(log.events), log.thread).turn;
     const started = log.now();
     begins(log.key, "Working");
     spoke.delete(log.key);

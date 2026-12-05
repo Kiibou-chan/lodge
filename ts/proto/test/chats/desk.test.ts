@@ -456,4 +456,43 @@ describe("chat desk", () => {
       { word: "tray", means: "A lidded box." },
     ]);
   });
+
+  test("a message to a plan's chat carries the step of the chat it was written in, and none that is not a step", async () => {
+    const { log, bed } = garden();
+    const chats = desk({ seeders: new Map([[log.project, seeder()]]) }, [log]);
+    const say = (text: string, step?: string) =>
+      chats.answer("chat-say", {
+        project: log.project,
+        thread: bed.thread,
+        text,
+        ...(step === undefined ? {} : { step }),
+      });
+    await say("In the contract chat", "contract");
+    await say("In some other chat", "elsewhere");
+    await say("In no chat");
+    const said = (text: string) =>
+      bed.events.find((event) => event.kind === "message" && event.text === text);
+    expect(said("In the contract chat")).toMatchObject({ step: "contract" });
+    expect(said("In some other chat")).not.toHaveProperty("step");
+    expect(said("In no chat")).not.toHaveProperty("step");
+  });
+
+  test("an answer to a proposal that a later one of the same operation and value replaced is refused", async () => {
+    const { log, bed } = garden();
+    approveContract(bed);
+    row(bed);
+    const old = propose(bed, "plan");
+    const fresh = propose(bed, "plan");
+    const chats = desk({ seeders: new Map([[log.project, seeder()]]) }, [log]);
+    for (const accept of [true, false])
+      await expect(
+        chats.answer("chat-act", { project: log.project, item: old, accept }),
+      ).rejects.toThrow("A newer proposal replaced this one");
+    expect(
+      bed.events.some(
+        (event) => event.kind === "call" && event.tool === "answer" && event.proposal === old,
+      ),
+    ).toBe(false);
+    expect(fresh).not.toBe(old);
+  });
 });

@@ -16,6 +16,7 @@ import type { Trail } from "./lineTrail.ts";
 import { NeedKind } from "./NeedKind.tsx";
 import { PlanSection } from "./PlanSection.tsx";
 import { StepLanes } from "./StepLanes.tsx";
+import { lineHref } from "./stageLinks.ts";
 import { rowsWords } from "./words.ts";
 
 interface Props {
@@ -79,10 +80,10 @@ function Row({ project, planning, plan, building, step, number, trail, onChanged
       {step.lines.length > 0 && (
         <p class="plan-row-lines">
           {step.lines.map(({ line, part }) => (
-            <a key={line} class="plan-mark" href={`#line-${line}`}>
+            <Link key={line} class="plan-mark" href={lineHref(project, plan.of, line)}>
               {lineMark(line)}
               {part !== undefined && <span class="meta"> only: {part}</span>}
-            </a>
+            </Link>
           ))}
         </p>
       )}
