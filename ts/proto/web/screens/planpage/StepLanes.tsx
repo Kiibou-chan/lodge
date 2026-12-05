@@ -1,14 +1,13 @@
-import { useRef, useState } from "preact/hooks";
-import { lineMark } from "../../../shared/lines.ts";
+import { useMemo, useRef, useState } from "preact/hooks";
 import type { NeedOf } from "../../../shared/planCalls.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
-import { standsInFor } from "../../../shared/standIn.ts";
+import type { Building } from "../../api/builds.ts";
 import { useWidth } from "../../parts/drawing/useWidth.ts";
-import { ZoomPan } from "../../parts/drawing/ZoomPan.tsx";
-import { usePassed } from "../plan/passedHere.ts";
-import { planStepChip } from "../plan/stepWaits.ts";
-import { type LaneCard, type Lanes, lanesOf, type Outside } from "./lanes.ts";
-import { tieId, useLaneLayout, WHOLE } from "./useLaneLayout.ts";
+import { type Lanes, lanesOf } from "./lanes.ts";
+import type { Trail } from "./lineTrail.ts";
+import { StepCardBody } from "./StepCard.tsx";
+import { cardWidth, columnsFor, GAP, placeCards } from "./stepGrid.ts";
+import { tieId, useTiePaths } from "./useTiePaths.ts";
 
 // How a line draws each kind of need: what another one promises, its shape of the code, or it
 // built.
@@ -24,7 +23,7 @@ const NEED_WORDS: Readonly<Record<NeedOf, string>> = {
   contract: "Needs its contract",
   "built-first": "Needs it built before planning",
 };
-// What a row needs of something of another part, as its box at the edge says it.
+// What a plan needs of something of another part, as its box at the edge says it.
 const NEEDED: Readonly<Record<NeedOf, string>> = {
   built: "Needed built",
   shape: "Its shape of the code is needed",
@@ -32,91 +31,10 @@ const NEEDED: Readonly<Record<NeedOf, string>> = {
   "built-first": "Needed built before planning",
 };
 
-function Card({
-  card,
-  plans,
-  hot,
-  onHot,
-  lit,
-  standIn,
-}: {
-  readonly card: LaneCard;
-  readonly plans: readonly Plan[];
-  readonly lit: boolean | null;
-  readonly standIn: boolean;
-} & Hover) {
-  const { step, number } = card;
-  const words = planStepChip(plans, step, usePassed());
-  return (
-    <a
-      class="lane-card"
-      href={`#row-${step.id}`}
-      data-lane={step.id}
-      data-state={step.state}
-      data-hot={hot === step.id ? "" : undefined}
-      data-lit={lit === true ? "" : undefined}
-      data-dim={lit === false ? "" : undefined}
-      onMouseEnter={() => onHot(step.id)}
-      onMouseLeave={() => onHot(null)}
-      onFocus={() => onHot(step.id)}
-      onBlur={() => onHot(null)}
-    >
-      <span class="lane-card-head">
-        <span class="part-number">{number}</span>
-        {step.sub && <span class="tag">Subpart</span>}
-        <span class="step-chip" data-tone={words.tone} data-done={words.done ? "" : undefined}>
-          {words.text}
-        </span>
-        {standIn && (
-          <span class="step-chip" data-tone="held">
-            Built against a stand-in
-          </span>
-        )}
-      </span>
-      <span class="lane-card-name">{step.name}</span>
-      {step.lines.length > 0 && (
-        <span class="lane-card-lines">
-          {step.lines.map(({ line, part }) => (
-            <span
-              key={line}
-              class="plan-mark"
-              title={part === undefined ? undefined : `Only: ${part}`}
-            >
-              {lineMark(line)}
-              {part !== undefined && "*"}
-            </span>
-          ))}
-        </span>
-      )}
-    </a>
-  );
-}
-
-function OutsideBox({ need }: { readonly need: Outside }) {
-  return (
-    <span class="lane-outside" data-lane={need.key} data-ready={need.ready ? "" : undefined}>
-      <span class="lane-card-name">{need.name}</span>
-      <span class="meta">{NEEDED[need.of]}</span>
-      <span
-        class="step-chip"
-        data-done={need.ready ? "" : undefined}
-        data-tone={need.ready ? undefined : "held"}
-      >
-        {need.ready ? "Ready" : "Not there yet"}
-      </span>
-    </span>
-  );
-}
-
-interface Hover {
-  readonly hot: string | null;
-  readonly onHot: (key: string | null) => void;
-}
-
-// What the whole plan needs of other parts, as one box: every row waits for it.
+// What the whole plan needs of other parts, as one box: every step waits for it.
 function WholeBox({ needs }: { readonly needs: Lanes["whole"] }) {
   return (
-    <span class="lane-outside lane-whole" data-lane={WHOLE}>
+    <div class="lane-outside lane-whole">
       <span class="label">Needs of the whole plan</span>
       {needs.map((need) => (
         <span key={need.key} class="lane-whole-need">
@@ -132,18 +50,12 @@ function WholeBox({ needs }: { readonly needs: Lanes["whole"] }) {
           </span>
         </span>
       ))}
-    </span>
+    </div>
   );
 }
 
-// The kinds of line drawn, and the mark of a line a row works on only in part where one is.
-function Legend({
-  kinds,
-  parts,
-}: {
-  readonly kinds: ReadonlySet<NeedOf>;
-  readonly parts: boolean;
-}) {
+// The kinds of line drawn.
+function Legend({ kinds }: { readonly kinds: ReadonlySet<NeedOf> }) {
   return (
     <figcaption class="plan-legend">
       {(Object.keys(NEED_WORDS) as NeedOf[])
@@ -156,77 +68,50 @@ function Legend({
             {NEED_WORDS[of]}
           </span>
         ))}
-      {parts && <span>* only part of the line</span>}
     </figcaption>
   );
 }
 
-// The steps laid out by what they wait for, by elkjs: from top to bottom, each step below every
-// step it needs, and what the whole plan and single steps need of other parts at the top. A line
-// runs from the bottom of what is needed to the top of the step that needs it, round the cards
-// between them; it says its kind by its dashes. The cards keep their size, and a level with more
-// of them than fit across goes on in a further row. Nothing where no step needs anything, as the
-// steps' list says all the drawing would.
-export function StepLanes({
-  planning,
-  plan,
-  lit,
-}: {
+export interface StepsProps {
+  readonly project: string;
   readonly planning: Planning;
   readonly plan: Plan;
-  // The rows that stand out, as those working on a picked contract line; null where none is.
-  readonly lit: ReadonlySet<string> | null;
-}) {
-  const area = useRef<HTMLDivElement>(null);
+  readonly building: Building | null;
+  readonly trail: Trail | null;
+  readonly onPick: (line: number | null) => void;
+  readonly onChanged: () => void;
+}
+
+// The steps as cards in rows by what they wait for: a step stands in the row after the last row
+// of a step it needs, in number order, under the step it needs where the column is free. A line
+// runs from the bottom of each step it needs to the top of the step, left out where the step's
+// other needs imply it; its dashes say its kind. A narrow window has one column in row order.
+export function StepLanes(props: StepsProps) {
+  const { planning, plan, trail } = props;
   const { ref: frame, width } = useWidth<HTMLElement>();
+  const area = useRef<HTMLOListElement>(null);
   const [hot, setHot] = useState<string | null>(null);
-  const lanes = lanesOf(planning, plan);
-  const laid = useLaneLayout(area, lanes, width);
-  if (lanes.ties.length === 0) return null;
-  const placed = (key: string) => {
-    const at = laid?.at.get(key);
-    return laid
-      ? {
-          position: "absolute",
-          left: `${at?.x ?? 0}px`,
-          top: `${at?.y ?? 0}px`,
-          visibility: at ? undefined : "hidden",
-        }
-      : undefined;
-  };
-  const cards = (
-    <div class={laid ? "lanes-placed" : "lanes-measure"} ref={area}>
-      {lanes.whole.length > 0 && (
-        <div style={placed(WHOLE)}>
-          <WholeBox needs={lanes.whole} />
-        </div>
-      )}
-      {lanes.outside.map((need) => (
-        <div key={need.key} style={placed(need.key)}>
-          <OutsideBox need={need} />
-        </div>
-      ))}
-      {lanes.levels.flatMap((level) =>
-        level.map((card) => (
-          <div key={card.step.id} style={placed(card.step.id)}>
-            <Card
-              card={card}
-              plans={planning.plans}
-              hot={hot}
-              onHot={setHot}
-              lit={lit ? lit.has(card.step.id) : null}
-              standIn={standsInFor(planning, card.step).length > 0}
-            />
-          </div>
-        )),
-      )}
-    </div>
+  const lanes = useMemo(() => lanesOf(planning, plan), [planning, plan]);
+  const columns = columnsFor(width);
+  const wide = columns > 1;
+  const under = useMemo(() => {
+    const first = new Map<string, string>();
+    for (const tie of lanes.ties) if (!first.has(tie.to)) first.set(tie.to, tie.from);
+    return first;
+  }, [lanes]);
+  const spots = placeCards(
+    lanes.rows.map((row) => row.map((card) => card.step.id)),
+    under,
+    columns,
   );
+  const drawn = useTiePaths(area, lanes.ties, `${width}|${columns}`);
+  const lit = trail?.rows ?? null;
   return (
     <figure class="lanes" ref={frame} aria-label="Steps by what they wait for">
-      {laid ? (
-        <ZoomPan room={width} width={laid.width} height={laid.height}>
-          <svg class="lanes-ties" width={laid.width} height={laid.height} aria-hidden="true">
+      {lanes.whole.length > 0 && <WholeBox needs={lanes.whole} />}
+      <div class="step-map">
+        {drawn && (
+          <svg class="lanes-ties" width={drawn.width} height={drawn.height} aria-hidden="true">
             <defs>
               <marker
                 id="lane-arrow"
@@ -241,7 +126,7 @@ export function StepLanes({
               </marker>
             </defs>
             {lanes.ties.map((tie) => {
-              const d = laid.paths.get(tieId(tie));
+              const d = drawn.paths.get(tieId(tie));
               return (
                 d && (
                   <path
@@ -255,18 +140,45 @@ export function StepLanes({
               );
             })}
           </svg>
-          {cards}
-        </ZoomPan>
-      ) : (
-        <>
-          <p class="meta">Laying out the steps…</p>
-          {cards}
-        </>
-      )}
-      <Legend
-        kinds={new Set(lanes.ties.map((tie) => tie.of))}
-        parts={plan.steps.some((step) => step.lines.some(({ part }) => part !== undefined))}
-      />
+        )}
+        <ol
+          class="plan-rows step-cards"
+          ref={area}
+          style={{
+            gridTemplateColumns: wide
+              ? `repeat(${columns}, ${cardWidth(width)}px)`
+              : "minmax(0, 1fr)",
+            columnGap: `${GAP}px`,
+          }}
+        >
+          {lanes.rows.flat().map(({ step, number }) => {
+            const spot = spots.get(step.id);
+            return (
+              <li
+                key={step.id}
+                class="plan-row step-card"
+                id={`row-${step.id}`}
+                data-step={step.id}
+                data-state={step.state}
+                data-hot={hot === step.id ? "" : undefined}
+                data-lit={lit?.has(step.id) ? "" : undefined}
+                data-dim={lit && !lit.has(step.id) ? "" : undefined}
+                style={{
+                  gridRow: (spot?.row ?? 0) + 1,
+                  gridColumn: (spot?.column ?? 0) + 1,
+                }}
+                onMouseEnter={() => setHot(step.id)}
+                onMouseLeave={() => setHot(null)}
+                onFocusIn={() => setHot(step.id)}
+                onFocusOut={() => setHot(null)}
+              >
+                <StepCardBody {...props} step={step} number={number} />
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <Legend kinds={new Set(lanes.ties.map((tie) => tie.of))} />
     </figure>
   );
 }
