@@ -2,6 +2,7 @@ import { lineMark, linesOf } from "../../../shared/lines.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { Ref } from "../../parts/Ref.tsx";
+import { CHANGE_WORDS, FIXED_LINE } from "../run/roundWords.ts";
 import { needWords } from "../run/words.ts";
 import { CheckMark } from "../shape/CheckMark.tsx";
 import type { Found } from "./checkFound.ts";
@@ -19,6 +20,8 @@ interface Props {
   readonly trail: Trail | null;
   readonly onPick: (line: number | null) => void;
   readonly onChanged: () => void;
+  // Whether it is the contract of a stage of a rework, which every feature contract holds for.
+  readonly stage: boolean;
 }
 // What the plan can do when it is built, line by line: each line with its mark, the entries it
 // comes from, the rows that work on it and how many of them are built, and what a check found;
@@ -31,6 +34,7 @@ export function ContractSection({
   trail,
   onPick,
   onChanged,
+  stage,
 }: Props) {
   const { contract } = plan;
   const numbers = new Map(plan.steps.map((step, at) => [step.id, at + 1]));
@@ -44,7 +48,11 @@ export function ContractSection({
       ? lines.every((line) => line.from.join() === first.from.join())
       : false;
   const sourced = lines.filter((line) => line.from.length > 0).length;
-  const added = contract.lines.filter((line) => line.fresh === true).length;
+  // In a later round each line says how it stands against what is built instead.
+  const round = contract.lines.some((line) => line.change !== null);
+  const added = round ? 0 : contract.lines.filter((line) => line.fresh === true).length;
+  const changes = (kind: "changed" | "new") =>
+    contract.lines.filter((line) => line.change?.kind === kind).length;
   const noun = (n: number, one = "line", many = "lines") => (n === 1 ? one : many);
   const others = contract.elsewhere.length;
   const sums = [
@@ -56,6 +64,17 @@ export function ContractSection({
       source: "session",
     },
     { n: added, label: `${noun(added)} new since the roadmap`, source: undefined },
+    {
+      n: changes("changed"),
+      label: `${noun(changes("changed"))} changed from what is built`,
+      source: undefined,
+    },
+    { n: changes("new"), label: `${noun(changes("new"))} new in this round`, source: undefined },
+    {
+      n: contract.removed.length,
+      label: `${noun(contract.removed.length)} taken out of what is built`,
+      source: undefined,
+    },
     {
       n: others,
       label: `${noun(others, "thing", "things")} covered by other parts`,
@@ -80,10 +99,21 @@ export function ContractSection({
         </ul>
       )}
       <ol class={draft ? "plan-lines draft-lines" : "plan-lines"}>
+        {stage && lines.length > 0 && (
+          <li class="contract-given">
+            <span class="plan-mark">Given</span>
+            <div class="plan-line-body">
+              <p>{FIXED_LINE}</p>
+              <p class="meta">Every stage of a rework leaves the features as they are.</p>
+            </div>
+          </li>
+        )}
         {lines.map((line) => {
           const rows = new Set(line.rows.map((row) => row.step.id)).size;
           // Where most lines are new, the number above says so and the lines stay quiet.
-          const fresh = contract.lines[line.line - 1]?.fresh === true && added * 2 <= lines.length;
+          const fresh =
+            !round && contract.lines[line.line - 1]?.fresh === true && added * 2 <= lines.length;
+          const change = contract.lines[line.line - 1]?.change ?? null;
           return (
             <li
               key={line.line}
@@ -111,12 +141,18 @@ export function ContractSection({
                     ))}
                   </p>
                 )}
-                {(line.from.length === 0 || fresh) && (
+                {(line.from.length === 0 || fresh || change) && (
                   <p class="plan-line-tags">
+                    {change && (
+                      <span class="tag" data-change={change.kind}>
+                        {CHANGE_WORDS[change.kind]}
+                      </span>
+                    )}
                     {line.from.length === 0 && <span class="tag">Written by the session</span>}
                     {fresh && <span class="tag">New since the roadmap</span>}
                   </p>
                 )}
+                {change?.before != null && <p class="meta">Built as: {change.before}</p>}
                 {rows > 0 && (
                   <button
                     type="button"
@@ -156,6 +192,18 @@ export function ContractSection({
           );
         })}
       </ol>
+      {contract.removed.length > 0 && (
+        <>
+          <h3>Taken out of what is built</h3>
+          <ul class="contract-removed">
+            {contract.removed.map((line) => (
+              <li key={line.text}>
+                <s>{line.text}</s>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {shared && first && (
         <p class="meta plan-refs">
           Every line comes from:

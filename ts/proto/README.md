@@ -1412,6 +1412,41 @@ In the prototype, on a copy of the same plan with real sessions:
 - The talks before the rows and before the shape were run as scripts only, not in the prototype.
 - Not seen in a browser: a talk while it runs, the tabs of a second and third talk, and "Answer yourself".
 
+## Rounds of a part, and a rework beside the features: what is there
+
+A built part can be taken up again for a new round, and a project can have a rework of its code beside the roadmap of its features.
+Both are read from the chat's list as before: a list without the new calls reads exactly as it did.
+
+### What is built
+
+- **A round** starts with the call `part-again` in the part's planning chat, from "Start a new round of this part" on the roadmap or on the plan's page, or from the project's session.
+  The plan's contract starts as the built one, its talks start anew with what earlier rounds settled shown as given, and its rows and shape of the code cover only the difference (`shared/rounds.ts`, `shared/plans.ts`, `shared/talk.ts`).
+  Each line of a later round is marked unchanged, changed, or new against the built contract; a changed line names the built line in `was`, and built lines the round leaves out are shown as taken out.
+  The plan's page shows the round, the start of a further one once it is built, and each earlier round folded with its contract and when it was built (`web/screens/planpage/RoundBox.tsx`); the roadmap marks a part from round 2 with "Round 2".
+- **A rework** is named by the project's session with `roadmap-new` after it read the code, its stages are parts with `roadmap` set to the rework, and one `propose` of `roadmap` with the rework as `value` asks for the go (`shared/roadmaps.ts`, `server/chats/rounds.ts`).
+  A project has one rework at a time.
+  A stage's contract shows the given line "All contracts of the features still hold." above its own lines, and the rework's head lists the contracts of the features as its fixed checks.
+- **The hold.** From the go until each stage is built or dropped, starting a build of a feature is refused with the reason, and the places where a build would start say so; planning goes on (`server/builds/desk.ts`, `Planning.heldBy` in `shared/plans.ts`).
+  The hold lifts by itself once the last stage is built or dropped.
+- **The roadmap page** has a switch between the roadmaps, shown only where there are two or more, so a project with features alone looks as before.
+  The card beside the project's chat shows the roadmap the chat works on: the one a proposal waits for, else the one the session last named a part of.
+- **The sessions' instructions** say when a wish is a new round, a new part, or a rework (`SESSION-CHAT.md`, "Rounds and reworks"; `SESSION-PLAN.md`, "A later round" and "A stage of a rework").
+
+### What was played, and what it showed
+
+No session ran: every run was a script without a model, against a made-up project.
+1. A part was planned and built, taken up again, given a contract of one unchanged, one changed, and one new line, planned and built again; the earlier round stayed with its two rows and its built time.
+2. A rework was named, a second one refused while the first was open, its stage proposed and accepted, and a build of a feature refused with the hold's reason, with and without a named step; once the stage was built the hold lifted.
+3. The plans, contracts, holds, runs, talks, and roadmaps of a list of 60 events without the new calls were read by this branch and by the commit before it, and came out the same.
+4. A text judge on Sonnet read the 44 new strings against `UI-TEXT.md` and had 21 findings.
+   Sixteen were changed in whole or in part; "your go" stays as elsewhere on the page, the counts are already singular for one, a failed request already shows what did not happen before the server's reason, and wordings the features' roadmap had before stay.
+
+### Not built, and open
+
+- "Build this step" on a row of a held feature stays, and the server refuses it with the reason.
+- A rework is not taken up again as a whole: each stage is a part and has its rounds.
+- Not seen in a browser: any of it.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).

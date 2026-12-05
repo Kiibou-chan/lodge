@@ -2,6 +2,7 @@ import { useMemo, useState } from "preact/hooks";
 import { Redirect } from "wouter-preact";
 import { readingOf } from "../../../shared/planRead.ts";
 import { planOn } from "../../../shared/plans.ts";
+import { FEATURES } from "../../../shared/roadmapCalls.ts";
 import { readChat } from "../../api/chat.ts";
 import { ChatBoxHere } from "../../parts/chat/chatBox.tsx";
 import { Failure } from "../../parts/Failure.tsx";
@@ -30,6 +31,7 @@ import { SECTION_GO, type SectionId, YoursHere } from "./PlanSection.tsx";
 import { PlanStrip } from "./PlanStrip.tsx";
 import { QuestionsSection } from "./QuestionsSection.tsx";
 import { ReadSection } from "./ReadSection.tsx";
+import { RoundBox } from "./RoundBox.tsx";
 import { RowsSection } from "./RowsSection.tsx";
 import { ShapeSection } from "./ShapeSection.tsx";
 import { WaitBox } from "./WaitBox.tsx";
@@ -89,6 +91,7 @@ export function PlanPage({ project, of }: Props) {
       </section>
     );
   const reading = readingOf(read.events, of);
+  const stage = chat.planning.roadmaps.of(plan.part) !== FEATURES;
   const carried = carriedBy(chat, of);
   const asked = chat.points.filter((point) => point.state === "open" && !point.waits).length;
   const sorting = chat.planning.questions(of).stage === "sorting";
@@ -134,9 +137,16 @@ export function PlanPage({ project, of }: Props) {
             }
           >
             <article class="screen plan-page">
-              <PlanHead chat={chat} plan={plan} yours={yours?.id ?? null} />
+              <PlanHead chat={chat} plan={plan} yours={yours?.id ?? null} stage={stage} />
               <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
               <WaitBox chat={chat} plan={plan} building={building} onChanged={loaded.reload} />
+              <RoundBox
+                project={project}
+                plan={plan}
+                noun={stage ? "stage" : "part"}
+                on={chat.roadmap.parts.find((part) => part.id === plan.part)?.state === "on"}
+                onChanged={loaded.reload}
+              />
               <CheckBox found={found} />
               <YoursHere value={yours}>
                 <TalkSection
@@ -155,6 +165,7 @@ export function PlanPage({ project, of }: Props) {
                   trail={trail}
                   onPick={setPicked}
                   onChanged={loaded.reload}
+                  stage={stage && plan.parent === null}
                 />
                 <RowsSection
                   project={project}

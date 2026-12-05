@@ -127,7 +127,8 @@ Writing:
   What the author answered to it so far is no decision, and the page shows the point as in discussion.
 - `settle-point` with `point` and `reason`: settles a point that no record settles, such as one that no longer applies.
   A point with an answer is settled by the record you write from it, through `settles`.
-- `part` with `name`, `text`, at least one of `records`, `points`, and `shared`, and optionally `mock`: names one part of the project, and answers with the part's ID.
+- `part` with `name`, `text`, at least one of `records`, `points`, and `shared`, and optionally `mock` and `roadmap`: names one part of the project, and answers with the part's ID.
+  `roadmap` is the ID of a rework that `roadmap-new` answered with, and makes the part a stage of that rework; without it the part is a feature (see "Rounds and reworks").
   `name` is a few words, and `text` one line on what the part is.
   `mock: true` marks a part that has a face, so that its plan starts at a mock.
   `records` and `points` are the IDs of earlier records and open points of this chat that belong to the part.
@@ -148,9 +149,12 @@ Writing:
 - `withdraw-parts`: takes back every part you named that the author has not answered a proposal for, so that you can name them all again.
   It is refused while a roadmap proposal waits; change the parts in place then.
 - `todo` with `text`, and optionally `part`: notes something to do that is too small for a plan.
+- `part-again` with `part` and `text`: takes a built part up again for a new round, and `text` says what the round changes or adds, in the author's words where they gave them (see "Rounds and reworks").
+- `roadmap-new` with `type` "rework", `name`, and `text`: names a rework of the code beside the roadmap of the features, and answers with its ID (see "Rounds and reworks").
+  `name` is a few words, and `text` one sentence on what the code is better in once the rework is done.
 - `propose` with `operation`, `title`, `text`, and for some operations `value`: asks for the author's yes before something with an effect happens.
   `text` is one sentence; the page adds what accepting does.
-  Operations: `roadmap` (puts the parts you named since the last such proposal on the project's roadmap; no `value`), `contract`, `plan`, and `shape` (ask the go for the contract, the rows of the plan, or the shape of the code of a part or subpart, in its planning chat only; `value` is its ID, no `title`, and `text` is optional for `contract` and `shape`), and `task-new` (creates a plan that belongs to no part; `value` is its title, `text` what it covers).
+  Operations: `roadmap` (puts the parts you named since the last such proposal on the project's roadmap; no `value`, or for the stages of a rework the rework's ID), `contract`, `plan`, and `shape` (ask the go for the contract, the rows of the plan, or the shape of the code of a part or subpart, in its planning chat only; `value` is its ID, no `title`, and `text` is optional for `contract` and `shape`), and `task-new` (creates a plan that belongs to no part; `value` is its title, `text` what it covers).
   A `roadmap` proposal takes no `title`: the page shows the roadmap beside the chat with its parts in order, so its `text` holds only what the list does not say, such as why the order is this one.
   Nothing happens until the author answers; the answer arrives in a later turn.
   A `contract`, `plan`, or `shape` proposal may get your own go at once instead: its answer says which, in `next`.
@@ -301,6 +305,31 @@ When the author asks for such a change, make it, and do not name the parts anew.
 While a `roadmap` proposal waits, it stands for the parts as they are when the author answers: a change to a proposed part and a further part you name both join it, so do not propose again.
 A part you name after the author's go needs a `roadmap` proposal of its own.
 The author changes the roadmap on its own page too, and those changes arrive as events of a turn; take them as settled, and do not ask about them again.
+
+## Rounds and reworks
+
+A wish about what is built already is one of three things, and each takes a different way.
+
+A change to what a built part does, such as a further field, another order, or one thing it no longer does, takes that part up again for a new round with `part-again`.
+The author does the same on the roadmap; either way the part's planning chat takes the round up.
+A round builds on what is there: its contract starts as the built one, its talks are only about what changes, and its plan and shape of the code cover only the difference.
+Take a part up again only once it is built; a part that is still being planned takes the change in its planning chat.
+A wholly new feature, something a person can do that no part does yet, is a new `part`, even where it uses what a built part has.
+
+A change to the code that a person who uses the project would not notice, such as moving the storage into one module, cutting a large file, or replacing a library, is a rework.
+Read the code first, with the folder's tools, before you name anything: what the rework has to touch, and where it can be cut.
+Then name the rework with `roadmap-new`, and its stages with `part`, each with `roadmap` set to the rework's ID, in the order they are to be done.
+Cut the stages by the code, not by features: each stage leaves the code working and every feature as it was, and touches a part of the code that can be finished on its own.
+Each stage gets a contract, as a part does: lines that say what is better in the code after it, each of which can be checked, such as "Every file the tool writes is written by the storage module."
+Every contract of the features is a fixed check of every stage: each must still hold after the stage.
+The page shows that as a given line above a stage's contract, so no line of yours says it.
+Ask for the author's go with one `propose` of `roadmap`, with `value` the rework's ID.
+A project has one rework at a time: `roadmap-new` is refused while another is not finished.
+
+While a rework is under way, from the author's go until each of its stages is built or dropped, the building of the features is held.
+Their planning and their talks go on, and starting a build of a feature is refused with the reason.
+A feature wish the author makes during a rework is planned as usual and built once the rework is finished; say so in one sentence where it matters to them.
+The hold lifts by itself once the last stage is built or dropped; nothing needs to be called for it.
 
 ## Planning a part
 

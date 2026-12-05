@@ -2,17 +2,10 @@
 // copy, on the steps that are ready, in the order of the plans. What a builder does is kept as
 // calls in the project's chat, so that a rewind takes it back and the page reads it from the same
 // list as the plan; git keeps a commit of each step built.
-import {
-  type Plan,
-  planningOf,
-  planOn,
-  plansOf,
-  readySteps,
-  type Step,
-  stepsOf,
-} from "../../shared/plans.ts";
+import { planningOf, planOn, plansOf, readySteps, type Step, stepsOf } from "../../shared/plans.ts";
 import type { Ran } from "../../shared/sessions.ts";
 import type { ChatEvent, Fresh } from "../chats/types.ts";
+import { briefOf } from "./briefs.ts";
 import { commitAll, workingCopy } from "./git.ts";
 import { merging } from "./merging.ts";
 import { type BuildPages, doingOf } from "./pages.ts";
@@ -43,66 +36,8 @@ interface Running {
   status: string;
   run: BuildRun | null;
 }
-const REPORT_LENGTH = 1200;
 const person = { kind: "call", by: "person" } as const;
 const builder = { kind: "call", by: "session" } as const;
-
-// What a builder is handed: the step, what is recorded for it, and what was built before.
-async function briefOf(deps: Deps, project: string, plans: readonly Plan[], step: Step) {
-  const plan = planOn(plans, step.under) as Plan;
-  const writes = plan.shape.files.flatMap((file) =>
-    file.things
-      .filter((thing) => thing.step === step.id)
-      .map((thing) => `- ${file.path} (${file.state}): ${thing.name}, ${thing.text}`),
-  );
-  const all = stepsOf(plans);
-  const records = await Promise.all(step.records.map((id) => deps.statement(project, id)));
-  const reported = (each: Step) => each.runs.findLast((run) => run.kind === "built");
-  const before = [...all.values()].filter((each) => each.id !== step.id && reported(each));
-  const own = step.runs.filter(
-    (run) => run.kind === "back" || run.kind === "built" || run.kind === "asks",
-  );
-  return [
-    `Project: ${deps.label(project)}`,
-    `Part: ${planOn(plans, step.part)?.name ?? plan.name}`,
-    ...(plan.parent !== null ? [`Subpart: ${plan.name}`] : []),
-    "",
-    `What “${plan.name}” can do when all of it is built:`,
-    ...plan.contract.lines.map((line) => `- ${line.text}`),
-    "",
-    `Step to build: ${step.name}`,
-    `What it builds: ${step.text}`,
-    `Done when: ${step.shows}`,
-    "",
-    "The shape of the code agreed for this step, which you keep to:",
-    ...(writes.length > 0 ? writes : ["- (none)"]),
-    "",
-    "What is recorded for this step:",
-    ...(records.length > 0 ? records.map((text) => `- ${text}`) : ["- (nothing)"]),
-    "",
-    "Steps built before, with what their builders reported:",
-    ...(before.length > 0
-      ? before.map((each) => {
-          const run = reported(each);
-          const text = run && "text" in run ? run.text.slice(0, REPORT_LENGTH) : "";
-          return `- ${each.name}: ${text}`;
-        })
-      : ["- (none)"]),
-    ...(own.length > 0
-      ? [
-          "",
-          "This step was worked on before. What happened, in order:",
-          ...own.map((run) =>
-            run.kind === "back"
-              ? `- The author wrote: ${run.text}`
-              : `- A builder ${run.kind === "built" ? "reported" : "asked"}: ${"text" in run ? run.text.slice(0, REPORT_LENGTH) : ""}`,
-          ),
-          "Act on the author's last words first.",
-        ]
-      : []),
-    ...(await deps.pages.brief(project)),
-  ].join("\n");
-}
 
 export function buildDesk(deps: Deps) {
   // The builder that runs on each part of each project; parts build at once, each in its own
@@ -115,13 +50,28 @@ export function buildDesk(deps: Deps) {
   // The projects whose ready steps are built one after another without a further start.
   const going = new Set<string>();
   const plans = (project: string) => plansOf(deps.events(project));
+  // The rework that holds the building of a part; null where nothing does.
+  const heldBy = (project: string, part: string) => planningOf(deps.events(project)).heldBy(part);
+  // The steps that are ready and that no rework holds.
+  const free = (project: string) => {
+    const planning = planningOf(deps.events(project));
+    return readySteps(planning.plans).filter((step) => planning.heldBy(step.part) === null);
+  };
   const stepOf = (project: string, id: unknown, states: readonly Step["state"][]) => {
     const step = stepsOf(plans(project)).get(String(id));
     if (!step || !states.includes(step.state))
       throw new Error("This step has changed since the page was loaded. Reload the page.");
     return step;
   };
+  const refuseHeld = (project: string, part: string) => {
+    const held = heldBy(project, part);
+    if (held)
+      throw new Error(
+        `Building the features is held while the rework “${held.name}” is in progress. Build its stages first: building the features resumes once each of them is built or dropped.`,
+      );
+  };
   const start = async (project: string, step: Step) => {
+    refuseHeld(project, step.part);
     const folder = deps.folder(project);
     if (!deps.live)
       throw new Error(
@@ -193,7 +143,7 @@ export function buildDesk(deps: Deps) {
     const all = plans(project);
     // The steps of a part whose planning the author paused are not started.
     const { paused } = planningOf(deps.events(project));
-    const ready = readySteps(all).filter(
+    const ready = free(project).filter(
       (each) => !paused.has(each.part) && !running.has(keyOf(project, each.part)),
     );
     const firsts = ready.filter((each, at) => ready.findIndex((o) => o.part === each.part) === at);
@@ -243,7 +193,8 @@ export function buildDesk(deps: Deps) {
         case "build-start":
           return (async () => {
             if (body["step"] == null) {
-              const [first] = readySteps(plans(project));
+              // A ready step that a rework holds is refused with the hold's reason.
+              const first = free(project)[0] ?? readySteps(plans(project))[0];
               if (!first)
                 throw new Error(
                   "No step is ready to build. Reload the page to see the steps as they are now.",
@@ -273,6 +224,7 @@ export function buildDesk(deps: Deps) {
             const step = stepOf(project, body["step"], ["built", "look", "asks", "ready"]);
             const text = typeof body["text"] === "string" ? body["text"].trim() : "";
             if (text === "") throw new Error("Write what the builder should know, and try again.");
+            if (!running.has(keyOf(project, step.part))) refuseHeld(project, step.part);
             deps.note(project, { ...person, tool: "build-back", step: step.id, text });
             if (!running.has(keyOf(project, step.part)))
               await start(project, stepOf(project, step.id, ["ready"]));

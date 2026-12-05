@@ -13,6 +13,8 @@ const PROJECT_ONLY: readonly string[] = [
   "withdraw-parts",
   "suggest-name",
   "pass-back",
+  "roadmap-new",
+  "part-again",
 ];
 const PLAN_ONLY: readonly string[] = [
   "step",

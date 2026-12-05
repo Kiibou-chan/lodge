@@ -60,6 +60,9 @@ export interface Talk {
   readonly done: boolean;
   readonly areas: readonly TalkArea[];
   readonly settled: readonly Settled[];
+  // What the talks of the part's earlier rounds settled and this round has not taken up again,
+  // which stands as given.
+  readonly before: readonly Settled[];
   readonly asked: readonly Asked[];
   readonly later: readonly Later[];
   readonly exchanges: readonly Exchange[];
@@ -95,6 +98,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
   let toAsk: readonly string[] = [];
   const missed: (readonly string[])[] = [];
   let started = false;
+  const before = new Map<string, Settled>();
   const last = () => exchanges.at(-1);
   const answer = (text: string, by: "seat" | "author") => {
     const open = last();
@@ -106,6 +110,19 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
     // What the author writes in the plan's chat while something is asked is her answer to it.
     if (event.kind === "message" && event.by === "person" && message.thread === of && !done)
       answer(message.text ?? "", "author");
+    // A part taken up again talks anew about what changes; what was settled stands as given.
+    if (isCall(event, "part-again") && event.part === of) {
+      for (const each of settled.values()) before.set(each.key, { ...each, assumes: null });
+      areas = [];
+      settled.clear();
+      asked.clear();
+      later.length = 0;
+      exchanges.length = 0;
+      missed.length = 0;
+      toAsk = [];
+      done = false;
+      started = false;
+    }
     const call = TALK_TOOLS.find((tool) => isCall(event, tool));
     if (call === undefined) continue;
     const own = event as Listed & { readonly of: string; readonly task: TalkTask };
@@ -113,6 +130,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
     started = true;
     if (isCall(event, "talk-areas")) areas = event.areas;
     else if (isCall(event, "talk-settle")) {
+      before.delete(event.key);
       settled.set(event.key, {
         id: event.id,
         key: event.key,
@@ -139,6 +157,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
       for (const key of event.keys) {
         settled.delete(key);
         asked.delete(key);
+        before.delete(key);
       }
     else if (isCall(event, "talk-say")) {
       done = false;
@@ -172,6 +191,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
           ? each.assumes
           : null,
     })),
+    before: [...before.values()],
     asked: [...asked.values()].map((each) => ({ ...each, answered: answered.has(each.key) })),
     later,
     exchanges,

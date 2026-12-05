@@ -16,6 +16,7 @@ import { clock, stamp } from "../../parts/stamp.ts";
 import { planningPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { ChatView } from "../chat/view.ts";
+import { heldWords } from "../roadmap/roadmapWords.ts";
 import { NOT_LIVE, NoFolder, StartAll } from "./BuildStart.tsx";
 import { PlanMore } from "./PlanMore.tsx";
 import { type StepActs, StepRow } from "./StepRow.tsx";
@@ -110,6 +111,7 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
     reload();
     onChanged();
   };
+  const held = planning.heldBy(plan.part);
   const acts: StepActs = {
     action,
     build: (step) => done(startBuilding(project, step)),
@@ -117,6 +119,7 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
     accept: (step) => done(acceptStep(project, step)),
     stop: (step) => done(stopBuilding(project, step)),
     changed,
+    held: held !== null,
   };
   // The steps builders build under this plan, in its subparts as well.
   const steps = builtSteps(planning.plans, plan);
@@ -178,6 +181,10 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
             <NoFolder project={project} />
           ) : building.going && yours.length > 0 && ready.length === 0 ? (
             <span class="meta">The builder continues once you have answered.</span>
+          ) : ready.length > 0 && held ? (
+            <span class="meta" data-tone="flag">
+              {heldWords(held)}
+            </span>
           ) : ready.length > 0 ? (
             <StartAll
               pending={action.pending}

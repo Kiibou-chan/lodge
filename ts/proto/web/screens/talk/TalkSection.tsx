@@ -9,6 +9,7 @@ import { Failure } from "../../parts/Failure.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { PlanSection } from "../planpage/PlanSection.tsx";
 import { TalkAreas } from "./TalkAreas.tsx";
+import { TalkBefore } from "./TalkBefore.tsx";
 import { TalkExchanges } from "./TalkExchanges.tsx";
 import { TalkYours } from "./TalkYours.tsx";
 import { LATER_WORDS, standsOf, TASK_WORDS } from "./words.ts";
@@ -43,6 +44,7 @@ export function TalkSection({ project, planning, of, events, working, onChanged 
           No talk has started. The planning session starts one before each task and asks you only
           the questions that are yours.
         </p>
+        <TalkBefore talks={talks} />
       </PlanSection>
     );
   const later = Object.entries(LATER_WORDS).flatMap(([task, title]) => {
@@ -87,6 +89,7 @@ export function TalkSection({ project, planning, of, events, working, onChanged 
       </div>
       <Failure of={action} />
       <TalkYours talk={talk} />
+      <TalkBefore talks={talks} />
       <TalkAreas talk={talk} />
       {later.length > 0 && (
         <>

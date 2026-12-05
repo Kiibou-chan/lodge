@@ -28,6 +28,8 @@ export interface StepActs {
   readonly stop: (step: string) => Promise<unknown>;
   // Told once something of the step is taken back.
   readonly changed: () => void;
+  // Whether a rework holds the building of the plan's part, so that no step of it starts.
+  readonly held: boolean;
 }
 interface Props {
   readonly project: string;
@@ -181,7 +183,7 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
             <BuildLink project={project} step={step} />
             {acts && !running && (
               <div class="step-acts">
-                {step.state === "ready" && (
+                {step.state === "ready" && !acts.held && (
                   <Button
                     disabled={busy}
                     onClick={() => void acts.action.run(() => acts.build(step.id))}

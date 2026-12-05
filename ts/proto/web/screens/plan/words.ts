@@ -42,11 +42,12 @@ export function namedIn(plans: readonly Plan[], under: string, id: string) {
   return null;
 }
 
-// A plan with the plans of the subparts under it, at any depth.
+// A plan with the plans of the subparts under it, at any depth; a part's earlier rounds are not
+// under it.
 function within(plans: readonly Plan[], plan: Plan): readonly Plan[] {
   const inside = [plan];
   for (const each of plans)
-    if (each.parent !== null && inside.some((above) => above.of === each.parent)) inside.push(each);
+    if (inside.some((above) => above.steps.some((step) => step.id === each.of))) inside.push(each);
   return inside;
 }
 // The steps that builders build under a plan, at any depth.

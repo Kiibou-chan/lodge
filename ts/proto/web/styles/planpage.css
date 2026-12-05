@@ -404,3 +404,13 @@
 .plan-section[data-yours] .plan-lines > li {
   background: var(--bg);
 }
+/* The rounds of a part's plan: the one it is in, a further one, and the earlier ones folded. */
+.plan-round {
+  display: grid;
+  gap: 0.4rem;
+}
+.plan-round-earlier summary,
+.talk-before summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+}

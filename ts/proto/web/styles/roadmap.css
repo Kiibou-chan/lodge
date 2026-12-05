@@ -349,3 +349,32 @@ a.step-chip:hover {
   margin-left: 0.5rem;
   font-weight: 400;
 }
+/* A rework's roadmap: what it makes better, how far it is, and its fixed checks. */
+.rework-head {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone-start);
+  border-radius: var(--radius);
+}
+.rework-head .step-chip {
+  justify-self: start;
+}
+.rework-checks ul ul {
+  color: var(--ink-soft);
+}
+/* How a line of a later round stands against what is built. */
+.tag[data-change="changed"] {
+  color: var(--tone-question);
+  border-color: var(--tone-question);
+}
+.tag[data-change="new"] {
+  color: var(--tone-go);
+  border-color: var(--tone-go);
+}
+.contract-given,
+.contract-removed s {
+  color: var(--ink-soft);
+}

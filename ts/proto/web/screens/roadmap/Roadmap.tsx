@@ -1,5 +1,7 @@
 import { Link, useLocation } from "wouter-preact";
 import { planOn } from "../../../shared/plans.ts";
+import { FEATURES } from "../../../shared/roadmapCalls.ts";
+import { FEATURE_ROADMAP } from "../../../shared/roadmaps.ts";
 import {
   addPart,
   addTodo,
@@ -27,6 +29,9 @@ import { type ChatView, heldRows } from "../chat/view.ts";
 import { AddPart } from "./AddPart.tsx";
 import { PartHolds, type Placing } from "./PartHolds.tsx";
 import { PartRow } from "./PartRow.tsx";
+import { ReworkHead } from "./ReworkHead.tsx";
+import { RoadmapPicker } from "./RoadmapPicker.tsx";
+import { heldWords, partNouns } from "./roadmapWords.ts";
 import { Todos } from "./Todos.tsx";
 import { useDragOrder } from "./useDragOrder.ts";
 
@@ -47,11 +52,18 @@ interface Props {
 // what the chat settled and left open for it; the parts set aside; the plans that belong to no
 // part; and the to-dos. What is changed here is written into the chat's list of calls.
 export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
-  const { parts, todos, waits } = chat.roadmap;
+  const { todos, waits, roadmaps } = chat.roadmap;
   const action = useAction("The roadmap was not changed");
   const [, navigate] = useLocation();
   const fold = useGroups(`roadmap/${project}`);
   const [open, setOpen] = useRemembered<readonly string[]>(`roadmap/open/${project}`, []);
+  const [which, setWhich] = useRemembered<string>(`roadmap/shown/${project}`, FEATURES);
+  const shown = roadmaps.list.find((each) => each.id === which) ?? FEATURE_ROADMAP;
+  const features = shown.kind === "features";
+  const parts = chat.roadmap.parts.filter((part) => part.roadmap === shown.id);
+  const [one, many] = partNouns(shown);
+  const rework = chat.planning.holding;
+  const asked = roadmaps.list.find((each) => each.id === chat.roadmap.waitsOn);
   const act = (change: () => Promise<unknown>) =>
     void action.run(async () => {
       await change();
@@ -65,7 +77,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
   const states = listed.map((part) => planOn(chat.plans, part.id)?.state);
   const built = states.filter((state) => state === "built").length;
   const inWork = states.filter((state) => state !== undefined && state !== "built").length;
-  const planned = new Set(parts.map((part) => part.task));
+  const planned = new Set(chat.roadmap.parts.map((part) => part.task));
   const loose = groups.filter((group) => !planned.has(group.task.id));
   const records = heldRows(
     chat.items.filter((item) => item.kind === "record").filter((item) => !item.replaced),
@@ -124,28 +136,47 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
   );
   return (
     <div class="roadmap">
+      <RoadmapPicker roadmaps={roadmaps.list} shown={shown.id} onShow={setWhich} />
+      {!features && (
+        <ReworkHead
+          rework={shown}
+          state={chat.planning.roadmapState(shown.id)}
+          planning={chat.planning}
+        />
+      )}
+      {features && rework && (
+        <p class="roadmap-waits" data-tone="flag">
+          {heldWords(rework)}
+        </p>
+      )}
       {waits !== null && (
         <p class="roadmap-waits" data-tone="start">
-          The session proposed parts for the roadmap. They wait for your answer.{" "}
+          {asked && asked.kind === "rework"
+            ? `Stages proposed for the rework “${asked.name}” wait for your answer.`
+            : "The session proposed parts for the roadmap. They wait for your answer."}{" "}
           <Link href={chatPath(project)}>Answer in the chat</Link>
         </p>
       )}
       {listed.length === 0 && (
         <p class="meta roadmap-blank">
-          No parts yet. The session names the project's parts in the chat, or you add one here.
+          {features
+            ? "No parts yet. The session names the project's parts in the chat, or you add one here."
+            : "No stages yet. The session names the stages of the rework in the chat."}
         </p>
       )}
       {listed.length > 0 && (
         <p class="meta roadmap-sum">
-          {count(listed.length, "part")} · {listed.length - inWork - built} not planned · {inWork}{" "}
-          in work · {built} built
+          {count(listed.length, one, many)} · {listed.length - inWork - built} not planned ·{" "}
+          {inWork} in work · {built} built
         </p>
       )}
       <ol class="parts">{listed.map(row)}</ol>
-      <AddPart
-        busy={action.pending}
-        onAdd={({ name, text, mock }) => act(() => addPart(project, name, text, mock))}
-      />
+      {features && (
+        <AddPart
+          busy={action.pending}
+          onAdd={({ name, text, mock }) => act(() => addPart(project, name, text, mock))}
+        />
+      )}
       <Failure of={action} />
       {ASIDE.map(({ state, title }) => {
         const here = parts.filter((part) => part.state === state);
@@ -154,7 +185,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
             <ListGroup
               key={state}
               title={title}
-              facts={count(here.length, "part")}
+              facts={count(here.length, one, many)}
               folded={fold.folded(state, true)}
               onFold={() => fold.toggleFold(state, true)}
             >
@@ -163,7 +194,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
           )
         );
       })}
-      {parts.length > 0 && apart.records.length + apart.points.length > 0 && (
+      {features && parts.length > 0 && apart.records.length + apart.points.length > 0 && (
         <ListGroup
           title="No part"
           facts={[
@@ -180,7 +211,7 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
           </div>
         </ListGroup>
       )}
-      {loose.length > 0 && (
+      {features && loose.length > 0 && (
         <ListGroup
           title="Plans without a part"
           facts={count(loose.length, "plan")}
@@ -194,13 +225,15 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
           </div>
         </ListGroup>
       )}
-      <Todos
-        todos={todos}
-        parts={listed}
-        busy={action.pending}
-        onAdd={(text, part) => act(() => addTodo(project, text, part))}
-        onDone={(todo, done) => act(() => setTodoDone(project, todo, done))}
-      />
+      {features && (
+        <Todos
+          todos={todos}
+          parts={listed}
+          busy={action.pending}
+          onAdd={(text, part) => act(() => addTodo(project, text, part))}
+          onDone={(todo, done) => act(() => setTodoDone(project, todo, done))}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 // The tools a real session has in a project's chat, as the session's command line lists them.
 // What each one is for is said in the session's instructions; a line here is a reminder.
+import { ROADMAP, ROUND_TOOLS, WAS } from "./roundTools.ts";
 import { SHAPE_MORE, THING_MORE } from "./shapeTools.ts";
 
 type Property = Readonly<Record<string, unknown>>;
@@ -216,10 +217,18 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       "part",
       "Names one part of the project.",
       { name: TEXT, text: TEXT },
-      { records: TEXTS, points: TEXTS, shared: TEXTS, mock: FLAG, needs: NEEDS },
+      {
+        records: TEXTS,
+        points: TEXTS,
+        shared: TEXTS,
+        mock: FLAG,
+        needs: NEEDS,
+        roadmap: ROADMAP,
+      },
     ),
     where: "project",
   },
+  ...ROUND_TOOLS,
   {
     ...tool(
       "part-edit",
@@ -280,7 +289,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
         type: "array",
         items: {
           type: "object",
-          properties: { text: TEXT, from: TEXTS },
+          properties: { text: TEXT, from: TEXTS, was: WAS },
           required: ["text", "from"],
           additionalProperties: false,
         },

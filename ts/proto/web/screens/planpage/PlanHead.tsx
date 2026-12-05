@@ -3,6 +3,7 @@ import { type Plan, planOn } from "../../../shared/plans.ts";
 import { boardPath, chatPath, planPagePath } from "../../parts/taskPaths.ts";
 import { labelOf } from "../../state/marks.ts";
 import type { ChatView } from "../chat/view.ts";
+import { roundWords } from "../run/roundWords.ts";
 import { kindOf } from "../run/words.ts";
 import { SECTIONS, type SectionId } from "./PlanSection.tsx";
 
@@ -17,9 +18,11 @@ interface Props {
   readonly plan: Plan;
   // The section that waits for the author, which stands first on the page.
   readonly yours: SectionId | null;
+  // Whether the part is a stage of a rework.
+  readonly stage: boolean;
 }
 // Where the plan stands in the project, and links to its sections in the order of the page.
-export function PlanHead({ chat, plan, yours }: Props) {
+export function PlanHead({ chat, plan, yours, stage }: Props) {
   const { project } = chat;
   const sections = [
     ...SECTIONS.filter((each) => each.id === yours),
@@ -40,7 +43,10 @@ export function PlanHead({ chat, plan, yours }: Props) {
       </nav>
       <div class="plan-page-title">
         <h1>Plan of “{plan.name}”</h1>
-        <span class="tag">{kindOf(plan) === "part" ? "Part" : "Subpart"}</span>
+        <span class="tag">
+          {kindOf(plan) !== "part" ? "Subpart" : stage ? "Stage of a rework" : "Part"}
+        </span>
+        {plan.round > 1 && <span class="tag">{roundWords(plan.round)}</span>}
       </div>
       {plan.text !== "" && <p>{plan.text}</p>}
       <nav class="plan-page-sections" aria-label="Sections of the plan">

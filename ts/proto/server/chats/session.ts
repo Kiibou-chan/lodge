@@ -1,5 +1,6 @@
 import type { PlanNote } from "../../shared/planCalls.ts";
 import { planningOf } from "../../shared/plans.ts";
+import { FEATURES } from "../../shared/roadmapCalls.ts";
 import type { Followed } from "../preferences/types.ts";
 import { isQuestion, questionCall } from "../questions/calls.ts";
 import { talkCall } from "../talk/calls.ts";
@@ -14,7 +15,8 @@ import { planCall, proposePlan } from "./planning.ts";
 import { planReadCall } from "./planRead.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
-import { standing } from "./standing.ts";
+import { roadmapIn, roundCall } from "./rounds.ts";
+import { roadmapOf, standing } from "./standing.ts";
 import type { sessionTools } from "./tools.ts";
 import type { Finding, Proposable } from "./types.ts";
 
@@ -35,7 +37,7 @@ const slug = (title: string) =>
 
 // Why a roadmap cannot be proposed yet: a point that is asked now is not settled, so its answer
 // could still change the parts, or a point that waits belongs to no part. Null where neither holds.
-export function roadmapTooEarly(log: ChatLog): string | null {
+export function roadmapTooEarly(log: ChatLog, roadmap: string = FEATURES): string | null {
   const open = askedNow(log.events);
   if (open.length > 0) {
     const one = open.length === 1;
@@ -45,7 +47,10 @@ export function roadmapTooEarly(log: ChatLog): string | null {
   const apart = waitingPoints(log.events).filter((each) => !ofPoint.has(each.id));
   const { contracts } = planningOf(log.events);
   const bare = standing(log).parts.filter(
-    (part) => part.state === "proposed" && !contracts.get(part.id)?.lines.length,
+    (part) =>
+      part.state === "proposed" &&
+      roadmapOf(part) === roadmap &&
+      !contracts.get(part.id)?.lines.length,
   );
   if (apart.length === 0 && bare.length > 0)
     return `${bare.map((part) => `${part.id} “${part.name}”`).join(", ")} ${bare.length === 1 ? "has" : "have"} no contract: write what each part can do when it is built with contract, "of" the part's ID, each line with the records it comes from; the author reads a part's contract when she plans the part, and the check of the roadmap reads them now`;
@@ -132,6 +137,7 @@ export async function sessionCall(
         points,
         shared,
         needs,
+        roadmap: roadmapIn(log, body, "roadmap"),
       }).id;
       return moved.length > 0 ? { part: made, moved } : { part: made };
     }
@@ -168,10 +174,14 @@ export async function sessionCall(
       return { id: tools.share(shared, to).id };
     }
     case "withdraw-parts": {
-      const { parts, asked } = standing(log);
-      if (asked.length > 0)
+      // The parts a waiting roadmap proposal asks the go for stay; those of another roadmap go.
+      const { parts, askedBy } = standing(log);
+      const waiting = new Set([...askedBy.values()].flat());
+      const own = parts
+        .filter((each) => each.state === "proposed" && !waiting.has(each.id))
+        .map((each) => each.id);
+      if (own.length === 0 && waiting.size > 0)
         throw new Error("the roadmap proposal waits for the author's answer; its parts stay");
-      const own = parts.filter((each) => each.state === "proposed").map((each) => each.id);
       if (own.length === 0) throw new Error("no part of yours waits to be proposed");
       tools.withdrawParts(own);
       return { withdrawn: own };
@@ -288,15 +298,19 @@ export async function sessionCall(
         throw new Error(
           "this project has no roadmap yet: name its parts with part, and propose the roadmap",
         );
-      if (operation === "roadmap" && !standing(log).parts.some((e) => e.state === "proposed"))
+      const roadmap = operation === "roadmap" ? roadmapIn(log, body, "value") : "";
+      if (
+        operation === "roadmap" &&
+        !standing(log).parts.some((e) => e.state === "proposed" && roadmapOf(e) === roadmap)
+      )
         throw new Error("no part waits to be proposed: name the parts with part first");
-      const early = operation === "roadmap" ? roadmapTooEarly(log) : null;
+      const early = operation === "roadmap" ? roadmapTooEarly(log, roadmap) : null;
       if (early !== null) throw new Error(early);
       const made = tools.propose(
         operation as Proposable,
         operation === "roadmap" ? "" : text("title"),
         text("text"),
-        operation === "roadmap" ? "" : text("value"),
+        operation === "roadmap" ? roadmap : text("value"),
         operation === "roadmap" ? findings : [],
       );
       return { id: made.id };
@@ -409,7 +423,8 @@ export async function sessionCall(
         contractCall(log, body) ??
         planReadCall(log, body) ??
         questionCall(log, body) ??
-        talkCall(log, body);
+        talkCall(log, body) ??
+        roundCall(log, body);
       if (planned !== undefined) return planned;
       throw new Error(`no tool "${String(tool)}"`);
     }

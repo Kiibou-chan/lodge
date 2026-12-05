@@ -1,8 +1,11 @@
+import { FEATURES } from "../../shared/roadmapCalls.ts";
 import { heldOf } from "./entries.ts";
 import type { ChatLog } from "./log.ts";
 import type { ChatEvent, PartStanding } from "./types.ts";
 
 type Named = Extract<ChatEvent, { tool: "part" }>;
+// The roadmap a part is on; a part that names none is on the roadmap of the features.
+export const roadmapOf = (part: Pick<Named, "roadmap">) => part.roadmap ?? FEATURES;
 // A part with how it stands: proposed until the person's go puts it on the roadmap.
 type StandingPart = Named & { readonly state: "proposed" | PartStanding };
 export interface Standing {
@@ -13,8 +16,10 @@ export interface Standing {
   readonly ofPoint: ReadonlyMap<string, string>;
   // The further parts a record belongs to, beside the one that holds it.
   readonly alsoOf: ReadonlyMap<string, readonly string[]>;
-  // The parts the waiting roadmap proposal asks the go for; empty where none waits.
+  // The parts the newest waiting roadmap proposal asks the go for; empty where none waits.
   readonly asked: readonly string[];
+  // The parts each waiting roadmap proposal asks the go for, by the proposal's ID.
+  readonly askedBy: ReadonlyMap<string, readonly string[]>;
 }
 
 // The roadmap as the chat's list of calls gives it. The page reads the same from the same list
@@ -39,9 +44,13 @@ export function standing(log: Pick<ChatLog, "events">): Standing {
       (alsoOf.get(record) ?? []).filter((each) => each !== part),
     );
   };
-  // The roadmap proposals that wait for the person's answer.
-  const asked = new Map<string, readonly string[]>();
-  const proposed = () => order.filter((id) => parts.get(id)?.state === "proposed");
+  // The roadmap proposals that wait for the person's answer, each with the roadmap it is of.
+  const asked = new Map<string, string>();
+  const proposed = (roadmap?: string) =>
+    order.filter((id) => {
+      const part = parts.get(id);
+      return part?.state === "proposed" && (roadmap === undefined || roadmapOf(part) === roadmap);
+    });
   const change = (id: string, how: Partial<StandingPart>) => {
     const part = parts.get(id);
     if (part) parts.set(id, { ...part, ...how });
@@ -96,17 +105,21 @@ export function standing(log: Pick<ChatLog, "events">): Standing {
         set(event.part, event.state);
         break;
       case "propose":
-        if (event.operation === "roadmap") asked.set(event.id, []);
+        if (event.operation === "roadmap") asked.set(event.id, event.value);
         break;
-      // The go is for the parts as they are proposed when it is given.
-      case "answer":
+      // The go is for the parts of its roadmap as they are proposed when it is given.
+      case "answer": {
+        const roadmap = asked.get(event.proposal);
         if (asked.delete(event.proposal) && event.accept)
-          for (const id of proposed()) set(id, "on");
+          for (const id of proposed(roadmap)) set(id, "on");
         break;
-      case "reopen":
+      }
+      case "reopen": {
         for (const id of event.parts) set(id, "proposed");
-        asked.set(event.proposal, []);
+        const part = parts.get(event.parts[0] ?? "");
+        asked.set(event.proposal, part ? roadmapOf(part) : FEATURES);
         break;
+      }
       // A record that corrects an earlier one stays in the earlier one's part.
       // An entry stays in its part when a later record corrects it, whatever holds it then.
       case "add":
@@ -147,6 +160,7 @@ export function standing(log: Pick<ChatLog, "events">): Standing {
     alsoOf: new Map(
       [...alsoOf].map(([record, also]) => [record, also.filter((part) => parts.has(part))]),
     ),
-    asked: asked.size > 0 ? proposed() : [],
+    asked: asked.size > 0 ? proposed([...asked.values()].at(-1)) : [],
+    askedBy: new Map([...asked].map(([proposal, roadmap]) => [proposal, proposed(roadmap)])),
   };
 }
