@@ -275,25 +275,12 @@
 .page-chat .chat-side {
   min-height: 0;
 }
-.held-things {
-  display: grid;
-  gap: 0.15rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Beside the page the chat is narrow: a group's label stands above its lines. */
+.page-chat .chat-flow {
+  container-type: inline-size;
 }
-.held-things summary {
-  padding: 0.2rem 0.3rem;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.held-things summary:hover {
-  background: var(--raised);
-}
-.held-things summary .tag {
-  margin-left: 0.4rem;
-}
-.held-things details > p {
-  margin: 0.2rem 0 0.3rem 1.2rem;
-  font-size: var(--text-small);
+@container (max-width: 24rem) {
+  .talk-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

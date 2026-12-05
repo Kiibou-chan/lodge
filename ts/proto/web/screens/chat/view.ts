@@ -66,7 +66,8 @@ export interface Point {
   readonly waits: boolean;
 }
 // A quiet line on something that happened beside the conversation.
-type Noticed = Placed & { readonly kind: "notice"; readonly text: string };
+// `ran` marks the line that says with which model a turn ran.
+type Noticed = Placed & { readonly kind: "notice"; readonly text: string; readonly ran: boolean };
 // The planning of a part, where the person started it.
 type Started = Placed & { readonly kind: "run"; readonly part: string };
 // What the session looked up outside the chat, one after another, as one line that opens.
@@ -228,6 +229,10 @@ export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
 }
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
+
+// Whether an item of the chat is something she wrote or answered.
+const isHers = (item: ChatItem | undefined) =>
+  (item?.kind === "message" && item.by === "person") || item?.kind === "answers";
 
 // Draws a chat from its list of messages and calls, and from nothing else.
 // `thread` names the plan whose own chat is drawn: its entries alone, with the points asked in it
@@ -394,7 +399,13 @@ export function viewOf(
           waits: event.later === true,
         });
         if (event.later)
-          items.push({ kind: "notice", id, at, text: `Left for later: “${event.text}”` });
+          items.push({
+            kind: "notice",
+            id,
+            at,
+            text: `Left for later: “${event.text}”`,
+            ran: false,
+          });
         break;
       case "point-now":
         settle(event.point, { waits: false });
@@ -403,6 +414,7 @@ export function viewOf(
           id,
           at,
           text: `Asked now: “${points.get(event.point)?.text ?? ""}”`,
+          ran: false,
         });
         break;
       case "respond":
@@ -547,7 +559,7 @@ export function viewOf(
                 ? names.get(event.part ?? "")
                 : titles.get(record);
         const text = noticeOf(event, about ?? "");
-        if (text) items.push({ kind: "notice", id, at, text });
+        if (text) items.push({ kind: "notice", id, at, text, ran: event.tool === "ran" });
       }
     }
   }
@@ -579,25 +591,34 @@ export function viewOf(
   const working = thread === null ? chat.state === "working" : live !== undefined;
   const waiting = listed.filter((point) => point.waits).length;
   const blocked = listed.some((point) => point.state !== "settled" && !point.waits);
+  const shownItems = items
+    .map((item, at) => {
+      if (item.kind !== "action" && item.kind !== "record") return item;
+      const running = working && at >= lastOwn;
+      return item.kind === "action" && item.operation === "roadmap"
+        ? { ...item, running, waiting, blocked: blocked && item.state === "asks" }
+        : { ...item, running };
+    })
+    // The project's chat says where each part's planning is; the planning itself is elsewhere.
+    .filter((item) =>
+      item.kind === "talk"
+        ? own.has(item.from) && talkLineShows(item)
+        : own.has(item.id) || (thread === null && item.kind === "run"),
+    );
   return {
     ...chat,
     ...standing,
     thread,
     askedIn,
-    items: items
-      .map((item, at) => {
-        if (item.kind !== "action" && item.kind !== "record") return item;
-        const running = working && at >= lastOwn;
-        return item.kind === "action" && item.operation === "roadmap"
-          ? { ...item, running, waiting, blocked: blocked && item.state === "asks" }
-          : { ...item, running };
-      })
-      // The project's chat says where each part's planning is; the planning itself is elsewhere.
-      .filter((item) =>
-        item.kind === "talk"
-          ? own.has(item.from) && talkLineShows(item)
-          : own.has(item.id) || (thread === null && item.kind === "run"),
-      ),
+    // In a plan's chat, which model a turn ran with is said only where the turn left no other
+    // line: a talk's line of the session says it in its label.
+    items:
+      thread === null
+        ? shownItems
+        : shownItems.filter(
+            (item, at) =>
+              !(item.kind === "notice" && item.ran && at > 0 && !isHers(shownItems[at - 1])),
+          ),
     points: listed,
     roadmap,
     plans: planning.plans,

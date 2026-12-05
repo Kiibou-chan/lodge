@@ -1,69 +1,19 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
 import { TALK_NAMES } from "../../../shared/talkCalls.ts";
 import { count } from "../../parts/count.ts";
-import { Markdown } from "../../parts/Markdown.tsx";
-import { Refs, withPartNames } from "../../parts/Refs.tsx";
+import { Refs } from "../../parts/Refs.tsx";
 import { stamp } from "../../parts/stamp.ts";
+import { TalkAsked } from "./TalkAsked.tsx";
+import { TalkGroup } from "./TalkGroup.tsx";
+import { TalkTurn } from "./TalkTurn.tsx";
 import type { TalkLine as Line } from "./talkLines.ts";
 
-// A text longer than this is shown by its start, and opens.
-const LONG = 320;
 type Parts = ReadonlyMap<string, string>;
-const LATER = { plan: "For the rows", shape: "For the shape of the code", build: "For building" };
-
-// A longer text of a talk: its first lines, and all of it once opened.
-function Turn({ project, text }: { readonly project: string; readonly text: string }) {
-  const [open, setOpen] = useState(false);
-  const long = text.length > LONG;
-  return (
-    <>
-      <div class="talk-line-text" data-cut={long && !open ? "" : undefined}>
-        <Markdown text={text} project={project} />
-      </div>
-      {long && (
-        <button
-          type="button"
-          class="btn btn-plain"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Show less" : "Show all"}
-        </button>
-      )}
-    </>
-  );
-}
-
-// A plain text of a talk as the chat shows it.
-type Say = (text: string) => ComponentChildren;
-
-// The sentences of a check or a review, closed until they are asked for.
-function Findings({
-  findings,
-  show,
-  say,
-}: {
-  readonly findings: readonly string[];
-  readonly show: string;
-  readonly say: Say;
-}) {
-  return (
-    <details>
-      <summary>{show}</summary>
-      <ul>
-        {findings.map((each) => (
-          <li key={each}>{say(each)}</li>
-        ))}
-      </ul>
-    </details>
-  );
-}
 
 function labelOf(line: Line): string {
   switch (line.what) {
     case "start":
-      return `Talk before the ${TALK_NAMES[line.task]}`;
+      return `Talk before the ${TALK_NAMES[line.task]}${line.again ? " · continued" : ""}`;
     case "areas":
       return `Areas of the talk · ${line.areas.length}`;
     case "say":
@@ -89,13 +39,51 @@ function labelOf(line: Line): string {
   }
 }
 
-function bodyOf(line: Line, project: string, parts: Parts): ComponentChildren {
-  const say: Say = (text) => <Refs project={project} text={text} parts={parts} />;
+interface Props {
+  readonly project: string;
+  readonly line: Line;
+  // The names of the project's parts, by their IDs.
+  readonly parts: Parts;
+}
+// One line of a talk in the chat of its plan: a label that says who spoke or what happened, and
+// with it what was said, settled, or asked.
+export function TalkLine({ project, line, parts }: Props) {
+  const say = (text: string): ComponentChildren => (
+    <Refs project={project} text={text} parts={parts} />
+  );
+  const label = labelOf(line);
   switch (line.what) {
-    case "start":
-      return null;
-    case "areas":
-      return (
+    case "say":
+    case "answer":
+      return <TalkTurn project={project} line={line} label={label} parts={parts} />;
+    case "settled":
+    case "later":
+    case "withdrawn":
+      return <TalkGroup line={line} label={label} say={say} />;
+    case "asked":
+      return <TalkAsked line={line} label={label} say={say} />;
+  }
+  // A check and a review are their label, which opens to what they found.
+  if (line.what === "check" || line.what === "missed")
+    return (
+      <details class="talk-line" data-what={line.what} title={stamp(line.at)}>
+        <summary class="label">{label}</summary>
+        <ul>
+          {line.findings.map((each) => (
+            <li key={each}>{say(each)}</li>
+          ))}
+        </ul>
+      </details>
+    );
+  return (
+    <div
+      class="talk-line"
+      data-what={line.what}
+      data-again={line.what === "start" && line.again ? "" : undefined}
+      title={stamp(line.at)}
+    >
+      <p class="label">{label}</p>
+      {line.what === "areas" && (
         <ul class="talk-line-areas">
           {line.areas.map((area) => (
             <li key={area.name} class="tag" data-decides={area.decides}>
@@ -106,96 +94,17 @@ function bodyOf(line: Line, project: string, parts: Parts): ComponentChildren {
             </li>
           ))}
         </ul>
-      );
-    case "say":
-    case "answer":
-      return <Turn project={project} text={withPartNames(line.text, parts)} />;
-    case "settled":
-      return (
-        <ul class="talk-line-things">
-          {line.things.map((each) => (
-            <li key={each.key}>
-              <p>
-                <strong>{say(each.thing)}</strong>
-                {each.assumption && <span class="tag">Assumed for you</span>}
-                {each.again && <span class="tag">Changed</span>}
-              </p>
-              <p>{say(each.text)}</p>
-              <p class="meta">Rests on: {say(each.source)}</p>
-            </li>
-          ))}
-        </ul>
-      );
-    case "asked":
-      return (
-        <ul class="talk-line-things">
-          {line.questions.map((each) => (
-            <li key={each.key}>
-              <p>
-                <strong>{say(each.text)}</strong>
-                {each.again && <span class="tag">Changed</span>}
-              </p>
-              <p class="meta">Until you answer: {say(each.would)}</p>
-            </li>
-          ))}
-        </ul>
-      );
-    case "later":
-      return (
-        <ul class="talk-line-things">
-          {line.things.map((each) => (
-            <li key={each.thing}>
-              <p>
-                <span class="meta">{LATER[each.for]}:</span> {say(each.thing)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      );
-    case "withdrawn":
-      return (
-        <ul class="talk-line-things">
-          {line.things.map((each) => (
-            <li key={each}>
-              <p>{say(each)}</p>
-            </li>
-          ))}
-        </ul>
-      );
-    case "check":
-      return (
-        <Findings
-          say={say}
-          findings={line.findings}
-          show={line.findings.length === 1 ? "Show the finding" : "Show the findings"}
-        />
-      );
-    case "missed":
-      return <Findings say={say} findings={line.findings} show="Show what was not asked" />;
-    case "done":
-      return line.left.length === 0 ? null : (
-        <Findings
-          say={say}
-          findings={line.left}
-          show={`Not asked in the end · ${line.left.length}`}
-        />
-      );
-  }
-}
-
-interface Props {
-  readonly project: string;
-  readonly line: Line;
-  // The names of the project's parts, by their IDs.
-  readonly parts: Parts;
-}
-// One line of a talk in the chat of its plan: a label that says who spoke or what happened, and
-// under it what was said, settled, or asked.
-export function TalkLine({ project, line, parts }: Props) {
-  return (
-    <div class="talk-line" data-what={line.what} title={stamp(line.at)}>
-      <p class="label">{labelOf(line)}</p>
-      {bodyOf(line, project, parts)}
+      )}
+      {line.what === "done" && line.left.length > 0 && (
+        <details>
+          <summary>Not asked in the end · {line.left.length}</summary>
+          <ul>
+            {line.left.map((each) => (
+              <li key={each}>{say(each)}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

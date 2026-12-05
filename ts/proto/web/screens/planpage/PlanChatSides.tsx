@@ -1,9 +1,11 @@
-import { CircleHelp, Clock } from "lucide-preact";
+import { CircleHelp, Clock, Forward } from "lucide-preact";
+import { useState } from "preact/hooks";
 import { passedOn } from "../../../shared/passedOn.ts";
 import { type Talk, talkOf } from "../../../shared/talk.ts";
 import { TALK_NAMES, TALK_TASKS } from "../../../shared/talkCalls.ts";
 import type { ChatEvent } from "../../api/chat.ts";
-import { Refs } from "../../parts/Refs.tsx";
+import { Refs, withPartNames } from "../../parts/Refs.tsx";
+import { settledMark } from "../chat/settledMark.ts";
 import type { ChatView } from "../chat/view.ts";
 import { LATER_WORDS } from "../talk/words.ts";
 
@@ -20,8 +22,13 @@ const PROPOSAL = {
   declined: "Not accepted",
   withdrawn: "Replaced",
 } as const;
-const goTo = (item: string) =>
-  document.getElementById(item)?.scrollIntoView({ block: "start", behavior: "smooth" });
+// Scrolls the chat to an item; `unfold` opens the line that opens in it.
+const goTo = (item: string, unfold = false) => {
+  const target = document.getElementById(item);
+  const fold = unfold ? target?.querySelector("details") : null;
+  if (fold) fold.open = true;
+  target?.scrollIntoView({ block: "start", behavior: "smooth" });
+};
 const talksOf = ({ events, of }: Props): readonly Talk[] =>
   TALK_TASKS.map((task) => talkOf(events, of, task)).filter((talk) => talk.started);
 const partsOf = (chat: ChatView) => new Map(chat.roadmap.parts.map((part) => [part.id, part.name]));
@@ -32,8 +39,10 @@ export function PlanChatOutline(props: Props) {
   const { chat } = props;
   const parts = partsOf(chat);
   const say = (text: string) => <Refs project={chat.project} text={text} parts={parts} />;
+  const plain = (text: string) => withPartNames(text, parts);
   const places = chat.items.flatMap((item) => {
-    if (item.kind === "talk" && item.what === "start")
+    // A talk that goes on after an end keeps its one place.
+    if (item.kind === "talk" && item.what === "start" && !item.again)
       return [{ id: item.id, title: `Talk before the ${TALK_NAMES[item.task]}` }];
     if (item.kind === "action")
       return [{ id: item.id, title: item.title, state: PROPOSAL[item.state] }];
@@ -63,14 +72,19 @@ export function PlanChatOutline(props: Props) {
       {asked.length > 0 && (
         <>
           <h2 class="label">Questions for you</h2>
-          <ul class="outline-points">
+          <ul class="recorded-rows outline-short">
             {asked.map((each) => (
               <li key={each.id}>
-                <CircleHelp size={13} aria-hidden="true" />
-                <span>
-                  {say(each.text)}
-                  <span class="meta"> · Until you answer: {say(each.would)}</span>
-                </span>
+                <button
+                  type="button"
+                  class="recorded-row"
+                  data-tone="question"
+                  title={`${plain(each.text)} · Until you answer: ${plain(each.would)}`}
+                  onClick={() => goTo(`asked-${each.id}`, true)}
+                >
+                  <CircleHelp size={14} aria-hidden="true" />
+                  <span>{say(each.text)}</span>
+                </button>
               </li>
             ))}
           </ul>
@@ -79,14 +93,18 @@ export function PlanChatOutline(props: Props) {
       {later.length > 0 && (
         <>
           <h2 class="label">Set aside</h2>
-          <ul class="outline-points">
+          <ul class="recorded-rows outline-short">
             {later.map((each) => (
               <li key={each.id}>
-                <Clock size={13} aria-hidden="true" />
-                <span>
-                  {say(each.thing)}
-                  <span class="meta"> · {LATER_WORDS[each.for]}</span>
-                </span>
+                <button
+                  type="button"
+                  class="recorded-row"
+                  title={`${plain(each.thing)} · ${LATER_WORDS[each.for]}`}
+                  onClick={() => goTo(`later-${each.id}`)}
+                >
+                  <Clock size={14} aria-hidden="true" />
+                  <span>{say(each.thing)}</span>
+                </button>
               </li>
             ))}
           </ul>
@@ -105,6 +123,8 @@ export function PlanChatHeld(props: Props) {
   const assumed = settled.filter((each) => each.assumption).length;
   const areas = [...new Set(settled.map((each) => each.area))];
   const passed = passedOn(events).filter((each) => each.of === of);
+  // The settled thing that is open here.
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <>
       <h2 class="label">Settled in the talks</h2>
@@ -120,31 +140,44 @@ export function PlanChatHeld(props: Props) {
           <h3>
             {area} <span class="meta">{settled.filter((each) => each.area === area).length}</span>
           </h3>
-          <ul class="held-things">
+          <ul class="recorded-rows">
             {settled
               .filter((each) => each.area === area)
-              .map((each) => (
-                <li key={each.id}>
-                  <details>
-                    <summary>
-                      {say(each.thing)}
-                      {each.assumption && <span class="tag">Assumed for you</span>}
-                    </summary>
-                    <p>{say(each.text)}</p>
-                    <p class="meta">Rests on: {say(each.source)}</p>
-                  </details>
-                </li>
-              ))}
+              .map((each) => {
+                const mark = settledMark(each.assumption);
+                const opened = open === each.id;
+                return (
+                  <li key={each.id} data-open={opened || undefined}>
+                    <button
+                      type="button"
+                      class="recorded-row"
+                      data-tone={mark.tone}
+                      aria-expanded={opened}
+                      onClick={() => setOpen(opened ? null : each.id)}
+                    >
+                      <mark.icon size={14} aria-label={mark.title} />
+                      <span>{say(each.thing)}</span>
+                    </button>
+                    {opened && (
+                      <div class="record-detail">
+                        <p>{say(each.text)}</p>
+                        <p class="meta">Rests on: {say(each.source)}</p>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
           </ul>
         </section>
       ))}
       {passed.length > 0 && (
         <section>
           <h2 class="label">Passed on to the project's chat</h2>
-          <ul class="held-things">
+          <ul class="recorded-rows">
             {passed.map((each) => (
               <li key={each.id}>
                 <button type="button" class="recorded-row" onClick={() => goTo(each.id)}>
+                  <Forward size={14} aria-hidden="true" />
                   <span>
                     {say(each.text)}
                     <span class="meta">

@@ -209,23 +209,42 @@
   content: "";
   background: var(--line);
 }
+.talk-line[data-again] > .label {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
 .talk-line[data-what="answer"] {
   margin-left: 1.5rem;
   border-left-color: var(--tone-go);
 }
-.talk-line[data-what="asked"] {
-  border-left-color: var(--tone-question);
+.talk-line[data-what="say"] > .label,
+.talk-line[data-what="answer"] > .label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.talk-more {
+  margin-left: auto;
+  padding: 0;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.talk-more:hover {
+  color: var(--ink);
 }
 .talk-line[data-what="check"],
 .talk-line[data-what="missed"] {
   border-left-color: var(--tone-flag);
 }
-.talk-line[data-what="withdrawn"] li {
-  color: var(--ink-soft);
-  text-decoration: line-through;
-}
 .talk-line-text[data-cut] {
   max-height: 4.6em;
+  cursor: pointer;
   overflow: hidden;
   mask-image: linear-gradient(#000 55%, transparent);
 }
@@ -240,19 +259,6 @@
 .talk-line-text .markdown > :last-child {
   margin-bottom: 0;
 }
-.talk-line > .btn {
-  justify-self: start;
-}
-.talk-line-things {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0;
-  list-style: none;
-}
-.talk-line-things .tag {
-  margin-left: 0.4rem;
-  font-weight: 400;
-}
 .talk-line-areas {
   display: flex;
   flex-wrap: wrap;
@@ -266,7 +272,8 @@
 .talk-line-areas .meta {
   margin-left: 0.4em;
 }
-.talk-line details ul {
+.talk-line details ul,
+details.talk-line > ul {
   display: grid;
   gap: 0.3rem;
   padding-left: 1.1rem;
@@ -276,6 +283,53 @@
   font-size: var(--text-small);
   color: var(--ink-soft);
   cursor: pointer;
+}
+/* Things a talk settled, set aside, or took back, grouped as the chat groups records. */
+.talk-group {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+}
+.talk-group > .label {
+  white-space: nowrap;
+}
+.talk-thing > summary {
+  list-style: none;
+}
+.talk-thing > summary::-webkit-details-marker {
+  display: none;
+}
+.talk-thing[open] > .record-line {
+  color: var(--ink);
+  background: var(--raised);
+}
+.talk-thing-body {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.15rem 0.5rem 0.45rem 1.85rem;
+  font-size: var(--text-small);
+}
+.talk-thing-body p,
+.talk-group p.record-line {
+  margin: 0;
+}
+.talk-group p.record-line {
+  cursor: default;
+}
+.talk-group p.record-line:hover {
+  color: var(--ink-soft);
+  background: none;
+}
+/* The questions a talk asks the author. */
+.talk-asked .check-runs {
+  gap: 0.15rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  list-style: none;
+}
+.talk-asked summary {
+  cursor: pointer;
+}
+.talk-asked details > p {
+  margin: 0.1rem 0 0.3rem 1rem;
 }
 /* A matter passed between a plan's chat and the project's chat. */
 .talk-line[data-what="passed"] {

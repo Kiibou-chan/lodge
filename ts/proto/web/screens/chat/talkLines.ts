@@ -17,18 +17,22 @@ export interface SettledThing {
   readonly again: boolean;
 }
 export interface AskedThing {
+  // The call that asked it.
+  readonly id: string;
   readonly key: string;
   readonly text: string;
   readonly would: string;
   readonly again: boolean;
 }
-interface LaterThing {
+export interface LaterThing {
+  readonly id: string;
   readonly for: LaterTask;
   readonly thing: string;
 }
 // The lists are filled while the chat is read: a line takes what follows it of its own kind.
 type TalkWhat =
-  | { readonly what: "start"; readonly task: TalkTask }
+  // `again` says the talk was started before and goes on after an end.
+  | { readonly what: "start"; readonly task: TalkTask; readonly again: boolean }
   | { readonly what: "areas"; readonly areas: readonly TalkArea[] }
   // `ran` says with which model and effort the turn ran, once the turn has ended.
   | { readonly what: "say"; readonly text: string; ran: string | null }
@@ -38,7 +42,7 @@ type TalkWhat =
   | { readonly what: "later"; readonly things: LaterThing[] }
   | { readonly what: "withdrawn"; readonly things: string[] }
   | { readonly what: "check"; readonly findings: readonly string[] }
-  | { readonly what: "missed"; readonly findings: readonly string[] }
+  | { readonly what: "missed"; readonly findings: string[] }
   | { readonly what: "done"; readonly task: TalkTask; readonly left: readonly string[] };
 export type TalkLine = TalkWhat & {
   readonly kind: "talk";
@@ -65,6 +69,8 @@ const TOOLS: readonly string[] = [
 export function talkLines() {
   // The talk that runs, by its plan and task.
   let running: string | null = null;
+  // The talks that started once, by their plan and task.
+  const begun = new Set<string>();
   // What each key names, as it was settled or asked last.
   const named = new Map<string, string>();
   // The keys that were taken back, each with the line that says so.
@@ -121,7 +127,9 @@ export function talkLines() {
         at,
         what: "start",
         task: own.task,
+        again: begun.has(talk),
       });
+      begun.add(talk);
       last = null;
     }
     switch (event.tool) {
@@ -151,6 +159,7 @@ export function talkLines() {
       }
       case "talk-ask": {
         const question: AskedThing = {
+          id,
           key: event.key,
           text: event.text,
           would: event.would,
@@ -162,7 +171,7 @@ export function talkLines() {
         break;
       }
       case "talk-later": {
-        const thing = { for: event.for, thing: event.thing };
+        const thing = { id, for: event.for, thing: event.thing };
         if (last?.what === "later") last.things.push(thing);
         else push({ what: "later", things: [thing] });
         break;
@@ -175,9 +184,14 @@ export function talkLines() {
       case "talk-check":
         if (event.findings.length > 0) push({ what: "check", findings: event.findings.map(plain) });
         break;
-      case "talk-missed":
-        push({ what: "missed", findings: event.findings.map(plain) });
+      case "talk-missed": {
+        const findings = event.findings.map(plain);
+        // A review that follows a review joins its line.
+        const before = last?.what === "missed" ? last.findings : null;
+        if (before) before.push(...findings.filter((each) => !before.includes(each)));
+        else push({ what: "missed", findings });
         break;
+      }
       case "talk-done":
         push({ what: "done", task: event.task, left: (event.left ?? []).map(plain) });
         running = null;

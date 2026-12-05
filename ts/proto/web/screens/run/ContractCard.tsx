@@ -21,6 +21,20 @@ export function ContractCard({ chat, item, onChanged }: Props) {
   const open = chat.points.filter(
     (point) => point.part === plan.part && point.state === "open" && !point.waits,
   ).length;
+  const { lines, elsewhere } = plan.contract;
+  // A plan's page shows the contract as cards; its chat keeps the proposal to one line.
+  const folded =
+    chat.thread === null
+      ? undefined
+      : {
+          open: "Show the contract",
+          size: [
+            count(lines.length, "line"),
+            elsewhere.length > 0 && `${count(elsewhere.length, "thing")} other parts cover`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        };
   return (
     <GateLine
       project={chat.project}
@@ -34,6 +48,7 @@ export function ContractCard({ chat, item, onChanged }: Props) {
           ? `${count(open, "open point")}, asked below. Answer ${open === 1 ? "it" : "them"} to accept the contract.`
           : null
       }
+      {...(folded ? { folded } : {})}
       onChanged={onChanged}
     >
       <ContractLines contract={plan.contract} parts={chat.planning.names} sources />

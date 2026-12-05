@@ -249,7 +249,10 @@ export function ChatFlow(props: Props) {
         {above && chat.state !== "working" && (
           <li>
             <a class="waits-above" href={`#${above.id}`} data-tone="start">
-              <ArrowUp size={14} aria-hidden="true" />“{above.title}” · Waiting for your answer
+              <ArrowUp size={14} aria-hidden="true" />
+              {/[“”]/u.test(above.title) ? above.title : `“${above.title}”`}
+              {/* A plan's chat says in its head that a proposal waits. */}
+              {chat.thread === null && " · Waiting for your answer"}
             </a>
           </li>
         )}

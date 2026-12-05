@@ -30,6 +30,9 @@ interface Props {
   // Why she cannot give the go yet; null where she can.
   readonly held: string | null;
   readonly decline?: string;
+  // Where the proposal stands in full beside the chat as well: the card is then its title, its
+  // size, and its go, and what is proposed opens under `open`.
+  readonly folded?: { readonly open: string; readonly size: string };
   readonly onChanged: () => void;
 }
 // A contract, a plan, or a shape of the code where the session proposed it. While it waits for the
@@ -37,7 +40,7 @@ interface Props {
 // that points there. Once it has a go it is one line that says whose go it was, and
 // unfolds to what was accepted.
 export function GateLine(props: Props) {
-  const { project, item, icon: Icon, lead, children, accept, hint, held, decline } = props;
+  const { project, item, icon: Icon, lead, children, accept, hint, held, decline, folded } = props;
   const action = useAction("Your answer was not saved");
   const box = useInWaitBox(item.id);
   const answer = (yes: boolean) =>
@@ -72,34 +75,59 @@ export function GateLine(props: Props) {
       </Memory>
     );
   const blocked = item.running ? TURN_RUNS : held;
+  const body = (
+    <>
+      <p class="meta">{lead}</p>
+      {item.text !== "" && <p>{item.text}</p>}
+      {children}
+    </>
+  );
   return (
     <div class="action-line gate-line" id={item.id} data-tone="start">
       <Icon size={14} aria-hidden="true" />
       <div class="action-text">
         {item.must && <span class="label gate-must">{MUST_WORDS[item.must]}</span>}
-        <strong>{item.title}</strong>
-        <p class="meta">{lead}</p>
-        {item.text !== "" && <p>{item.text}</p>}
-        {children}
-        <p class="meta">{blocked ?? hint}</p>
+        {folded ? (
+          <>
+            <p>
+              <strong>{item.title}</strong>{" "}
+              <span class="meta">· Waiting for your answer · {folded.size}</span>
+            </p>
+            <Memory at={`gate/${item.id}`}>
+              <Fold name="proposed" class="gate-fold">
+                <summary>{folded.open}</summary>
+                <div class="gate-body">
+                  {body}
+                  {blocked === null && <p class="meta">{hint}</p>}
+                </div>
+              </Fold>
+            </Memory>
+            {blocked !== null && <p class="meta">{blocked}</p>}
+          </>
+        ) : (
+          <>
+            <strong>{item.title}</strong>
+            {body}
+            <p class="meta">{blocked ?? hint}</p>
+          </>
+        )}
+        {box && (
+          <OnPageLink to={box} class="gate-in-box">
+            Answer at the top of the page
+          </OnPageLink>
+        )}
       </div>
-      {box ? (
-        <OnPageLink to={box} class="gate-in-box">
-          Waits for your go at the top of the page
-        </OnPageLink>
-      ) : (
-        blocked === null && (
-          <span class="button-row">
-            <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
-              {accept}
+      {!box && blocked === null && (
+        <span class="button-row">
+          <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
+            {accept}
+          </Button>
+          {decline && (
+            <Button disabled={action.pending} onClick={() => void answer(false)}>
+              {decline}
             </Button>
-            {decline && (
-              <Button disabled={action.pending} onClick={() => void answer(false)}>
-                {decline}
-              </Button>
-            )}
-          </span>
-        )
+          )}
+        </span>
       )}
       <Failure of={action} />
     </div>

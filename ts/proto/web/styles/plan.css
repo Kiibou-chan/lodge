@@ -186,8 +186,7 @@ a.step-name:hover {
   gap: 0.4rem;
 }
 .gate-in-box {
-  flex: none;
-  max-width: 12rem;
+  justify-self: start;
   font-size: var(--text-small);
 }
 .gate-must {
@@ -208,6 +207,14 @@ a.step-name:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+}
+.gate-fold > summary {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.gate-fold > .gate-body {
+  margin: 0.3rem 0 0;
 }
 .shape-files {
   display: grid;
