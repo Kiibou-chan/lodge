@@ -18,6 +18,8 @@ Then open `http://localhost:4600`.
 Seeding takes a few seconds before the server answers.
 The server keeps its data in memory, so a restart brings the seeded list back.
 `bun run proto:check` runs Biome and `tsc` on the prototype alone.
+To open it from another machine, for example over a private network, put each address it is reached at on a line of `~/.cache/lodge-prototype/served-at` (under `$XDG_CACHE_HOME` where that is set), such as `https://shelf-host.example:8445`, and start it again (`server/servedAt.ts`).
+The page and its requests are then taken from those addresses too, and the page is bundled once at the start, since Bun's development server answers only to localhost.
 
 ## What runs
 
@@ -1515,6 +1517,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-05 13:57: "Can you serve this over the tailnet?" The prototype takes its page and requests from the addresses listed in a file outside the repository (see "Try it"), and the tailnet forwards one of its addresses to port 4600.
 - 2026-12-05 13:17, on terms: "I would rather for lodge have this too without having to confirm everything before it can be used." Recorded as d-apew76, which adds to s-yvp3pf that a term is in use as soon as a session records it, for her to confirm. And: "and terms would probably be recorded inline in-turn just like points and decisions?" They are: a session records a term with `term` during its turn, and the chat shows it as a line.
 - 2026-12-05 12:46 and 12:48, on terms: "in gloss there is a knowledge kind for \"terms\" so words that mean something in the context of the project and what it means. Would that make sense here too?", and then "context around the term would make sense to record, as you suggested". Recorded as d-1rg1sw (entry s-yvp3pf), for her to confirm; see "Terms: what is there".
 - 2026-12-05 12:43 and 12:44, on the words of the page: "\"Give the go\" does not read well". The page says "Approve" and "approval" where it said "the go", and the sessions are told to say so too. And: "can the strings describing what was done also be more specific, like when a part is read it could say \"reading part ...\" and when its done \"read part ...\"". Each line of a running turn names what its calls were about, a part by its name and a record by its title (`shared/stepAbout.ts`, `web/screens/chat/turnWords.ts`). Not seen with a real turn yet.

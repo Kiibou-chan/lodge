@@ -42,6 +42,7 @@ import { sectionDesk } from "./sections/desk.ts";
 import { sectionKeep } from "./sections/keep.ts";
 import { seedProject } from "./seed/agent.ts";
 import { seed } from "./seed/index.ts";
+import { servedAt } from "./servedAt.ts";
 import { sessionDesk } from "./sessions/desk.ts";
 import { runAsSession } from "./sessions/runs.ts";
 import { sessionSettings } from "./settings/sessions.ts";
@@ -56,6 +57,7 @@ import { writingDesk } from "./writing/desk.ts";
 const port = Number(process.env["PORT"] ?? 4600);
 const origin = `http://localhost:${port}`;
 const world = await openWorld(origin, "mira");
+const served = servedAt();
 const marks = markDesk();
 const keep = chatKeep();
 const seeded = await seed(world, new Set((await keep.all()).map((kept) => kept.project)));
@@ -415,11 +417,13 @@ async function answer(operation: string, sent: Record<string, unknown>): Promise
 Bun.serve({
   port,
   hostname: "localhost",
-  development: true,
+  // Bun's development server answers the page only to localhost, so the page is bundled once
+  // where the prototype is served at other addresses too.
+  development: served.length === 0,
   routes: {
     "/api/v1/:operation": {
       // A desk's refusal reaches the page as the server's own refusals do.
-      POST: (request) => postOperation(request, origin, request.params.operation, api),
+      POST: (request) => postOperation(request, [origin, ...served], request.params.operation, api),
     },
     // elkjs's layout code, which the page runs as a worker.
     "/elk-worker.js": () =>
@@ -427,4 +431,4 @@ Bun.serve({
     "/*": index,
   },
 });
-console.log(`lodge prototype on ${origin}`);
+console.log(`lodge prototype on ${[origin, ...served].join(" and ")}`);

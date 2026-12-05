@@ -4,12 +4,12 @@ function refusal(status: number, message: string): Response {
 
 export async function postOperation(
   request: Request,
-  origin: string,
+  origins: readonly string[],
   operation: string,
   dispatch: (operation: string, body: Record<string, unknown>) => Promise<Response>,
 ): Promise<Response> {
   const from = request.headers.get("origin");
-  if (from !== null && from !== origin)
+  if (from !== null && !origins.includes(from))
     return refusal(403, "This request must come from the prototype's own origin.");
   const mediaType = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
   if (mediaType !== "application/json")

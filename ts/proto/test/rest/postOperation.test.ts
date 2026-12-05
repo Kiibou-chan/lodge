@@ -2,13 +2,17 @@ import { describe, expect, mock, test } from "bun:test";
 import { postOperation } from "../../server/folders/postOperation.ts";
 
 const origin = "http://localhost:4600";
+const served = "https://shelf-host.example.invalid:8445";
 
 async function post(headers: HeadersInit, body = '{"project":"garden"}') {
   const request = new Request(`${origin}/api/v1/folder-set`, { method: "POST", headers, body });
   const dispatch = mock(async (_operation: string, _body: Record<string, unknown>) =>
     Response.json({ result: null }),
   );
-  return { response: await postOperation(request, origin, "folder-set", dispatch), dispatch };
+  return {
+    response: await postOperation(request, [origin, served], "folder-set", dispatch),
+    dispatch,
+  };
 }
 
 describe("POST dispatch", () => {
@@ -36,6 +40,15 @@ describe("POST dispatch", () => {
     });
     expect(response.status).toBe(200);
     expect(dispatch).toHaveBeenCalledWith("folder-set", { project: "garden" });
+  });
+
+  test("accepts JSON from another address the prototype is served at", async () => {
+    const { response, dispatch } = await post({
+      Origin: served,
+      "Content-Type": "application/json",
+    });
+    expect(response.status).toBe(200);
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
   test("accepts JSON from a caller without an Origin header", async () => {
