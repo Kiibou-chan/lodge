@@ -62,6 +62,10 @@ export function ChatFlow(props: Props) {
   const { box, content } = useFollowEnd<HTMLDivElement, HTMLOListElement>();
   const watch = useSeen((ids) => void markSeen(project, ids));
   const blocks = blocksOf(items);
+  const parts = useMemo(
+    () => new Map(chat.roadmap.parts.map((part) => [part.id, part.name])),
+    [chat.roadmap.parts],
+  );
   const places = useMemo(
     () =>
       debug &&
@@ -128,7 +132,7 @@ export function ChatFlow(props: Props) {
       case "talk":
         return (
           <li key={item.id} id={item.id}>
-            <TalkLine project={project} line={item} />
+            <TalkLine project={project} line={item} parts={parts} />
           </li>
         );
       case "records":
@@ -249,12 +253,7 @@ export function ChatFlow(props: Props) {
         )}
         {open.length > 0 && chat.state !== "working" && pointsBox === null && (
           <li>
-            <PointsForm
-              project={project}
-              points={open}
-              parts={new Map(chat.roadmap.parts.map((part) => [part.id, part.name]))}
-              onChanged={onChanged}
-            />
+            <PointsForm project={project} points={open} parts={parts} onChanged={onChanged} />
           </li>
         )}
       </ol>

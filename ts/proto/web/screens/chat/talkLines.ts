@@ -1,6 +1,7 @@
 // The lines a plan's chat shows for the talk before a task: what the planning session laid out,
 // what was answered, and what the talk settled, asked, set aside, and took back, each as it
 // happened. Things of one kind that follow each other stand in one line.
+import { ranWords } from "../../../shared/sessions.ts";
 import type { LaterTask, TalkArea, TalkTask } from "../../../shared/talkCalls.ts";
 import type { ChatEvent } from "../../api/chat.ts";
 
@@ -29,7 +30,8 @@ interface LaterThing {
 type TalkWhat =
   | { readonly what: "start"; readonly task: TalkTask }
   | { readonly what: "areas"; readonly areas: readonly TalkArea[] }
-  | { readonly what: "say"; readonly text: string }
+  // `ran` says with which model and effort the turn ran, once the turn has ended.
+  | { readonly what: "say"; readonly text: string; ran: string | null }
   | { readonly what: "answer"; readonly text: string }
   | { readonly what: "settled"; readonly things: SettledThing[] }
   | { readonly what: "asked"; readonly questions: AskedThing[] }
@@ -68,6 +70,14 @@ export function talkLines() {
   // The keys that were taken back, each with the line that says so.
   const taken = new Map<string, Extract<TalkLine, { what: "withdrawn" }>>();
   let last: TalkLine | null = null;
+  // What the planning session laid out in the turn that runs.
+  let said: Extract<TalkLine, { what: "say" }> | null = null;
+  // A key in quotation marks, as a check names a settled thing or a question.
+  const plain = (text: string) =>
+    text.replace(/([“‘'"`])([a-z0-9-]+)([”’'"`])/gu, (all, _open, key: string) => {
+      const name = named.get(key);
+      return name === undefined ? all : `“${name}”`;
+    });
 
   // Whether a key comes back after it was taken back; the line that took it back lets it go.
   const again = (key: string) => {
@@ -82,6 +92,11 @@ export function talkLines() {
   // The new lines of one entry of the chat: none where it joins the line before, null where it
   // is no call of a talk.
   function take(event: ChatEvent): readonly TalkLine[] | null {
+    if (event.kind === "call" && event.tool === "ran" && said) {
+      said.ran = ranWords(event);
+      said = null;
+      return [];
+    }
     if (event.kind !== "call" || !TOOLS.includes(event.tool)) {
       last = null;
       if (event.kind === "call" && event.tool === "part-plan") running = null;
@@ -114,7 +129,8 @@ export function talkLines() {
         push({ what: "areas", areas: event.areas });
         break;
       case "talk-say":
-        push({ what: "say", text: event.text });
+        push({ what: "say", text: event.text, ran: null });
+        if (last?.what === "say") said = last;
         break;
       case "talk-answer":
         push({ what: "answer", text: event.text });
@@ -157,13 +173,13 @@ export function talkLines() {
         break;
       }
       case "talk-check":
-        if (event.findings.length > 0) push({ what: "check", findings: event.findings });
+        if (event.findings.length > 0) push({ what: "check", findings: event.findings.map(plain) });
         break;
       case "talk-missed":
-        push({ what: "missed", findings: event.findings });
+        push({ what: "missed", findings: event.findings.map(plain) });
         break;
       case "talk-done":
-        push({ what: "done", task: event.task, left: event.left ?? [] });
+        push({ what: "done", task: event.task, left: (event.left ?? []).map(plain) });
         running = null;
         break;
     }
