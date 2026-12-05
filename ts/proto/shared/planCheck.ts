@@ -7,7 +7,8 @@ import { unworkedLines } from "./lines.ts";
 import type { Plan } from "./plans.ts";
 import { shapeGraph } from "./shapeMap.ts";
 import { shapeFindings } from "./shapePaths.ts";
-import { signatureFindings } from "./shapeShared.ts";
+import { type SignatureKind, signatureFindings } from "./shapeShared.ts";
+import type { ThingKind } from "./shapeTypes.ts";
 
 export type About =
   | { readonly kind: "line"; readonly line: number }
@@ -19,6 +20,13 @@ export interface Finding {
   readonly text: string;
   // What the planner fixes it in: the plan's rows, or its shape of the code.
   readonly in: "rows" | "shape";
+  // For a finding about signatures: what kind of finding, of what kind of thing, and what the
+  // text leaves out of a line of many.
+  readonly signature?: {
+    readonly kind: SignatureKind;
+    readonly thing: ThingKind | null;
+    readonly detail?: string;
+  };
 }
 
 // A file of this shape that another plan's shape makes: it must be marked as changed, and the
@@ -73,7 +81,12 @@ export function planFindings(plan: Plan, plans: readonly Plan[]): readonly Findi
   const graph = shapeGraph(plan, plans);
   const found = shapeFindings(plan, graph);
   const signatures = signatureFindings(plan, plans, graph).map(
-    ({ path, name, text }): Finding => ({ about: { kind: "name", path, name }, text, in: "shape" }),
+    ({ path, name, text, kind, thing, detail }): Finding => ({
+      about: { kind: "name", path, name },
+      text,
+      in: "shape",
+      signature: { kind, thing, ...(detail === undefined ? {} : { detail }) },
+    }),
   );
   return [
     ...unworked,

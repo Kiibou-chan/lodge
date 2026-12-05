@@ -176,23 +176,17 @@
   margin-bottom: 0;
 }
 
-/* The lines of a talk in the chat of its plan. */
+/* The lines of a talk in the chat of its plan: every message in full at the chat's indent, led by
+   its speaker's name and a colour mark. */
 .talk-line {
   display: grid;
   gap: 0.3rem;
-  padding: 0.1rem 0 0.1rem 0.75rem;
-  border-left: 3px solid var(--line);
 }
 .talk-line :where(p, ul) {
   margin: 0;
 }
 .talk-line > .label {
   margin: 0;
-}
-.talk-line[data-what="start"],
-.talk-line[data-what="done"] {
-  padding-left: 0;
-  border-left: 0;
 }
 .talk-line[data-what="start"] > .label,
 .talk-line[data-what="done"] > .label {
@@ -213,40 +207,25 @@
   font-weight: 400;
   color: var(--ink-soft);
 }
-.talk-line[data-what="answer"] {
-  margin-left: 1.5rem;
-  border-left-color: var(--tone-go);
-}
 .talk-line[data-what="say"] > .label,
 .talk-line[data-what="answer"] > .label {
   display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-}
-.talk-more {
-  margin-left: auto;
-  padding: 0;
-  font: inherit;
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--ink-soft);
-  background: none;
-  border: 0;
-  text-decoration: underline dotted;
-  cursor: pointer;
-}
-.talk-more:hover {
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
   color: var(--ink);
 }
-.talk-line[data-what="check"],
-.talk-line[data-what="missed"] {
-  border-left-color: var(--tone-flag);
+.talk-line[data-what="say"] > .label::before,
+.talk-line[data-what="answer"] > .label::before {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  content: "";
+  border-radius: 50%;
+  background: var(--tone-start);
 }
-.talk-line-text[data-cut] {
-  max-height: 4.6em;
-  cursor: pointer;
-  overflow: hidden;
-  mask-image: linear-gradient(#000 55%, transparent);
+.talk-line[data-what="answer"] > .label::before {
+  background: var(--tone-go);
 }
 .talk-line-text .markdown {
   padding: 0;
@@ -272,8 +251,7 @@
 .talk-line-areas .meta {
   margin-left: 0.4em;
 }
-.talk-line details ul,
-details.talk-line > ul {
+.talk-line details ul {
   display: grid;
   gap: 0.3rem;
   padding-left: 1.1rem;
@@ -283,6 +261,21 @@ details.talk-line > ul {
   font-size: var(--text-small);
   color: var(--ink-soft);
   cursor: pointer;
+}
+.talk-check ul {
+  margin: 0;
+  list-style: disc;
+}
+.talk-check li .markdown {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.talk-check li .markdown > :first-child {
+  margin-top: 0;
+}
+.talk-check li .markdown > :last-child {
+  margin-bottom: 0;
 }
 /* Things a talk settled, set aside, or took back, grouped as the chat groups records. */
 .talk-group {

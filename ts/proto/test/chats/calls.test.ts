@@ -4,6 +4,25 @@ import { talksSoFar } from "../../server/talk/notes.ts";
 import { garden, propose, writeContract } from "./fixtures.ts";
 
 describe("talk calls", () => {
+  test("keeps the words that name the matter of a say, and takes a say without them", () => {
+    const { bed } = garden();
+    const place = { of: bed.thread, task: "contract" };
+    const first = talkCall(bed, {
+      ...place,
+      tool: "talk-say",
+      text: "Where do labels go?",
+      toAsk: [],
+      about: " The registry and the puzzle file ",
+    });
+    expect(bed.events.find((event) => event.id === (first as { id: string }).id)).toMatchObject({
+      about: "The registry and the puzzle file",
+    });
+    bed.put({ kind: "message", by: "person", text: "On the front" });
+    const second = talkCall(bed, { ...place, tool: "talk-say", text: "And the lid?", toAsk: [] });
+    expect(
+      bed.events.find((event) => event.id === (second as { id: string }).id),
+    ).not.toHaveProperty("about");
+  });
   test("refuses a shape exchange while the contract is current", () => {
     const { bed } = garden();
     expect(() =>

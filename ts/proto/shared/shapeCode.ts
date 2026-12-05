@@ -69,23 +69,6 @@ export const linesText = (lines: readonly CodeLine[]): string[] =>
     line.pieces.map((piece) => (typeof piece === "string" ? piece : piece.text)).join(""),
   );
 
-// The doc comment of a name: what it is for and where the plan puts it.
-export function docLines(
-  text: string,
-  tag: string,
-  language: Language,
-  notes: readonly (readonly Piece[])[] = [],
-): readonly CodeLine[] {
-  const parts: (readonly Piece[])[] = [text, tag]
-    .filter((each) => each !== "")
-    .map((each) => [each]);
-  const lead = language === "plain" ? "// " : " * ";
-  const lines = [...parts, ...notes].map(
-    (pieces): CodeLine => ({ comment: true, pieces: [lead, ...pieces] }),
-  );
-  return language === "plain" ? lines : [comment("/**"), ...lines, comment(" */")];
-}
-
 export const bareOf = (name: string) => name.slice(name.lastIndexOf(":") + 1);
 const named = (name: string): Piece => ({ link: name, text: bareOf(name) });
 

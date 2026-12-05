@@ -29,6 +29,7 @@ Words of these rules:
 It draws the areas first, as one map, since an area's border is only clear against the others.
 Then it goes area by area and thing by thing.
 It keeps a list of what is still to ask.
+Each `talk-say` gives `about`, a few words naming its matter.
 After each answer it reads the answer again, and asks what it brings up that nothing settles yet.
 That goes on the list, and something that only became clear now may change the map.
 It asks about everything a builder or a later task would otherwise have to guess, and not only about what the records name.

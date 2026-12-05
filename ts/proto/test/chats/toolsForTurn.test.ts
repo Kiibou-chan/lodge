@@ -30,4 +30,10 @@ describe("the tools of a turn by the kind of chat", () => {
     expect(names("p1")).toContain("talk-ask");
     expect(names("p1")).toContain("decide");
   });
+
+  test("talk-say takes the words that name its matter, and does not require them", () => {
+    const say = toolsForTurn("p1", false, false).find((tool) => tool.name === "talk-say");
+    expect(say?.inputSchema.properties).toHaveProperty("about");
+    expect(say?.inputSchema.required).not.toContain("about");
+  });
 });

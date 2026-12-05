@@ -86,6 +86,8 @@ export type TalkCall =
       readonly text: string;
       readonly toAsk: readonly string[];
       readonly raised?: readonly string[];
+      // A few words naming the matter of the exchange, for its heading.
+      readonly about?: string;
     } & Of)
   // The session in the author's seat answered what was asked last. With a `key` it is the
   // author's own answer to the question of that key (by "person"): `text` is the chosen way's text

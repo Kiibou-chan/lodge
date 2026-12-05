@@ -8,7 +8,7 @@ import { ZoomPan } from "../../parts/drawing/ZoomPan.tsx";
 import { usePassed } from "../plan/passedHere.ts";
 import { planStepChip } from "../plan/stepWaits.ts";
 import { type LaneCard, type Lanes, lanesOf, type Outside } from "./lanes.ts";
-import { tieId, useLaneLayout } from "./useLaneLayout.ts";
+import { tieId, useLaneLayout, WHOLE } from "./useLaneLayout.ts";
 
 // How a line draws each kind of need: what another one promises, its shape of the code, or it
 // built.
@@ -136,8 +136,6 @@ function WholeBox({ needs }: { readonly needs: Lanes["whole"] }) {
   );
 }
 
-const WHOLE = "whole-plan";
-
 // The kinds of line drawn, and the mark of a line a row works on only in part where one is.
 function Legend({
   kinds,
@@ -163,11 +161,12 @@ function Legend({
   );
 }
 
-// The rows laid out by what they wait for, by elkjs: from left to right, each row right of every
-// row it needs, and what the whole plan and single rows need of other parts at the left edge. A
-// line runs from what is needed to the row that needs it, round the cards between them; it says
-// its kind by its dashes. Downwards on a narrow screen. Nothing where no row needs anything, as
-// the rows' list says all the drawing would.
+// The steps laid out by what they wait for, by elkjs: from top to bottom, each step below every
+// step it needs, and what the whole plan and single steps need of other parts at the top. A line
+// runs from the bottom of what is needed to the top of the step that needs it, round the cards
+// between them; it says its kind by its dashes. The cards keep their size, and a level with more
+// of them than fit across goes on in a further row. Nothing where no step needs anything, as the
+// steps' list says all the drawing would.
 export function StepLanes({
   planning,
   plan,
@@ -182,12 +181,7 @@ export function StepLanes({
   const { ref: frame, width } = useWidth<HTMLElement>();
   const [hot, setHot] = useState<string | null>(null);
   const lanes = lanesOf(planning, plan);
-  const boxes = [
-    ...(lanes.whole.length > 0 ? [WHOLE] : []),
-    ...lanes.outside.map((need) => need.key),
-    ...lanes.columns.flatMap((column) => column.map((card) => card.step.id)),
-  ];
-  const laid = useLaneLayout(area, frame, lanes, boxes);
+  const laid = useLaneLayout(area, lanes, width);
   if (lanes.ties.length === 0) return null;
   const placed = (key: string) => {
     const at = laid?.at.get(key);
@@ -212,8 +206,8 @@ export function StepLanes({
           <OutsideBox need={need} />
         </div>
       ))}
-      {lanes.columns.flatMap((column) =>
-        column.map((card) => (
+      {lanes.levels.flatMap((level) =>
+        level.map((card) => (
           <div key={card.step.id} style={placed(card.step.id)}>
             <Card
               card={card}
@@ -231,7 +225,7 @@ export function StepLanes({
   return (
     <figure class="lanes" ref={frame} aria-label="Steps by what they wait for">
       {laid ? (
-        <ZoomPan room={width} width={laid.width} height={laid.height} fitted>
+        <ZoomPan room={width} width={laid.width} height={laid.height}>
           <svg class="lanes-ties" width={laid.width} height={laid.height} aria-hidden="true">
             <defs>
               <marker

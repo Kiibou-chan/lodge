@@ -12,7 +12,8 @@ import { fileTree } from "./tree.ts";
 import { useCodeStyle } from "./useCodeStyle.ts";
 
 // The shape as code, in an editor's layout: the files as a tree at the left, the files opened as
-// tabs, and the shown file's names as stubs in the project's language, each under a doc comment.
+// tabs, and the shown file's names as documentation: a description, tags, and a declaration in the
+// project's language.
 export function CodeView() {
   const { project, plan, graph, step, setStep, setPick, pick, rowId, changes } = useShape();
   const style = useCodeStyle(project);
@@ -31,14 +32,24 @@ export function CodeView() {
   const steps = useMemo(
     () =>
       new Map(
-        plan.steps
-          .filter((each) => !each.sub)
-          .map((each, at) => [
-            each.id,
-            { number: at + 1, lines: each.lines.map((line) => line.line) },
-          ]),
+        plan.steps.map((each, at) => [
+          each.id,
+          {
+            id: each.id,
+            number: at + 1,
+            sub: each.sub,
+            lines: each.lines.map((line) => line.line),
+          },
+        ]),
       ),
     [plan.steps],
+  );
+  const anchors = useMemo(
+    () => ({
+      steps: new Set(steps.keys()),
+      lines: new Set(plan.contract.lines.map((_, at) => at + 1)),
+    }),
+    [steps, plan.contract],
   );
   const reveal = (path: string, id: string | null) => {
     setOpen((was) => openTab(was, path));
@@ -131,7 +142,7 @@ export function CodeView() {
             ))}
           </div>
           {active ? (
-            <CodeFile path={active} style={shown} steps={steps} go={go} />
+            <CodeFile path={active} style={shown} steps={steps} anchors={anchors} go={go} />
           ) : (
             <p class="meta">Open a file from the list to read its names.</p>
           )}
