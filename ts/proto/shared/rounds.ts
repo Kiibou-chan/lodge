@@ -38,10 +38,7 @@ export interface Again {
 // How each line of a round's contract stands against the contract as built: a line with the
 // text of a built line is unchanged, a line whose `was` names a built line changes that one, and
 // any other line is new.
-export function lineChanges(
-  built: readonly ContractLine[],
-  now: readonly ContractLine[],
-): Changes {
+export function lineChanges(built: readonly ContractLine[], now: readonly ContractLine[]): Changes {
   const kept = new Set<number>();
   const lines = now.map((line): LineChange => {
     const same = built.findIndex((each, at) => !kept.has(at) && each.text === line.text);
@@ -59,10 +56,7 @@ export function lineChanges(
 }
 
 // The earlier rounds of a part, each with its contract as it was built and its rows.
-export const earlierRounds = (
-  again: readonly Again[],
-  rows: readonly Step[],
-): readonly Round[] =>
+export const earlierRounds = (again: readonly Again[], rows: readonly Step[]): readonly Round[] =>
   again.map((each, at) => ({
     round: at + 1,
     text: at === 0 ? "" : (again[at - 1]?.text ?? ""),

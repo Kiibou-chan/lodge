@@ -6,6 +6,7 @@ import { waitingPartsNote } from "./heldParts.ts";
 import { startsTurn } from "./instead.ts";
 import { type ChatLog, inThread, type TurnMark } from "./log.ts";
 import { turnProgress } from "./progress.ts";
+import { roadmapsNote } from "./roundNotes.ts";
 import { threadNote } from "./runNotes.ts";
 import { BUILT_IN, type Turn } from "./runner.ts";
 import type { Said } from "./stream.ts";
@@ -130,7 +131,7 @@ export function chatTurns(deps: Deps) {
       from,
       (said) => heard(log, said),
       log.thread === null
-        ? waitingNote(log.events) + waitingPartsNote(log.events)
+        ? waitingNote(log.events) + waitingPartsNote(log.events) + roadmapsNote(log)
         : threadNote(log, log.thread),
       log.thread,
     );

@@ -7,7 +7,6 @@ const SINCE = {
   roadmap: "added after you accepted the roadmap",
   plan: "added after the plan above was accepted",
   contract: "changed after the contract was accepted",
-  round: "changed against what is built",
 } as const;
 
 interface Props {
@@ -54,7 +53,11 @@ export function ContractLines({ contract, parts, sources, limit, stage }: Props)
                   ? "written by the session"
                   : `from ${count(line.from.length, "entry", "entries")}`}
                 {line.change?.before != null && ` · built as: ${line.change.before}`}
-                {line.fresh && contract.since && line.change === null && ` · ${SINCE[contract.since]}`}
+                {line.fresh &&
+                  contract.since !== null &&
+                  contract.since !== "round" &&
+                  line.change === null &&
+                  ` · ${SINCE[contract.since]}`}
               </span>
             )}
           </li>

@@ -14,7 +14,8 @@ import { planCall, proposePlan } from "./planning.ts";
 import { planReadCall } from "./planRead.ts";
 import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
-import { standing } from "./standing.ts";
+import { roadmapIn, roundCall } from "./rounds.ts";
+import { roadmapOf, standing } from "./standing.ts";
 import type { sessionTools } from "./tools.ts";
 import type { Finding, Proposable } from "./types.ts";
 
@@ -132,6 +133,7 @@ export async function sessionCall(
         points,
         shared,
         needs,
+        roadmap: roadmapIn(log, body, "roadmap"),
       }).id;
       return moved.length > 0 ? { part: made, moved } : { part: made };
     }
@@ -288,7 +290,11 @@ export async function sessionCall(
         throw new Error(
           "this project has no roadmap yet: name its parts with part, and propose the roadmap",
         );
-      if (operation === "roadmap" && !standing(log).parts.some((e) => e.state === "proposed"))
+      const roadmap = operation === "roadmap" ? roadmapIn(log, body, "value") : "";
+      if (
+        operation === "roadmap" &&
+        !standing(log).parts.some((e) => e.state === "proposed" && roadmapOf(e) === roadmap)
+      )
         throw new Error("no part waits to be proposed: name the parts with part first");
       const early = operation === "roadmap" ? roadmapTooEarly(log) : null;
       if (early !== null) throw new Error(early);
@@ -296,7 +302,7 @@ export async function sessionCall(
         operation as Proposable,
         operation === "roadmap" ? "" : text("title"),
         text("text"),
-        operation === "roadmap" ? "" : text("value"),
+        operation === "roadmap" ? roadmap : text("value"),
         operation === "roadmap" ? findings : [],
       );
       return { id: made.id };
@@ -409,7 +415,8 @@ export async function sessionCall(
         contractCall(log, body) ??
         planReadCall(log, body) ??
         questionCall(log, body) ??
-        talkCall(log, body);
+        talkCall(log, body) ??
+        roundCall(log, body);
       if (planned !== undefined) return planned;
       throw new Error(`no tool "${String(tool)}"`);
     }

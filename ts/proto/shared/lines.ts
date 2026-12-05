@@ -40,6 +40,5 @@ export function linesOf(plan: Plan): readonly LineRows[] {
 export const unworkedLines = (plan: Plan): readonly LineRows[] =>
   linesOf(plan).filter(
     (each) =>
-      each.rows.length === 0 &&
-      plan.contract.lines[each.line - 1]?.change?.kind !== "unchanged",
+      each.rows.length === 0 && plan.contract.lines[each.line - 1]?.change?.kind !== "unchanged",
   );

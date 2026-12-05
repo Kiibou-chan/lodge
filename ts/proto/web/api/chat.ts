@@ -174,6 +174,8 @@ type Call =
       readonly points?: readonly string[];
       // Records that stay in their own part and belong to this one as well.
       readonly shared?: readonly string[];
+      // The roadmap it is a stage of, by the roadmap's ID; absent on the roadmap of the features.
+      readonly roadmap?: string;
     }
   // The session took back parts it named, before the person's go, to name them again.
   | { readonly tool: "parts-withdraw"; readonly parts: readonly string[] }

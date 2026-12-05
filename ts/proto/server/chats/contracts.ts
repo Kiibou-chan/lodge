@@ -40,7 +40,23 @@ function thingOf(log: ChatLog, id: unknown) {
   return { id: row?.id ?? part.id, name: row?.name ?? part.name, part };
 }
 
-function linesOf(log: ChatLog, part: ReturnType<typeof partOf>, body: Body) {
+// The place of the built line a line of a later round changes, where it names one, or a refusal.
+function wasIn(log: ChatLog, of: string, line: Body) {
+  const was = line["was"];
+  if (was === undefined) return {};
+  const built = planOn(plansOf(log.events), of)?.earlier.at(-1)?.lines ?? [];
+  if (built.length === 0)
+    throw new Error(
+      '"was" is for a later round of a part, which changes a line of its built contract; leave it out here',
+    );
+  if (typeof was !== "number" || !Number.isInteger(was) || was < 1 || was > built.length)
+    throw new Error(
+      `"was" is the place of a line of the built contract, from 1 to ${built.length}: ${built.map((each, at) => `${at + 1} “${each.text}”`).join(", ")}`,
+    );
+  return { was };
+}
+
+function linesOf(log: ChatLog, part: ReturnType<typeof partOf>, of: string, body: Body) {
   const own = recordsOf(log, part).map((each) => each.ref);
   const lines = listIn(body, "lines", "contract").map((line): ContractLine => {
     const from = line["from"] ?? [];
@@ -51,7 +67,11 @@ function linesOf(log: ChatLog, part: ReturnType<typeof partOf>, body: Body) {
       throw new Error(
         `${apart.join(", ")} ${apart.length === 1 ? "is no record" : "are no records"} of the part “${part.name}”: a line names in "from" the records of its part it comes from, which are ${own.join(", ") || "none"}; a line that comes from none is yours, with an empty "from"`,
       );
-    return { text: textIn(line, "text", "a line of a contract"), from: from as string[] };
+    return {
+      text: textIn(line, "text", "a line of a contract"),
+      from: from as string[],
+      ...wasIn(log, of, line),
+    };
   });
   if (lines.length === 0)
     throw new Error('a contract has at least one line: give "lines", each with "text" and "from"');
@@ -81,7 +101,7 @@ export function contractCall(log: ChatLog, body: Body): unknown {
         ...call,
         tool: "contract",
         of: thing.id,
-        lines: linesOf(log, thing.part, body),
+        lines: linesOf(log, thing.part, thing.id, body),
         ...(elsewhere.length > 0 ? { elsewhere } : {}),
       });
       return {
@@ -95,7 +115,10 @@ export function contractCall(log: ChatLog, body: Body): unknown {
     }
     case "shape": {
       const plan = planOf(log, body["of"]);
-      const direct = plan.steps.filter((step) => !step.sub);
+      // The shape of a later round still holds what the steps of the earlier rounds wrote.
+      const direct = [...plan.earlier.flatMap((round) => round.steps), ...plan.steps].filter(
+        (step) => !step.sub,
+      );
       if (direct.length === 0)
         throw new Error(
           `the plan of “${plan.name}” has no step that is built directly: a shape of the code is written for the plan whose steps builders build`,

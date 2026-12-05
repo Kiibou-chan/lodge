@@ -48,6 +48,8 @@ export interface PartNote {
   // Records that stay in their own part and belong to this one as well.
   readonly shared?: readonly string[];
   readonly needs?: readonly Need[];
+  // The roadmap it is a stage of; the features where it is empty.
+  readonly roadmap?: string;
 }
 // How an open point is put: the answers the session sees, the one it would take and why, and
 // whether it waits for its part's plan.
@@ -101,6 +103,7 @@ export function sessionTools(s: Seeder, log: ChatLog, hold = false) {
         ...(n.points?.length ? { points: n.points } : {}),
         ...(n.shared?.length ? { shared: n.shared } : {}),
         ...(n.needs?.length ? { needs: n.needs } : {}),
+        ...(n.roadmap ? { roadmap: n.roadmap } : {}),
       }),
     todo: (text: string, part?: string) =>
       log.put({ ...call, tool: "todo", text, ...(part !== undefined ? { part } : {}) }),

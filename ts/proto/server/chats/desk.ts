@@ -35,6 +35,7 @@ import { chatOf } from "./points.ts";
 import { named } from "./progress.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
+import { partAgain } from "./rounds.ts";
 import { takenInstead } from "./takenInstead.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
 import type { Answer, Chat, ChatEvent, Fresh, LookUp } from "./types.ts";
@@ -579,6 +580,14 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         at.put(overturned);
         return hears(at, { kind: "message", by: "person", text: taken }, taken);
       }
+      // A built part taken up again is planned anew in its plan's chat, whose session starts.
+      case "chat-part-again":
+        partAgain(log, body, "person", {
+          unbuilt: () => "This part is not built yet. Reload the page to see how far it is.",
+          text: "Write what the new round is for, and try again.",
+        });
+        advance(log);
+        return Promise.resolve({});
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);
         return Promise.resolve({});

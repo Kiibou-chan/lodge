@@ -11,6 +11,7 @@ import type { ChatLog } from "./log.ts";
 import { recordsFor } from "./planning.ts";
 import { askedIn } from "./points.ts";
 import { recordsOf } from "./roadmap.ts";
+import { roundNote } from "./roundNotes.ts";
 import { standing } from "./standing.ts";
 import type { ChatEvent } from "./types.ts";
 
@@ -178,6 +179,7 @@ export function threadNote(log: ChatLog, of: string): string {
       (line, at) =>
         `- line ${at + 1}: ${line.text} (from ${line.from.join(", ") || "none, so yours"})`,
     ),
+    ...roundNote(log, plan),
     `It may build the records: ${recordsFor(log, plan).join(", ") || "none"}. Read each with show.`,
     plan.steps.length > 0
       ? `Its rows: ${plan.steps.map((step) => `${step.id} “${step.name}” (${step.sub ? "subpart, " : ""}${step.state})`).join(", ")}.`

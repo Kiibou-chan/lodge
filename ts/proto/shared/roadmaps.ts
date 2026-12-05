@@ -129,5 +129,4 @@ export const buildHeldBy = (
   roadmaps: Roadmaps,
   plans: readonly Plan[],
   part: string,
-): RoadmapInfo | null =>
-  roadmaps.of(part) === FEATURES ? reworkGoing(roadmaps, plans) : null;
+): RoadmapInfo | null => (roadmaps.of(part) === FEATURES ? reworkGoing(roadmaps, plans) : null);
