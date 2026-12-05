@@ -331,6 +331,9 @@ export const setPart = (project: string, part: string, state: PartStanding) =>
   call("chat-part-set", { project, part, state });
 export const planPart = (project: string, part: string) =>
   call<{ readonly task: string }>("chat-part-plan", { project, part });
+// Takes a built part up again: a new round of its planning and building starts from what is built.
+export const takeUpAgain = (project: string, part: string, text: string) =>
+  call("chat-part-again", { project, part, text });
 // Where the session waits for her: in one part's planning, or with no part in every part's.
 export const setWaits = (project: string, part: string | null, at: readonly Level[]) =>
   call("chat-waits", { project, part, at });

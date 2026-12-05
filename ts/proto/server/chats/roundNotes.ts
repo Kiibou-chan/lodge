@@ -2,7 +2,6 @@
 // a stage of or that holds its building.
 import { type Plan, planningOf } from "../../shared/plans.ts";
 import { FEATURES } from "../../shared/roadmapCalls.ts";
-import { reworkGoing, roadmapState, roadmapsOf } from "../../shared/roadmaps.ts";
 import { talkOf } from "../../shared/talk.ts";
 import { TALK_TASKS } from "../../shared/talkCalls.ts";
 import type { ChatLog } from "./log.ts";
@@ -36,11 +35,11 @@ function roundLines(log: ChatLog, plan: Plan): readonly string[] {
 // A stage of a rework: what a stage is and its fixed checks. A part of the features while a
 // rework goes on: that its building is held.
 function reworkLines(log: ChatLog, plan: Plan): readonly string[] {
-  const roadmaps = roadmapsOf(log.events);
   const planning = planningOf(log.events);
+  const { roadmaps } = planning;
   const roadmap = roadmaps.list.find((each) => each.id === roadmaps.of(plan.part));
   if (roadmap === undefined || roadmap.kind === "features") {
-    const going = reworkGoing(roadmaps, planning.plans);
+    const going = planning.heldBy(plan.part);
     return going
       ? [
           `Building the features is held while the rework “${going.name}” goes on. Plan as usual; nothing of this part is built until the rework is finished.`,
@@ -49,7 +48,7 @@ function reworkLines(log: ChatLog, plan: Plan): readonly string[] {
   }
   const checks = roadmaps
     .parts(FEATURES)
-    .filter((part) => part.state !== "dropped")
+    .filter((part) => part.state === "on" || part.state === "later")
     .flatMap((part) => {
       const lines = planning.contracts.get(part.id)?.lines ?? [];
       return lines.length === 0
@@ -70,11 +69,11 @@ function reworkLines(log: ChatLog, plan: Plan): readonly string[] {
 // What the project's session is told of the roadmaps beside the features, where there are any:
 // each rework with its stages and how far it is, and whether it holds the building.
 export function roadmapsNote(log: ChatLog): string {
-  const roadmaps = roadmapsOf(log.events);
-  const { plans, names } = planningOf(log.events);
+  const planning = planningOf(log.events);
+  const { roadmaps, names } = planning;
   const reworks = roadmaps.list.filter((each) => each.kind === "rework");
   if (reworks.length === 0) return "";
-  const going = reworkGoing(roadmaps, plans);
+  const going = planning.holding;
   const STATES = {
     draft: "its stages wait for the author's go",
     going: "under way",
@@ -87,7 +86,7 @@ export function roadmapsNote(log: ChatLog): string {
       const stages = roadmaps
         .parts(each.id)
         .map((part) => `${part.id} “${names.get(part.id) ?? part.id}” (${part.state})`);
-      return `- ${each.id}, the rework “${each.name}”, ${STATES[roadmapState(roadmaps, plans, each.id)]}: ${stages.join(", ") || "no stages yet"}.`;
+      return `- ${each.id}, the rework “${each.name}”, ${STATES[planning.roadmapState(each.id)]}: ${stages.join(", ") || "no stages yet"}.`;
     }),
     going
       ? `Building the features is held while “${going.name}” is under way: a feature wish is planned now and built after it.`

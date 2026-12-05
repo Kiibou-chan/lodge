@@ -3,7 +3,6 @@
 // calls in the project's chat, so that a rewind takes it back and the page reads it from the same
 // list as the plan; git keeps a commit of each step built.
 import { planningOf, planOn, plansOf, readySteps, type Step, stepsOf } from "../../shared/plans.ts";
-import { buildHeldBy, roadmapsOf } from "../../shared/roadmaps.ts";
 import type { Ran } from "../../shared/sessions.ts";
 import type { ChatEvent, Fresh } from "../chats/types.ts";
 import { briefOf } from "./briefs.ts";
@@ -52,11 +51,12 @@ export function buildDesk(deps: Deps) {
   const going = new Set<string>();
   const plans = (project: string) => plansOf(deps.events(project));
   // The rework that holds the building of a part; null where nothing does.
-  const heldBy = (project: string, part: string) =>
-    buildHeldBy(roadmapsOf(deps.events(project)), plans(project), part);
+  const heldBy = (project: string, part: string) => planningOf(deps.events(project)).heldBy(part);
   // The steps that are ready and that no rework holds.
-  const free = (project: string) =>
-    readySteps(plans(project)).filter((step) => heldBy(project, step.part) === null);
+  const free = (project: string) => {
+    const planning = planningOf(deps.events(project));
+    return readySteps(planning.plans).filter((step) => planning.heldBy(step.part) === null);
+  };
   const stepOf = (project: string, id: unknown, states: readonly Step["state"][]) => {
     const step = stepsOf(plans(project)).get(String(id));
     if (!step || !states.includes(step.state))

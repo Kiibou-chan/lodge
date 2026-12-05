@@ -1,0 +1,21 @@
+import type { RoadmapInfo, RoadmapState } from "../../../shared/roadmaps.ts";
+
+// A roadmap as its button and its heading name it.
+export const roadmapName = (roadmap: RoadmapInfo) =>
+  roadmap.kind === "features" ? "Features" : `Rework: ${roadmap.name}`;
+
+// What the parts of a roadmap are called, one and several.
+export const partNouns = (roadmap: RoadmapInfo) =>
+  roadmap.kind === "features" ? (["part", "parts"] as const) : (["stage", "stages"] as const);
+
+// How far a rework is, and what that means for building the features.
+export const REWORK_STATES: Readonly<Record<RoadmapState, string>> = {
+  draft: "Its stages wait for your go. Building the features goes on until you give it.",
+  going:
+    "Under way. Building the features is held until each stage is built or dropped; planning them goes on.",
+  done: "Finished: every stage is built. Building the features goes on.",
+};
+
+// What the features' roadmap says while a rework holds their building.
+export const heldWords = (rework: RoadmapInfo) =>
+  `Building is held while the rework “${rework.name}” is under way. Planning goes on.`;

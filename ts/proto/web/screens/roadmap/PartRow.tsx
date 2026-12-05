@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import type { Plan, Planning } from "../../../shared/plans.ts";
+import { FEATURES } from "../../../shared/roadmapCalls.ts";
 import type { PartStanding } from "../../api/chat.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { count } from "../../parts/count.ts";
@@ -11,6 +12,7 @@ import type { Held, Point } from "../chat/view.ts";
 import { PlanBoard } from "../plan/PlanBoard.tsx";
 import { ContractLines } from "../run/ContractLines.tsx";
 import { NeedsLine } from "../run/Needs.tsx";
+import { AgainForm } from "./AgainForm.tsx";
 import { PartActs } from "./PartActs.tsx";
 import { type PartFields, PartForm } from "./PartForm.tsx";
 import { PartHead } from "./PartHead.tsx";
@@ -113,6 +115,7 @@ export function PartRow(props: Props) {
                 contract={contract}
                 parts={props.planning.names}
                 limit={plan ? SHOWN_LINES : undefined}
+                stage={part.roadmap !== FEATURES}
               />
             </section>
           )}
@@ -145,6 +148,14 @@ export function PartRow(props: Props) {
                 plan.
               </p>
             )
+          )}
+          {plan?.state === "built" && part.state === "on" && (
+            <AgainForm
+              project={project}
+              part={part.id}
+              round={plan.round + 1}
+              onChanged={props.onChanged}
+            />
           )}
           <PartHolds
             project={project}

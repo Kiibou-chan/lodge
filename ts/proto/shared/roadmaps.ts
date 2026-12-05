@@ -3,7 +3,6 @@
 // whether a rework holds the building of the features. The server and the page both read them
 // from here.
 import type { Listed } from "./planCalls.ts";
-import { type Plan, planOn } from "./plans.ts";
 import { FEATURES, type RoadmapKind } from "./roadmapCalls.ts";
 import { visible } from "./takeback.ts";
 
@@ -34,7 +33,7 @@ export interface Roadmaps {
 export type RoadmapState = "draft" | "going" | "done";
 
 type Event = Listed & Readonly<Record<string, unknown>>;
-const FEATURE_ROADMAP: RoadmapInfo = { id: FEATURES, kind: "features", name: "", text: "" };
+export const FEATURE_ROADMAP: RoadmapInfo = { id: FEATURES, kind: "features", name: "", text: "" };
 // The roadmap a part or a roadmap proposal names; none names the features.
 const named = (event: Event) =>
   typeof event["roadmap"] === "string" ? event["roadmap"] : FEATURES;
@@ -103,30 +102,25 @@ export function roadmapsOf(events: readonly Listed[]): Roadmaps {
 }
 
 // How far a roadmap is. A part that the author set aside for later keeps a rework going; a
-// dropped one does not count.
+// dropped one does not count. `built` says whether a part is built in the round it is in.
 export function roadmapState(
   roadmaps: Roadmaps,
-  plans: readonly Plan[],
+  built: (part: string) => boolean,
   roadmap: string,
 ): RoadmapState {
   const going = roadmaps
     .parts(roadmap)
     .filter((part) => part.state === "on" || part.state === "later");
   if (going.length === 0) return "draft";
-  return going.every((part) => planOn(plans, part.id)?.state === "built") ? "done" : "going";
+  return going.every((part) => built(part.id)) ? "done" : "going";
 }
 
 // The rework that holds building on the roadmap of the features: one whose stages have the
 // author's go and are not all built. Null where none does.
-export const reworkGoing = (roadmaps: Roadmaps, plans: readonly Plan[]): RoadmapInfo | null =>
-  roadmaps.list.find(
-    (each) => each.kind === "rework" && roadmapState(roadmaps, plans, each.id) === "going",
-  ) ?? null;
-
-// The rework that holds the building of this part; null where nothing does. Only the parts of
-// the features are held: a rework's stages are built while it goes on.
-export const buildHeldBy = (
+export const reworkGoing = (
   roadmaps: Roadmaps,
-  plans: readonly Plan[],
-  part: string,
-): RoadmapInfo | null => (roadmaps.of(part) === FEATURES ? reworkGoing(roadmaps, plans) : null);
+  built: (part: string) => boolean,
+): RoadmapInfo | null =>
+  roadmaps.list.find(
+    (each) => each.kind === "rework" && roadmapState(roadmaps, built, each.id) === "going",
+  ) ?? null;

@@ -1,8 +1,8 @@
 // A further roadmap beside the features, and a built part taken up again: the session's calls
 // for both, and the person's taking up again on the roadmap or on a part's page.
-import { planOn, plansOf } from "../../shared/plans.ts";
+import { planningOf, planOn, plansOf } from "../../shared/plans.ts";
 import { FEATURES } from "../../shared/roadmapCalls.ts";
-import { roadmapState, roadmapsOf } from "../../shared/roadmaps.ts";
+import { roadmapsOf } from "../../shared/roadmaps.ts";
 import { type ChatLog, threadOf } from "./log.ts";
 import { partOf } from "./roadmap.ts";
 import type { ChatEvent } from "./types.ts";
@@ -49,10 +49,9 @@ export function roundCall(log: ChatLog, body: Body): unknown {
     case "roadmap-new": {
       if (body["type"] !== "rework")
         throw new Error('roadmap-new takes "type": "rework"; the features have their roadmap');
-      const roadmaps = roadmapsOf(log.events);
-      const plans = plansOf(log.events);
-      const open = roadmaps.list.find(
-        (each) => each.kind === "rework" && roadmapState(roadmaps, plans, each.id) !== "done",
+      const planning = planningOf(log.events);
+      const open = planning.roadmaps.list.find(
+        (each) => each.kind === "rework" && planning.roadmapState(each.id) !== "done",
       );
       if (open)
         throw new Error(

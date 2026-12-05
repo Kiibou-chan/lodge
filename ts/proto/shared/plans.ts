@@ -18,6 +18,15 @@ import {
   type Way,
 } from "./planCalls.ts";
 import { type QuestionList, questionsOf } from "./questions.ts";
+import { FEATURES } from "./roadmapCalls.ts";
+import {
+  type RoadmapInfo,
+  type RoadmapState,
+  type Roadmaps,
+  reworkGoing,
+  roadmapState,
+  roadmapsOf,
+} from "./roadmaps.ts";
 import {
   type Again,
   type Changes,
@@ -200,6 +209,13 @@ export interface Planning {
   // The detail questions of a plan; `owner` says who decides an area's questions before the list
   // is confirmed.
   readonly questions: (of: string, owner?: (area: string) => Owner) => QuestionList;
+  // The project's roadmaps, the rework that holds the building of the features, the one that
+  // holds the building of a part, and how far a roadmap is; a part is built when the round it is
+  // in is. Only the parts of the features are held: a rework's stages are built while it goes on.
+  readonly roadmaps: Roadmaps;
+  readonly holding: RoadmapInfo | null;
+  readonly heldBy: (part: string) => RoadmapInfo | null;
+  readonly roadmapState: (roadmap: string) => RoadmapState;
 }
 
 // The needs a call gives: its own, or the rows an earlier plan said it comes after.
@@ -662,6 +678,9 @@ export function planningOf(events: readonly Listed[]): Planning {
   };
   const plans = [...roots.keys()].flatMap((part) => planFor(part, part, null, 0));
   const partOf = (of: string) => steps.get(of)?.part ?? of;
+  const maps = roadmapsOf(events);
+  const done = (part: string) => planOn(plans, part)?.state === "built";
+  const holding = reworkGoing(maps, done);
   return {
     plans,
     decisions: [...decided.values()].map((decision) => ({
@@ -686,6 +705,10 @@ export function planningOf(events: readonly Listed[]): Planning {
       [...new Set([...parts.keys(), ...contracts.keys()])].map((of) => [of, contract(of)]),
     ),
     questions: (of, owner) => questionsOf(events, of, owner),
+    roadmaps: maps,
+    holding,
+    heldBy: (part) => (maps.of(part) === FEATURES ? holding : null),
+    roadmapState: (roadmap) => roadmapState(maps, done, roadmap),
   };
 }
 

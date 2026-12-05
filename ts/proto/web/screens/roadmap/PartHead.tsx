@@ -9,6 +9,7 @@ import { stepOf, type Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
 import { planWords } from "../plan/words.ts";
 import { HoldChips } from "../run/Needs.tsx";
+import { roundWords } from "../run/roundWords.ts";
 import type { DragOrder } from "./useDragOrder.ts";
 
 interface Props {
@@ -87,6 +88,7 @@ export function PartHead(props: Props) {
         <span>{part.name}</span>
       </button>
       {!open && part.text !== "" && <span class="meta part-text">{part.text}</span>}
+      {plan && plan.round > 1 && <span class="tag">{roundWords(plan.round)}</span>}
       {part.mock && (
         <span class="tag" title="Its plan starts with a mock of the screen.">
           Needs a mock
