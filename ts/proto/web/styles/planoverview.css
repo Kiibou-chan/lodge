@@ -1,0 +1,141 @@
+/* The plan's page as an overview: a banner of what waits, three stage cards, the build, and two
+   small cards. It fits about one screen at 1500 by 950 pixels. */
+.plan-overview {
+  height: auto;
+  overflow-y: visible;
+  align-content: start;
+  gap: 0.75rem;
+}
+.plan-banner {
+  display: grid;
+  gap: 0.5rem;
+}
+.plan-banner-line,
+.plan-banner .plan-wait-head {
+  position: static;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.plan-banner-line p {
+  margin: 0;
+}
+.plan-banner .plan-wait-head > .meta {
+  grid-column: 1 / -1;
+}
+.stage-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage-card,
+.tally-card {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.stage-card h2,
+.tally-card h2 {
+  margin: 0;
+  font-size: 1.05em;
+}
+.stage-card p,
+.tally-card p {
+  margin: 0;
+}
+.stage-card[data-state="waits"] {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.stage-card-number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  margin-right: 0.2em;
+  font-size: var(--text-small);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.stage-card-state {
+  font-weight: 600;
+}
+.stage-card[data-state="todo"] .stage-card-state {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.stage-card-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+.stage-card-marks span {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 50%;
+}
+.stage-card-marks [data-mark="built"] {
+  background: var(--ink-soft);
+}
+.stage-card .btn {
+  justify-self: start;
+}
+.plan-build {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+.tally-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.stage-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+.plan-banner .btn,
+.stage-confirm .btn,
+.stage-card .btn,
+.plan-build .btn {
+  min-height: 2.5rem;
+}
+@media (max-width: 1100px) {
+  .stage-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .stage-cards,
+  .tally-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Each line of the banner stacks: the text, then its buttons below. */
+  .plan-banner-line,
+  .plan-banner .plan-wait-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,4 +1,4 @@
-import type { Way } from "../../../shared/planCalls.ts";
+import type { Listed, Way } from "../../../shared/planCalls.ts";
 import type { Planning } from "../../../shared/plans.ts";
 import type { Question } from "../../../shared/questions.ts";
 import type { Point } from "../chat/view.ts";
@@ -94,4 +94,18 @@ export function decidedCards(
       };
     });
   return [...hers, ...settled, ...sessions];
+}
+
+// Why the session settled each point it settled, by the point's ID.
+export function reasonsOf(events: readonly Listed[]): ReadonlyMap<string, string> {
+  return new Map(
+    events.flatMap((event) =>
+      event.kind === "call" &&
+      event.tool === "settle-point" &&
+      "point" in event &&
+      "reason" in event
+        ? [[String(event.point), String(event.reason)] as const]
+        : [],
+    ),
+  );
 }

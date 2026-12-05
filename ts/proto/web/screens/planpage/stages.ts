@@ -1,3 +1,5 @@
+import { sessionGo } from "../../../shared/goConfirmed.ts";
+import type { Listed } from "../../../shared/planCalls.ts";
 import type { PlanStep } from "../../../shared/planSteps.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { type RunTask, runOf } from "../../../shared/run.ts";
@@ -28,8 +30,14 @@ const TASK_STATES: Readonly<Record<RunTask["state"], StageState>> = {
   held: "held",
   todo: "todo",
 };
-const goWords = (task: RunTask) =>
-  task.by === "person" ? "Approved by you" : task.by === "session" ? "Approved by the session" : "";
+const goWords = (task: RunTask, confirmed: boolean) =>
+  task.by === "person"
+    ? "Approved by you"
+    : task.by === "session"
+      ? confirmed
+        ? "Approved by the session, confirmed by you"
+        : "Approved by the session"
+      : "";
 
 // A contract or a shape of the code that is written before its turn in the run says how far it
 // is, as its section does.
@@ -38,18 +46,26 @@ function taskStage(
   task: RunTask | undefined,
   working: boolean,
   gate?: Plan["contract"] | Plan["shape"],
+  confirmed = false,
 ): Stage {
   if (!task) return { name, state: "done", line: "Not needed: every step is a subpart" };
   const state = TASK_STATES[task.state];
   const stands = state === "todo" && gate ? gateWords(gate) : null;
   if (stands) return { name, state, line: stands.text };
-  const line = state === "done" ? goWords(task) : sentence(taskWords(task, working));
+  const line = state === "done" ? goWords(task, confirmed) : sentence(taskWords(task, working));
   return { name, state, line };
 }
 
 // Where a plan stands, from its detail questions to all of it built: each stage filled or not,
 // who gave its go, and what it waits for. `working` says whether a session works in the plan's chat now.
-export function stagesOf(planning: Planning, plan: Plan, working: boolean): readonly Stage[] {
+export function stagesOf(
+  planning: Planning,
+  plan: Plan,
+  working: boolean,
+  events: readonly Listed[] = [],
+): readonly Stage[] {
+  const confirmed = (level: "contract" | "plan" | "shape") =>
+    sessionGo(events, planning, plan.of, level)?.confirmed ?? false;
   const tasks = runOf(planning, plan.of)?.tasks ?? [];
   const task = (level: RunTask["level"]) => tasks.find((each) => each.level === level);
   const steps = builtSteps(planning.plans, plan);
@@ -89,9 +105,15 @@ export function stagesOf(planning: Planning, plan: Plan, working: boolean): read
     : [];
   return [
     ...questions,
-    { ...taskStage("Contract", task("contract"), working, plan.contract), step: "contract" },
-    { ...taskStage("Steps", task("plan"), working), step: "plan" },
-    { ...taskStage("Shape of the code", task("shape"), working, plan.shape), step: "shape" },
+    {
+      ...taskStage("Contract", task("contract"), working, plan.contract, confirmed("contract")),
+      step: "contract",
+    },
+    { ...taskStage("Steps", task("plan"), working, undefined, confirmed("plan")), step: "plan" },
+    {
+      ...taskStage("Shape of the code", task("shape"), working, plan.shape, confirmed("shape")),
+      step: "shape",
+    },
     building,
   ];
 }

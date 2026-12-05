@@ -10,9 +10,10 @@ import { usePageTitle } from "../../state/pageTitle.ts";
 import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
+import { cardsOf } from "../planpage/cards.ts";
+import { StageChip, StageConfirm } from "../planpage/StageState.tsx";
 import { CHAT_NAMES, StepChatLinks } from "../planpage/StepChats.tsx";
 import { LoadFailed, NoPlan, NoShape } from "../planpage/StepEmpty.tsx";
-import { gateWords } from "../planpage/words.ts";
 import { shapeProposal } from "../shape/approval.ts";
 import { ShapeApproval } from "../shape/ShapeApproval.tsx";
 import { ShapeView } from "../shape/ShapeView.tsx";
@@ -46,7 +47,7 @@ export function ShapePage({ project, of }: Props) {
   if (loaded.error) return <LoadFailed of={loaded} />;
   if (!whole || !chat || !read) return null;
   if (!plan) return <NoPlan project={project} of={of} plans={whole.planning.plans} />;
-  const stands = gateWords(plan.shape);
+  const card = cardsOf(whole.planning, plan, read.events).find((each) => each.step === "shape");
   const waiting = shapeProposal(whole, of);
   return (
     <Memory at={`shape/${project}/${of}`}>
@@ -70,12 +71,9 @@ export function ShapePage({ project, of }: Props) {
           />
           <h1>
             Shape of the code of “{plan.name}”
-            {stands && (
-              <span class="step-chip" data-tone={stands.tone}>
-                {stands.text}
-              </span>
-            )}
+            <StageChip card={card} />
           </h1>
+          <StageConfirm project={project} card={card} onChanged={loaded.reload} />
           {waiting && (
             <ShapeApproval project={project} proposal={waiting} of={of} onChanged={loaded.reload} />
           )}

@@ -12,8 +12,9 @@ export const CHAT_NAMES: Readonly<Record<PlanStep, string>> = {
 interface Props {
   readonly project: string;
   readonly of: string;
-  // The step whose chat is shown; the links go to the other two.
-  readonly here: PlanStep;
+  // The step whose chat is shown; the links go to the other two, or to all three on a page that
+  // has none.
+  readonly here?: PlanStep;
 }
 // Links in a step chat's head to the chats of the plan's other two steps.
 export function StepChatLinks({ project, of, here }: Props) {

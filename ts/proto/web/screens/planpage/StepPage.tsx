@@ -21,11 +21,13 @@ import { PassedHere } from "../plan/passedHere.ts";
 import { useBuilding } from "../plan/useBuilding.ts";
 import { ShownOnPageHere } from "../shape/shownOnPage.ts";
 import { ContractSection } from "./ContractSection.tsx";
+import { cardsOf } from "./cards.ts";
 import { carriedBy } from "./carried.ts";
 import { checkFound } from "./checkFound.ts";
 import { trailOf } from "./lineTrail.ts";
 import { PlanChatHeld, PlanChatOutline } from "./PlanChatSides.tsx";
 import { RowsSection } from "./RowsSection.tsx";
+import { StageChip, StageConfirm } from "./StageState.tsx";
 import { CHAT_NAMES, StepChatLinks } from "./StepChats.tsx";
 import { LoadFailed, NoPlan } from "./StepEmpty.tsx";
 import { WaitGo } from "./WaitGo.tsx";
@@ -74,6 +76,7 @@ export function StepPage({ project, of, step }: Props) {
   const carried = carriedBy(whole, of);
   const asked = whole.points.filter((point) => point.state === "open" && !point.waits).length;
   const waiting = carried?.task.level === step ? carried : null;
+  const card = cardsOf(whole.planning, plan, read.events).find((each) => each.step === step);
   return (
     <Memory at={`${step}/${project}/${of}`}>
       <ChatBoxHere>
@@ -102,7 +105,9 @@ export function StepPage({ project, of, step }: Props) {
               />
               <h1>
                 {PAGES[step].title} of “{plan.name}”
+                <StageChip card={card} />
               </h1>
+              <StageConfirm project={project} card={card} onChanged={loaded.reload} />
               <p class="meta">
                 <Link href={planPagePath(project, of)}>Open the plan</Link>
               </p>

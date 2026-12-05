@@ -56,7 +56,7 @@ describe("confirming a go the session gave", async () => {
   test("is refused for an unknown proposal, and passes any other operation by", async () => {
     const { log } = sessionPlan();
     await expect(goConfirmAct(log, OP, { project: "garden", proposal: "nothing" })).rejects.toThrow(
-      "no such proposal",
+      "this proposal is not in the chat",
     );
     expect(goConfirmAct(log, "chat-say", { project: "garden" })).toBeUndefined();
   });

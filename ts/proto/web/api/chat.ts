@@ -288,6 +288,10 @@ export const stopTurn = (project: string, thread: string | null = null) =>
   call("chat-stop", place(project, thread));
 export const answerProposal = (project: string, item: string, accept: boolean) =>
   call("chat-act", { project, item, accept });
+// Confirms a go the session gave a stage of a plan, by the proposal it accepted. It records her
+// confirmation only.
+export const confirmGo = (project: string, proposal: string) =>
+  call("chat-go-confirm", { project, proposal });
 // Runs the check of a record or of a waiting roadmap proposal once more.
 export const checkAgain = (project: string, of: "record" | "roadmap", about: string) =>
   call("chat-recheck", { project, of, about });

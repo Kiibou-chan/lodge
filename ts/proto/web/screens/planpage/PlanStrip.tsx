@@ -1,4 +1,5 @@
 import { Link } from "wouter-preact";
+import type { Listed } from "../../../shared/planCalls.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { buildingPath, stepPagePath } from "../../parts/taskPaths.ts";
 import { stagesOf } from "./stages.ts";
@@ -18,11 +19,13 @@ interface Props {
   readonly plan: Plan;
   // Whether a session works in the plan's chat now.
   readonly working: boolean;
+  // The chat's calls, which say whether she confirmed a go of the session.
+  readonly events?: readonly Listed[];
 }
 // Where the plan stands, as one strip from its first stage to all of it built: a mark for each
 // stage, filled where it is there, with who gave its go or what it waits for.
-export function PlanStrip({ project, planning, plan, working }: Props) {
-  const stages = stagesOf(planning, plan, working);
+export function PlanStrip({ project, planning, plan, working, events }: Props) {
+  const stages = stagesOf(planning, plan, working, events);
   // The legend names the marks the strip shows, and no others.
   const legend = LEGEND.filter((state) => stages.some((stage) => stage.state === state));
   return (

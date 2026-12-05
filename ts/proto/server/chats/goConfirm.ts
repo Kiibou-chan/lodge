@@ -27,7 +27,7 @@ function confirm(log: ChatLog, body: Readonly<Record<string, unknown>>): object 
     (event) => event.id === id && event.kind === "call" && event.tool === "propose",
   );
   if (!proposal || proposal.kind !== "call" || proposal.tool !== "propose")
-    throw new Error("The go was not confirmed: no such proposal.");
+    throw new Error("The go was not confirmed: this proposal is not in the chat. Reload the page.");
   if (!LEVELS.includes(proposal.operation))
     throw new Error("The go was not confirmed: only a contract, steps, or a shape have one.");
   const level = proposal.operation as GoLevel;
@@ -42,7 +42,7 @@ function confirm(log: ChatLog, body: Readonly<Record<string, unknown>>): object 
   );
   if (!given) throw new Error("The go was not confirmed: the session did not give this go.");
   if (standing?.proposal !== proposal.id)
-    throw new Error("The go was not confirmed: it is not the stage's current go.");
+    throw new Error("The go was not confirmed: it is not the stage's current go. Reload the page.");
   threadOf(log, proposal.thread ?? null).put({
     kind: "call",
     by: "person",
