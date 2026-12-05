@@ -2,28 +2,63 @@
 // field as a row of name, type, and description, the line that opens a declaration, and what a
 // type's name stands for.
 
-import { lineMark } from "./lines.ts";
-import { type Language, type Piece, typePieces } from "./shapeCode.ts";
+import { type CodeStyle, type Language, type Piece, typePieces } from "./shapeCode.ts";
+import { isData } from "./shapeData.ts";
 import type { Resolved } from "./shapeRefs.ts";
+import { refsNote, type Stubbed, stubLines } from "./shapeStub.ts";
 import { parseType } from "./shapeTerms.ts";
 import type { Field } from "./shapeTypes.ts";
 
 export type DocTag =
-  | { readonly kind: "step"; readonly text: string; readonly step: string }
-  | { readonly kind: "line"; readonly text: string; readonly line: number }
+  | { readonly kind: "step"; readonly text: string; readonly href: string | null }
+  | {
+      readonly kind: "lines";
+      readonly label: "Contract line" | "Contract lines";
+      readonly lines: readonly { readonly line: number; readonly href: string | null }[];
+    }
   | { readonly kind: "stored"; readonly text: string };
 
-// The step that writes a name, with the lines of the contract it serves, and where the name is
-// kept: one tag each, in that order.
+export interface StepInfo {
+  readonly id: string;
+  readonly number: number;
+  readonly sub: boolean;
+  readonly lines: readonly number[];
+}
+
+// What the page holds that a tag can link to: the plan's steps, subparts included, by ID, and the
+// numbers of the contract's lines.
+export interface Anchors {
+  readonly steps: ReadonlySet<string>;
+  readonly lines: ReadonlySet<number>;
+}
+
+// The step that writes a name, the lines of the contract it serves in one tag, and where the name
+// is kept; a link only where the page holds its target.
 export function docTags(
-  step: { readonly id: string; readonly number: number; readonly lines: readonly number[] } | null,
+  step: StepInfo | null,
   stored: string | null,
+  anchors: Anchors,
 ): readonly DocTag[] {
   return [
     ...(step
       ? [
-          { kind: "step", text: `Step ${step.number}`, step: step.id } as const,
-          ...step.lines.map((line) => ({ kind: "line", text: lineMark(line), line }) as const),
+          {
+            kind: "step",
+            text: `${step.sub ? "Subpart" : "Step"} ${step.number}`,
+            href: anchors.steps.has(step.id) ? `#row-${step.id}` : null,
+          } as const,
+          ...(step.lines.length === 0
+            ? []
+            : [
+                {
+                  kind: "lines",
+                  label: step.lines.length === 1 ? "Contract line" : "Contract lines",
+                  lines: step.lines.map((line) => ({
+                    line,
+                    href: anchors.lines.has(line) ? `#line-${line}` : null,
+                  })),
+                } as const,
+              ]),
         ]
       : []),
     ...(stored ? [{ kind: "stored", text: `Stored in ${stored}` } as const] : []),
@@ -60,13 +95,14 @@ export function fieldRow(field: Field, language: Language): FieldRow {
     return { ...row, state: "removed", lead: field.name, type: NO_TYPE, tail: "" };
   const state = field.state === "new" || field.state === "changed" ? field.state : null;
   const front = language === "kotlin" ? `val ${field.name}` : field.name;
-  const found = field.type === undefined ? null : parseType(field.type);
-  if (field.type !== undefined && found !== null && !("term" in found))
+  const type = field.type?.trim() ? field.type : undefined;
+  const found = type === undefined ? null : parseType(type);
+  if (type !== undefined && found !== null && !("term" in found))
     return {
       ...row,
       state,
       lead: language === "plain" ? field.name : `${front}: `,
-      type: { is: "words", words: field.type },
+      type: { is: "words", words: type },
       tail: "",
     };
   const pieces =
@@ -106,4 +142,22 @@ export function declarationOf(
 // outside the code, or nothing.
 export function pieceKind(found: Resolved): "own" | "other" | "outside" | "nothing" {
   return "target" in found ? found.target.side : "nothing";
+}
+
+const nothing = (pieces: readonly Piece[], resolve: (ref: string) => Resolved) =>
+  pieces.some((piece) => typeof piece !== "string" && pieceKind(resolve(piece.link)) === "nothing");
+
+// Whether the code shown for a name holds a type name that names nothing in the shape.
+export function namesNothing(
+  thing: Stubbed,
+  style: CodeStyle,
+  resolve: (ref: string) => Resolved,
+): boolean {
+  const lines = isData(thing)
+    ? thing.fields.flatMap((field) => {
+        const row = fieldRow(field, style.language);
+        return row.type.is === "pieces" ? [row.type.pieces] : [];
+      })
+    : [...stubLines(thing, style).map((line) => line.pieces), refsNote(thing) ?? []];
+  return lines.some((pieces) => nothing(pieces, resolve));
 }

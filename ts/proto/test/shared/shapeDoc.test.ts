@@ -1,22 +1,78 @@
 import { describe, expect, test } from "bun:test";
-import { declarationOf, docTags, fieldRow, pieceKind } from "../../shared/shapeDoc.ts";
+import { codeStyle } from "../../shared/shapeCode.ts";
+import {
+  declarationOf,
+  docTags,
+  fieldRow,
+  namesNothing,
+  pieceKind,
+} from "../../shared/shapeDoc.ts";
+
+const KNOWN = { steps: new Set(["s1", "s2"]), lines: new Set([7]) };
+const NONE = { steps: new Set<string>(), lines: new Set<number>() };
 
 describe("the tags under a name's description", () => {
-  test("the step and each line of the contract it serves, then where it is stored", () => {
-    expect(docTags({ id: "s2", number: 2, lines: [7, 8] }, "serialised puzzle data")).toEqual([
-      { kind: "step", text: "Step 2", step: "s2" },
-      { kind: "line", text: "L7", line: 7 },
-      { kind: "line", text: "L8", line: 8 },
+  test("the step, the contract lines it serves in one tag, then where it is stored", () => {
+    const step = { id: "s2", number: 2, sub: false, lines: [7, 8] };
+    expect(docTags(step, "serialised puzzle data", KNOWN)).toEqual([
+      { kind: "step", text: "Step 2", href: "#row-s2" },
+      {
+        kind: "lines",
+        label: "Contract lines",
+        lines: [
+          { line: 7, href: "#line-7" },
+          { line: 8, href: null },
+        ],
+      },
       { kind: "stored", text: "Stored in serialised puzzle data" },
     ]);
   });
 
-  test("a name no step writes has only where it is stored, and none at all where neither", () => {
-    expect(docTags(null, "a file")).toEqual([{ kind: "stored", text: "Stored in a file" }]);
-    expect(docTags(null, null)).toEqual([]);
-    expect(docTags({ id: "s1", number: 1, lines: [] }, "")).toEqual([
-      { kind: "step", text: "Step 1", step: "s1" },
+  test("one line is Contract line, a subpart is Subpart", () => {
+    const tags = docTags({ id: "s1", number: 3, sub: true, lines: [7] }, null, KNOWN);
+    expect(tags[0]).toEqual({ kind: "step", text: "Subpart 3", href: "#row-s1" });
+    expect(tags[1]).toMatchObject({ kind: "lines", label: "Contract line" });
+  });
+
+  test("a step or line the page does not hold is no link", () => {
+    const tags = docTags({ id: "s2", number: 2, sub: false, lines: [7] }, null, NONE);
+    expect(tags).toEqual([
+      { kind: "step", text: "Step 2", href: null },
+      { kind: "lines", label: "Contract line", lines: [{ line: 7, href: null }] },
     ]);
+  });
+
+  test("a name no step writes has only where it is stored, and none at all where neither", () => {
+    expect(docTags(null, "a file", KNOWN)).toEqual([{ kind: "stored", text: "Stored in a file" }]);
+    expect(docTags(null, null, KNOWN)).toEqual([]);
+    expect(docTags({ id: "s1", number: 1, sub: false, lines: [] }, "", KNOWN)).toEqual([
+      { kind: "step", text: "Step 1", href: "#row-s1" },
+    ]);
+  });
+});
+
+describe("whether a name's code has a type that names nothing", () => {
+  const nothing = (ref: string) => ({ refused: ref });
+  const found = (ref: string) =>
+    ({ target: { side: "own", key: ref, path: "a.ts", name: ref } }) as const;
+  const resolve = (ref: string) => (ref === "Cell" ? found(ref) : nothing(ref));
+  const thing = (type: string) => ({
+    bare: "Grid",
+    name: "Grid",
+    kind: "data" as const,
+    signature: null,
+    fields: [{ name: "cells", type, text: "" }],
+    links: { takes: [], returns: [], uses: [] },
+  });
+  const style = codeStyle(null, null, null);
+
+  test("only a type that does not resolve counts", () => {
+    expect(namesNothing(thing("list of Cell"), style, resolve)).toBe(false);
+    expect(namesNothing(thing("list of RuleRefId"), style, resolve)).toBe(true);
+  });
+
+  test("words that are not a type name nothing either way", () => {
+    expect(namesNothing(thing("map of cell id to symbol"), style, resolve)).toBe(false);
   });
 });
 
@@ -120,5 +176,14 @@ describe("what a type's name stands for", () => {
     expect(pieceKind(target("other"))).toBe("other");
     expect(pieceKind(target("outside"))).toBe("outside");
     expect(pieceKind({ refused: "no such thing" })).toBe("nothing");
+  });
+});
+
+describe("a blank type", () => {
+  test("counts as no type", () => {
+    for (const type of ["", "   "]) {
+      const row = fieldRow({ name: "cells", type, text: "" }, "typescript");
+      expect(row.type).toEqual({ is: "pieces", pieces: ["unknown"] });
+    }
   });
 });
