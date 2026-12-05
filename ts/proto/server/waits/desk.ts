@@ -16,6 +16,8 @@ interface Deps {
   readonly events: (project: string) => readonly ChatEvent[];
   readonly waiting: (project: string, run: string) => Promise<readonly Waiting[]>;
   readonly permissions: (project: string) => readonly BuildPermission[];
+  // Whether the build of a project runs without the author.
+  readonly without: (project: string) => boolean;
 }
 // An item of the list as the other sources send it.
 type Item = Readonly<Record<string, unknown>> & { readonly at: string };
@@ -44,7 +46,7 @@ export function waitDesk(deps: Deps) {
       await Promise.all(runs.map(async (run) => [run, await deps.waiting(project, run)] as const)),
     );
     return [
-      ...partWaitsIn(project, events, waiting),
+      ...partWaitsIn(project, events, waiting, deps.without(project)),
       ...permissionWaits(project, deps.permissions(project), events),
     ];
   };

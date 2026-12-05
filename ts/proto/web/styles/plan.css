@@ -319,3 +319,14 @@ a.step-name:hover {
 .planning-line > svg {
   vertical-align: -2px;
 }
+
+.without-switch {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 32rem;
+}
+.without-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

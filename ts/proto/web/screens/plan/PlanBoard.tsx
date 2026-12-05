@@ -1,23 +1,15 @@
 import { useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { type Plan, type Planning, planOn } from "../../../shared/plans.ts";
-import {
-  acceptStep,
-  type Building,
-  sendBack,
-  startBuilding,
-  stopBuilding,
-} from "../../api/builds.ts";
+import { acceptStep, type Building, sendBack, stopBuilding } from "../../api/builds.ts";
 import { Button } from "../../parts/Button.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { StepBar } from "../../parts/RunSteps.tsx";
 import { clock, stamp } from "../../parts/stamp.ts";
-import { planningPath } from "../../parts/taskPaths.ts";
+import { buildingPath, planningPath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import type { ChatView } from "../chat/view.ts";
-import { heldWords } from "../roadmap/roadmapWords.ts";
-import { NOT_LIVE, NoFolder, StartAll } from "./BuildStart.tsx";
 import { PlanMore } from "./PlanMore.tsx";
 import { type StepActs, StepRow } from "./StepRow.tsx";
 import { SubRow } from "./SubRow.tsx";
@@ -114,7 +106,6 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
   const held = planning.heldBy(plan.part);
   const acts: StepActs = {
     action,
-    build: (step) => done(startBuilding(project, step)),
     back: (step, text) => done(sendBack(project, step, text)),
     accept: (step) => done(acceptStep(project, step)),
     stop: (step) => done(stopBuilding(project, step)),
@@ -123,7 +114,6 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
   };
   // The steps builders build under this plan, in its subparts as well.
   const steps = builtSteps(planning.plans, plan);
-  const ready = steps.filter((step) => step.state === "ready");
   const yours = steps.filter((step) => step.state === "asks" || step.state === "look");
   const running = building?.runs.find((run) => steps.some((step) => step.id === run.step));
   const here = running && steps.find((step) => step.id === running.step);
@@ -175,23 +165,8 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
                 Stop every builder
               </Button>
             </>
-          ) : !building.live ? (
-            <span class="meta">{NOT_LIVE}</span>
-          ) : building.folder === null ? (
-            <NoFolder project={project} />
-          ) : building.going && yours.length > 0 && ready.length === 0 ? (
-            <span class="meta">The builder continues once you have answered.</span>
-          ) : ready.length > 0 && held ? (
-            <span class="meta" data-tone="flag">
-              {heldWords(held)}
-            </span>
-          ) : ready.length > 0 ? (
-            <StartAll
-              pending={action.pending}
-              onStart={() => void action.run(() => done(startBuilding(project, null)))}
-            />
           ) : (
-            yours.length === 0 && <span class="meta">No step is ready to build yet.</span>
+            <Link href={buildingPath(project, plan.of)}>Open the build</Link>
           )}
           <Failure of={action} />
         </div>

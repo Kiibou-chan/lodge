@@ -133,7 +133,7 @@ describe("build desk", () => {
         outcome: "failed",
         text: expect.stringContaining("Index is locked."),
       });
-      await expect(Promise.resolve().then(() => desk.build(project, "later"))).rejects.toThrow(
+      await expect(Promise.resolve().then(() => desk.coordinate(project, "later"))).rejects.toThrow(
         "step has changed",
       );
     }));
@@ -290,7 +290,7 @@ test("keeps a failed save hold after take-back hides the failed run", () =>
         branches: [],
       }),
     );
-    await expect(desk.build(project, "later")).rejects.toThrow(
+    await expect(desk.coordinate(project, "later")).rejects.toThrow(
       "Git could not save the previous step",
     );
   }));
@@ -356,12 +356,10 @@ test("waits for the saving build before inspecting the chat for take-back", () =
     expect(await inspected).toMatchObject({ tool: "built", commit: "shelf-commit" });
   }));
 
-test("schedules the next step once a take-back that held the pause is released", () =>
+test("has no operation that starts a chain of steps, and starts no further step by itself", () =>
   scratch(async (path) => {
     const f = await deskFixture(path);
     const launches: Array<PromiseWithResolvers<{ outcome: "built"; text: string }>> = [];
-    const saving = Promise.withResolvers<void>();
-    const saved = Promise.withResolvers<string>();
     const desk = f.buildDesk(f.deps, {
       workingCopy: f.workingCopy,
       runBuild: async () => {
@@ -369,20 +367,160 @@ test("schedules the next step once a take-back that held the pause is released",
         launches.push(finished);
         return { ended: finished.promise, files: () => [], stop: () => {} };
       },
-      commitAll: async () => {
-        saving.resolve();
-        return saved.promise;
-      },
+      commitAll: async () => "shelf-commit",
     });
-    await desk.answer("build-start", { project });
+    await desk.build(project, "row");
     launches[0]?.resolve({ outcome: "built", text: "Seeds sorted." });
-    await saving.promise;
-    const held = Promise.withResolvers<void>();
-    const taking = desk.withIdle(project, () => held.promise);
-    saved.resolve("shelf-commit");
     await f.outcome.promise;
-    held.resolve();
-    await taking;
-    for (let turn = 0; turn < 20 && launches.length < 2; turn++) await Promise.resolve();
+    for (let turn = 0; turn < 50; turn++) await Promise.resolve();
+    expect(launches.length).toBe(1);
+    expect(desk.answer("build-start", { project })).toBeUndefined();
+  }));
+
+test("the coordinator's answer to a builder is its own call, and builds the step again", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    let launches = 0;
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => {
+        launches++;
+        return { ended: new Promise(() => {}), files: () => [], stop: () => {} };
+      },
+      commitAll: async () => null,
+    });
+    f.events.push(
+      call("asked", {
+        kind: "call",
+        by: "session",
+        tool: "built",
+        step: "row",
+        outcome: "asks",
+        text: "Which tray?",
+        files: [],
+      }),
+    );
+    await desk.back(project, "row", "The top tray.");
+    expect(
+      f.events.find((event) => event.kind === "call" && event.tool === "build-back"),
+    ).toMatchObject({
+      by: "session",
+      step: "row",
+      text: "The top tray.",
+    });
+    expect(launches).toBe(1);
+  }));
+
+test("the coordinator accepts a look as its own call, with why", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => ({ ended: new Promise(() => {}), files: () => [], stop: () => {} }),
+      commitAll: async () => null,
+    });
+    f.events.push(
+      call("done", {
+        kind: "call",
+        by: "session",
+        tool: "built",
+        step: "row",
+        outcome: "built",
+        text: "Sorted.",
+        files: [],
+        waits: 1,
+      }),
+    );
+    await desk.accept(project, "row", "The tests pass.");
+    expect(f.events.at(-1)).toMatchObject({
+      by: "session",
+      tool: "step-ok",
+      step: "row",
+      why: "The tests pass.",
+    });
+  }));
+
+test("stops the builders of one plan and notes each stop", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => ({ ended: new Promise(() => {}), files: () => [], stop: () => {} }),
+      commitAll: async () => null,
+    });
+    await desk.build(project, "row");
+    await desk.answer("build-stop", { project, of: "elsewhere" });
+    expect(f.events.some((event) => event.kind === "call" && event.tool === "build-stop")).toBe(
+      false,
+    );
+    await desk.answer("build-stop", { project, of: "part" });
+    expect(f.events.at(-1)).toMatchObject({
+      tool: "build-stop",
+      step: "row",
+      by: "person",
+      all: true,
+    });
+  }));
+
+test("Run again after a take-back builds a step of a paused part, and the coordinator is refused", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    f.events.push(call("paused", { kind: "call", by: "person", tool: "run-pause", part: "part" }));
+    let launches = 0;
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => {
+        launches++;
+        return { ended: new Promise(() => {}), files: () => [], stop: () => {} };
+      },
+      commitAll: async () => null,
+    });
+    await expect(desk.coordinate(project, "row")).rejects.toThrow("paused");
+    await desk.build(project, "row");
+    expect(launches).toBe(1);
+  }));
+
+test("a builder that fails to start is noted as never started", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => {
+        throw new Error("No room.");
+      },
+      commitAll: async () => null,
+    });
+    await expect(desk.build(project, "row")).rejects.toThrow("No room.");
+    expect(f.events.at(-1)).toMatchObject({ tool: "built", outcome: "failed", unstarted: true });
+  }));
+
+test("a step started as the last one is noted waits for the part's slot instead of being refused", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    const launches: Array<PromiseWithResolvers<{ outcome: "built"; text: string }>> = [];
+    let again: Promise<void> | undefined;
+    const desk = f.buildDesk(
+      {
+        ...f.deps,
+        note: (key, event) => {
+          f.deps.note(key, event);
+          if (event.kind === "call" && event.tool === "built" && again === undefined)
+            again = desk.coordinate(project, "later");
+        },
+      },
+      {
+        workingCopy: f.workingCopy,
+        runBuild: async () => {
+          const finished = Promise.withResolvers<{ outcome: "built"; text: string }>();
+          launches.push(finished);
+          return { ended: finished.promise, files: () => [], stop: () => {} };
+        },
+        commitAll: async () => "shelf-commit",
+      },
+    );
+    await desk.build(project, "row");
+    launches[0]?.resolve({ outcome: "built", text: "Seeds sorted." });
+    await f.outcome.promise;
+    await again;
     expect(launches.length).toBe(2);
   }));

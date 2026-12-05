@@ -50,8 +50,19 @@ type StepState = "draft" | "planning" | "waits" | "ready" | "building" | "asks" 
 // overturned, so it is built again.
 export type Run =
   | { readonly kind: "started"; readonly at: string; readonly id: string }
-  | { readonly kind: "stopped" | "accepted" | "reopened"; readonly at: string }
-  | { readonly kind: "back"; readonly at: string; readonly text: string }
+  | { readonly kind: "stopped" | "reopened"; readonly at: string }
+  | {
+      readonly kind: "accepted";
+      readonly at: string;
+      readonly by: "person" | "session";
+      readonly why?: string;
+    }
+  | {
+      readonly kind: "back";
+      readonly at: string;
+      readonly text: string;
+      readonly by: "person" | "session";
+    }
   | {
       readonly kind: "built" | "asks" | "failed";
       readonly at: string;
@@ -576,9 +587,16 @@ export function planningOf(events: readonly Listed[]): Planning {
         files: event.files,
         ...(event.waits ? { waits: event.waits } : {}),
       });
-    else if (isCall(event, "build-back")) ran(event.step, { kind: "back", at, text: event.text });
+    else if (isCall(event, "build-back"))
+      ran(event.step, { kind: "back", at, text: event.text, by: event.by });
     else if (isCall(event, "build-stop")) ran(event.step, { kind: "stopped", at });
-    else if (isCall(event, "step-ok")) ran(event.step, { kind: "accepted", at });
+    else if (isCall(event, "step-ok"))
+      ran(event.step, {
+        kind: "accepted",
+        at,
+        by: event.by,
+        ...(event.why ? { why: event.why } : {}),
+      });
   }
 
   const waits = (part: string) => waiting.get(part) ?? waiting.get("") ?? DEFAULT_WAITS;

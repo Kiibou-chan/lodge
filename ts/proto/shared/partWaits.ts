@@ -3,9 +3,17 @@
 
 // point: an open point of a chat. questions: a plan's detail questions wait for her sort. look: a
 // built step waits for her look. findings: findings and choices of a build wait for her answer.
-// asks: a builder asks her something. permission: a build asks to run a command, to use a Git
+// asks: a builder's question the coordinator passed on to her. card: a question the coordinator of
+// a build raised in the build chat. permission: a build asks to run a command, to use a Git
 // repository, or to run without the sandbox.
-export type PartWaitWhat = "point" | "questions" | "look" | "findings" | "asks" | "permission";
+export type PartWaitWhat =
+  | "point"
+  | "questions"
+  | "look"
+  | "findings"
+  | "asks"
+  | "card"
+  | "permission";
 
 export interface PartWait {
   readonly kind: "part";

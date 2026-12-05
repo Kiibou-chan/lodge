@@ -1,3 +1,4 @@
+import { isBuildThread } from "../../shared/building.ts";
 // What the session of a plan's own chat is told about the planning: at the start of a turn, and
 // after each contract, plan, or shape of the code it proposes.
 import type { Level, Need } from "../../shared/planCalls.ts";
@@ -7,6 +8,7 @@ import { talkOf } from "../../shared/talk.ts";
 import { questionsNext } from "../questions/notes.ts";
 import { taskInTalk } from "../talk/current.ts";
 import { talkNext, talksSoFar } from "../talk/notes.ts";
+import { buildNote } from "./buildNotes.ts";
 import type { ChatLog } from "./log.ts";
 import { recordsFor } from "./planning.ts";
 import { askedIn } from "./points.ts";
@@ -155,6 +157,7 @@ function needWords(planning: Planning, { on, of }: Need): readonly string[] {
 // What a turn in a plan's own chat is told at its start: what the plan is of, how its tasks
 // stand, what it may build, and what it needs of others with their contracts and shapes.
 export function threadNote(log: ChatLog, of: string): string {
+  if (isBuildThread(of)) return buildNote(log);
   const planning = planningOf(log.events);
   const plan = planOn(planning.plans, of);
   const run = runOf(planning, of);

@@ -22,7 +22,6 @@ import { namedIn, STEP_WORDS } from "./words.ts";
 // What the person can do to a step that is being built.
 export interface StepActs {
   readonly action: Action;
-  readonly build: (step: string) => Promise<unknown>;
   readonly back: (step: string, text: string) => Promise<unknown>;
   readonly accept: (step: string) => Promise<unknown>;
   readonly stop: (step: string) => Promise<unknown>;
@@ -87,10 +86,7 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
   const words = shapeless
     ? { text: "Waits for the shape of the code", done: true as const, tone: undefined }
     : STEP_WORDS[step.state];
-  const all = stepsOf(plans);
   const running = building?.runs.find((run) => run.step === step.id) ?? null;
-  // A builder that works in this step's part holds its other steps back.
-  const partBusy = building?.runs.some((run) => all.get(run.step)?.part === step.part) === true;
   // What it needs: a row by its place in its plan, with how far that row is where it is waited for.
   const needs = step.needs.map((need) => {
     const row = namedIn(plans, step.under, need.on);
@@ -100,7 +96,6 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
   });
   const sent = step.runs.findLast((run) => run.kind === "back");
   const accepted = step.state !== "draft";
-  const busy = acts?.action.pending === true || partBusy;
   const built = step.runs.some((run) => run.kind === "built");
   const looked = step.look && step.runs.at(-1)?.kind === "accepted";
   const things: Taken[] = [
@@ -183,14 +178,6 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
             <BuildLink project={project} step={step} />
             {acts && !running && (
               <div class="step-acts">
-                {step.state === "ready" && !acts.held && (
-                  <Button
-                    disabled={busy}
-                    onClick={() => void acts.action.run(() => acts.build(step.id))}
-                  >
-                    Build this step
-                  </Button>
-                )}
                 {step.state === "look" && (
                   <Button
                     variant="primary"

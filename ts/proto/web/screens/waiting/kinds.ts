@@ -36,6 +36,7 @@ const PART_WORDS: Readonly<Record<PartWaitWhat, string>> = {
   look: "Step to look at",
   findings: "Findings and choices",
   asks: "Builder's question",
+  card: "Question from the build",
   permission: "Build approval",
 };
 

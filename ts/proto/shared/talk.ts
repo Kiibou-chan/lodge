@@ -4,7 +4,7 @@
 import { askedBook, type Reply } from "./askedBook.ts";
 import { isCall, type Listed } from "./planCalls.ts";
 import { visible } from "./takeback.ts";
-import type { LaterTask, TalkArea, TalkTask, TalkWay } from "./talkCalls.ts";
+import type { AskedIn, LaterTask, TalkArea, TalkTask, TalkWay } from "./talkCalls.ts";
 
 const TALK_TOOLS = [
   "talk-areas",
@@ -61,9 +61,9 @@ export interface Exchange {
   readonly by: "seat" | "author" | null;
   readonly findings: readonly string[];
 }
-export interface Talk {
+export interface Talk<T extends AskedIn = TalkTask> {
   readonly of: string;
-  readonly task: TalkTask;
+  readonly task: T;
   readonly started: boolean;
   readonly done: boolean;
   readonly left: readonly string[];
@@ -96,7 +96,11 @@ export function seatOf(events: readonly Listed[], of: string): "agent" | "author
   return seat;
 }
 
-export function talkOf(events: readonly Listed[], of: string, task: TalkTask): Talk {
+export function talkOf<T extends AskedIn = TalkTask>(
+  events: readonly Listed[],
+  of: string,
+  task: T,
+): Talk<T> {
   let areas: readonly TalkArea[] = [];
   const settled = new Map<string, Settled>();
   const asked = askedBook<Asked>();
@@ -135,7 +139,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
     }
     const call = TALK_TOOLS.find((tool) => isCall(event, tool));
     if (call === undefined) continue;
-    const own = event as Listed & { readonly of: string; readonly task: TalkTask };
+    const own = event as Listed & { readonly of: string; readonly task: AskedIn };
     if (own.of !== of || own.task !== task) continue;
     started = true;
     if (isCall(event, "talk-areas")) areas = event.areas;

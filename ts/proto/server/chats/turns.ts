@@ -2,6 +2,7 @@ import { ARRIVES } from "../../shared/passCalls.ts";
 import { takenBackIn } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
+import { wakesTurn } from "./buildNotes.ts";
 import { waitingNote } from "./held.ts";
 import { waitingPartsNote } from "./heldParts.ts";
 import { startsTurn } from "./instead.ts";
@@ -192,9 +193,11 @@ export function chatTurns(deps: Deps) {
     // A turn that ended without its reply would leave the chat silent.
     else if (!spoke.has(log.key))
       says(log, "The session stopped without replying.\nSend your message again.");
-    const waits = visibleSince(upTo).some(
-      (event) => (startsTurn(event) || arrives(event)) && inThread(event, log.thread),
-    );
+    const waits =
+      wakesTurn(log, upTo) ||
+      visibleSince(upTo).some(
+        (event) => (startsTurn(event) || arrives(event)) && inThread(event, log.thread),
+      );
     if (waits) void realTurn(log, run);
     else deps.over?.(log);
   };

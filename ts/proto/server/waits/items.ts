@@ -2,11 +2,13 @@
 // detail questions that wait for her sort, and of each step its builder's question, the findings
 // and choices of its latest build, and her look.
 import type { Waiting } from "../../shared/build.ts";
+import { buildStarted, buildThread, passedSteps } from "../../shared/building.ts";
 import { latestBuild, waitsForLook } from "../../shared/latestBuild.ts";
 import type { PartWait, PartWaitWhat } from "../../shared/partWaits.ts";
 import { isCall } from "../../shared/planCalls.ts";
 import { type Plan, type Planning, planningOf, type Step } from "../../shared/plans.ts";
 import { visible } from "../../shared/takeback.ts";
+import { talkOf } from "../../shared/talk.ts";
 import { inThread } from "../chats/log.ts";
 import type { ChatEvent } from "../chats/types.ts";
 import { askedIn } from "../lanes/asks.ts";
@@ -45,7 +47,15 @@ export function stepsToRead(planning: Planning): readonly { step: Step; run: str
   );
 }
 
-function stepWaits(planning: Planning, step: Step, waiting: readonly Waiting[]): readonly Made[] {
+// `hers`: the coordinator passed the step's question on to her. `without`: the build runs without
+// her, so no look is hers.
+function stepWaits(
+  planning: Planning,
+  step: Step,
+  waiting: readonly Waiting[],
+  hers: boolean,
+  without: boolean,
+): readonly Made[] {
   const last = step.runs.at(-1);
   const at = last?.at ?? "";
   const name = quoted(step.name);
@@ -60,7 +70,7 @@ function stepWaits(planning: Planning, step: Step, waiting: readonly Waiting[]):
     answers: [],
   });
   if (step.state === "asks")
-    return last?.kind === "asks" ? [made("asks", `The builder of ${name} asks you`)] : [];
+    return last?.kind === "asks" && hers ? [made("asks", `The builder of ${name} asks you`)] : [];
   return [
     ...(waiting.length > 0
       ? [
@@ -70,7 +80,9 @@ function stepWaits(planning: Planning, step: Step, waiting: readonly Waiting[]):
           ),
         ]
       : []),
-    ...(waitsForLook(planning, step) ? [made("look", `${name} waits for your look`)] : []),
+    ...(waitsForLook(planning, step) && !without
+      ? [made("look", `${name} waits for your look`)]
+      : []),
   ];
 }
 
@@ -80,6 +92,7 @@ export function partWaitsIn(
   project: string,
   all: readonly ChatEvent[],
   waitingOf: ReadonlyMap<string, readonly Waiting[]>,
+  without: boolean,
 ): readonly PartWait[] {
   const events = visible(all);
   const planning = planningOf(events);
@@ -140,10 +153,34 @@ export function partWaitsIn(
       ),
     ];
   });
+  const passed = passedSteps(events);
   const steps = stepsToRead(planning).flatMap(({ step, run }) =>
-    stepWaits(planning, step, waitingOf.get(run) ?? []).map((made) =>
+    stepWaits(planning, step, waitingOf.get(run) ?? [], passed.has(step.id), without).map((made) =>
       placed(made, { plan: planOf(step.under), build: { step: step.id, run } }),
     ),
   );
-  return [...points, ...questions, ...steps];
+  const cards = planning.plans.flatMap((plan) =>
+    buildStarted(events, plan.of)
+      ? talkOf(events, buildThread(plan.of), "build").asked.flatMap((ask) =>
+          ask.reply === null && !ask.withdrawn
+            ? [
+                placed(
+                  {
+                    what: "card",
+                    id: `card-${ask.id}`,
+                    question: ask.text,
+                    options: [],
+                    task: null,
+                    by: BY,
+                    at: events.find((event) => event.id === ask.id)?.at ?? "",
+                    answers: [],
+                  },
+                  { plan, build: null },
+                ),
+              ]
+            : [],
+        )
+      : [],
+  );
+  return [...points, ...questions, ...steps, ...cards];
 }

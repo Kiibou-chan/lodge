@@ -6,6 +6,9 @@ import type { Owner } from "./areas.ts";
 // The task a talk comes before.
 export type TalkTask = "contract" | "plan" | "shape";
 export const TALK_TASKS: readonly TalkTask[] = ["contract", "plan", "shape"];
+// What a question to the author is asked in: a task's talk, or the build of a plan, where the
+// coordinator asks her what it cannot answer.
+export type AskedIn = TalkTask | "build";
 // What each talk comes before, as it stands in a sentence.
 export const TALK_NAMES: Readonly<Record<TalkTask, string>> = {
   contract: "contract",
@@ -31,6 +34,10 @@ export const WAYS_MAX = 4;
 interface Of {
   readonly of: string;
   readonly task: TalkTask;
+}
+interface AskedOf {
+  readonly of: string;
+  readonly task: AskedIn;
 }
 export type TalkCall =
   // The session's map of the talk's areas, in place of the one before.
@@ -66,7 +73,7 @@ export type TalkCall =
       readonly ways?: readonly TalkWay[];
       // The index of the way that holds until she answers.
       readonly assumed?: number;
-    } & Of)
+    } & AskedOf)
   // The session set something aside for a later task.
   | ({ readonly tool: "talk-later"; readonly for: LaterTask; readonly thing: string } & Of)
   // The session took back settled things or questions, by their keys.
@@ -88,7 +95,7 @@ export type TalkCall =
       readonly text: string;
       readonly key?: string;
       readonly way?: number;
-    } & Of)
+    } & AskedOf)
   // What the check found in the session's last turn of the talk, each as a sentence.
   | ({ readonly tool: "talk-check"; readonly findings: readonly string[] } & Of)
   // The session has nothing left to ask in this talk.

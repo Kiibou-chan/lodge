@@ -5,6 +5,7 @@ import { PLACES } from "./frame/places.ts";
 import { planningPath } from "./parts/taskPaths.ts";
 import { BoardScreen } from "./screens/board/BoardScreen.tsx";
 import { BuildScreen } from "./screens/build/BuildScreen.tsx";
+import { BuildingPage } from "./screens/building/BuildingPage.tsx";
 import { ChatPlace } from "./screens/chat/ChatPlace.tsx";
 import { LanesScreen } from "./screens/gitlanes/LanesScreen.tsx";
 import { ShapePage } from "./screens/levels/ShapePage.tsx";
@@ -65,6 +66,9 @@ export function App() {
               <Route path="/chat/planning/:of/plan">
                 {(params) => <PlanPage project={scope} of={params.of} />}
               </Route>
+              <Route path="/chat/building/:of">
+                {(params) => <BuildingPage project={scope} of={params.of} />}
+              </Route>
               <Route path="/chat/planning/:of">
                 {(params) => <Redirect to={planningPath(scope, params.of)} replace />}
               </Route>
@@ -102,6 +106,9 @@ export function App() {
           </Route>
           <Route path="/chat/:project/planning/:of/plan">
             {(params) => <PlanPage project={params.project} of={params.of} />}
+          </Route>
+          <Route path="/chat/:project/building/:of">
+            {(params) => <BuildingPage project={params.project} of={params.of} />}
           </Route>
           <Route path="/chat/:project/planning/:of">
             {(params) => <Redirect to={planningPath(params.project, params.of)} replace />}

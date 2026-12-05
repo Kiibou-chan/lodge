@@ -5,6 +5,7 @@ import { Failure } from "../../parts/Failure.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import { useLoad } from "../../parts/useLoad.ts";
 import { CommandPermissions } from "../build/CommandPermissions.tsx";
+import { buildsWithoutMe } from "./withoutMe.ts";
 
 interface BuildSettingsData extends ScopeSettings {
   readonly buildPermissions?: readonly { kind: string; text: string }[];
@@ -21,6 +22,7 @@ export function BuildSettings({ project }: { readonly project: string | null }) 
     label: string,
     hint: string,
     options: readonly (readonly [string, string])[],
+    forced?: string,
   ) => {
     const saved = loaded.data?.values[key];
     const above = options.find(([value]) => value === saved?.above.value)?.[1];
@@ -28,8 +30,8 @@ export function BuildSettings({ project }: { readonly project: string | null }) 
       <label class="scope-switch">
         <span class="label">{label}</span>
         <select
-          disabled={action.pending}
-          value={saved?.own ?? ""}
+          disabled={action.pending || forced !== undefined}
+          value={forced ?? saved?.own ?? ""}
           onChange={(event) => change(key, event.currentTarget.value)}
         >
           <option value="">
@@ -46,6 +48,7 @@ export function BuildSettings({ project }: { readonly project: string | null }) 
       </label>
     );
   };
+  const without = loaded.data ? buildsWithoutMe(loaded.data.values) : false;
   return (
     <section class="mark-editor">
       <h2>Build commands</h2>
@@ -55,10 +58,22 @@ export function BuildSettings({ project }: { readonly project: string | null }) 
           {select(
             "build.commands",
             "Command approval",
-            "With asking on, a build waits until you answer.",
+            without
+              ? "Build without me is on, so builds run every command without asking."
+              : "With asking on, a build waits until you answer.",
             [
               ["ask", "Ask me before a build runs a new command"],
               ["all", "Builds run every command without asking"],
+            ],
+            without ? "all" : undefined,
+          )}
+          {select(
+            "build.without",
+            "Build without me",
+            "With this on, the coordinator answers the builders and accepts their steps itself, and records each answer as its own decision for you to confirm later. Builders also run every command without asking.",
+            [
+              ["off", "Ask me what the coordinator cannot answer"],
+              ["on", "Build without me"],
             ],
           )}
           {select(

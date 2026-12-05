@@ -1,6 +1,6 @@
 import { Link } from "wouter-preact";
 import { type Plan, planOn } from "../../../shared/plans.ts";
-import { boardPath, chatPath, planPagePath } from "../../parts/taskPaths.ts";
+import { boardPath, buildingPath, chatPath, planPagePath } from "../../parts/taskPaths.ts";
 import { labelOf } from "../../state/marks.ts";
 import type { ChatView } from "../chat/view.ts";
 import { roundWords } from "../run/roundWords.ts";
@@ -49,6 +49,11 @@ export function PlanHead({ chat, plan, yours, stage }: Props) {
         {plan.round > 1 && <span class="tag">{roundWords(plan.round)}</span>}
       </div>
       {plan.text !== "" && <p>{plan.text}</p>}
+      {plan.state !== "planning" && plan.state !== "proposed" && (
+        <p class="meta">
+          This plan is approved. <Link href={buildingPath(project, plan.of)}>Open the build</Link>.
+        </p>
+      )}
       <nav class="plan-page-sections" aria-label="Sections of the plan">
         {sections.map((section) => (
           <a

@@ -9,6 +9,7 @@ import {
   type SessionKind,
   SUGGESTIONS_KEY,
   type SuggestionUse,
+  WITHOUT_KEY,
 } from "../../shared/sessions.ts";
 import { BUILDER_MODEL } from "../builds/runner.ts";
 import { CHECK_MODEL } from "../chats/asking.ts";
@@ -23,6 +24,7 @@ import { suggestsNote } from "./suggests.ts";
 const MODEL_OF: Readonly<Record<SessionKind, string>> = {
   chat: CHAT_MODEL,
   planning: CHAT_MODEL,
+  coordinator: CHAT_MODEL,
   building: BUILDER_MODEL,
   checks: CHECK_MODEL,
 };
@@ -44,6 +46,8 @@ export async function sessionSettings(events: (project: string) => readonly List
   return {
     ...settings,
     // What a session in a plan's own chat is told beside its instructions.
+    // Whether the build of a project runs without the author.
+    without: (project: string) => settings.settingOf(WITHOUT_KEY, { project }).value === "on",
     planNote(project: string) {
       const use = settings.settingOf(SUGGESTIONS_KEY, { project }).value as SuggestionUse;
       return areasNote(settings.areasOf(project)) + suggestsNote(use);

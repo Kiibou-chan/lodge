@@ -10,6 +10,7 @@ import { buildJournal } from "./builds/journal.ts";
 import { mergeAgent } from "./builds/mergeAgent.ts";
 import { buildPages } from "./builds/pages.ts";
 import { askClaude, askCommand, noting } from "./chats/asking.ts";
+import { buildHands, toldOf, turnKindOf, turnPlanOf } from "./chats/buildChat.ts";
 import { checkers } from "./chats/checkers.ts";
 import { chatDesk } from "./chats/desk.ts";
 import { roadmapJudge } from "./chats/judge.ts";
@@ -74,6 +75,7 @@ const checked = (asked: Parameters<Parameters<typeof noting>[1]>[0]) => {
     runs.checked(debug.here(), settings.ranWith("checks", { project: debug.here() }), asked);
 };
 const settings = await sessionSettings((project) => chats.events(project));
+const withoutMe = settings.without;
 const checkAsk = standIn
   ? noting(askCommand(standIn.split(" ")), checked)
   : process.env["LODGE_PROTO_SESSION"] === "claude"
@@ -153,6 +155,7 @@ const folders = folderDesk({
 });
 const chats = chatDesk(
   {
+    build: buildHands(() => builds, withoutMe),
     seeders: seeded.seeders,
     create: (name) => seedProject(world, name),
     rename: marks.rename,
@@ -172,12 +175,17 @@ const chats = chatDesk(
               preferenceText(project) +
               (files ? FOLDER_TEXT : "") +
               (list ? LIST_TEXT : "") +
-              (thread === null ? "" : codeRules.plannerText(project));
-            const ran = settings.ranWith(thread === null ? "chat" : "planning", {
+              (thread === null || turnKindOf(thread) === "coordinator"
+                ? ""
+                : codeRules.plannerText(project));
+            const ran = settings.ranWith(turnKindOf(thread), {
               project,
-              plan: thread ?? undefined,
+              plan: turnPlanOf(thread),
             });
-            const told = thread === null ? note : note + settings.planNote(project);
+            const told = toldOf(thread, note, project, {
+              without: withoutMe,
+              plan: settings.planNote,
+            });
             return runs.turn(project, thread, heard, (counted) =>
               runTurn(
                 project,
@@ -294,6 +302,7 @@ const waits = waitDesk({
   events: chats.events,
   waiting: pages.waiting,
   permissions: buildPermissions,
+  without: withoutMe,
 });
 const timeline = timelineDesk({
   events: chats.events,

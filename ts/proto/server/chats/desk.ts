@@ -15,6 +15,8 @@ import type { TalkCheck, TalkMissed } from "../talk/check.ts";
 import { talkDesk } from "../talk/desk.ts";
 import { talkEnding } from "../talk/ending.ts";
 import type { Seat } from "../talk/seat.ts";
+import type { BuildHands } from "./buildCalls.ts";
+import { buildChat } from "./buildChat.ts";
 import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
@@ -68,6 +70,8 @@ interface Deps {
   // An operation as the person; null where the server refuses it.
   readonly person: (operation: string, body: Record<string, unknown>) => Promise<unknown>;
   readonly runTurn?: RunTurn | undefined;
+  // What the coordinator of a plan's build does in the project's build.
+  readonly build?: BuildHands | undefined;
   // Told what a real session's turn starts with and puts out, for the debug view.
   readonly traced?: ((project: string, entry: Noted) => void) | undefined;
   // Told of a project made here, and of one that was renamed.
@@ -126,6 +130,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     busy: (log) => turns.status(log.key) !== undefined,
     start: (log) => turns.start(log, ""),
   });
+  const building = buildChat(deps, turns);
   const session = sessionCalls({
     ...deps,
     talkEnd: talkEnding(deps.talkMissed, deps.label),
@@ -136,7 +141,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     pass: (log, body) => {
       const passed = passCall(logOf(log.project), log, body);
       if (passed) turns.start(passed.arrives, "");
-      return passed?.result;
+      return passed?.result ?? building.call(log, body);
     },
   });
   // The projects made here, whose chats are kept between runs.
@@ -677,6 +682,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           return {};
         });
       }
+      case "chat-build-start":
+        return building.start(log, String(body["of"]));
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);
         return Promise.resolve({});
@@ -768,6 +775,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       const log = logOf(project);
       log.put(event);
       touched(log.project);
+      building.wake(log);
     },
     // Whether a session works in the chat of one of these plans.
     busy: (project: string, threads: readonly string[]) => working(logOf(project), threads),

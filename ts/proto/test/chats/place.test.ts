@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { threadOf } from "../../server/chats/log.ts";
 import { wrongChat } from "../../server/chats/place.ts";
+import { buildThread } from "../../shared/building.ts";
 import { approveContract, garden, propose, row } from "./fixtures.ts";
 
 describe("planning chat ownership", () => {
@@ -27,5 +29,37 @@ describe("planning chat ownership", () => {
     const body = { tool: "term", word: "tray", means: "A flat box." };
     expect(wrongChat(log, body)).toBeNull();
     expect(wrongChat(bed, body)).toContain("pass-on");
+  });
+});
+
+describe("the build chat", () => {
+  const coordinator = () => {
+    const { log, bed } = garden();
+    return { log, bed, build: threadOf(log, buildThread(bed.thread)) };
+  };
+
+  test("its tools are the coordinator's, and refused in the other chats", () => {
+    const { log, bed, build } = coordinator();
+    const body = { tool: "build-step", step: "s1" };
+    expect(wrongChat(build, body)).toBeNull();
+    expect(wrongChat(log, body)).toContain("build chat");
+    expect(wrongChat(bed, body)).toContain("build chat");
+  });
+
+  test("planning and project tools are refused in it", () => {
+    const { build } = coordinator();
+    for (const tool of [
+      "step",
+      "decide",
+      "shape",
+      "talk-say",
+      "pass-on",
+      "part",
+      "term",
+      "propose",
+    ])
+      expect(wrongChat(build, { tool, operation: "plan" })).toContain("build chat");
+    for (const tool of ["talk-ask", "add", "say", "build-steps"])
+      expect(wrongChat(build, { tool })).toBeNull();
   });
 });

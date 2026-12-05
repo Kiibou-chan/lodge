@@ -1,9 +1,11 @@
 // The tools a real session has in a project's chat, as the session's command line lists them.
 // What each one is for is said in the session's instructions; a line here is a reminder.
+import { BUILD_TOOLS } from "./buildTools.ts";
 import { ROADMAP, ROUND_TOOLS, WAS } from "./roundTools.ts";
 import { SHAPE_MORE, THING_MORE } from "./shapeTools.ts";
 
 type Property = Readonly<Record<string, unknown>>;
+export type Where = "folder" | "list" | "project" | "plan" | "build";
 export interface SessionTool {
   readonly name: string;
   readonly description: string;
@@ -17,8 +19,8 @@ export interface SessionTool {
   readonly reads?: Readonly<Record<string, unknown>>;
   // What a session needs to have the tool: a folder of the project, which the tool reads, the
   // list of what is still to ask, where the author has it switched on, or the kind of chat it is
-  // the session of: the project's, or a plan's own.
-  readonly where?: "folder" | "list" | "project" | "plan";
+  // the session of: the project's, a plan's own, or the build of a finished plan; one or several.
+  readonly where?: Where | readonly Where[];
 }
 
 const TEXT: Property = { type: "string" };
@@ -540,6 +542,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     ),
     where: "project",
   },
+  ...BUILD_TOOLS,
   tool("heading", "Heads the stretch of the chat that follows it.", { title: TEXT }),
   tool("reply", "Answers in a thread on a record of this chat.", { thread: TEXT, text: TEXT }),
 ];

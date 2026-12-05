@@ -198,13 +198,16 @@ export type PlanCall =
       // The build, by its "build" event, and how many of its findings and choices wait for the author.
       readonly run?: string;
       readonly waits?: number;
+      // The builder never started: the caller was told of it, so nothing wakes for it.
+      readonly unstarted?: true;
     }
   // The author sent a step back with what to change, or answered what its builder asked.
   | { readonly tool: "build-back"; readonly step: string; readonly text: string }
-  // The author stopped the builder of a step.
-  | { readonly tool: "build-stop"; readonly step: string }
+  // The author stopped the builder of a step; `all` where one press of "Stop building" stopped every
+  // builder of a plan.
+  | { readonly tool: "build-stop"; readonly step: string; readonly all?: true }
   // The author looked at a step that waits for her look, and it is right.
-  | { readonly tool: "step-ok"; readonly step: string }
+  | { readonly tool: "step-ok"; readonly step: string; readonly why?: string }
   // lodge merged a part's branch into the folder's branch, or stopped where git could not.
   | {
       readonly tool: "merge";
@@ -283,9 +286,23 @@ export type PlanNote = StepNote | LineNote | ShapeNote;
 // the session could not fix what a check found, or it changes something she accepted.
 export type MustWait = "problem" | "change";
 
+// The author started the build of a plan: its coordinator's first turn follows.
+export interface BuildBeginCall {
+  readonly tool: "build-begin";
+  readonly of: string;
+}
+export interface BuildPassCall {
+  readonly tool: "build-pass";
+  readonly step: string;
+  readonly text: string;
+}
 // The other calls a plan is read from, with what of them matters here.
 export type PlanRead =
   | PlanCall
+  // The coordinator of a build passed a builder's question to the author, with why it could not
+  // answer it.
+  | BuildPassCall
+  | BuildBeginCall
   | {
       readonly tool: "part";
       readonly name: string;

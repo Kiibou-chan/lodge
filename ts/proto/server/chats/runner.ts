@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isBuildThread } from "../../shared/building.ts";
 import type { Ran } from "../../shared/sessions.ts";
 import { talkRules } from "../talk/rules.ts";
 import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
@@ -15,9 +16,13 @@ export const CHAT_MODEL = "sonnet";
 const PORT = process.env["PORT"] ?? "4600";
 const ORIGIN = `http://localhost:${PORT}`;
 const TOOL_SERVER = new URL("./toolServer.ts", import.meta.url).pathname;
-const instructions = async (thread: string | null) =>
-  (await Bun.file(INSTRUCTIONS).text()) +
-  (thread === null ? "" : (await Bun.file(PLANNING).text()) + (await talkRules()));
+// What the coordinator of a plan's build reads in place of both.
+const BUILDING = new URL("../../BUILD-CHAT.md", import.meta.url);
+export const instructionsFor = async (thread: string | null) =>
+  isBuildThread(thread)
+    ? await Bun.file(BUILDING).text()
+    : (await Bun.file(INSTRUCTIONS).text()) +
+      (thread === null ? "" : (await Bun.file(PLANNING).text()) + (await talkRules()));
 // The one tool server a turn's command line starts, and the project its calls are about.
 const toolServers = (
   project: string,
@@ -97,7 +102,7 @@ export async function runTurn(
   heard: (said: Said) => void = () => undefined,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
-  const text = (await instructions(thread)) + more;
+  const text = (await instructionsFor(thread)) + more;
   const rules = Bun.hash(text).toString(36);
   const resumed = from !== null && from.rules === rules;
   const anew =
@@ -105,7 +110,9 @@ export async function runTurn(
       ? ""
       : thread === null
         ? "This conversation of yours is new, and the chat is not: read it with chat-read first.\n"
-        : "This conversation of yours is new, and this planning is not: what stands of it is below.\n";
+        : isBuildThread(thread)
+          ? "This conversation of yours is new, and this build is not: what stands of it is below.\n"
+          : "This conversation of yours is new, and this planning is not: what stands of it is below.\n";
   const prompt = `Project: ${project}\n${anew}Turn input:\n${JSON.stringify(input, null, 1)}${note}`;
   const credential = credentials.getStore();
   if (credential?.project === project && credential.thread === thread)

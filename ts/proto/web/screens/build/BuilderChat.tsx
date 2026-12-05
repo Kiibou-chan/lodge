@@ -46,7 +46,16 @@ export function BuilderChat({ project, step, view, answer, sendBackAllowed, onCh
           </p>
         );
       case "back":
-        return <Entry project={project} by="person" text={run.text} at={run.at} />;
+        return run.by === "session" ? (
+          <Entry
+            project={project}
+            by="session"
+            text={`The coordinator wrote: ${run.text}`}
+            at={run.at}
+          />
+        ) : (
+          <Entry project={project} by="person" text={run.text} at={run.at} />
+        );
       case "built":
       case "asks":
       case "failed":
@@ -54,7 +63,16 @@ export function BuilderChat({ project, step, view, answer, sendBackAllowed, onCh
       case "stopped":
         return <Notice text="The builder was stopped" at={run.at} />;
       case "accepted":
-        return <Notice text="You said the step is right" at={run.at} />;
+        return (
+          <Notice
+            text={
+              run.by === "session"
+                ? `The coordinator said the step is right${run.why ? `: ${run.why}` : ""}`
+                : "You said the step is right"
+            }
+            at={run.at}
+          />
+        );
       case "reopened":
         return <Notice text="The step was opened again" at={run.at} />;
     }

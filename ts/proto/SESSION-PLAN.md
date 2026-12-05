@@ -198,7 +198,7 @@ The plan and the shape of a stage are made as for any part, and its rows keep ev
 
 While a rework is under way, the building of the features is held, and the note of a feature's plan says so: plan as usual, and say nothing to the author about the hold beyond one sentence where they ask when the part is built.
 
-Once the contract, the plan, and the shape have their go, your work here is done, and nothing is built yet: the author starts the building on the roadmap, and builders of their own build the steps.
-You do not build, and you do not report on the building: the roadmap shows it.
-The chat's list also holds what the builders did and what the author told them (`build`, `built`, `build-back`, `build-stop`, `step-ok`).
-Those are between the author and the builders: no turn of yours is handed them, and you neither answer them nor ask about them.
+Once the contract, the plan, and the shape have their go, your work here is done, and nothing is built yet: the building is a stage of its own, in the build chat of the plan, where a coordinator session starts builders of their own for the steps.
+You do not build, and you do not report on the building: the build page shows it.
+The chat's list also holds what the builders did and what the coordinator and the author told them (`build`, `built`, `build-back`, `build-stop`, `step-ok`).
+Those belong to the build: no turn of yours is handed them, and you neither answer them nor ask about them.

@@ -1,6 +1,7 @@
 import { Link } from "wouter-preact";
 import type { PartWait } from "../../../../shared/partWaits.ts";
 import {
+  buildingPath,
   chatPath,
   planningPath,
   planPagePath,
@@ -12,6 +13,8 @@ import { buildPath } from "../../build/words.ts";
 function placeOf(item: PartWait): { readonly href: string; readonly text: string } {
   const { project, plan, build } = item;
   if (build) return { href: buildPath(project, build.step, build.run), text: "Open the build" };
+  if (item.what === "card" && plan)
+    return { href: buildingPath(project, plan), text: "Open the build" };
   if (item.what === "permission")
     return { href: projectSettingsPath(project), text: "Answer in the project's settings" };
   if (item.what === "questions" && plan)

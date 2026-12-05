@@ -1,6 +1,7 @@
 import { ArrowUp, Check } from "lucide-preact";
 import { type ComponentChildren, Fragment } from "preact";
 import { useMemo } from "preact/hooks";
+import { isBuildThread } from "../../../shared/building.ts";
 import { markSeen } from "../../api/chat.ts";
 import type { Traced } from "../../api/debug.ts";
 import type { Shown } from "../../api/records.ts";
@@ -229,8 +230,9 @@ export function ChatFlow(props: Props) {
         <p class="chat-blank">
           No messages yet.
           <br />
-          Say what this project is for. The session records what you settle, and asks before it
-          changes anything.
+          {isBuildThread(chat.thread)
+            ? "The coordinator starts the builders, answers their questions, and asks you what it cannot answer. Press Start building to begin."
+            : "Say what this project is for. The session records what you settle, and asks before it changes anything."}
         </p>
       )}
       <ol class="log" ref={content}>
