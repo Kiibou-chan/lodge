@@ -124,7 +124,7 @@ figure.lanes {
 }
 .step-cards {
   display: grid;
-  align-items: start;
+  align-items: stretch;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -475,4 +475,13 @@ figure.lanes {
 }
 .plan-row[data-dim] {
   opacity: 0.45;
+}
+/* Where nothing hovers, and in a narrow window, the buttons of a card are 40 pixels high. */
+@media (hover: none), (max-width: 760px) {
+  .step-card .say-about,
+  .step-card .plan-follow {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
 }

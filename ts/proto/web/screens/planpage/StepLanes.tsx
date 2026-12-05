@@ -7,6 +7,7 @@ import { type Lanes, lanesOf } from "./lanes.ts";
 import type { Trail } from "./lineTrail.ts";
 import { StepCardBody } from "./StepCard.tsx";
 import { cardWidth, columnsFor, GAP, placeCards } from "./stepGrid.ts";
+import { GUTTER } from "./tieRoute.ts";
 import { tieId, useTiePaths } from "./useTiePaths.ts";
 
 // How a line draws each kind of need: what another one promises, its shape of the code, or it
@@ -104,7 +105,8 @@ export function StepLanes(props: StepsProps) {
     under,
     columns,
   );
-  const drawn = useTiePaths(area, lanes.ties, `${width}|${columns}`);
+  const alone = Math.max(0, ...[...spots.values()].map((spot) => spot.column)) === 0;
+  const drawn = useTiePaths(area, lanes.ties, `${width}|${columns}|${alone}`);
   const lit = trail?.rows ?? null;
   return (
     <figure class="lanes" ref={frame} aria-label="Steps by what they wait for">
@@ -149,6 +151,7 @@ export function StepLanes(props: StepsProps) {
               ? `repeat(${columns}, ${cardWidth(width)}px)`
               : "minmax(0, 1fr)",
             columnGap: `${GAP}px`,
+            paddingLeft: alone ? `${GUTTER}px` : undefined,
           }}
         >
           {lanes.rows.flat().map(({ step, number }) => {

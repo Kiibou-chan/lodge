@@ -17,7 +17,7 @@ import { NeedKind } from "./NeedKind.tsx";
 import { lineHref } from "./stageLinks.ts";
 
 // What a step needs, each by its name, in this plan or elsewhere.
-export const needsOf = (planning: Planning, step: Step) =>
+const needsOf = (planning: Planning, step: Step) =>
   step.needs.map((need) => {
     const name =
       namedIn(planning.plans, step.under, need.on)?.text ?? planning.names.get(need.on) ?? need.on;

@@ -1,14 +1,26 @@
 /** @jsxImportSource preact */
-import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { describe, expect, mock, test } from "bun:test";
 import type { ComponentChild, VNode } from "preact";
 import { Link } from "wouter-preact";
-import type { Step } from "../../shared/plans.ts";
+import type { Plan, Planning, Step } from "../../shared/plans.ts";
 import "./jsx.ts";
 import { html as drawn, text } from "./vdom.ts";
 
 Object.assign(globalThis, { location: { pathname: "/" } });
-const { StepCardView } = await import("../../web/screens/planpage/StepCard.tsx");
+// Hooks drawn once, outside a page: state stays at its start, effects do not run, context is empty.
+const realHooks = await import("preact/hooks");
+mock.module("preact/hooks", () => ({
+  ...realHooks,
+  useState: (start: unknown) => [typeof start === "function" ? start() : start, () => {}],
+  useRef: () => ({ current: null }),
+  useMemo: (make: () => unknown) => make(),
+  useContext: () => ({ refs: [], put: () => {}, has: () => false }),
+  useEffect: () => {},
+  useLayoutEffect: () => {},
+}));
+const { StepCardView, StepCardBody } = await import("../../web/screens/planpage/StepCard.tsx");
+
+const { StepLanes } = await import("../../web/screens/planpage/StepLanes.tsx");
 
 const html = (node: ComponentChild): string => {
   if (Array.isArray(node)) return node.map(html).join("");
@@ -19,7 +31,8 @@ const html = (node: ComponentChild): string => {
   const { children } = vnode.props;
   if (typeof vnode.type === "function")
     return html((vnode.type as (props: unknown) => ComponentChild)(vnode.props));
-  return `<${String(vnode.type)}>${html(children as ComponentChild)}</${String(vnode.type)}>`;
+  const mark = vnode.props["data-step"] ? ` data-step="${String(vnode.props["data-step"])}"` : "";
+  return `<${String(vnode.type)}${mark}>${html(children as ComponentChild)}</${String(vnode.type)}>`;
 };
 
 const step = {
@@ -76,13 +89,72 @@ describe("a step as a card", () => {
     expect(shown.match(/Mark what works on this line/g)).toHaveLength(2);
     expect(text(card(5))).toContain("Remove the marks");
   });
+});
 
-  test("the steps' list under the map is gone", () => {
-    const section = readFileSync(
-      new URL("../../web/screens/planpage/RowsSection.tsx", import.meta.url),
-      "utf8",
+const nameOf = (id: string) => ({ ...step, id, name: `Step named ${id}` }) as unknown as Step;
+const linked = (id: string, on: readonly string[]) =>
+  ({
+    ...nameOf(id),
+    needs: on.map((each) => ({ on: each, of: "built" })),
+    lines: [{ line: 1 }],
+  }) as unknown as Step;
+const planning = {
+  plans: [],
+  names: new Map([["watering", "Watering"]]),
+  holds: () => ({ plan: [], shape: [], build: [] }),
+} as unknown as Planning;
+const nine = {
+  of: "shelf",
+  needs: [],
+  leaves: [],
+  steps: [
+    linked("s1", []),
+    linked("s2", []),
+    linked("s3", ["s1"]),
+    linked("s4", ["s3"]),
+    linked("s5", ["s3"]),
+    linked("s6", ["s3"]),
+    linked("s7", ["s4", "s5"]),
+    linked("s8", ["s2"]),
+    linked("s9", ["s3", "s4", "s6"]),
+  ],
+} as unknown as Plan;
+const props = {
+  project: "garden",
+  planning,
+  plan: nine,
+  building: null,
+  trail: null,
+  onPick: () => {},
+  onChanged: () => {},
+};
+
+describe("the steps as the map draws them", () => {
+  const drawnSteps = html(<StepLanes {...props} />);
+
+  test("nine steps are nine cards, and nothing else lists them", () => {
+    expect(drawnSteps.match(/<li data-step="s\d">/g)).toHaveLength(9);
+    expect(drawnSteps.match(/<ol/g)).toHaveLength(1);
+    expect(drawnSteps.match(/Step named s\d/g)).toHaveLength(9);
+  });
+
+  test("a step card made from the plan holds what the card says of its needs and its say", () => {
+    const body = text(
+      html(
+        <StepCardBody
+          {...props}
+          step={
+            {
+              ...linked("s2", ["watering"]),
+              needs: [{ on: "watering", of: "contract" }],
+            } as unknown as Step
+          }
+          number={2}
+        />,
+      ),
     );
-    expect(section).not.toContain("<ol");
-    expect(section).not.toContain("Row ");
+    expect(body).toContain("Of “Watering” it needs");
+    expect(body).toContain("Say something about this");
+    expect(body).toContain("Mark what works on this line");
   });
 });
