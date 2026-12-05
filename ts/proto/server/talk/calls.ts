@@ -180,11 +180,12 @@ export function talkCall(log: ChatLog, body: Body): unknown {
     }
     case "talk-withdraw":
       return { id: log.put({ ...own, tool, keys: textsIn(body, "keys") }).id };
-    case "talk-say":
+    case "talk-say": {
       if (talk.open !== null)
         throw new Error(
           "what you asked last has no answer yet: end your turn after your reply, and the answer arrives with the next one",
         );
+      const about = optional(body, "about");
       return {
         id: log.put({
           ...own,
@@ -192,8 +193,10 @@ export function talkCall(log: ChatLog, body: Body): unknown {
           text: textIn(body, "text"),
           toAsk: textsIn(body, "toAsk"),
           ...(body["raised"] === undefined ? {} : { raised: textsIn(body, "raised") }),
+          ...(about === undefined ? {} : { about }),
         }).id,
       };
+    }
     case "talk-done": {
       const left = dispositions(talk, body);
       return { id: log.put({ ...own, tool, ...(left.length > 0 ? { left } : {}) }).id };

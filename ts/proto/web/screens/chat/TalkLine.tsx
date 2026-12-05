@@ -2,8 +2,10 @@ import { ListChecks } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { TALK_NAMES } from "../../../shared/talkCalls.ts";
 import { count } from "../../parts/count.ts";
-import { Refs } from "../../parts/Refs.tsx";
+import { Markdown } from "../../parts/Markdown.tsx";
+import { Refs, withPartNames } from "../../parts/Refs.tsx";
 import { stamp } from "../../parts/stamp.ts";
+import { ExchangeHeading } from "./ExchangeHeading.tsx";
 import { TalkAsked } from "./TalkAsked.tsx";
 import { TalkGroup } from "./TalkGroup.tsx";
 import { TalkTurn } from "./TalkTurn.tsx";
@@ -58,9 +60,12 @@ export function TalkLine({ project, line, parts, onChanged }: Props) {
     case "say":
       return (
         <>
-          <div class="chat-topic">
-            <h2>{`Exchange ${line.exchange} · ${line.about}`}</h2>
-          </div>
+          <ExchangeHeading
+            project={project}
+            exchange={line.exchange}
+            about={line.about}
+            parts={parts}
+          />
           <TalkTurn project={project} line={line} label={label} parts={parts} />
         </>
       );
@@ -86,7 +91,9 @@ export function TalkLine({ project, line, parts, onChanged }: Props) {
           </summary>
           <ul class="check-runs">
             {line.findings.map((each) => (
-              <li key={each}>{say(each)}</li>
+              <li key={each}>
+                <Markdown text={withPartNames(each, parts)} project={project} />
+              </li>
             ))}
           </ul>
         </details>

@@ -437,7 +437,13 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       "talk-say",
       "States something and asks the session in the author's seat about it. That session answers in the author's place.",
       { of: OF, task: TALK_TASK, text: TEXT, toAsk: TEXTS },
-      { raised: TEXTS },
+      {
+        raised: TEXTS,
+        about: {
+          type: "string",
+          description: "A few words naming the matter of this exchange, for its heading.",
+        },
+      },
     ),
     where: "plan",
   },

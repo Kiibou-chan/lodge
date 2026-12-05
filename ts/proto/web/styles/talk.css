@@ -263,7 +263,19 @@
   cursor: pointer;
 }
 .talk-check ul {
+  margin: 0;
   list-style: disc;
+}
+.talk-check li .markdown {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.talk-check li .markdown > :first-child {
+  margin-top: 0;
+}
+.talk-check li .markdown > :last-child {
+  margin-bottom: 0;
 }
 /* Things a talk settled, set aside, or took back, grouped as the chat groups records. */
 .talk-group {

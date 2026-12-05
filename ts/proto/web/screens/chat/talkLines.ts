@@ -41,7 +41,8 @@ type TalkWhat =
   | { readonly what: "areas"; readonly areas: readonly TalkArea[] }
   // `ran` says with which model and effort the turn ran, once the turn has ended.
   // `exchange` counts the messages of the planning session in the talk from one; `about` names
-  // what the exchange is about, the area of its first settled thing where it has one.
+  // what the exchange is about: what the say named, else the area of its first question or
+  // settled thing, else its first sentence.
   | {
       readonly what: "say";
       readonly text: string;
@@ -90,20 +91,25 @@ const TOOLS: readonly string[] = [
 export function talkLines() {
   // The talk that runs, by its plan and task.
   let running: string | null = null;
-  // The talks that started once, by their plan and task.
+  // The talks that started once.
   const begun = new Set<string>();
   // What each key names, as it was settled or asked last.
   const named = new Map<string, string>();
   // The keys that were taken back, each with the line that says so.
   const taken = new Map<string, Extract<TalkLine, { what: "withdrawn" }>>();
   let last: TalkLine | null = null;
-  // What the planning session laid out in the turn that runs.
+  // What the planning session laid out in the turn that runs, and the exchange that runs: its
+  // message, whether it is named, and its plan and task.
   let said: Extract<TalkLine, { what: "say" }> | null = null;
-  // The message that opened the exchange that runs, and whether an area already names it.
-  let exchange: { line: Extract<TalkLine, { what: "say" }>; named: boolean } | null = null;
-  // The exchanges of each talk so far, by its plan and task.
+  let exchange: { line: Extract<TalkLine, { what: "say" }>; named: boolean; talk: string } | null =
+    null;
+  const nameExchange = (talk: string, area: string) => {
+    if (!exchange || exchange.named || exchange.talk !== talk) return;
+    exchange.line.about = area;
+    exchange.named = true;
+  };
   const exchanges = new Map<string, number>();
-  // The questions of each talk, by its plan and task, and the line that holds its cards.
+  // The questions of each talk, and the line that holds its cards.
   const books = new Map<string, ReturnType<typeof askedBook<AskedThing>>>();
   const deckLines = new Map<string, Extract<TalkLine, { what: "asked" }>>();
   const bookOf = (talk: string) => {
@@ -111,7 +117,7 @@ export function talkLines() {
     books.set(talk, kept);
     return kept;
   };
-  // A key in quotation marks, as a check names a settled thing or a question.
+  // A key in quotation marks, as a check names a thing or a question.
   const plain = (text: string) =>
     text.replace(/([“‘'"`])([a-z0-9-]+)([”’'"`])/gu, (all, _open, key: string) => {
       const name = named.get(key);
@@ -128,8 +134,7 @@ export function talkLines() {
     return true;
   };
 
-  // The new lines of one entry of the chat: none where it joins the line before, null where it
-  // is no call of a talk.
+  // The new lines of one entry: none where it joins the line before, null where it is no talk call.
   function take(event: ChatEvent): readonly TalkLine[] | null {
     if (event.kind === "call" && event.tool === "ran" && said) {
       said.ran = ranWords(event);
@@ -145,6 +150,7 @@ export function talkLines() {
         }
       for (const talk of exchanges.keys())
         if (talk.startsWith(`${event.part}:`)) exchanges.delete(talk);
+      exchange = null;
     }
     if (event.kind === "call" && event.tool === "talk-answer" && event.by === "person") {
       if (event.key !== undefined)
@@ -170,6 +176,7 @@ export function talkLines() {
     const talk = `${own.of}:${own.task}`;
     if (running !== talk) {
       running = talk;
+      exchange = null;
       named.clear();
       taken.clear();
       lines.push({
@@ -195,11 +202,11 @@ export function talkLines() {
           text: event.text,
           ran: null,
           exchange: exchanges.get(talk) ?? 1,
-          about: firstSentence(event.text),
+          about: event.about ?? firstSentence(event.text),
         });
         if (last?.what === "say") {
           said = last;
-          exchange = { line: last, named: false };
+          exchange = { line: last, named: event.about !== undefined, talk };
         }
         break;
       case "talk-answer":
@@ -215,10 +222,7 @@ export function talkLines() {
           again: again(event.key) || named.has(event.key),
         };
         named.set(event.key, event.thing);
-        if (exchange && !exchange.named) {
-          exchange.line.about = event.area;
-          exchange.named = true;
-        }
+        nameExchange(talk, event.area);
         if (event.answers !== undefined) bookOf(talk).settle(event.answers);
         if (last?.what === "settled") last.things.push(thing);
         else push({ what: "settled", things: [thing] });
@@ -240,6 +244,7 @@ export function talkLines() {
         const book = bookOf(talk);
         book.ask(question);
         named.set(event.key, event.text);
+        nameExchange(talk, event.area);
         if (last?.what === "asked") last.questions.push(question);
         else {
           push({
@@ -282,6 +287,7 @@ export function talkLines() {
       case "talk-done":
         push({ what: "done", task: event.task, left: (event.left ?? []).map(plain) });
         running = null;
+        exchange = null;
         break;
     }
     return lines;
