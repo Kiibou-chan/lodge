@@ -1,3 +1,4 @@
+import { passedOn } from "../../../shared/passedOn.ts";
 import type { MustWait } from "../../../shared/planCalls.ts";
 import { type Plan, type Planning, planningOf } from "../../../shared/plans.ts";
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
@@ -173,6 +174,20 @@ export type Unanswered = Placed & {
   readonly kind: "unanswered";
   readonly questions: readonly string[];
 };
+// A matter passed between a plan's chat and the project's chat, as each of the two shows it:
+// passed on or its answer arrived in the plan's chat, arrived or answered in the project's.
+export type PassedItem = Placed & {
+  readonly kind: "passed";
+  readonly what: "on" | "answered" | "arrived" | "back";
+  // The part or subpart whose plan passed it on.
+  readonly of: string;
+  readonly text: string;
+  readonly needs: string | null;
+  // Whether the matter has its answer.
+  readonly done: boolean;
+  // Where the other chat shows it.
+  readonly there: string | null;
+};
 type ChatItem =
   | Topic
   | Said
@@ -184,7 +199,8 @@ type ChatItem =
   | Proposed
   | RoadmapChecked
   | Unanswered
-  | TalkLine;
+  | TalkLine
+  | PassedItem;
 
 // A chat as its page draws it.
 export interface ChatView extends Omit<Chat, "events" | "seen" | "rewindable"> {
@@ -282,6 +298,7 @@ export function viewOf(
   // Where the items stood when the person last wrote or answered.
   let lastOwn = -1;
   const talks = talkLines();
+  const passed = new Map(passedOn(events).map((each) => [each.id, each]));
   for (const event of events) {
     const { id, at } = event;
     const talk = talks.take(event);
@@ -316,6 +333,38 @@ export function viewOf(
       continue;
     }
     switch (event.tool) {
+      case "pass-on":
+      case "passed-on":
+      case "pass-back":
+      case "passed-back": {
+        const matter = passed.get(event.tool === "pass-on" ? id : event.matter);
+        if (!matter) break;
+        const asks = event.tool === "pass-on" || event.tool === "passed-on";
+        items.push({
+          kind: "passed",
+          id,
+          at,
+          what: (
+            {
+              "pass-on": "on",
+              "passed-on": "arrived",
+              "pass-back": "back",
+              "passed-back": "answered",
+            } as const
+          )[event.tool],
+          of: matter.of,
+          text: event.text,
+          needs: asks ? matter.needs : null,
+          done: matter.answer !== null,
+          there:
+            event.tool === "pass-on"
+              ? matter.arrived
+              : event.tool === "passed-on"
+                ? matter.id
+                : null,
+        });
+        break;
+      }
       case "heading":
         items.push({ kind: "topic", id, at, title: event.title });
         break;

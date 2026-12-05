@@ -481,6 +481,22 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     ),
     where: "list",
   },
+  {
+    ...tool(
+      "pass-on",
+      "Passes a matter that is the project's to the project's chat, whose session answers it; the planning goes on meanwhile.",
+      { text: TEXT, needs: TEXT },
+    ),
+    where: "plan",
+  },
+  {
+    ...tool(
+      "pass-back",
+      "Says what became of a matter a plan's session passed on, to that plan's chat.",
+      { matter: TEXT, text: TEXT },
+    ),
+    where: "project",
+  },
   tool("heading", "Heads the stretch of the chat that follows it.", { title: TEXT }),
   tool("reply", "Answers in a thread on a record of this chat.", { thread: TEXT, text: TEXT }),
 ];

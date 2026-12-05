@@ -277,3 +277,13 @@
   color: var(--ink-soft);
   cursor: pointer;
 }
+/* A matter passed between a plan's chat and the project's chat. */
+.talk-line[data-what="passed"] {
+  border-left-color: var(--tone-held);
+}
+.passed-line[data-what="answer"] {
+  margin-left: 0;
+}
+.passed-line > .label .tag {
+  margin-left: 0.5rem;
+}

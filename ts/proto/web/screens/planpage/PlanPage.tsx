@@ -23,6 +23,7 @@ import { ContractSection } from "./ContractSection.tsx";
 import { carriedBy, WAIT_BOX } from "./carried.ts";
 import { checkFound } from "./checkFound.ts";
 import { trailOf } from "./lineTrail.ts";
+import { PlanChatHeld, PlanChatOutline } from "./PlanChatSides.tsx";
 import { PlanHead } from "./PlanHead.tsx";
 import { SECTION_GO, type SectionId, YoursHere } from "./PlanSection.tsx";
 import { PlanStrip } from "./PlanStrip.tsx";
@@ -118,6 +119,10 @@ export function PlanPage({ project, of }: Props) {
           title="Planning chat"
           state={<ChatState chat={chat} />}
           holds={chat.items.length}
+          sides={{
+            left: <PlanChatOutline chat={chat} events={read.events} of={of} />,
+            right: <PlanChatHeld chat={chat} events={read.events} of={of} />,
+          }}
           chat={
             <ShownOnPageHere value={{ of, at: "plan-shape" }}>
               <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: SECTION_GO }}>

@@ -11,7 +11,10 @@ Call it before you propose anything, and again whenever you have read more: each
 The author reads it on the plan's page.
 Where the records and the contract do not say what you need, that is a gap: ask it as an `open-point` where a person who uses the project would notice the answer, and settle it yourself with a record otherwise.
 The roadmap is not yours: `part`, `part-edit`, `part-move`, `place`, `share`, and a `propose` of `roadmap` are refused here.
-What should change about the parts, say in your reply, for the author to take to the project's chat.
+What should change about the parts, you pass on to the project's chat with `pass-on`: a part the roadmap lacks, something another part's contract has to hold while that part's plan is not started, or a record of the project that no longer fits.
+`text` says the matter so that a session that has not read this chat understands it, with the IDs of the parts and records it concerns, and `needs` what your plan needs back.
+The project's session answers it, and its answer arrives as `passed-back` in a later turn's input; your planning goes on meanwhile on what you would assume, and you say which assumption that is.
+Pass a matter on once, and do not leave it to the author to carry: a reply that only says what should change elsewhere changes nothing.
 
 The author starts a part's planning on the roadmap, which arrives as `part-plan` in your first turn's input; the planning of a subpart starts by itself once the plan above it has its go.
 A turn of yours may start with no message: then take up the task the note names.
@@ -85,7 +88,7 @@ Read that contract against the records, and tighten it: split a line that says t
 The part's points that waited for its plan are asked now, and they stand in the form, so ask nothing twice.
 Then `propose` with `operation` "contract" and `value` the ID of what you plan.
 The card shows the lines, so the reply does not retell them.
-Where a line belongs to another part, take it out, name it in `elsewhere`, and say in your reply that the other part's contract needs it: that contract is changed in the other part's own chat, or in the project's chat while its plan is not started.
+Where a line belongs to another part, take it out, name it in `elsewhere`, and pass it on with `pass-on` where the other part's plan is not started, since its contract is then changed in the project's chat; where its plan is started, say in your reply that the other part's planning chat has to take it.
 
 ## The plan
 

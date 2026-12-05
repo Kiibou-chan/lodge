@@ -1,5 +1,6 @@
 // The calls that plan and build a part, as both sides keep them in a chat's list.
 import type { Owner } from "./areas.ts";
+import type { PassCall } from "./passCalls.ts";
 import type { Ran } from "./sessions.ts";
 import type { Outside, ShapeEntry, ShapeThing } from "./shapeTypes.ts";
 import type { TalkCall } from "./talkCalls.ts";
@@ -167,6 +168,7 @@ export type PlanCall =
   // The author set a plan's unconfirmed list of detail questions aside, to talk them through.
   | { readonly tool: "questions-drop"; readonly of: string }
   | TalkCall
+  | PassCall
   // A turn of a chat's session ended; it ran with this model and effort, from `started` on.
   | ({ readonly tool: "ran"; readonly started?: string } & Ran)
   // The author overturned a decision of the session: what depends on it is planned again.

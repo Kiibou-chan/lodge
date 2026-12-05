@@ -41,6 +41,8 @@ interface Props {
   readonly holds: number;
   // The chat itself: its entries and its box.
   readonly chat: ComponentChildren;
+  // What stands at the left and at the right of the chat while it is in the middle.
+  readonly sides?: { readonly left: ComponentChildren; readonly right: ComponentChildren };
   // The page's own content.
   readonly children: ComponentChildren;
 }
@@ -110,7 +112,7 @@ interface LayoutProps extends Props {
   readonly onCentral: (central: boolean) => void;
 }
 function Layout(props: LayoutProps) {
-  const { title, state, chat, children, shown, onOpen, news, central, onCentral } = props;
+  const { title, state, chat, sides, children, shown, onOpen, news, central, onCentral } = props;
   const held = useChatRefs()?.refs.length ?? 0;
   const lower = title.toLowerCase();
   const mark = news && (
@@ -126,6 +128,7 @@ function Layout(props: LayoutProps) {
       class="page-with-chat"
       data-shown={shown ? "" : undefined}
       data-central={central ? "" : undefined}
+      data-sides={central && sides ? "" : undefined}
     >
       {/* The strip of the page shows only while the chat stands in the middle. */}
       <aside class="page-strip" aria-label="Page, folded">
@@ -202,7 +205,20 @@ function Layout(props: LayoutProps) {
             <ChevronDown class="when-narrow" size={16} aria-hidden="true" />
           </button>
         </header>
+        {central && sides && (
+          <aside class="chat-side chat-outline" aria-label={`Outline of the ${lower}`}>
+            {sides.left}
+          </aside>
+        )}
         {chat}
+        {central && sides && (
+          <aside
+            class="chat-side chat-recorded"
+            aria-label={`Settled in the talks of the ${lower}`}
+          >
+            {sides.right}
+          </aside>
+        )}
       </aside>
     </div>
   );

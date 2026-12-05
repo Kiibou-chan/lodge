@@ -265,3 +265,35 @@
     padding-bottom: min(70vh, 34rem);
   }
 }
+/* The chat in the middle with its sides: an outline at the left, what it holds at the right. */
+.page-with-chat[data-sides] .page-chat {
+  grid-template-columns: 14rem minmax(0, 1fr) 21rem;
+}
+.page-with-chat[data-sides] .page-chat-head {
+  grid-column: 1 / -1;
+}
+.page-chat .chat-side {
+  min-height: 0;
+}
+.held-things {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.held-things summary {
+  padding: 0.2rem 0.3rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.held-things summary:hover {
+  background: var(--raised);
+}
+.held-things summary .tag {
+  margin-left: 0.4rem;
+}
+.held-things details > p {
+  margin: 0.2rem 0 0.3rem 1.2rem;
+  font-size: var(--text-small);
+}

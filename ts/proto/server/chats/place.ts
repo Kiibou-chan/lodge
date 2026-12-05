@@ -12,6 +12,7 @@ const PROJECT_ONLY: readonly string[] = [
   "share",
   "withdraw-parts",
   "suggest-name",
+  "pass-back",
 ];
 const PLAN_ONLY: readonly string[] = [
   "step",
@@ -29,6 +30,7 @@ const PLAN_ONLY: readonly string[] = [
   "talk-withdraw",
   "talk-say",
   "talk-done",
+  "pass-on",
 ];
 const GATED: readonly string[] = ["contract", "plan", "shape"];
 
@@ -46,7 +48,7 @@ export function wrongChat(log: ChatLog, body: Body): string | null {
   }
   const own = planOn(plans, log.thread);
   if (PROJECT_ONLY.includes(tool) || (tool === "propose" && !gated))
-    return "this chat plans one part: the parts of the project and its roadmap are changed in the project's chat, so say in your reply what should change there";
+    return "this chat plans one part: the parts of the project and its roadmap are changed in the project's chat, so pass what should change there on with pass-on";
   const row = stepsOf(plans).get(String(body["of"] ?? body["value"] ?? ""));
   const of = tool === "propose" ? body["value"] : body["of"];
   const mine = of === log.thread || (tool === "contract" && row?.under === log.thread && row.sub);

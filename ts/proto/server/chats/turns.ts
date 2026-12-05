@@ -1,3 +1,4 @@
+import { ARRIVES } from "../../shared/passCalls.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { waitingNote } from "./held.ts";
@@ -51,6 +52,8 @@ const TO_BUILDER: readonly string[] = ["build-back", "build-stop", "step-ok"];
 // plan's session like the author's own words.
 const fromSeat = (event: ChatEvent) =>
   event.kind === "call" && (event.tool === "talk-answer" || event.tool === "talk-check");
+// What another chat's session passed to this one is handed to its session too, and starts a turn.
+const arrives = (event: ChatEvent) => event.kind === "call" && ARRIVES.includes(event.tool);
 const toBuilder = (event: ChatEvent) => event.kind === "call" && TO_BUILDER.includes(event.tool);
 
 // The session's turns in the project chats: which one runs, and how one starts and ends.
@@ -110,7 +113,7 @@ export function chatTurns(deps: Deps) {
       .slice(from?.upTo ?? 0)
       .filter(
         (event) =>
-          (event.by === "person" || fromSeat(event)) &&
+          (event.by === "person" || fromSeat(event) || arrives(event)) &&
           !toBuilder(event) &&
           inThread(event, log.thread),
       );
@@ -150,7 +153,7 @@ export function chatTurns(deps: Deps) {
       says(log, "The session stopped without replying.\nSend your message again.");
     const waits = log.events
       .slice(log.turns.at(-1)?.upTo)
-      .some((event) => startsTurn(event) && inThread(event, log.thread));
+      .some((event) => (startsTurn(event) || arrives(event)) && inThread(event, log.thread));
     if (waits) void realTurn(log, run);
     else deps.over?.(log);
   };

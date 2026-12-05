@@ -58,6 +58,8 @@ interface Deps {
   readonly preferences?: ((project: string) => readonly Followed[]) | undefined;
   // Gives the session's own go for a contract, a plan, or a shape of the code it proposed.
   readonly accept: (log: ChatLog, proposal: string) => Promise<unknown>;
+  // Passes a matter between a plan's chat and the project's; undefined for any other call.
+  readonly pass: (log: ChatLog, body: Body) => unknown;
 }
 const textOf = (body: Body, name: string) => (typeof body[name] === "string" ? body[name] : "");
 
@@ -166,6 +168,8 @@ export function sessionCalls(deps: Deps) {
   // One call other than the reply, with the checks its record or open point starts.
   const make = async (log: ChatLog, seeder: Seeder, body: Body): Promise<unknown> => {
     const { tool } = body;
+    const passed = deps.pass(log, body);
+    if (passed !== undefined) return passed;
     const waits = standing(log).parts.some((part) => part.state === "proposed");
     const roadmapAsked = tool === "propose" && body["operation"] === "roadmap";
     // A roadmap that is refused anyway is not checked first.

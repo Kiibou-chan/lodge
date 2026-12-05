@@ -28,6 +28,7 @@ import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog, threadKey, threadOf } from "./log.ts";
 import { needKindAct } from "./needKind.ts";
 import { offerAct } from "./offers.ts";
+import { passCall } from "./passing.ts";
 import type { PlanJudge } from "./planJudge.ts";
 import { acceptPlan } from "./planning.ts";
 import { chatOf } from "./points.ts";
@@ -128,6 +129,11 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     checks,
     preferences: deps.preferences?.inForce,
     accept: (log, proposal) => answer(log, proposal, true, "session"),
+    pass: (log, body) => {
+      const passed = passCall(logOf(log.project), log, body);
+      if (passed) turns.start(passed.arrives, "");
+      return passed?.result;
+    },
   });
   // The projects made here, whose chats are kept between runs.
   const made = new Set<string>();

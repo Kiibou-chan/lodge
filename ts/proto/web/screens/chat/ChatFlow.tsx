@@ -16,6 +16,7 @@ import { placeDebug } from "./debugPlaces.ts";
 import { FollowedMark } from "./FollowedMark.tsx";
 import { LookedUpLine } from "./LookedUpLine.tsx";
 import { OwnEntry } from "./OwnEntry.tsx";
+import { PassedLine } from "./PassedLine.tsx";
 import { PlanningLine } from "./PlanningLine.tsx";
 import { PointsForm } from "./PointsForm.tsx";
 import { PointsSoFar } from "./PointsSoFar.tsx";
@@ -127,6 +128,12 @@ export function ChatFlow(props: Props) {
         return (
           <li key={item.id} id={item.id}>
             <Notice text={item.text} at={item.at} />
+          </li>
+        );
+      case "passed":
+        return (
+          <li key={item.id} id={item.id}>
+            <PassedLine project={project} item={item} parts={parts} />
           </li>
         );
       case "talk":
