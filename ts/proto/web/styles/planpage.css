@@ -336,6 +336,12 @@
   align-items: baseline;
   gap: 0.2rem 0.6rem;
 }
+.check-names {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  gap: 0.2rem;
+}
 
 /* "Say something about this" and "Mark what works on this line" show on a line, a step, or a
    decision while it is pointed at or holds the focus, and stay once the thing is in the chat box;
