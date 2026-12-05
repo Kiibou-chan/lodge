@@ -311,3 +311,57 @@ button.map-head:hover {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* The map of a shape's folders. */
+.folder-head {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+.folder-file {
+  position: absolute;
+}
+.folder-file .map-head {
+  background: var(--raised);
+}
+.folder-files {
+  position: relative;
+}
+.map-card[data-open] {
+  position: relative;
+}
+.map-card[data-aside] {
+  border-style: dashed;
+}
+.folder-aside {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 0.5rem;
+}
+.folder-name {
+  cursor: default;
+}
+.folder-name:hover {
+  background: none;
+}
+.map-line {
+  pointer-events: none;
+}
+.map-line-label {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--ink-soft) 55%, transparent);
+  stroke-width: 1;
+}
+.map-line-count {
+  fill: var(--ink);
+  font-size: 11px;
+}
+.map-line[data-picked] .map-line-label,
+.map-line[data-step] .map-line-label {
+  stroke: var(--accent);
+}
+.map-from {
+  white-space: normal;
+}
