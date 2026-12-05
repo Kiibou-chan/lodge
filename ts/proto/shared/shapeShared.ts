@@ -6,8 +6,10 @@ import { isData } from "./shapeData.ts";
 import type { Name, ShapeGraph } from "./shapeMap.ts";
 import { termNames } from "./shapeTerms.ts";
 
-// A data structure is its fields; the other names of this shape may take a signature.
-const takesSignature = (name: Name) => name.side === "own" && !isData(name);
+// A data structure is its fields, and a thing of kind other is a data file or a constant, which
+// are no calls; the other names may take a signature.
+const canSign = (name: Name) => !isData(name) && name.kind !== "other";
+const takesSignature = (name: Name) => name.side === "own" && canSign(name);
 
 // The keys of the names of this shape that another plan's shape names as `<plan ID>:path:name`.
 function namedByOthers(plan: Plan, plans: readonly Plan[], graph: ShapeGraph): Set<string> {
@@ -106,7 +108,7 @@ export function signatureFindings(
         if (
           used?.side === "other" &&
           !used.signature &&
-          !isData(used) &&
+          canSign(used) &&
           owner?.shape.state !== "accepted"
         )
           found.push({

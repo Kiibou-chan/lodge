@@ -28,10 +28,17 @@ function plans(options: { signed: readonly string[]; accepted?: readonly string[
             path: "src/shelf.ts",
             state: "new",
             things: [
-              { name: "addSeed", step: "sort", text: "Add.", uses: ["tidy"], ...sig("addSeed") },
+              {
+                name: "addSeed",
+                step: "sort",
+                text: "Add.",
+                uses: ["tidy", "seed-table.json"],
+                ...sig("addSeed"),
+              },
               { name: "tidy", step: "sort", text: "Tidy.", ...sig("tidy") },
               { name: "listSeeds", step: "sort", text: "List.", ...sig("listSeeds") },
               { name: "Seed", kind: "data", step: "sort", text: "A seed.", fields: [] },
+              { name: "seed-table.json", kind: "other", step: "sort", text: "Stored seeds." },
             ],
           },
           {
@@ -42,7 +49,7 @@ function plans(options: { signed: readonly string[]; accepted?: readonly string[
                 name: "labelAll",
                 step: "label",
                 text: "Label them.",
-                uses: ["addSeed"],
+                uses: ["addSeed", "seed-table.json"],
                 takes: ["Seed"],
                 ...sig("labelAll"),
               },
@@ -92,6 +99,21 @@ describe("which names need a signature", () => {
   test("data structures are never asked for a signature", () => {
     const { all, shelf } = plans({ signed: [] });
     expect(sharedNames(shelf, all, shapeGraph(shelf, all)).has("src/shelf.ts:Seed")).toBe(false);
+  });
+
+  test("a data file or constant of kind other is not asked for a signature", () => {
+    const { all, shelf } = plans({ signed: [] });
+    const graph = shapeGraph(shelf, all);
+    expect(graph.names.has("src/shelf.ts:seed-table.json")).toBe(true);
+    expect(sharedNames(shelf, all, graph).has("src/shelf.ts:seed-table.json")).toBe(false);
+    expect(
+      planFindings(shelf, all).filter(
+        (each) =>
+          each.about.kind === "name" &&
+          each.about.name === "seed-table.json" &&
+          each.text.includes("signature"),
+      ),
+    ).toEqual([]);
   });
 
   test("the plan check finds a shared name without a signature and an unshared name with one", () => {
