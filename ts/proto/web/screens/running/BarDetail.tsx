@@ -5,7 +5,7 @@ import type { Bar, Lane, LaneCall } from "../../api/lanes.ts";
 import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { useAction } from "../../parts/useAction.ts";
-import { callDone } from "../chat/turnRows.ts";
+import { callDone } from "../chat/turnWords.ts";
 import { AskRow } from "./AskRow.tsx";
 import { lanePath } from "./paths.ts";
 import { clock, lengthOf } from "./window.ts";

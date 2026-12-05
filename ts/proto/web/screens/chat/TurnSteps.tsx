@@ -1,13 +1,44 @@
+import { Fragment } from "preact";
 import type { Chat } from "../../api/chat.ts";
 import { count } from "../../parts/count.ts";
 import { elapsed } from "../../parts/elapsed.ts";
 import { Fold } from "../../parts/Fold.tsx";
+import { Refs } from "../../parts/Refs.tsx";
 import { type TurnRow, turnRows } from "./turnRows.ts";
 
 // How many of the latest steps show without unfolding the earlier ones.
 const LATEST = 3;
 
-function Rows({ rows }: { readonly rows: readonly TurnRow[] }) {
+interface Named {
+  readonly project: string;
+  // The names of the project's parts, by their IDs.
+  readonly parts: ReadonlyMap<string, string>;
+}
+// What a line's calls were about: a part by its name, a record by its title, any other text in
+// quotes.
+function Targets({ targets, project, parts }: Named & { readonly targets: readonly string[] }) {
+  const each = targets.flatMap((target) => {
+    const ids = target.split(", ");
+    return ids.every((id) => ID.test(id)) ? ids : [target];
+  });
+  return (
+    <span class="turn-target">
+      {each.map((target, at) => (
+        <Fragment key={target}>
+          {at === 0 ? " " : at === each.length - 1 ? ", and " : ", "}
+          {ID.test(target) ? (
+            <Refs project={project} text={target} parts={parts} />
+          ) : (
+            <>“{target}”</>
+          )}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+const ID = /^(c-\d{3,}|[dsk]-[0-9a-z]{6})$/u;
+
+function Rows({ rows, ...named }: Named & { readonly rows: readonly TurnRow[] }) {
   return (
     <ol class="turn-steps" aria-live="off">
       {rows.map((row, index) => (
@@ -17,7 +48,7 @@ function Rows({ rows }: { readonly rows: readonly TurnRow[] }) {
           </span>
           <span class="turn-text">
             {row.text}
-            {row.target && <span class="turn-target">: “{row.target}”</span>}
+            {row.targets.length > 0 && <Targets targets={row.targets} {...named} />}
           </span>
           <span class="turn-time">{elapsed(row.ms)}</span>
         </li>
@@ -33,7 +64,8 @@ export function TurnSteps({
   turn,
   status,
   now,
-}: {
+  ...named
+}: Named & {
   readonly turn: NonNullable<Chat["turn"]>;
   readonly status: string;
   readonly now: number;
@@ -45,10 +77,10 @@ export function TurnSteps({
       {earlier.length > 0 && (
         <Fold name="turn-steps" class="turn-earlier">
           <summary>{count(earlier.length, "earlier step")}</summary>
-          <Rows rows={earlier} />
+          <Rows rows={earlier} {...named} />
         </Fold>
       )}
-      <Rows rows={rows.slice(-LATEST)} />
+      <Rows rows={rows.slice(-LATEST)} {...named} />
     </>
   );
 }

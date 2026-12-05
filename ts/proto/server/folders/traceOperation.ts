@@ -1,3 +1,4 @@
+import { stepAbout } from "../../shared/stepAbout.ts";
 import { SESSION_TOOLS } from "../chats/toolList.ts";
 
 type Dispatch = (operation: string, body: Record<string, unknown>) => Promise<Response>;
@@ -21,7 +22,7 @@ export function traceOperation(
   if (marker !== "session" && !legacy) return dispatch(operation, all);
   const { thread, ...sent } = all;
   if (legacy) delete sent["by"];
-  const about = sent["path"] ?? sent["text"] ?? sent["query"] ?? "";
+  const about = stepAbout({ tool: operation, ...sent }).join(", ");
   return trace(
     String(sent["project"]),
     typeof thread === "string" ? thread : null,

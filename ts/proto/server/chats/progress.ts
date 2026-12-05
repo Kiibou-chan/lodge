@@ -1,3 +1,5 @@
+import { stepAbout } from "../../shared/stepAbout.ts";
+
 // One call of the session in the turn that runs: which tool, what it names, and when it started
 // and was answered. A call still running has no end.
 interface Step {
@@ -13,14 +15,9 @@ export interface Progress {
   readonly since: string;
   readonly steps: Step[];
 }
-// What a call names, for the line that says what the session is doing: a record's or a part's
-// title, or the question of a point.
-export function named(body: Readonly<Record<string, unknown>>): string {
-  const key =
-    body["tool"] === "open-point" ? "text" : body["title"] === undefined ? "name" : "title";
-  const value = body[key];
-  return typeof value === "string" ? value : "";
-}
+// What a call is about, for the line that says what the session is doing.
+export const named = (body: Readonly<Record<string, unknown>>): string =>
+  stepAbout(body).join(", ");
 const refusal = (answer: unknown) =>
   typeof (answer as { error?: unknown } | null)?.error === "string";
 
