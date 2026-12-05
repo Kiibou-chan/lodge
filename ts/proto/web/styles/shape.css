@@ -311,3 +311,90 @@ button.map-head:hover {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* The map of a shape's folders. */
+.folder-head {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+.folder-file {
+  position: absolute;
+}
+.folder-file .map-head {
+  background: var(--raised);
+}
+/* Over the whole card, border included, so that a file's top and left are the layout's. */
+.folder-files {
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+}
+.folder-file {
+  pointer-events: auto;
+}
+.folder-card {
+  overflow: visible;
+}
+.folder-card .map-row {
+  align-items: center;
+  overflow: visible;
+  line-height: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.folder-card .map-row code {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.folder-card .map-row .meta {
+  flex: none;
+  white-space: nowrap;
+}
+.folder-card .map-head {
+  overflow: visible;
+}
+.map-card[data-open] .folder-aside {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+}
+.map-card[data-open] {
+  position: relative;
+}
+.map-card[data-aside] {
+  border-style: dashed;
+}
+.folder-aside {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 0.5rem;
+}
+.folder-name {
+  cursor: default;
+}
+.folder-name:hover {
+  background: none;
+}
+.map-line {
+  pointer-events: none;
+}
+.map-line-label {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--ink-soft) 55%, transparent);
+  stroke-width: 1;
+}
+.map-line-count {
+  fill: var(--ink);
+  font-size: 11px;
+}
+.map-line[data-picked] .map-line-label,
+.map-line[data-step] .map-line-label {
+  stroke: var(--accent);
+}
+.map-from {
+  white-space: normal;
+}
