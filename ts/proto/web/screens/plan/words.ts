@@ -1,5 +1,7 @@
+import { buildingOf } from "../../../shared/building.ts";
 import type { Plan, Planning, Step } from "../../../shared/plans.ts";
 import { runOf } from "../../../shared/run.ts";
+import { buildChip } from "../building/chip.ts";
 import { taskName } from "../run/words.ts";
 
 // How a row stands, as its chip says it, with the chip's tone.
@@ -55,12 +57,19 @@ export const builtSteps = (plans: readonly Plan[], plan: Plan): readonly Step[] 
   within(plans, plan).flatMap((each) => each.steps.filter((step) => !step.sub));
 
 // How far a part's plan is, in a few words, with the tone of a chip that says it.
-export function planWords(planning: Planning, plan: Plan): { text: string; tone?: string } {
+export function planWords(
+  planning: Planning,
+  plan: Plan,
+  passed: ReadonlySet<string> = new Set(),
+): { text: string; tone?: string } {
   const run = runOf(planning, plan.part);
   const steps = builtSteps(planning.plans, plan);
   const built = steps.filter((step) => step.state === "built").length;
   const going = steps.filter((step) => step.state !== "draft").length;
   if (plan.state === "built") return { text: "Built" };
+  // A finished plan with nothing left to plan is read as the build of it.
+  if (run?.next == null && plan.state === "building")
+    return buildChip(buildingOf(planning, plan.of, passed));
   if (run?.next?.state === "waits")
     return { text: `Waits for you: ${taskName(run.next)}`, tone: "start" };
   if (run?.paused && run.next !== null) return { text: "Planning paused" };

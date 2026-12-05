@@ -62,6 +62,15 @@ export function BuildSettings({ project }: { readonly project: string | null }) 
             ],
           )}
           {select(
+            "build.without",
+            "Building without you",
+            "Without you, the coordinator of a build answers the builders and accepts their steps itself, records each answer as its own decision for you to confirm later, and builds run every command without asking.",
+            [
+              ["off", "Ask me what the coordinator cannot answer"],
+              ["on", "Build without me"],
+            ],
+          )}
+          {select(
             "build.sandbox",
             "Build sandbox",
             "The sandbox stops build commands from changing files outside the project and from using the network.",

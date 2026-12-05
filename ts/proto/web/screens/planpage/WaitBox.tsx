@@ -1,5 +1,4 @@
 import type { Plan } from "../../../shared/plans.ts";
-import type { Building } from "../../api/builds.ts";
 import { stopTurn } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { Working } from "../../parts/chat/Entry.tsx";
@@ -10,21 +9,19 @@ import { useNow } from "../../parts/useNow.ts";
 import { PointsForm } from "../chat/PointsForm.tsx";
 import type { ChatView } from "../chat/view.ts";
 import { WAIT_BOX } from "./carried.ts";
-import { readyToStart, WaitBuild } from "./WaitBuild.tsx";
 
 const TICK_MS = 1000;
 
 interface Props {
   readonly chat: ChatView;
   readonly plan: Plan;
-  readonly building: Building | null;
   readonly onChanged: () => void;
 }
 // The one box at the top of a plan's page: while a turn runs in the plan's chat, what the session
 // is doing; and the open points with their answers, the start of the building, and the rows
 // that wait for her; nothing where nothing runs or waits. A proposal's go is in the section it
 // is for.
-export function WaitBox({ chat, plan, building, onChanged }: Props) {
+export function WaitBox({ chat, plan, onChanged }: Props) {
   const now = useNow(TICK_MS);
   const action = useAction("The session was not stopped");
   const { project } = chat;
@@ -49,8 +46,7 @@ export function WaitBox({ chat, plan, building, onChanged }: Props) {
       </div>
     );
   const yours = plan.steps.filter((step) => step.state === "look" || step.state === "asks");
-  const ready = readyToStart(chat.planning, plan, building);
-  if (asked === 0 && ready === 0 && yours.length === 0) return null;
+  if (asked === 0 && yours.length === 0) return null;
   return (
     <div class="plan-wait" id={WAIT_BOX} data-tone="question">
       {asked > 0 && (
@@ -62,15 +58,6 @@ export function WaitBox({ chat, plan, building, onChanged }: Props) {
             onChanged={onChanged}
           />
         </div>
-      )}
-      {ready > 0 && building && (
-        <WaitBuild
-          project={project}
-          ready={ready}
-          building={building}
-          held={chat.planning.heldBy(plan.part)}
-          onChanged={onChanged}
-        />
       )}
       {yours.length > 0 && (
         <p class="plan-wait-item">

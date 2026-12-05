@@ -141,7 +141,7 @@ export function PlanPage({ project, of }: Props) {
             <article class="screen plan-page">
               <PlanHead chat={chat} plan={plan} yours={yours?.id ?? null} stage={stage} />
               <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
-              <WaitBox chat={chat} plan={plan} building={building} onChanged={loaded.reload} />
+              <WaitBox chat={chat} plan={plan} onChanged={loaded.reload} />
               <RoundBox
                 project={project}
                 plan={plan}

@@ -1,10 +1,11 @@
 import { ArrowRight, ChevronDown, ChevronRight, GripVertical } from "lucide-preact";
 import { Link } from "wouter-preact";
+import { buildingOf } from "../../../shared/building.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import type { TaskGroup } from "../../api/tasks.ts";
 import { count } from "../../parts/count.ts";
 import { sentence } from "../../parts/sentence.ts";
-import { planPagePath } from "../../parts/taskPaths.ts";
+import { buildingPath, planPagePath } from "../../parts/taskPaths.ts";
 import { stepOf, type Views } from "../board/steps.ts";
 import type { Part } from "../chat/parts.ts";
 import { planWords } from "../plan/words.ts";
@@ -55,6 +56,7 @@ const CONTROLS = "a, button, select, .part-grip";
 export function PartHead(props: Props) {
   const { project, part, number, holds, plan, open, onToggle, drag } = props;
   const standing = standingOf(props);
+  const built = plan !== undefined && buildingOf(props.planning, plan.of) !== null;
   const Chevron = open ? ChevronDown : ChevronRight;
   const listed = part.state === "on" || part.state === "proposed";
   const chip = standing && {
@@ -107,17 +109,25 @@ export function PartHead(props: Props) {
       {listed && plan?.state !== "built" && <HoldChips planning={props.planning} of={part.id} />}
       {chip &&
         (plan ? (
-          <Link {...chip} href={planPagePath(project, part.id)}>
+          <Link {...chip} href={(built ? buildingPath : planPagePath)(project, part.id)}>
             {standing.text}
           </Link>
         ) : (
           <span {...chip}>{standing.text}</span>
         ))}
       {plan ? (
-        <Link class="btn part-go part-open" href={planPagePath(project, part.id)}>
-          Open plan
-          <ArrowRight size={14} aria-hidden="true" />
-        </Link>
+        <>
+          {built && (
+            <Link class="btn part-go part-open" href={buildingPath(project, part.id)}>
+              Open build
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          )}
+          <Link class="btn part-go part-open" href={planPagePath(project, part.id)}>
+            Open plan
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </>
       ) : (
         props.onPlan && (
           <button type="button" class="btn part-go" disabled={props.busy} onClick={props.onPlan}>

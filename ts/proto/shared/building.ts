@@ -127,6 +127,6 @@ export function buildingOf(
     steps: views,
     built,
     total: direct.length,
-    waitsForYou: stuck ? "answer" : views.some((step) => step.look) ? "look" : null,
+    waitsForYou: stuck ? "answer" : views.some((step) => step.state === "look") ? "look" : null,
   };
 }

@@ -1,7 +1,7 @@
 import { call } from "./client.ts";
 
-// How the building of a project's plans stands: the builder that runs, whether the ready steps
-// are built one after another without a further start, and where the project is built.
+// How the building of a project's plans stands: the builders that run, and where the project is
+// built.
 interface Run {
   readonly step: string;
   readonly since: string;
@@ -22,15 +22,17 @@ export interface Building {
   readonly running: Run | null;
   readonly runs: readonly Run[];
   readonly merges: readonly Stopped[];
-  readonly going: boolean;
   readonly folder: string | null;
   // Whether builders are real here; without it nothing can be built.
   readonly live: boolean;
 }
 export const readBuilding = (project: string) => call<Building>("build-read", { project });
-// Builds one step, or without one every step that is ready, one after another.
-export const startBuilding = (project: string, step: string | null) =>
-  call("build-start", { project, step });
+// Starts the build of a finished plan: its coordinator's first turn begins.
+export const startBuild = (project: string, of: string) =>
+  call("chat-build-start", { project, of });
+// Stops every builder of a plan.
+export const stopPlanBuilders = (project: string, of: string) =>
+  call("build-stop", { project, of });
 // Stops the builder of a step's part, or without a step every builder.
 export const stopBuilding = (project: string, step: string | null, run?: string) =>
   call("build-stop", { project, step, run });

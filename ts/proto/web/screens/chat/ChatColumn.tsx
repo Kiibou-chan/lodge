@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { useLocation } from "wouter-preact";
+import { isBuildThread } from "../../../shared/building.ts";
 import { type Chat, sayInChat, stopTurn } from "../../api/chat.ts";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { RefChips, useChatRefs, withRefs } from "../../parts/chat/chatRefs.tsx";
@@ -57,7 +58,11 @@ export function ChatColumn({ read, chat, of, onChanged }: Props) {
         onChanged={changed}
         onRewind={(item) => rewind(chat, item)}
         debug={null}
-        head={of !== null ? <RunCard chat={chat} of={of} onChanged={changed} /> : undefined}
+        head={
+          of !== null && !isBuildThread(of) ? (
+            <RunCard chat={chat} of={of} onChanged={changed} />
+          ) : undefined
+        }
         onRoadmap={() => navigate(boardPath(project))}
       />
       {chat.state === "working" && <WorkingTurn chat={chat} />}

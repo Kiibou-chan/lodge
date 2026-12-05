@@ -11,6 +11,9 @@ export const planPagePath = (project: string, of: string) =>
   projectPath("chat", project, `/planning/${of}/plan`);
 // The same page with its chat open: the chat in which the part or subpart is planned.
 export const planningPath = (project: string, of: string) => `${planPagePath(project, of)}?chat`;
+// The build of a finished plan: its steps and its coordinator's chat.
+export const buildingPath = (project: string, of: string) =>
+  projectPath("chat", project, `/building/${of}`);
 // The shape of the code of one plan on a page of its own, a level below the plan's page.
 export const shapePagePath = (project: string, of: string) =>
   projectPath("chat", project, `/planning/${of}/plan/shape`);

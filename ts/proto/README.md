@@ -1511,6 +1511,28 @@ A term records a word that means something particular in the project, what it me
 - Two terms of equal length at one place are decided by the order they were recorded in.
 - A session cannot withdraw a term it recorded; the author removes it on the term's page.
 
+## Building in a chat of its own, with a coordinator: what is there
+
+Built on her decisions d-7cpxa4, d-dcvcsf, and d-6beqnh.
+Planning ends with her approval of a plan; building is a stage after it, in the build chat of that plan.
+
+- **The build thread** (`shared/building.ts`): `build:<of>` in the project's chat file, beside the planning thread `<of>`.
+  It exists once the plan's rows have her approval, and counts as started when she presses "Start building" (`chat-build-start` puts `build-begin`).
+  Its session is the coordinator, which reads `BUILD-CHAT.md` alone and runs with the model of the new session kind "Build coordinator" (`session.coordinator.*`).
+- **The coordinator's tools** (`server/chats/buildTools.ts`, `buildCalls.ts`): `build-steps`, `build-step`, `build-answer`, `build-accept`, and `build-pass`, which gives a builder's question to her.
+  It asks her with `talk-ask` (cards with ways and an assumed one, her answer is `chat-talk-answer`, the task is "build" and `of` the thread's key) and records its own decisions with `add`.
+  Planning and project tools are refused in a build thread, and the coordinator's tools in any other.
+  Its answer to a builder is a `build-back` by "session", its acceptance a `step-ok` by "session" with its reason.
+- **Waking** (`shared/buildWake.ts`): a builder that ended (built, asks, failed) or a stop by her starts a turn of a started build, with a note of what happened; while a turn runs the note waits and one turn follows.
+  Her look and her sending back are told in the next note and start nothing.
+- **Without her**: the setting `build.without` ("off" or "on"; all projects, then the project, nearest wins) in the build page's head and in the build settings.
+  On, commands run without asking (as `build.commands` "all"), `talk-ask` is refused with the words to take the assumed way and record it with `add`, and the coordinator accepts looks.
+  Off, `build-accept` is refused with words that say she looks at it herself.
+- **Pages**: `/chat/:project/building/:of` (`web/screens/building/`) with the steps and the coordinator's chat; the plan page says the plan is approved and links to it; the roadmap's chip reads "Planned, not built yet", "Building, 1 of 3 steps built", or "Built", with "waits for your answer" or "your look"; a step whose builder asks says "The coordinator answers" until it passed the question on.
+- **Removed**: "Start building" and "Build this step" on the plan, `build-start`, and the automatic chain after a step.
+  She still sends back, accepts, and stops on a step's own page; `build-stop` with `of` stops every builder of a plan.
+- **Not done**: the plan board and the roadmap's step rows do not know which builder questions were passed to her (they say "Needs your answer" for every question); nothing of the build chat shows under Waiting; the pages were not looked at in a browser and no real session ran the coordinator.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
