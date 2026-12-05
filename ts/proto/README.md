@@ -1453,6 +1453,15 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-05 10:18, on what a roadmap is over time: "I've been wondering if 1) a roadmap can be changed/revised later and 2) a project may have multiple roadmaps I think. For example maybe at some point something like a bigger refactoring or cleanup of a projects codebase might come along and that would be its own roadmap then, living beside the original one. Also, maybe when something is built and I realise I want new features I'm wondering where those could live well."
+  On a refactoring: "a refactoring for example takes the codebase as it is right now and reworks it. So it touches everything. It should not change what exists as features and while that goes on probably no other features are implemented."
+  On new features: "I guess new features could become a part of the roadmap? Either changing or adding to existing points or adding wholly new ones."
+  She asked "Is \"a new round\" a wholly new one or one building on what's there?" and took the one that builds on what is there ("then A"), and for a refactoring a second roadmap of its own kind beside the first ("A").
+  Both are built (see "Rounds of a part, and a rework beside the features: what is there"): a built part is taken up again as a round on the same part, with its lines marked against what is built, and a rework is a second roadmap whose stages keep every contract of the features true and which holds the building of features while it is in progress.
+  Built by a subagent on her word ("delegate this too"), reviewed by a second one: 10 findings, 9 fixed, 1 in part (the parts of a roadmap are still derived in four places).
+  Seen on a made-up project on a scratch copy at 1500 px: the switch between the roadmaps, the rework's head, the hold's reason, "Round 2" with its lines marked unchanged, changed, and new, and the earlier round folded on the plan's page.
+  Not checked: a real session making the calls, which needs the prototype restarted, and the page after the fix round.
+
 - 2026-12-05 10:33, on the questions for her in the planning chat: "it would be good to be able to fully see questions for me (so fold them out like the points on the right) and maybe reference it directly." A question at the left of the chat opens in place to what holds until she answers, and "Answer in the chat" starts her message with the question's words (`web/screens/chat/AnswerButton.tsx`); the same button stands under a question in the chat.
   On the session's reply "Your go on the contract is the next step." while four questions waited: "the chat should not say that the next step is me confirming the contract if there are questions left for me. It would make more sense if it went through those with me." The planning instructions now say so (`SESSION-PLAN.md`); no session has run on them yet.
   On the lines of a matter passed between the chats: "the messaging seems to work nice now, but it takes a lot of space, how else could that be done?" Each is one line that opens (`web/screens/chat/PassedLine.tsx`), 24 px where a paragraph stood.
