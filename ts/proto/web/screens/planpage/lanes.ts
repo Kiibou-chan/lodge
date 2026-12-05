@@ -1,7 +1,6 @@
 import type { NeedOf } from "../../../shared/planCalls.ts";
 import type { Plan, Planning, Step } from "../../../shared/plans.ts";
 import { namedIn } from "../plan/words.ts";
-import { orderLevels } from "./levelOrder.ts";
 
 export interface LaneCard {
   readonly step: Step;
@@ -23,8 +22,7 @@ interface Tie {
 }
 export interface Lanes {
   // The steps in levels, top to bottom: each stands below every step of this plan it needs, and
-  // the steps of one level can be built at the same time. A level is in the order that keeps the
-  // ties from crossing.
+  // the steps of one level can be built at the same time. A level is in number order.
   readonly levels: readonly (readonly LaneCard[])[];
   readonly outside: readonly Outside[];
   // What the whole plan needs of other parts, which every row waits for.
@@ -97,11 +95,5 @@ export function lanesOf(planning: Planning, plan: Plan): Lanes {
       ready: !held[HOLD_OF[need.of]].some((hold) => hold.on === need.on),
     }),
   );
-  const ordered = orderLevels(
-    levels.filter(Boolean),
-    (card) => card.step.id,
-    (card) => card.step.needs.map((need) => need.on),
-    (card) => card.number,
-  );
-  return { levels: ordered, outside: [...outside.values()], whole, ties };
+  return { levels: levels.filter(Boolean), outside: [...outside.values()], whole, ties };
 }

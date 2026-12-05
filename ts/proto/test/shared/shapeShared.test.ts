@@ -3,7 +3,7 @@ import type { PlanRead } from "../../shared/planCalls.ts";
 import { planFindings } from "../../shared/planCheck.ts";
 import { plansOf } from "../../shared/plans.ts";
 import { shapeGraph } from "../../shared/shapeMap.ts";
-import { sharedNames } from "../../shared/shapeShared.ts";
+import { sharedNames, signatureFindings } from "../../shared/shapeShared.ts";
 import type { Signature } from "../../shared/shapeTypes.ts";
 import { listedCall } from "./fixtures.ts";
 
@@ -38,6 +38,12 @@ function plans(options: { signed: readonly string[]; accepted?: readonly string[
               { name: "tidy", step: "sort", text: "Tidy.", ...sig("tidy") },
               { name: "listSeeds", step: "sort", text: "List.", ...sig("listSeeds") },
               { name: "Seed", kind: "data", step: "sort", text: "A seed.", fields: [] },
+            ],
+          },
+          {
+            path: "data/seed-table.json",
+            state: "new",
+            things: [
               { name: "seed-table.json", kind: "other", step: "sort", text: "Stored seeds." },
             ],
           },
@@ -101,11 +107,11 @@ describe("which names need a signature", () => {
     expect(sharedNames(shelf, all, shapeGraph(shelf, all)).has("src/shelf.ts:Seed")).toBe(false);
   });
 
-  test("a data file or constant of kind other is not asked for a signature", () => {
+  test("a thing of kind other in a file that is no code file is not asked for a signature", () => {
     const { all, shelf } = plans({ signed: [] });
     const graph = shapeGraph(shelf, all);
-    expect(graph.names.has("src/shelf.ts:seed-table.json")).toBe(true);
-    expect(sharedNames(shelf, all, graph).has("src/shelf.ts:seed-table.json")).toBe(false);
+    expect(graph.names.has("data/seed-table.json:seed-table.json")).toBe(true);
+    expect(sharedNames(shelf, all, graph).has("data/seed-table.json:seed-table.json")).toBe(false);
     expect(
       planFindings(shelf, all).filter(
         (each) =>
@@ -116,6 +122,45 @@ describe("which names need a signature", () => {
     ).toEqual([]);
   });
 
+  test("a thing of kind other in a code file is asked for a signature where it is shared", () => {
+    const { all, shelf } = plans({ signed: [] });
+    const files = shelf.shape.files.map((file) => ({
+      ...file,
+      things: [
+        ...file.things.map((thing) =>
+          thing.name === "addSeed" || thing.name === "labelAll"
+            ? { ...thing, uses: [...(thing.uses ?? []), "run-flag"] }
+            : thing,
+        ),
+        ...(file.path === "src/shelf.ts"
+          ? [{ name: "run-flag", kind: "other" as const, step: "sort", text: "A command." }]
+          : []),
+      ],
+    }));
+    const changed = { ...shelf, shape: { ...shelf.shape, files } };
+    const among = all.map((each) => (each.of === changed.of ? changed : each));
+    const graph = shapeGraph(changed, among);
+    expect(sharedNames(changed, among, graph).has("src/shelf.ts:run-flag")).toBe(true);
+    expect(
+      planFindings(changed, among).filter(
+        (each) => each.about.kind === "name" && each.about.name === "run-flag",
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        text: "Another step or plan uses this name, so it needs a signature.",
+      }),
+    ]);
+  });
+
+  test("a finding says what kind of finding and of what kind of thing it is", () => {
+    const { all, shelf } = plans({ signed: ["addSeed", "tidy"] });
+    const found = signatureFindings(shelf, all, shapeGraph(shelf, all));
+    expect(found.map(({ name, kind, thing }) => [name, kind, thing])).toEqual([
+      ["tidy", "unneeded", null],
+      ["listSeeds", "missing", null],
+    ]);
+  });
+
   test("the plan check finds a shared name without a signature and an unshared name with one", () => {
     const { all, shelf } = plans({ signed: ["addSeed", "tidy"] });
     const found = planFindings(shelf, all).filter((each) => each.text.includes("signature"));
@@ -124,11 +169,13 @@ describe("which names need a signature", () => {
         in: "shape",
         about: { kind: "name", path: "src/shelf.ts", name: "tidy" },
         text: "No other step or plan uses this name, so it needs no signature: remove the signature.",
+        signature: { kind: "unneeded", thing: null },
       },
       {
         in: "shape",
         about: { kind: "name", path: "src/shelf.ts", name: "listSeeds" },
         text: "Another step or plan uses this name, so it needs a signature.",
+        signature: { kind: "missing", thing: null },
       },
     ]);
   });
@@ -153,6 +200,7 @@ describe("which names need a signature", () => {
         in: "shape",
         about: { kind: "name", path: "src/bed.ts", name: "sow" },
         text: "The name “listSeeds” of the shape of “Seed shelf” has no signature yet: ask for one in that plan.",
+        signature: { kind: "other-plan", thing: null, detail: "“listSeeds” of “Seed shelf”" },
       },
     ]);
     const done = plans({ signed: [], accepted: ["shelf"] });
@@ -188,6 +236,7 @@ describe("which names need a signature", () => {
         in: "shape",
         about: { kind: "name", path: "src/shelf.ts", name: "addSeed" },
         text: "The type “Pakcet” in this signature is no name of this shape, of another plan's shape, or outside the code: fix the spelling, or add it to outside.",
+        signature: { kind: "type-none", thing: null, detail: "“Pakcet”" },
       },
     ]);
   });

@@ -1,5 +1,5 @@
 import { lineMark } from "../../../shared/lines.ts";
-import { type About, planFindings } from "../../../shared/planCheck.ts";
+import { type About, type Finding, planFindings } from "../../../shared/planCheck.ts";
 import type { Plan } from "../../../shared/plans.ts";
 import { fileAnchor } from "../shape/CheckMark.tsx";
 
@@ -9,6 +9,8 @@ export interface Found {
   readonly about: About;
   readonly text: string;
   readonly by: "plain" | "model";
+  // For a finding about signatures: what kind, of what kind of thing.
+  readonly signature?: Finding["signature"];
   readonly label: string;
   readonly href: string;
 }
@@ -54,5 +56,9 @@ export function checkFound(plan: Plan, plans: readonly Plan[]): readonly Found[]
       step.notes.map((text) => ({ about: { kind: "row" as const, step: step.id }, text })),
     ),
   ].map((each) => ({ ...each, by: "model" as const }));
-  return [...plain, ...model].map((each) => ({ ...each, ...where(each.about, plan) }));
+  return [...plain, ...model].map((each) => {
+    const at = where(each.about, plan);
+    const detail = "signature" in each ? each.signature?.detail : undefined;
+    return { ...each, ...at, label: detail ? `${at.label}: ${detail}` : at.label };
+  });
 }

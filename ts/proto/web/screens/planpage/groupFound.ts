@@ -1,8 +1,11 @@
 import { count } from "../../parts/count.ts";
 import type { Found } from "./checkFound.ts";
+import { signatureLine } from "./signatureLine.ts";
 
-// One line of the plan check: findings of one text, with what each is about.
+// One line of the plan check: findings of one text or of one kind, with what each is about. `lead`
+// counts the findings of a text said once.
 export interface FoundGroup {
+  readonly lead?: string;
   readonly text: string;
   readonly items: readonly [Found, ...Found[]];
   readonly by: Found["by"];
@@ -23,28 +26,39 @@ const MANY: Readonly<Record<string, (n: number) => string>> = {
     `No path from an entry of the shape reaches a name for these ${count(n, "line")}.`,
 };
 
-// The findings one line each: those with the same text, from the same kind of check, are one line
-// with the text counted and its names after it, in the order of the first of each.
+// Folded to its head line from this many lines on.
+const OPEN_UP_TO = 3;
+export const opensFor = (lines: readonly unknown[]) => lines.length <= OPEN_UP_TO;
+// The head of the plan check counts the findings, which one line can hold many of.
+export const checkHead = (found: readonly Found[]) =>
+  `The plan check finds ${count(found.length, "thing")}`;
+
+// The findings one line each: those about signatures of one kind, and those with the same text from
+// the same kind of check, are one line with its names after it, in the order of the first of each.
 export function groupFound(found: readonly Found[]): readonly FoundGroup[] {
   const groups = new Map<string, [Found, ...Found[]]>();
   for (const each of found) {
-    const key = `${each.by}|${each.text}`;
+    const key = `${each.by}|${each.signature ? `signature|${each.signature.kind}` : each.text}`;
     const group = groups.get(key);
     if (group) group.push(each);
     else groups.set(key, [each]);
   }
   return [...groups.values()].map((items) => {
     const [first] = items;
+    const by = first.by;
+    if (items.length === 1) return { text: first.text, items, by };
+    if (first.signature)
+      return {
+        text: signatureLine(
+          first.signature.kind,
+          items.map((each) => each.signature?.thing ?? null),
+        ),
+        items,
+        by,
+      };
     const many = MANY[first.text];
-    return {
-      text:
-        items.length === 1
-          ? first.text
-          : many
-            ? many(items.length)
-            : `${first.text} (${items.length} times)`,
-      items,
-      by: first.by,
-    };
+    return many
+      ? { text: many(items.length), items, by }
+      : { lead: `${items.length} findings:`, text: first.text, items, by };
   });
 }

@@ -5,10 +5,15 @@ import type { Plan } from "./plans.ts";
 import { isData } from "./shapeData.ts";
 import type { Name, ShapeGraph } from "./shapeMap.ts";
 import { termNames } from "./shapeTerms.ts";
+import type { ThingKind } from "./shapeTypes.ts";
 
-// A data structure is its fields, and a thing of kind other is a data file or a constant, which
-// are no calls; the other names may take a signature.
-const canSign = (name: Name) => !isData(name) && name.kind !== "other";
+// The extensions of files that are no code.
+const DATA_FILE = /\.(json|ya?ml|toml|csv|md|txt)$/iu;
+
+// A data structure is its fields, and a thing of kind other in a file that is no code file (a
+// `.json` or `.csv` file, say) is data, which no one calls; every other name may take a signature.
+const canSign = (name: Name) =>
+  !isData(name) && !(name.kind === "other" && DATA_FILE.test(name.path ?? ""));
 const takesSignature = (name: Name) => name.side === "own" && canSign(name);
 
 // The keys of the names of this shape that another plan's shape names as `<plan ID>:path:name`.
@@ -51,10 +56,19 @@ export function sharedNames(plan: Plan, plans: readonly Plan[], graph: ShapeGrap
   );
 }
 
+// What a finding is: a shared name with no signature, a name with a signature nothing needs, a
+// type in a signature that two things share the name of, one that names nothing, or a name of
+// another plan's shape that has no signature.
+export type SignatureKind = "missing" | "unneeded" | "type-twice" | "type-none" | "other-plan";
 export interface SignatureFinding {
   readonly path: string;
   readonly name: string;
   readonly text: string;
+  readonly kind: SignatureKind;
+  // What kind of thing the finding is about; null where the shape does not say.
+  readonly thing: ThingKind | null;
+  // What the text leaves out of a line of many: the type or the name of another plan's shape.
+  readonly detail?: string;
 }
 
 // The types a signature names.
@@ -80,25 +94,34 @@ export function signatureFindings(
     file.names.flatMap((key): SignatureFinding[] => {
       const name = graph.names.get(key);
       if (!name?.path) return [];
-      const at = { path: name.path, name: name.name };
+      const at = { path: name.path, name: name.name, thing: name.kind };
       const found: SignatureFinding[] = [];
       if (shared.has(key) && !name.signature)
         found.push({
           ...at,
+          kind: "missing",
           text: "Another step or plan uses this name, so it needs a signature.",
         });
       if (!shared.has(key) && name.signature)
         found.push({
           ...at,
+          kind: "unneeded",
           text: "No other step or plan uses this name, so it needs no signature: remove the signature.",
         });
       for (const type of typeNames(name)) {
         const resolved = graph.resolve(type);
         if ("refused" in resolved && resolved.refused.includes(" is the name of "))
-          found.push({ ...at, text: `The type ${resolved.refused}.` });
+          found.push({
+            ...at,
+            kind: "type-twice",
+            text: `The type ${resolved.refused}.`,
+            detail: `“${type}”`,
+          });
         else if (!("target" in resolved))
           found.push({
             ...at,
+            kind: "type-none",
+            detail: `“${type}”`,
             text: `The type “${type}” in this signature is no name of this shape, of another plan's shape, or outside the code: fix the spelling, or add it to outside.`,
           });
       }
@@ -113,6 +136,9 @@ export function signatureFindings(
         )
           found.push({
             ...at,
+            kind: "other-plan",
+            thing: used.kind,
+            detail: `“${used.bare}” of “${used.planName}”`,
             text: `The name “${used.bare}” of the shape of “${used.planName}” has no signature yet: ask for one in that plan.`,
           });
       }
