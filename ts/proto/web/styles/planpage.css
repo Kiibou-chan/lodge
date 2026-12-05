@@ -20,26 +20,6 @@
   align-items: baseline;
   gap: 0.6rem;
 }
-.plan-page-sections {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  font-size: var(--text-small);
-}
-.plan-page-sections a {
-  padding: 0.3rem 0.7rem;
-  color: var(--ink-soft);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-}
-.plan-page-sections a:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-.plan-page-sections a[data-yours] {
-  color: var(--ink);
-  border-color: var(--tone-question);
-}
 .plan-wait {
   display: grid;
   gap: 0.5rem;
@@ -414,13 +394,17 @@
   color: var(--ink-soft);
 }
 
-/* The shape of the code on a page of its own. */
-.shape-page {
+/* The shape of the code, a stage's page, and the questions and decisions, each on a page of its
+   own that scrolls within the frame. */
+.shape-page,
+.step-page,
+.decisions-page {
   height: 100%;
   overflow-y: auto;
   display: grid;
   align-content: start;
   gap: var(--gap);
+  min-width: 0;
   padding: var(--pad);
   padding-top: 0.75rem;
 }

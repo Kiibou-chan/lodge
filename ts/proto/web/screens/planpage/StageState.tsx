@@ -1,6 +1,6 @@
 import { ConfirmGo } from "./ConfirmGo.tsx";
 import type { Card } from "./cards.ts";
-import { STAGE_NOUNS } from "./cards.ts";
+import { NAMES } from "./cards.ts";
 
 interface Props {
   readonly project: string;
@@ -21,7 +21,7 @@ export function StageConfirm({ project, card, onChanged }: Props) {
   if (card?.state !== "session" || !card.go) return null;
   return (
     <p class="stage-confirm">
-      <span>The session approved the {STAGE_NOUNS[card.step]}.</span>
+      <span>{NAMES[card.step]} approved by the session.</span>
       <ConfirmGo project={project} proposal={card.go.proposal} onChanged={onChanged} />
     </p>
   );

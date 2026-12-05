@@ -30,11 +30,20 @@ describe("confirming a go the session gave", async () => {
     expect(confirmed(log)).toHaveLength(1);
   });
 
+  test("a second confirmation of the same go adds nothing", async () => {
+    const { log, contract } = sessionPlan();
+    await goConfirmAct(log, OP, { project: "garden", proposal: contract });
+    const before = log.events.length;
+    await goConfirmAct(log, OP, { project: "garden", proposal: contract });
+    expect(confirmed(log)).toHaveLength(1);
+    expect(log.events.length).toBe(before);
+  });
+
   test("is refused for a go she gave herself", async () => {
     const own = gardenPlan();
     const id = own.log.events.find((e) => e.kind === "call" && e.tool === "propose")?.id ?? "";
     await expect(goConfirmAct(own.log, OP, { project: "garden", proposal: id })).rejects.toThrow(
-      "the session did not give this go",
+      "did not approve this one",
     );
   });
 
@@ -48,7 +57,7 @@ describe("confirming a go the session gave", async () => {
       lines: [{ text: "Sort and label.", from: [] }],
     });
     await expect(goConfirmAct(log, OP, { project: "garden", proposal: contract })).rejects.toThrow(
-      "not the stage's current go",
+      "Reload the page and confirm the current version.",
     );
     expect(confirmed(log)).toHaveLength(0);
   });
@@ -56,7 +65,7 @@ describe("confirming a go the session gave", async () => {
   test("is refused for an unknown proposal, and passes any other operation by", async () => {
     const { log } = sessionPlan();
     await expect(goConfirmAct(log, OP, { project: "garden", proposal: "nothing" })).rejects.toThrow(
-      "this proposal is not in the chat",
+      "This proposal is not in the chat.",
     );
     expect(goConfirmAct(log, "chat-say", { project: "garden" })).toBeUndefined();
   });

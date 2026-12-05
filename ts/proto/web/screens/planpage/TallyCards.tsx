@@ -2,7 +2,7 @@ import { Link } from "wouter-preact";
 import { count } from "../../parts/count.ts";
 import { stepPagePath } from "../../parts/taskPaths.ts";
 import { decisionsPath } from "./stageLinks.ts";
-import type { DecisionTally, TalkTally } from "./tally.ts";
+import { type DecisionTally, decisionsWords, type TalkTally } from "./tally.ts";
 
 interface Props {
   readonly project: string;
@@ -28,9 +28,7 @@ export function TallyCards({ project, of, talks, decisions }: Props) {
       </section>
       <section class="tally-card">
         <h2>Questions and decisions</h2>
-        <p>
-          {decisions.decided} decided, {decisions.open} open
-        </p>
+        <p>{decisionsWords(decisions)}</p>
         <Link href={decisionsPath(project, of)}>Open the questions and decisions</Link>
       </section>
     </div>

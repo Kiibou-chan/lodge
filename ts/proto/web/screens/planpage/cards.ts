@@ -23,7 +23,7 @@ export const STAGE_NOUNS: Readonly<Record<PlanStep, string>> = {
   plan: "steps",
   shape: "shape of the code",
 };
-const NAMES: Readonly<Record<PlanStep, string>> = {
+export const NAMES: Readonly<Record<PlanStep, string>> = {
   contract: "Contract",
   plan: "Steps",
   shape: "Shape of the code",
@@ -72,7 +72,10 @@ export function cardsOf(
   const figures: Readonly<Record<PlanStep, string>> = {
     contract: count(plan.contract.lines.length, "line"),
     plan: `${count(steps.length, "step")}, ${marks.filter((mark) => mark === "built").length} built`,
-    shape: count(plan.shape.entries.length, "name"),
+    shape: count(
+      plan.shape.files.reduce((sum, file) => sum + file.things.length, 0),
+      "name",
+    ),
   };
   return PLAN_STEPS.map((step, at): Card => {
     const task = tasks.find((each) => each.level === step);

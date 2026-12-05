@@ -1,9 +1,6 @@
 /* The plan's page as an overview: a banner of what waits, three stage cards, the build, and two
    small cards. It fits about one screen at 1500 by 950 pixels. */
 .plan-overview {
-  height: auto;
-  overflow-y: visible;
-  align-content: start;
   gap: 0.75rem;
 }
 .plan-banner {
@@ -26,6 +23,14 @@
   box-shadow: none;
 }
 .plan-banner-line p {
+  margin: 0;
+}
+.plan-banner .plan-wait-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.plan-banner .plan-wait-text p {
   margin: 0;
 }
 .plan-banner .plan-wait-head > .meta {
@@ -117,6 +122,12 @@
   gap: 0.5rem 1rem;
   margin: 0;
 }
+.tally-card a,
+.stage-card-chat a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
 .plan-banner .btn,
 .stage-confirm .btn,
 .stage-card .btn,
@@ -126,6 +137,9 @@
 @media (max-width: 1100px) {
   .stage-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stage-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 760px) {

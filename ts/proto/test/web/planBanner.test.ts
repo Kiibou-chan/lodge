@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { planningOf } from "../../shared/plans.ts";
-import { bannerOf } from "../../web/screens/planpage/banner.ts";
+import type { ChatView, Proposed } from "../../web/screens/chat/view.ts";
+import { answerable, bannerOf } from "../../web/screens/planpage/banner.ts";
 import { cardsOf } from "../../web/screens/planpage/cards.ts";
-import { decisionsTally, talksTally } from "../../web/screens/planpage/tally.ts";
+import { decisionsTally, decisionsWords, talksTally } from "../../web/screens/planpage/tally.ts";
 import { gardenPlan } from "../shared/garden.ts";
 
 const read = (made: ReturnType<typeof gardenPlan>) => {
@@ -32,7 +33,7 @@ describe("the banner of a plan's page", () => {
       ["confirm", "plan"],
       ["confirm", "shape"],
     ]);
-    expect(all[0]?.text).toBe("The session approved the contract.");
+    expect(all[0]?.text).toBe("Contract approved by the session.");
     made.log.put({
       kind: "call",
       by: "person",
@@ -59,7 +60,34 @@ describe("the banner of a plan's page", () => {
   });
 });
 
+describe("the proposal a line of the banner answers", () => {
+  const proposal = (id: string, state: Proposed["state"]) =>
+    ({ kind: "action", id, state }) as unknown as ChatView["items"][number];
+  const line = {
+    kind: "answer",
+    step: "shape",
+    proposal: "p-2",
+    text: "The shape of the code waits for your answer.",
+  } as const;
+
+  test("is the one the line names, where the chat asks for it", () => {
+    const items = [proposal("p-1", "asks"), proposal("p-2", "asks")];
+    expect(answerable(items, line)?.id).toBe("p-2");
+  });
+
+  test("is missing where the chat does not hold it or does not ask for it yet", () => {
+    expect(answerable([proposal("p-1", "asks")], line)).toBeNull();
+    expect(answerable([proposal("p-2", "done")], line)).toBeNull();
+    expect(answerable([], line)).toBeNull();
+  });
+});
+
 describe("the small cards of a plan's page", () => {
+  test("name what they count", () => {
+    expect(decisionsWords({ decided: 3, open: 2 })).toBe("3 decisions, 2 open questions");
+    expect(decisionsWords({ decided: 1, open: 1 })).toBe("1 decision, 1 open question");
+  });
+
   test("count the talks done and assumed, and the decisions decided and open", () => {
     const { planning, events } = read(gardenPlan());
     expect(talksTally(events, planning, planning.plans[0]?.of ?? "")).toEqual({

@@ -226,7 +226,6 @@ function Layout(props: LayoutProps) {
             type="button"
             class="page-chat-maximise when-narrow"
             title={maximised ? `Restore the ${lower}` : `Maximise the ${lower}`}
-            aria-pressed={maximised}
             onClick={() => onMove(maximised ? "restore" : "maximise")}
           >
             {maximised ? (

@@ -3,6 +3,7 @@ import type { Planning } from "../../../shared/plans.ts";
 import { runOf } from "../../../shared/run.ts";
 import { talkOf } from "../../../shared/talk.ts";
 import { TALK_TASKS, type TalkTask } from "../../../shared/talkCalls.ts";
+import { count } from "../../parts/count.ts";
 import type { Point } from "../chat/view.ts";
 import { decidedCards, reasonsOf } from "./decided.ts";
 
@@ -52,3 +53,6 @@ export function decisionsTally(
   const open = points.filter((point) => point.state === "open" && !point.waits).length;
   return { decided: cards.length, open: open + asking };
 }
+
+export const decisionsWords = (tally: DecisionTally) =>
+  `${count(tally.decided, "decision")}, ${count(tally.open, "open question")}`;

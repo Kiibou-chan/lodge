@@ -83,7 +83,7 @@ describe("the stage cards", () => {
       />,
     );
     expect(text(shown)).toContain("2 talks done, 3 things assumed for you");
-    expect(text(shown)).toContain("4 decided, 1 open");
+    expect(text(shown)).toContain("4 decisions, 1 open question");
     expect(shown).toContain(`href="/chat/garden/planning/${plan.of}/plan/steps"`);
     expect(shown).toContain(`href="${decisionsPath("garden", plan.of)}"`);
   });

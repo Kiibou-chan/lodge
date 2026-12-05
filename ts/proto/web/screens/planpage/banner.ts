@@ -1,5 +1,6 @@
 import type { PlanStep } from "../../../shared/planSteps.ts";
-import { type Card, STAGE_NOUNS } from "./cards.ts";
+import type { ChatView, Proposed } from "../chat/view.ts";
+import { type Card, NAMES, STAGE_NOUNS } from "./cards.ts";
 
 // One line of the banner at the top of a plan's page, for what waits for the author.
 export type BannerLine =
@@ -37,9 +38,23 @@ export function bannerOf(cards: readonly Card[]): readonly BannerLine[] {
           kind: "confirm",
           step: card.step,
           proposal: card.go.proposal,
-          text: `The session approved the ${noun}.`,
+          text: `${NAMES[card.step]} approved by the session.`,
         },
       ];
     return [];
   });
+}
+
+// The proposal an answer line stands for, where the chat holds it and asks for her answer; null
+// where it does not yet.
+export function answerable(
+  items: ChatView["items"],
+  line: Extract<BannerLine, { kind: "answer" }>,
+): Proposed | null {
+  return (
+    items.find(
+      (item): item is Proposed =>
+        item.kind === "action" && item.id === line.proposal && item.state === "asks",
+    ) ?? null
+  );
 }

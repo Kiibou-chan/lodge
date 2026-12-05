@@ -2,11 +2,9 @@ import { type ComponentChildren, createContext } from "preact";
 import { useContext } from "preact/hooks";
 
 // The sections of a plan's page in their order, with the address of each.
-export const SECTIONS = [
-  { id: "plan-talk", title: "Talks" },
+const SECTIONS = [
   { id: "plan-contract", title: "Contract" },
   { id: "plan-rows", title: "Steps" },
-  { id: "plan-shape", title: "Shape of the code" },
   { id: "plan-questions", title: "Questions and decisions" },
   { id: "plan-read", title: "What the session read" },
 ] as const;
