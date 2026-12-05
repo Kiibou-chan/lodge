@@ -39,6 +39,8 @@ interface Props {
   readonly state: ComponentChildren;
   // How much the chat holds; more of it while the chat is out of sight marks the chat as new.
   readonly holds: number;
+  // Links in the column's head, to the other chats of the same plan.
+  readonly links?: ComponentChildren;
   // The chat itself: its entries and its box.
   readonly chat: ComponentChildren;
   // What stands at the left and at the right of the chat while it is in the middle.
@@ -112,7 +114,8 @@ interface LayoutProps extends Props {
   readonly onCentral: (central: boolean) => void;
 }
 function Layout(props: LayoutProps) {
-  const { title, state, chat, sides, children, shown, onOpen, news, central, onCentral } = props;
+  const { title, state, links, chat, sides, children, shown, onOpen, news, central, onCentral } =
+    props;
   const held = useChatRefs()?.refs.length ?? 0;
   const lower = title.toLowerCase();
   const mark = news && (
@@ -178,6 +181,7 @@ function Layout(props: LayoutProps) {
         <header class="page-chat-head">
           <h2>{title}</h2>
           {state}
+          {links}
           <button
             type="button"
             class="page-chat-central when-wide"

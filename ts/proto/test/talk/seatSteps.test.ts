@@ -1,16 +1,20 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, type Mock, spyOn, test } from "bun:test";
 import { seatClaude, seatKey } from "../../server/talk/seat.ts";
 
 const spawned: string[][] = [];
-spyOn(Bun, "spawn").mockImplementation(((command: string[]) => {
-  spawned.push(command);
-  return {
-    stdout: new Response("An answer.").body,
-    stderr: new Response("").body,
-    exited: Promise.resolve(0),
-    kill: () => undefined,
-  };
-}) as unknown as typeof Bun.spawn);
+let spawn: Mock<typeof Bun.spawn>;
+beforeAll(() => {
+  spawn = spyOn(Bun, "spawn").mockImplementation(((command: string[]) => {
+    spawned.push(command);
+    return {
+      stdout: new Response("An answer.").body,
+      stderr: new Response("").body,
+      exited: Promise.resolve(0),
+      kill: () => undefined,
+    };
+  }) as unknown as typeof Bun.spawn);
+});
+afterAll(() => spawn.mockRestore());
 
 const promptOf = (command: string[] | undefined) => command?.[command.indexOf("--print") + 1] ?? "";
 

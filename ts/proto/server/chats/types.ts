@@ -265,7 +265,12 @@ type Call =
 
 export type ChatEvent = Placed &
   (
-    | ({ readonly kind: "message"; readonly text: string } & Following)
+    | ({
+        readonly kind: "message";
+        readonly text: string;
+        // The step of the plan whose chat the person wrote it in, where that is a step's own.
+        readonly step?: PlanStep;
+      } & Following)
     | ({ readonly kind: "call" } & Call)
   );
 // An event before the log gives it an ID and a time.

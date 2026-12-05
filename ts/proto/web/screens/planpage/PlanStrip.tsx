@@ -1,6 +1,6 @@
 import { Link } from "wouter-preact";
 import type { Plan, Planning } from "../../../shared/plans.ts";
-import { buildingPath } from "../../parts/taskPaths.ts";
+import { buildingPath, stepPagePath } from "../../parts/taskPaths.ts";
 import { stagesOf } from "./stages.ts";
 
 // What each mark of the strip means, for its legend. A stage's own line says how it stands.
@@ -31,7 +31,13 @@ export function PlanStrip({ project, planning, plan, working }: Props) {
         {stages.map((stage) => (
           <li key={stage.name} data-state={stage.state}>
             <span class="plan-strip-mark" aria-hidden="true" />
-            <span class="plan-strip-name">{stage.name}</span>
+            <span class="plan-strip-name">
+              {stage.step ? (
+                <Link href={stepPagePath(project, plan.of, stage.step)}>{stage.name}</Link>
+              ) : (
+                stage.name
+              )}
+            </span>
             <span class="plan-strip-line">
               {stage.line}
               {stage.build && plan.state !== "planning" && plan.state !== "proposed" && (

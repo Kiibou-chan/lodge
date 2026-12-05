@@ -1,6 +1,8 @@
 import { passedOn } from "../../../shared/passedOn.ts";
 import type { MustWait } from "../../../shared/planCalls.ts";
+import { type PlanStep, stepsOfEvents } from "../../../shared/planSteps.ts";
 import { type Plan, type Planning, planningOf } from "../../../shared/plans.ts";
+import { visible } from "../../../shared/takeback.ts";
 import type { Chat, ChatEvent, Followed, LookUp, Proposable, Verdict } from "../../api/chat.ts";
 import { CHANGES, type CheckRun, checksOf } from "./checks.ts";
 import { extendedIn, heldOf } from "./entries.ts";
@@ -237,13 +239,22 @@ const isHers = (item: ChatItem | undefined) =>
 
 // Draws a chat from its list of messages and calls, and from nothing else.
 // `thread` names the plan whose own chat is drawn: its entries alone, with the points asked in it
-// and how its own session stands. Null draws the project's chat.
+// and how its own session stands. Null draws the project's chat. `step` narrows a plan's chat to
+// the entries of one of its steps.
 export function viewOf(
   { events, seen, rewindable, ...chat }: Chat,
   thread: string | null = null,
+  step?: PlanStep,
 ): ChatView {
+  const inStep =
+    thread === null || step === undefined ? null : stepsOfEvents(visible(events), thread).of;
   const own = new Set(
-    events.filter((event) => (event.thread ?? null) === thread).map((event) => event.id),
+    events
+      .filter(
+        (event) =>
+          (event.thread ?? null) === thread && (inStep === null || inStep.get(event.id) === step),
+      )
+      .map((event) => event.id),
   );
   const shown = new Set(seen);
   // A plan's own chat goes back to any of her messages and answers in it, by taking back what

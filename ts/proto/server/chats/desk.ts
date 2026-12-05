@@ -549,7 +549,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       case "chat-say":
         return hears(
           at,
-          { kind: "message", by: "person", text: body["text"] as string },
+          {
+            kind: "message",
+            by: "person",
+            text: body["text"] as string,
+            ...(isPlanStep(body["step"]) && at.thread !== null ? { step: body["step"] } : {}),
+          },
           body["text"] as string,
         );
       case "chat-respond":

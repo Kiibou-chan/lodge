@@ -265,8 +265,13 @@ export const readChat = (project: string) => call<Chat>("chat-read", { project }
 // `thread` names the plan whose own chat is meant; null is the project's chat.
 const place = (project: string, thread: string | null) =>
   thread === null ? { project } : { project, thread };
-export const sayInChat = (project: string, text: string, thread: string | null = null) =>
-  call("chat-say", { ...place(project, thread), text });
+// `step` names the step of the plan whose chat she writes in, where it is a step's own.
+export const sayInChat = (
+  project: string,
+  text: string,
+  thread: string | null = null,
+  step?: PlanStep,
+) => call("chat-say", { ...place(project, thread), text, ...(step ? { step } : {}) });
 export const respondInChat = (project: string, answers: readonly Answer[]) =>
   call("chat-respond", { project, answers });
 // Takes the chat back to just before one of the person's messages or sets of answers, and

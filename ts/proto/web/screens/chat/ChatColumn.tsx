@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { useLocation } from "wouter-preact";
 import { isBuildThread } from "../../../shared/building.ts";
+import type { PlanStep } from "../../../shared/planSteps.ts";
 import { type Chat, sayInChat, stopTurn } from "../../api/chat.ts";
 import { ChatField } from "../../parts/chat/ChatField.tsx";
 import { RefChips, useChatRefs, withRefs } from "../../parts/chat/chatRefs.tsx";
@@ -30,11 +31,14 @@ interface Props {
   readonly chat: ChatView;
   // The part or subpart whose planning chat this is; null for the project's chat.
   readonly of: string | null;
+  // The step of the plan whose chat this is, where the chat is a step's own: what she writes
+  // starts a turn in that step.
+  readonly step?: PlanStep;
   readonly onChanged: () => void;
 }
 // A chat as a column beside a page: its entries with the session's calls as quiet lines, what the
 // turn does while it runs, and the chat box with the references the page put into it.
-export function ChatColumn({ read, chat, of, onChanged }: Props) {
+export function ChatColumn({ read, chat, of, step, onChanged }: Props) {
   const { project } = chat;
   const [, navigate] = useLocation();
   const [picked, setPicked] = useState<string | null>(null);
@@ -72,7 +76,7 @@ export function ChatColumn({ read, chat, of, onChanged }: Props) {
         working={chat.state === "working"}
         above={<RefChips />}
         onSend={async (text) => {
-          await sayInChat(project, withRefs(refs?.refs ?? [], text), of);
+          await sayInChat(project, withRefs(refs?.refs ?? [], text), of, step);
           refs?.clear();
           onChanged();
         }}

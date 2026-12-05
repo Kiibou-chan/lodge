@@ -1,3 +1,4 @@
+import type { PlanStep } from "../../shared/planSteps.ts";
 import { baseOf, projectPath, scopeIn } from "../state/scope.ts";
 
 export const boardPath = (project: string) => projectPath("board", project);
@@ -17,6 +18,11 @@ export const buildingPath = (project: string, of: string) =>
 // The shape of the code of one plan on a page of its own, a level below the plan's page.
 export const shapePagePath = (project: string, of: string) =>
   projectPath("chat", project, `/planning/${of}/plan/shape`);
+// The page of one step of a plan, with that step's chat: the contract, the steps, or the shape of
+// the code.
+const STEP_ADDRESS = { contract: "contract", plan: "steps", shape: "shape" } as const;
+export const stepPagePath = (project: string, of: string, step: PlanStep) =>
+  projectPath("chat", project, `/planning/${of}/plan/${STEP_ADDRESS[step]}`);
 // The settings of one project, which hold its folder; the plain `/settings` holds no project.
 export const projectSettingsPath = (project: string) =>
   scopeIn(location.pathname) === project ? "/settings" : `~${baseOf(project)}/settings`;

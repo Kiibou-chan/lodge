@@ -68,11 +68,20 @@ describe("real chat turns", () => {
       tool: "propose",
       operation: "contract",
       value: bed.thread,
+      title: "Contract",
+      text: "",
     });
-    bed.put({ kind: "call", by: "person", tool: "answer", proposal: proposal.id, accept: true });
+    bed.put({
+      kind: "call",
+      by: "person",
+      tool: "answer",
+      proposal: proposal.id,
+      accept: true,
+      made: null,
+    });
     bed.put({ kind: "message", by: "person", text: "Go on" });
     await run();
-    bed.put({ kind: "message", by: "person", step: "contract", text: "One more thing" } as never);
+    bed.put({ kind: "message", by: "person", step: "contract", text: "One more thing" });
     await run();
     expect(steps).toEqual(["contract", "plan", "contract"]);
     expect(bed.turns.map((mark) => mark.step)).toEqual(["contract", "plan", "contract"]);

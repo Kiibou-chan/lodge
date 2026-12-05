@@ -11,6 +11,7 @@ import { LanesScreen } from "./screens/gitlanes/LanesScreen.tsx";
 import { ShapePage } from "./screens/levels/ShapePage.tsx";
 import { LogScreen } from "./screens/log/LogScreen.tsx";
 import { PlanPage } from "./screens/planpage/PlanPage.tsx";
+import { StepPage } from "./screens/planpage/StepPage.tsx";
 import { RecordMapScreen } from "./screens/recordmap/RecordMapScreen.tsx";
 import { RecordsScreen } from "./screens/records/RecordsScreen.tsx";
 import { RunningScreen } from "./screens/running/RunningScreen.tsx";
@@ -60,6 +61,12 @@ export function App() {
           <Route path="/waiting/:key?">{(params) => <WaitingScreen selected={params.key} />}</Route>
           {scope !== null && (
             <>
+              <Route path="/chat/planning/:of/plan/contract">
+                {(params) => <StepPage project={scope} of={params.of} step="contract" />}
+              </Route>
+              <Route path="/chat/planning/:of/plan/steps">
+                {(params) => <StepPage project={scope} of={params.of} step="plan" />}
+              </Route>
               <Route path="/chat/planning/:of/plan/shape">
                 {(params) => <ShapePage project={scope} of={params.of} />}
               </Route>
@@ -101,6 +108,12 @@ export function App() {
               </Route>
             </>
           )}
+          <Route path="/chat/:project/planning/:of/plan/contract">
+            {(params) => <StepPage project={params.project} of={params.of} step="contract" />}
+          </Route>
+          <Route path="/chat/:project/planning/:of/plan/steps">
+            {(params) => <StepPage project={params.project} of={params.of} step="plan" />}
+          </Route>
           <Route path="/chat/:project/planning/:of/plan/shape">
             {(params) => <ShapePage project={params.project} of={params.of} />}
           </Route>

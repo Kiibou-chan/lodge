@@ -2,6 +2,7 @@ import { useMemo, useState } from "preact/hooks";
 import { Redirect } from "wouter-preact";
 import { passedSteps } from "../../../shared/building.ts";
 import { readingOf } from "../../../shared/planRead.ts";
+import { currentStep } from "../../../shared/planSteps.ts";
 import { planOn } from "../../../shared/plans.ts";
 import { FEATURES } from "../../../shared/roadmapCalls.ts";
 import { termsOf } from "../../../shared/terms.ts";
@@ -39,6 +40,7 @@ import { ReadSection } from "./ReadSection.tsx";
 import { RoundBox } from "./RoundBox.tsx";
 import { RowsSection } from "./RowsSection.tsx";
 import { ShapeSection } from "./ShapeSection.tsx";
+import { CHAT_NAMES, StepChatLinks } from "./StepChats.tsx";
 import { WaitBox } from "./WaitBox.tsx";
 import { WaitGo } from "./WaitGo.tsx";
 
@@ -72,6 +74,9 @@ export function PlanPage({ project, of }: Props) {
   const read = loaded.data?.project === project ? loaded.data : null;
   const chat = useMemo(() => read && viewOf(read, of), [read, of]);
   const plan = chat ? planOn(chat.planning.plans, of) : undefined;
+  // The chat beside the page is the one of the step the plan is in.
+  const now = chat ? currentStep(chat.planning, of) : "contract";
+  const stepChat = useMemo(() => read && viewOf(read, of, now), [read, of, now]);
   const [picked, setPicked] = useState<number | null>(null);
   const trail = useMemo(
     () => (plan && chat && picked !== null ? trailOf(plan, chat.planning.plans, picked) : null),
@@ -85,7 +90,7 @@ export function PlanPage({ project, of }: Props) {
   const { building } = useBuilding(project, plan?.state === "building", loaded.reload);
   if (scope && project !== scope) return <Redirect to={planPagePath(scope, of)} />;
   if (loaded.error) return <Failure of={loaded} page />;
-  if (!chat || !read) return null;
+  if (!chat || !stepChat || !read) return null;
   if (!plan)
     return (
       <section class="screen plan-page">
@@ -107,9 +112,10 @@ export function PlanPage({ project, of }: Props) {
       <ChatBoxHere>
         <PointsInBoxHere value={WAIT_BOX}>
           <PageWithChat
-            title="Planning chat"
-            state={<ChatState chat={chat} />}
-            holds={chat.items.length}
+            title={CHAT_NAMES[now]}
+            state={<ChatState chat={stepChat} />}
+            holds={stepChat.items.length}
+            links={<StepChatLinks project={project} of={of} here={now} />}
             sides={{
               left: <PlanChatOutline chat={chat} events={read.events} of={of} />,
               right: <PlanChatHeld chat={chat} events={read.events} of={of} />,
@@ -117,7 +123,13 @@ export function PlanPage({ project, of }: Props) {
             chat={
               <ShownOnPageHere value={{ of, at: "plan-shape" }}>
                 <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: WAIT_HEAD }}>
-                  <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
+                  <ChatColumn
+                    read={read}
+                    chat={stepChat}
+                    of={of}
+                    step={now}
+                    onChanged={loaded.reload}
+                  />
                 </InWaitBoxHere>
               </ShownOnPageHere>
             }

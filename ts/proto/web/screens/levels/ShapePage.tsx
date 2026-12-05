@@ -11,6 +11,7 @@ import { usePageTitle } from "../../state/pageTitle.ts";
 import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
+import { CHAT_NAMES, StepChatLinks } from "../planpage/StepChats.tsx";
 import { gateWords } from "../planpage/words.ts";
 import { shapeProposal } from "../shape/approval.ts";
 import { ShapeApproval } from "../shape/ShapeApproval.tsx";
@@ -37,12 +38,13 @@ export function ShapePage({ project, of }: Props) {
     "The shape of the code did not load",
   );
   const read = loaded.data?.project === project ? loaded.data : null;
-  const chat = useMemo(() => read && viewOf(read, of), [read, of]);
-  const plan = chat ? planOn(chat.planning.plans, of) : undefined;
+  const whole = useMemo(() => read && viewOf(read, of), [read, of]);
+  const chat = useMemo(() => read && viewOf(read, of, "shape"), [read, of]);
+  const plan = whole ? planOn(whole.planning.plans, of) : undefined;
   usePageTitle(plan ? `Shape of the code of “${plan.name}”` : null);
   if (scope && project !== scope) return <Redirect to={shapePagePath(scope, of)} />;
   if (loaded.error) return <Failure of={loaded} page />;
-  if (!chat || !read) return null;
+  if (!whole || !chat || !read) return null;
   if (!plan || plan.shape.files.length === 0)
     return (
       <section class="screen">
@@ -53,23 +55,24 @@ export function ShapePage({ project, of }: Props) {
       </section>
     );
   const stands = gateWords(plan.shape);
-  const waiting = shapeProposal(chat, of);
+  const waiting = shapeProposal(whole, of);
   return (
     <Memory at={`shape/${project}/${of}`}>
       <PageWithChat
-        title="Planning chat"
+        title={CHAT_NAMES.shape}
         state={<ChatState chat={chat} />}
         holds={chat.items.length}
+        links={<StepChatLinks project={project} of={of} here="shape" />}
         chat={
           <ShownOnPageHere value={{ of, at: SHOWN_AT }}>
-            <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
+            <ChatColumn read={read} chat={chat} of={of} step="shape" onChanged={loaded.reload} />
           </ShownOnPageHere>
         }
       >
         <article class="screen shape-page" id={SHOWN_AT}>
           <LevelTrail
             project={project}
-            plans={chat.planning.plans}
+            plans={whole.planning.plans}
             plan={plan}
             here="Shape of the code"
           />
@@ -84,7 +87,7 @@ export function ShapePage({ project, of }: Props) {
           {waiting && (
             <ShapeApproval project={project} proposal={waiting} of={of} onChanged={loaded.reload} />
           )}
-          <ShapeView plan={plan} chat={chat} />
+          <ShapeView plan={plan} chat={whole} />
         </article>
       </PageWithChat>
     </Memory>

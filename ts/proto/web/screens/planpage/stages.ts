@@ -1,3 +1,4 @@
+import type { PlanStep } from "../../../shared/planSteps.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { type RunTask, runOf } from "../../../shared/run.ts";
 import { count, listed } from "../../parts/count.ts";
@@ -16,6 +17,8 @@ export interface Stage {
   readonly line: string;
   // The stage is the plan's build, which has a page of its own.
   readonly build?: true;
+  // The step whose page and chat the stage links to.
+  readonly step?: PlanStep;
 }
 
 const TASK_STATES: Readonly<Record<RunTask["state"], StageState>> = {
@@ -86,9 +89,9 @@ export function stagesOf(planning: Planning, plan: Plan, working: boolean): read
     : [];
   return [
     ...questions,
-    taskStage("Contract", task("contract"), working, plan.contract),
-    taskStage("Plan", task("plan"), working),
-    taskStage("Shape of the code", task("shape"), working, plan.shape),
+    { ...taskStage("Contract", task("contract"), working, plan.contract), step: "contract" },
+    { ...taskStage("Plan", task("plan"), working), step: "plan" },
+    { ...taskStage("Shape of the code", task("shape"), working, plan.shape), step: "shape" },
     building,
   ];
 }
