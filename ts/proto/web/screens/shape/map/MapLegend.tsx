@@ -6,7 +6,7 @@ export function MapLegend({ arrow }: { readonly arrow: string }) {
         <path class="legend-line" d="M 0 5 H 29" marker-end={`url(#${arrow})`} />
       </svg>
       Points from a folder to the folder it uses. The number counts the names that use, take, or
-      return names there, and a wider line is more of them.
+      return names there, and a wider line is more of them. Select a folder to open it.
     </p>
   );
 }

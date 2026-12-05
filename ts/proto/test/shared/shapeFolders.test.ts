@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { folderMap } from "../../shared/shapeFolders.ts";
-import { shelfGraph } from "./shelfFolders.ts";
+import { shelfEdgeGraph, shelfGraph } from "./shelfFolders.ts";
 
 describe("the shape's folders", () => {
   test("a folder is the directory of its files, and a file under the top folder is a card of its own", () => {
@@ -55,6 +55,30 @@ describe("the shape's folders", () => {
       ["file:src/core/load.ts", "file:src/core/check.ts", 1],
       ["file:src/core/check.ts", "file:src/core/parse.ts", 1],
       ["folder:src/io", "file:src/core/check.ts", 1],
+    ]);
+  });
+});
+
+describe("a line that starts at no name of the shape", () => {
+  test("is skipped", () => {
+    const graph = shelfGraph();
+    const first = graph.lines[0];
+    if (!first) throw new Error("The shelf has no lines.");
+    const ghost = {
+      ...graph,
+      lines: [...graph.lines, { ...first, key: "ghost", from: "ghost:x" }],
+    };
+    expect(folderMap(ghost, new Set()).lines).toEqual(folderMap(graph, new Set()).lines);
+  });
+});
+
+describe("names at the edge", () => {
+  test("lines to names of other plans and outside the code reach the edge, and the folder that uses them is not aside", () => {
+    const map = folderMap(shelfEdgeGraph(), new Set());
+    expect(map.edge).toEqual(["ledger:lib/ledger.ts:post", "outside:shelfDb"]);
+    expect(map.lines.filter((line) => line.edge).map((line) => [line.from, line.to])).toEqual([
+      ["folder:src/io", "ledger:lib/ledger.ts:post"],
+      ["folder:src/io", "outside:shelfDb"],
     ]);
   });
 });

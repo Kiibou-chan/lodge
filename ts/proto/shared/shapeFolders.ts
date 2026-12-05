@@ -39,6 +39,13 @@ export interface FolderMap {
   readonly edge: readonly string[];
 }
 
+// The set of open folders after one is selected: opened if it was closed, closed if it was open.
+export function toggled(open: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const next = new Set(open);
+  if (!next.delete(id)) next.add(id);
+  return next;
+}
+
 const dirOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
 
 // The directory every file stands in or under; empty where they share none.
@@ -73,6 +80,7 @@ export function folderMap(graph: ShapeGraph, open: ReadonlySet<string>): FolderM
 
   const grouped = new Map<string, { from: string; to: string; lines: Line[]; edge: boolean }>();
   for (const line of graph.lines) {
+    if (!own(line.from)) continue;
     const from = endOf(line.from);
     const to = endOf(line.to);
     if (from === to) continue;

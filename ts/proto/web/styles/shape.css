@@ -325,8 +325,41 @@ button.map-head:hover {
 .folder-file .map-head {
   background: var(--raised);
 }
+/* Over the whole card, border included, so that a file's top and left are the layout's. */
 .folder-files {
-  position: relative;
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+}
+.folder-file {
+  pointer-events: auto;
+}
+.folder-card {
+  overflow: visible;
+}
+.folder-card .map-row {
+  align-items: center;
+  overflow: visible;
+  line-height: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.folder-card .map-row code {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.folder-card .map-row .meta {
+  flex: none;
+  white-space: nowrap;
+}
+.folder-card .map-head {
+  overflow: visible;
+}
+.map-card[data-open] .folder-aside {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
 }
 .map-card[data-open] {
   position: relative;
