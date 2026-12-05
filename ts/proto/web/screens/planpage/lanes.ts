@@ -1,32 +1,32 @@
 import type { NeedOf } from "../../../shared/planCalls.ts";
 import type { Plan, Planning, Step } from "../../../shared/plans.ts";
-import { namedIn } from "../plan/words.ts";
 
 export interface LaneCard {
   readonly step: Step;
-  // Its number in the plan's list of rows.
+  // Its number in the plan's steps.
   readonly number: number;
 }
-// Something of another part or plan that a row needs, with whether it is there.
+// Something of another part or plan that a plan needs, with whether it is there.
 export interface Outside {
   readonly key: string;
   readonly name: string;
   readonly of: NeedOf;
   readonly ready: boolean;
 }
-// A need drawn as a line: from what is needed, a row or something outside, to the row needing it.
-interface Tie {
+// A need drawn as a line: from the step needed to the step needing it.
+export interface Tie {
   readonly from: string;
   readonly to: string;
   readonly of: NeedOf;
 }
 export interface Lanes {
-  // The steps in levels, top to bottom: each stands below every step of this plan it needs, and
-  // the steps of one level can be built at the same time. A level is in number order.
-  readonly levels: readonly (readonly LaneCard[])[];
-  readonly outside: readonly Outside[];
-  // What the whole plan needs of other parts, which every row waits for.
+  // The steps in rows, top to bottom: each stands in the row after the last row of a step of this
+  // plan it needs, and the steps of one row can be built at the same time. A row is in number
+  // order.
+  readonly rows: readonly (readonly LaneCard[])[];
+  // What the whole plan needs of other parts, which every step waits for.
   readonly whole: readonly Outside[];
+  // The needs among the steps of this plan, less each that the step's other needs imply.
   readonly ties: readonly Tie[];
 }
 
@@ -39,6 +39,18 @@ const HOLD_OF = {
   "built-first": "plan",
 } as const;
 
+// Every step a step waits for, through the steps it needs and the ones they need in turn.
+function reach(needs: ReadonlyMap<string, readonly string[]>, from: string): Set<string> {
+  const seen = new Set<string>();
+  const pending = [...(needs.get(from) ?? [])];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    if (seen.has(next)) continue;
+    seen.add(next);
+    pending.push(...(needs.get(next) ?? []));
+  }
+  return seen;
+}
+
 // The steps of a plan laid out by what they wait for, with their needs as ties.
 export function lanesOf(planning: Planning, plan: Plan): Lanes {
   const own = new Map(plan.steps.map((step, at) => [step.id, { step, number: at + 1 }]));
@@ -47,7 +59,7 @@ export function lanesOf(planning: Planning, plan: Plan): Lanes {
   const place = (step: Step): number => {
     const known = levelOf.get(step.id);
     if (known !== undefined) return known;
-    // A ring of rows is refused by the server; this keeps a page from looping on an old one.
+    // A ring of steps is refused by the server; this keeps a page from looping on an old one.
     if (placing.has(step.id)) return 0;
     placing.add(step.id);
     const before = step.needs.flatMap((need) => {
@@ -58,34 +70,24 @@ export function lanesOf(planning: Planning, plan: Plan): Lanes {
     levelOf.set(step.id, level);
     return level;
   };
-  const levels: LaneCard[][] = [];
+  const rows: LaneCard[][] = [];
   for (const card of own.values()) {
     const level = place(card.step);
-    levels[level] = [...(levels[level] ?? []), card];
+    rows[level] = [...(rows[level] ?? []), card];
   }
-  const outside = new Map<string, Outside>();
+  const needs = new Map(
+    [...own.values()].map(({ step }) => [
+      step.id,
+      step.needs.filter((need) => own.has(need.on)).map((need) => need.on),
+    ]),
+  );
   const ties: Tie[] = [];
-  for (const { step } of own.values())
-    for (const need of step.needs) {
-      if (own.has(need.on)) {
+  for (const { step } of own.values()) {
+    const implied = new Set((needs.get(step.id) ?? []).flatMap((on) => [...reach(needs, on)]));
+    for (const need of step.needs)
+      if (own.has(need.on) && !implied.has(need.on))
         ties.push({ from: need.on, to: step.id, of: need.of });
-        continue;
-      }
-      const key = outsideKey(need.on, need.of);
-      if (!outside.has(key)) {
-        const held = planning.holds(step.id)[HOLD_OF[need.of]];
-        outside.set(key, {
-          key,
-          name:
-            namedIn(planning.plans, plan.of, need.on)?.text ??
-            planning.names.get(need.on) ??
-            need.on,
-          of: need.of,
-          ready: !held.some((hold) => hold.on === need.on),
-        });
-      }
-      ties.push({ from: key, to: step.id, of: need.of });
-    }
+  }
   const held = planning.holds(plan.of);
   const whole = plan.needs.map(
     (need): Outside => ({
@@ -95,5 +97,5 @@ export function lanesOf(planning: Planning, plan: Plan): Lanes {
       ready: !held[HOLD_OF[need.of]].some((hold) => hold.on === need.on),
     }),
   );
-  return { levels: levels.filter(Boolean), outside: [...outside.values()], whole, ties };
+  return { rows: rows.filter(Boolean), whole, ties };
 }
