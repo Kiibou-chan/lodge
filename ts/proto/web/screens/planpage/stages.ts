@@ -24,7 +24,7 @@ const TASK_STATES: Readonly<Record<RunTask["state"], StageState>> = {
   todo: "todo",
 };
 const goWords = (task: RunTask) =>
-  task.by === "person" ? "Go from you" : task.by === "session" ? "Go from the session" : "";
+  task.by === "person" ? "Approved by you" : task.by === "session" ? "Approved by the session" : "";
 
 // A contract or a shape of the code that is written before its turn in the run says how far it
 // is, as its section does.

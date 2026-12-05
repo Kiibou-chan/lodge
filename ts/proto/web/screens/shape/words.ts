@@ -32,9 +32,9 @@ export const STATES: Readonly<Record<ThingState, string>> = {
 
 // How a name changed since the shape's go, where it changed after one.
 export const SINCE = {
-  new: "New since its go",
-  changed: "Changed since its go",
-  removed: "Taken out since its go",
+  new: "New since it was approved",
+  changed: "Changed since it was approved",
+  removed: "Taken out since it was approved",
 } as const;
 
 export const HOWS: Readonly<Record<EntryHow, string>> = {

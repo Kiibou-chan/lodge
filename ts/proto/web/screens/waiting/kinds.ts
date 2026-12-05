@@ -24,7 +24,7 @@ export const KINDS: Readonly<Record<WaitingKind, KindView>> = {
   proposal: { label: "Planning", icon: Route, tone: "start" },
   "decision to confirm": { label: "To confirm", icon: CheckCheck, tone: "confirm" },
   "held draft": { label: "Draft held back", icon: FileClock, tone: "held" },
-  go: { label: "Go", icon: CircleArrowRight, tone: "go" },
+  go: { label: "Approval", icon: CircleArrowRight, tone: "go" },
   flag: { label: "Flagged", icon: Flag, tone: "flag" },
   start: { label: "Ready to start", icon: CirclePlay, tone: "start" },
   started: { label: "Session started", icon: Radio, tone: "start" },

@@ -38,8 +38,8 @@ export function RunCard({ chat, of, onChanged }: Props) {
           <summary>
             <span>
               {run.waits.length === 0
-                ? "Asks for your go only where it must"
-                : `Asks for your go at: ${listed(run.waits.map((level) => lower(WAIT_LABELS[level])))}`}
+                ? "Asks for your approval only where it must"
+                : `Asks for your approval at: ${listed(run.waits.map((level) => lower(WAIT_LABELS[level])))}`}
             </span>
             <span class="run-change">Change where it waits</span>
           </summary>

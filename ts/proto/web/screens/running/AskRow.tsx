@@ -28,10 +28,10 @@ function placeOf(lane: Lane, ask: Ask) {
   };
 }
 
-// One thing that waits for the author, with the go she can give from here.
+// One thing that waits for the author, with the approval she can give from here.
 export function AskRow({ lane, ask, open, onChanged }: Props) {
   const action = useAction(
-    ask.kind === "look" ? "The step was not accepted" : "The go was not given",
+    ask.kind === "look" ? "The step was not accepted" : "The approval was not saved",
   );
   const place = placeOf(lane, ask);
   const go = (run: () => Promise<unknown>) =>
@@ -50,7 +50,7 @@ export function AskRow({ lane, ask, open, onChanged }: Props) {
               disabled={action.pending}
               onClick={() => go(() => answerProposal(lane.project, ask.id, true))}
             >
-              Give the go
+              Approve
             </Button>
           )}
           {ask.kind === "look" && (

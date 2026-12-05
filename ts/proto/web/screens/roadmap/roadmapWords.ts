@@ -10,7 +10,8 @@ export const partNouns = (roadmap: RoadmapInfo) =>
 
 // How far a rework is, and what that means for building the features.
 export const REWORK_STATES: Readonly<Record<RoadmapState, string>> = {
-  draft: "Its stages wait for your go. Building the features continues until you give it.",
+  draft:
+    "Its stages wait for your approval. Building the features continues until you approve them.",
   going:
     "In progress. Building the features is held until each stage is built or dropped; planning them continues.",
   done: "Finished: every stage is built. Building the features continues.",

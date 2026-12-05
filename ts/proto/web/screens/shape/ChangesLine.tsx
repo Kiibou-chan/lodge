@@ -14,7 +14,7 @@ export function ChangesLine() {
   return (
     <p class="shape-since">
       <span class="tag" data-tone="start">
-        Changed since its go
+        Changed since it was approved
       </span>{" "}
       {parts.join(", ")}.
     </p>

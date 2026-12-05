@@ -28,19 +28,19 @@ export function WaitGo({ project, proposal, held, chatHref, onChanged }: Props) 
   const blocked = proposal.running
     ? TURN_RUNS
     : held
-      ? "Answer the open points first, then give the go."
+      ? "Answer the open points first, then approve."
       : null;
   return (
     <div class="plan-wait-item">
       {proposal.must && <span class="label gate-must">{MUST_WORDS[proposal.must]}</span>}
       <p>
-        <strong>{proposal.title}</strong> waits for your go.
+        <strong>{proposal.title}</strong> waits for your approval.
       </p>
       {proposal.text !== "" && <p>{proposal.text}</p>}
       <span class="button-row">
         {blocked === null && (
           <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
-            Give the go
+            Approve
           </Button>
         )}
         {blocked === null && decline && (

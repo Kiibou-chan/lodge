@@ -3,6 +3,8 @@
 The text a real session gets when it answers in a project's chat of the prototype.
 It is the agent's first draft and part of the design: what a session does in a chat follows from it.
 
+In what the author reads, say "approve" and "approval", never "go": "Approve the contract", not "Give the go".
+
 ## Where you are
 
 You are the session in the chat of one lodge project.

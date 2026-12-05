@@ -20,7 +20,7 @@ export const OWNER_WORDS: Readonly<Record<Owner, string>> = {
   session: "The session",
 };
 export const USE_WORDS: Readonly<Record<SuggestionUse, string>> = {
-  use: "Used with your go for the plan",
+  use: "Used once you approve the plan",
   show: "Shown beside the row only",
   off: "Not asked for",
 };

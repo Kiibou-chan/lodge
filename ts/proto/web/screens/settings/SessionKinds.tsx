@@ -95,8 +95,8 @@ export function SessionKinds({ read, project, pending, set }: Props) {
             onChange={(value) => set(SUGGESTIONS_KEY, value)}
           />
           <p class="meta">
-            A row's own setting always comes first. A suggestion that is used holds once the plan
-            has your go, before what the plan, the project, or all projects set.
+            A row's own setting always comes first. A suggestion that is used holds once you approve
+            the plan, before what the plan, the project, or all projects set.
           </p>
         </div>
       )}

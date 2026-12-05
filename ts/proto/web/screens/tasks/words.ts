@@ -26,7 +26,7 @@ export function movesOnOf(step: Step): string {
   const on: MovesOn = step.movesOn;
   switch (on.kind) {
     case "go":
-      return `Your go, then ${after(step)}.`;
+      return `Your approval, then ${after(step)}.`;
     case "next":
       return `The start of the next step, then ${after(step)}.`;
     case "children-done":
