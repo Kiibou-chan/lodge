@@ -74,3 +74,30 @@ describe("the build thread of a plan", () => {
     expect([...passedSteps(log.events)]).toEqual([]);
   });
 });
+
+describe("what the author took back of a build", () => {
+  test("a hidden pass leaves the question with the coordinator", () => {
+    const { log, sort } = gardenPlan();
+    const pass = log.put({
+      kind: "call",
+      by: "session",
+      tool: "build-pass",
+      step: sort,
+      text: "x",
+    });
+    expect([...passedSteps(log.events)]).toEqual([sort]);
+    log.put({
+      kind: "call",
+      by: "person",
+      tool: "take-back",
+      what: { kind: "rewind", thread: "build:x", from: "x" },
+      plan: "build:x",
+      text: "",
+      also: [],
+      events: [pass.id],
+      keep: false,
+      branches: [],
+    } as never);
+    expect([...passedSteps(log.events)]).toEqual([]);
+  });
+});

@@ -57,10 +57,10 @@ export async function briefOf(deps: Deps, project: string, plans: readonly Plan[
           "This step was worked on before. What happened, in order:",
           ...own.map((run) =>
             run.kind === "back"
-              ? `- The author wrote: ${run.text}`
+              ? `- ${run.by === "session" ? "The coordinator" : "The author"} wrote: ${run.text}`
               : `- A builder ${run.kind === "built" ? "reported" : "asked"}: ${"text" in run ? run.text.slice(0, REPORT_LENGTH) : ""}`,
           ),
-          "Act on the author's last words first.",
+          "Act on the last words written to you first.",
         ]
       : []),
     ...(await deps.pages.brief(project)),

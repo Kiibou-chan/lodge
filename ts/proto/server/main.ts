@@ -158,7 +158,7 @@ const folders = folderDesk({
 const chats = chatDesk(
   {
     build: {
-      build: (project, step) => builds.build(project, step),
+      build: (project, step) => builds.coordinate(project, step),
       back: (project, step, text) => builds.back(project, step, text),
       accept: (project, step, why) => builds.accept(project, step, why),
       without: withoutMe,
@@ -310,6 +310,7 @@ const waits = waitDesk({
   events: chats.events,
   waiting: pages.waiting,
   permissions: buildPermissions,
+  without: withoutMe,
 });
 const timeline = timelineDesk({
   events: chats.events,

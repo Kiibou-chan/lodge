@@ -323,6 +323,7 @@ export function buildDesk(
           ...failed(errorText(error)),
           files: [],
           run: id,
+          unstarted: true,
         });
       throw error;
     } finally {
@@ -431,14 +432,24 @@ export function buildDesk(
     accept: async (project: string, id: string, why: string) => {
       await acceptStep(project, { step: id }, "session", why);
     },
-    // Builds one step that is ready: the coordinator starts it, and "Run again" does after a
-    // taking back.
+    // Builds one step that is ready: "Run again" after a taking back does.
     build: async (project: string, id: string) => {
       const step = stepOf(project, id, ["ready"]);
-      if (planningOf(deps.events(project)).paused.has(step.part))
-        throw new Error("The planning of this part is paused. Resume it before building.");
       const stopping = running.get(keyOf(project, step.part));
       if (stopping?.cancel.signal.aborted) await stopping.idle.promise;
+      await start(project, stepOf(project, id, ["ready"]));
+    },
+    // The coordinator starts a step that is ready: not where the part's planning is paused, and
+    // after the builder that ended last has released the part.
+    coordinate: async (project: string, id: string) => {
+      const step = stepOf(project, id, ["ready"]);
+      if (planningOf(deps.events(project)).paused.has(step.part))
+        throw new Error(
+          "The planning of this part is paused. Tell the author, who resumes it on the roadmap.",
+        );
+      const current = running.get(keyOf(project, step.part));
+      if (current && (current.finishing || current.cancel.signal.aborted))
+        await current.idle.promise;
       await start(project, stepOf(project, id, ["ready"]));
     },
     // A step that the list calls building while nothing runs was cut off, as by a restart.
@@ -475,7 +486,7 @@ export function buildDesk(
             );
             for (const part of parts)
               for (const now of halt(project, part))
-                deps.note(project, { ...person, tool: "build-stop", step: now.step });
+                deps.note(project, { ...person, tool: "build-stop", step: now.step, all: true });
             return Promise.resolve({});
           }
           const selected = body["step"];

@@ -3,10 +3,12 @@
 // what it cannot answer.
 import {
   type Building,
+  type BuildStep,
   buildingOf,
   buildOf,
   isBuildThread,
   passedSteps,
+  stoppedMerges,
 } from "../../shared/building.ts";
 import { planningOf } from "../../shared/plans.ts";
 import type { ChatLog } from "./log.ts";
@@ -34,13 +36,17 @@ export function buildOfChat(log: ChatLog): Building | null {
   return of === null ? null : buildingOf(planningOf(log.events), of, passedSteps(log.events));
 }
 
-// Why the step named in a call cannot be handled as `states` say; null where it can.
-function stepFor(building: Building, body: Body, states: readonly string[], asks: string) {
+// Why the step named in a call cannot be handled as `states` say; the step where it can.
+function stepFor(building: Building, body: Body, states: readonly string[], refusal: string) {
   const step = building.steps.find((each) => each.id === body["step"]);
-  if (!step) return { error: "this is not a step of this plan: read the steps with build-steps" };
-  if (!states.includes(step.state)) return { error: `${step.name} ${asks}` };
+  if (!step)
+    return { error: "This is not a step of this plan. Read the steps with `build-steps`." };
+  if (!states.includes(step.state)) return { error: refusal };
   return { step };
 }
+
+const WITHOUT_REFUSAL =
+  "This build runs without the author, so you cannot ask her. Take the way you would have assumed, and record it with `add` as your own decision.";
 
 // One call of the coordinator; undefined for any other tool.
 export function buildCall(
@@ -50,66 +56,92 @@ export function buildCall(
 ): Promise<unknown> | undefined {
   const tool = body["tool"];
   if (tool === "talk-ask" && isBuildThread(log.thread) && hands.without(log.project))
-    return Promise.resolve(
-      refused(
-        "this build runs without the author, so no card is raised for her: take the way you would assume, and record it with add as your own decision",
-      ),
-    );
+    return Promise.resolve(refused(WITHOUT_REFUSAL));
   if (typeof tool !== "string" || !tool.startsWith("build-")) return undefined;
   const building = buildOfChat(log);
   if (!building)
-    return Promise.resolve(refused("the plan of this build has no go on its rows yet"));
+    return Promise.resolve(
+      refused(
+        "The steps of this plan are not approved yet, so there is nothing to build. Tell the author.",
+      ),
+    );
   const { project } = log;
   const without = hands.without(project);
   const fail = (found: { error?: string }) =>
     found.error === undefined ? null : refused(found.error);
+  const named = (found: { step?: BuildStep }) => found.step?.name ?? "";
   switch (tool) {
     case "build-steps":
-      return Promise.resolve({ without, ...building });
+      return Promise.resolve({
+        without,
+        ...building,
+        merges: stoppedMerges(log.events, planningOf(log.events), building.of),
+      });
     case "build-step": {
+      const step = building.steps.find((each) => each.id === body["step"]);
       const found = stepFor(
         building,
         body,
         ["ready"],
-        "is not ready: see what it waits for in build-steps",
+        `${step?.name ?? "This step"} is not ready.${step?.waitsFor ? ` It waits for ${step.waitsFor}.` : " Read `build-steps` to see why."}`,
       );
       return found.step
         ? hands.build(project, found.step.id).then(() => ({ started: found.step.name }))
         : Promise.resolve(fail(found));
     }
     case "build-answer": {
-      const found = stepFor(building, body, ["asks"], "asks nothing now");
-      const text = textIn(body, "text");
+      const found = stepFor(
+        building,
+        body,
+        ["asks", "look", "built", "ready"],
+        "This step has no question and does not wait for a look. Start it with `build-step` once it is ready.",
+      );
       if (!found.step) return Promise.resolve(fail(found));
-      if (found.step.holder === "you")
+      const step = found.step;
+      if (step.state === "ready" && step.runs === 0)
         return Promise.resolve(
-          refused(`${found.step.name} was passed to the author: she answers it`),
+          refused(`${step.name} has not been built yet. Start it with \`build-step\`.`),
         );
-      if (text === "") return Promise.resolve(refused("write your answer in text"));
-      return hands.back(project, found.step.id, text).then(() => ({ answered: found.step.name }));
+      if (step.holder === "you")
+        return Promise.resolve(
+          refused(`${step.name} was passed to the author, so she answers it. Wait for her answer.`),
+        );
+      const text = textIn(body, "text");
+      if (text === "")
+        return Promise.resolve(refused("`build-answer` needs your answer in `text`."));
+      return hands.back(project, step.id, text).then(() => ({ answered: step.name }));
     }
     case "build-accept": {
-      const found = stepFor(building, body, ["look"], "waits for no look");
+      const found = stepFor(building, body, ["look"], "This step does not wait for a look.");
       if (!found.step) return Promise.resolve(fail(found));
       if (!without)
         return Promise.resolve(
           refused(
-            `the author looks at it herself: ${found.step.name} waits for her look, since this build does not run without her`,
+            `${named(found)} waits for the author's look, because this build does not run without her. Do not accept it; say in your reply that it waits for her.`,
           ),
         );
       const why = textIn(body, "why");
-      if (why === "") return Promise.resolve(refused("say why the step is right in why"));
+      if (why === "") return Promise.resolve(refused("`build-accept` needs the reason in `why`."));
       return hands.accept(project, found.step.id, why).then(() => ({ accepted: found.step.name }));
     }
     case "build-pass": {
-      const found = stepFor(building, body, ["asks"], "asks nothing now");
+      if (without) return Promise.resolve(refused(WITHOUT_REFUSAL));
+      const found = stepFor(
+        building,
+        body,
+        ["asks"],
+        "This step has no question from its builder now.",
+      );
       const text = textIn(body, "text");
       if (!found.step) return Promise.resolve(fail(found));
-      if (text === "") return Promise.resolve(refused("say in text why you cannot answer it"));
+      if (text === "")
+        return Promise.resolve(
+          refused("`build-pass` needs the reason you cannot answer in `text`."),
+        );
       log.put({ kind: "call", by: "session", tool: "build-pass", step: found.step.id, text });
       return Promise.resolve({ passed: found.step.name });
     }
     default:
-      return Promise.resolve(refused(`no tool ${tool}`));
+      return Promise.resolve(refused(`There is no tool called ${tool} in a build chat.`));
   }
 }

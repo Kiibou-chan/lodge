@@ -198,11 +198,14 @@ export type PlanCall =
       // The build, by its "build" event, and how many of its findings and choices wait for the author.
       readonly run?: string;
       readonly waits?: number;
+      // The builder never started: the caller was told of it, so nothing wakes for it.
+      readonly unstarted?: true;
     }
   // The author sent a step back with what to change, or answered what its builder asked.
   | { readonly tool: "build-back"; readonly step: string; readonly text: string }
-  // The author stopped the builder of a step.
-  | { readonly tool: "build-stop"; readonly step: string }
+  // The author stopped the builder of a step; `all` where one press of "Stop building" stopped every
+  // builder of a plan.
+  | { readonly tool: "build-stop"; readonly step: string; readonly all?: true }
   // The author looked at a step that waits for her look, and it is right.
   | { readonly tool: "step-ok"; readonly step: string; readonly why?: string }
   // lodge merged a part's branch into the folder's branch, or stopped where git could not.

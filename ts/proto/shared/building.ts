@@ -3,6 +3,7 @@
 import { latestBuild, waitsForLook } from "./latestBuild.ts";
 import { isCall, type Listed } from "./planCalls.ts";
 import { type Plan, type Planning, planOn, type Step, stepsOf } from "./plans.ts";
+import { visible } from "./takeback.ts";
 
 const PREFIX = "build:";
 // The thread of the build of the plan of a part or subpart, in the project's chat file. A planning
@@ -53,18 +54,46 @@ export interface Building {
 
 // Whether the author started the build of a plan: its build chat has something in it.
 export const buildStarted = (events: readonly Listed[], of: string) =>
-  events.some((event) => event.thread === buildThread(of));
+  visible(events).some((event) => event.thread === buildThread(of));
 
 // The steps whose latest builder question went to the author: the coordinator passed it on, and
 // no later build or answer has closed it.
 export function passedSteps(events: readonly Listed[]): ReadonlySet<string> {
   const passed = new Set<string>();
-  for (const event of events) {
+  for (const event of visible(events)) {
     if (isCall(event, "build-pass")) passed.add(event.step);
     else if (isCall(event, "built") || isCall(event, "build-back") || isCall(event, "build-stop"))
       passed.delete(event.step);
   }
   return passed;
+}
+
+// A part of the plan whose merge into the project's branch stopped, and has not been tried again
+// with success: git's words, or the agent's.
+export interface StoppedMerge {
+  readonly part: string;
+  readonly name: string;
+  readonly outcome: string;
+  readonly text: string;
+}
+
+// The merges of the plan's parts that stopped, as the latest merge of each part left them.
+export function stoppedMerges(
+  events: readonly Listed[],
+  planning: Planning,
+  of: string,
+): readonly StoppedMerge[] {
+  const parts = new Set(planOn(planning.plans, of)?.steps.map((step) => step.part));
+  const last = new Map<string, StoppedMerge>();
+  for (const event of visible(events))
+    if (isCall(event, "merge") && parts.has(event.part))
+      last.set(event.part, {
+        part: event.part,
+        name: planning.names.get(event.part) ?? event.part,
+        outcome: event.outcome,
+        text: event.text,
+      });
+  return [...last.values()].filter((each) => each.outcome !== "merged");
 }
 
 const waitsOn = (step: Step, steps: ReadonlyMap<string, Step>): string | null => {

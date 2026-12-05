@@ -17,7 +17,7 @@ function coordinator(without = false) {
   };
   const build = threadOf(log, buildThread(part));
   const call = (body: Record<string, unknown>) => buildCall(build, body, hands);
-  return { log, build, call, done, sort, label };
+  return { log, part, build, call, done, sort, label };
 }
 
 describe("the coordinator's calls", () => {
@@ -50,7 +50,7 @@ describe("the coordinator's calls", () => {
   test("build-answer answers a question the coordinator has, and not one it passed on", async () => {
     const { build, log, call, done, sort } = coordinator();
     expect(await call({ tool: "build-answer", step: sort, text: "Top tray." })).toMatchObject({
-      error: expect.stringContaining("asks nothing"),
+      error: expect.stringContaining("not been built yet"),
     });
     log.put({
       ...session,
@@ -84,13 +84,13 @@ describe("the coordinator's calls", () => {
     });
     expect(
       await asked.call({ tool: "build-accept", step: asked.sort, why: "Tests pass." }),
-    ).toMatchObject({ error: expect.stringContaining("looks at it herself") });
+    ).toMatchObject({ error: expect.stringContaining("waits for the author's look") });
     expect(asked.done).toEqual([]);
 
     const free = coordinator(true);
     expect(
       await free.call({ tool: "build-accept", step: free.sort, why: "Tests pass." }),
-    ).toMatchObject({ error: expect.stringContaining("waits for no look") });
+    ).toMatchObject({ error: expect.stringContaining("does not wait for a look") });
     free.log.put({
       ...session,
       tool: "built",
@@ -113,6 +113,67 @@ describe("the coordinator's calls", () => {
       free.build.events.some((event) => event.kind === "call" && event.tool === "talk-ask"),
     ).toBe(false);
     expect(coordinator(false).call({ tool: "talk-ask", key: "tray" })).toBeUndefined();
+  });
+
+  test("build-answer sends a step that waits for a look back, and one that failed", async () => {
+    const { log, call, done, sort } = coordinator();
+    expect(await call({ tool: "build-answer", step: sort, text: "Again." })).toMatchObject({
+      error: expect.stringContaining("not been built yet"),
+    });
+    log.put({
+      ...session,
+      tool: "built",
+      step: sort,
+      outcome: "built",
+      text: "Done.",
+      files: [],
+      waits: 1,
+    });
+    await call({ tool: "build-answer", step: sort, text: "Move the label." });
+    log.put({ ...session, tool: "build-back", step: sort, text: "Move the label." });
+    log.put({
+      ...session,
+      tool: "built",
+      step: sort,
+      outcome: "failed",
+      text: "Crashed.",
+      files: [],
+    });
+    await call({ tool: "build-answer", step: sort, text: "Try again." });
+    expect(done).toEqual([`back ${sort}: Move the label.`, `back ${sort}: Try again.`]);
+  });
+
+  test("build-pass is refused in a build that runs without her, with the words of talk-ask", async () => {
+    const free = coordinator(true);
+    free.log.put({
+      ...session,
+      tool: "built",
+      step: free.sort,
+      outcome: "asks",
+      text: "Which?",
+      files: [],
+    });
+    const refusal = await free.call({ tool: "build-pass", step: free.sort, text: "Hers." });
+    expect(refusal).toEqual(await free.call({ tool: "talk-ask", key: "tray" }));
+    expect(
+      free.build.events.some((event) => event.kind === "call" && event.tool === "build-pass"),
+    ).toBe(false);
+  });
+
+  test("build-steps lists the merge of a part that stopped", async () => {
+    const { log, part, call } = coordinator();
+    log.put({
+      ...session,
+      tool: "merge",
+      part,
+      branch: "lodge/seed-shelf",
+      outcome: "conflict",
+      text: "CONFLICT in shelf.txt",
+      files: ["shelf.txt"],
+    });
+    expect(await call({ tool: "build-steps" })).toMatchObject({
+      merges: [{ part, name: "Seed shelf", outcome: "conflict" }],
+    });
   });
 
   test("other tools are not its to answer", () => {

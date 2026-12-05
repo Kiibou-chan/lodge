@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildNote, withoutNote } from "../../server/chats/buildNotes.ts";
+import { buildNote } from "../../server/chats/buildNotes.ts";
 import { threadOf } from "../../server/chats/log.ts";
 import { buildThread } from "../../shared/building.ts";
 import { gardenPlan } from "../shared/garden.ts";
@@ -23,7 +23,7 @@ describe("what the coordinator is told at the start of a turn", () => {
     const note = buildNote(build);
     expect(note).toContain("Since your last turn:");
     expect(note).toContain("Sort seeds: the builder asks: Which tray?");
-    expect(note).toContain(`${sort}: Sort seeds, asks, held by you`);
+    expect(note).toContain(`${sort}: Sort seeds, asks, you have its question`);
     expect(note).toContain(`${label}: Label seeds, waits, for Sort seeds`);
   });
 
@@ -34,9 +34,17 @@ describe("what the coordinator is told at the start of a turn", () => {
     expect(note).toContain(`${sort}: Sort seeds, ready`);
   });
 
-  test("it says whether the build runs without the author", () => {
-    expect(withoutNote(true)).toContain("without the author");
-    expect(withoutNote(true)).toContain("record");
-    expect(withoutNote(false)).toContain("does not run without");
+  test("a merge that stopped is told with the steps", () => {
+    const { log, part } = gardenPlan();
+    log.put({
+      ...session,
+      tool: "merge",
+      part,
+      branch: "b",
+      outcome: "conflict",
+      text: "CONFLICT",
+      files: [],
+    });
+    expect(buildNote(threadOf(log, buildThread(part)))).toContain("Seed shelf: conflict: CONFLICT");
   });
 });

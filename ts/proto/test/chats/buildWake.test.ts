@@ -114,8 +114,48 @@ describe("the coordinator wakes on what builders do", () => {
     await f.settle();
     f.ends[0]?.resolve(null);
     await f.settle();
-    f.chats.note(f.project, { ...person, tool: "step-ok", step: f.sort });
+    f.chats.note(f.project, { ...person, tool: "build-back", step: f.sort, text: "Again." });
     f.chats.note(f.project, { ...session, tool: "build", step: f.sort });
+    await f.settle();
+    expect(f.started.length).toBe(1);
+  });
+
+  test("her look starts a turn, so the build goes on after it", async () => {
+    const f = coordinatorDesk();
+    await f.chats.answer("chat-build-start", { project: f.project, of: f.part });
+    await f.settle();
+    f.ends[0]?.resolve(null);
+    await f.settle();
+    f.chats.note(f.project, { ...person, tool: "step-ok", step: f.sort });
+    await f.settle();
+    expect(f.started.length).toBe(2);
+  });
+
+  test("Stop building stops the turn and the builders, and starts no new turn", async () => {
+    const f = coordinatorDesk();
+    await f.chats.answer("chat-build-start", { project: f.project, of: f.part });
+    await f.settle();
+    await f.chats.answer("chat-stop", { project: f.project, thread: buildThread(f.part) });
+    f.chats.note(f.project, { ...person, tool: "build-stop", step: f.sort, all: true });
+    await f.settle();
+    expect(f.started.length).toBe(1);
+  });
+
+  test("a start that failed is not told to the coordinator that has just been refused", async () => {
+    const f = coordinatorDesk();
+    await f.chats.answer("chat-build-start", { project: f.project, of: f.part });
+    await f.settle();
+    f.ends[0]?.resolve(null);
+    await f.settle();
+    f.chats.note(f.project, {
+      ...session,
+      tool: "built",
+      step: f.sort,
+      outcome: "failed",
+      text: "No folder.",
+      files: [],
+      unstarted: true,
+    });
     await f.settle();
     expect(f.started.length).toBe(1);
   });
