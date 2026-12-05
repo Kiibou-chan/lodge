@@ -12,12 +12,12 @@ interface Props {
   readonly style: CodeStyle;
   readonly steps: ReadonlyMap<
     string,
-    { readonly number: number; readonly lines: readonly number[] }
+    { readonly id: string; readonly number: number; readonly lines: readonly number[] }
   >;
   readonly go: (key: string) => void;
 }
 
-// One file as code: its names in the order the plan lists them, as stubs under their doc comments.
+// One file as code: its names in the order the plan lists them, as documentation with their declarations.
 export function CodeFile({ path, style, steps, go }: Props) {
   const { plan, graph, step, changes, checked } = useShape();
   const file = plan.shape.files.find((each) => each.path === path);

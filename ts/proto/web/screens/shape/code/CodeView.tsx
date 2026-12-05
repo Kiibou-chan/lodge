@@ -12,7 +12,8 @@ import { fileTree } from "./tree.ts";
 import { useCodeStyle } from "./useCodeStyle.ts";
 
 // The shape as code, in an editor's layout: the files as a tree at the left, the files opened as
-// tabs, and the shown file's names as stubs in the project's language, each under a doc comment.
+// tabs, and the shown file's names as documentation: a description, tags, and a declaration in the
+// project's language.
 export function CodeView() {
   const { project, plan, graph, step, setStep, setPick, pick, rowId, changes } = useShape();
   const style = useCodeStyle(project);
@@ -35,7 +36,7 @@ export function CodeView() {
           .filter((each) => !each.sub)
           .map((each, at) => [
             each.id,
-            { number: at + 1, lines: each.lines.map((line) => line.line) },
+            { id: each.id, number: at + 1, lines: each.lines.map((line) => line.line) },
           ]),
       ),
     [plan.steps],

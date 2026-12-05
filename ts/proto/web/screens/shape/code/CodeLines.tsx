@@ -1,4 +1,5 @@
 import type { CodeLine, Piece } from "../../../../shared/shapeCode.ts";
+import { pieceKind } from "../../../../shared/shapeDoc.ts";
 import { useShape } from "../context.ts";
 
 interface Props {
@@ -11,6 +12,13 @@ function Linked({ piece, go }: { readonly piece: Piece; readonly go: Props["go"]
   const { graph } = useShape();
   if (typeof piece === "string") return <>{piece}</>;
   const found = graph.resolve(piece.link);
+  const kind = pieceKind(found);
+  if (kind === "nothing")
+    return (
+      <span class="code-type" data-nothing title="Names nothing in this shape">
+        {piece.text}
+      </span>
+    );
   if (!("target" in found) || found.target.side === "outside") return <>{piece.text}</>;
   const target = found.target;
   if (target.side === "other")
@@ -35,15 +43,31 @@ function Linked({ piece, go }: { readonly piece: Piece; readonly go: Props["go"]
   );
 }
 
-// Lines of code or of comment, with each type name that the shape defines as a link to where.
+// Pieces of a line, with each type name that the shape defines as a link to where, and each that
+// names nothing marked.
+export function Pieces({
+  pieces,
+  go,
+}: {
+  readonly pieces: readonly Piece[];
+  readonly go: Props["go"];
+}) {
+  return (
+    <>
+      {pieces.map((piece, index) => (
+        <Linked key={index} piece={piece} go={go} />
+      ))}
+    </>
+  );
+}
+
+// Lines of code or of comment.
 export function CodeLines({ lines, go }: Props) {
   return (
     <>
       {lines.map((line, at) => (
         <span key={at} class="code-line" data-comment={line.comment || undefined}>
-          {line.pieces.map((piece, index) => (
-            <Linked key={index} piece={piece} go={go} />
-          ))}
+          <Pieces pieces={line.pieces} go={go} />
           {"\n"}
         </span>
       ))}
