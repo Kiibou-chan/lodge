@@ -23,14 +23,16 @@ function stepBars(step: Step, looks: boolean, status: string | undefined): Bar[]
     const later = step.runs.slice(index + 1);
     if (run.kind === "started") {
       const end = later.find((each) => ENDS.has(each.kind));
-      bars.push({
-        kind: "work",
+      const bar = {
+        kind: "work" as const,
         from: run.at,
         to: end?.at ?? null,
         text: end ? step.name : (status ?? `Building ${quoted(step.name)}`),
         calls: callsOf(step, run, end),
         step: step.id,
-      });
+        run: run.id,
+      };
+      bars.push(bar);
     }
     const asks = run.kind === "asks" || run.kind === "failed";
     const look = run.kind === "built" && (step.look || looks);

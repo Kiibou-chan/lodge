@@ -1,0 +1,99 @@
+import { describe, expect, test } from "bun:test";
+import { talkCall } from "../../server/talk/calls.ts";
+import { talksSoFar } from "../../server/talk/notes.ts";
+import { garden, propose, writeContract } from "./fixtures.ts";
+
+describe("talk calls", () => {
+  test("refuses a shape exchange while the contract is current", () => {
+    const { bed } = garden();
+    expect(() =>
+      talkCall(bed, {
+        tool: "talk-say",
+        of: bed.thread,
+        task: "shape",
+        text: "Where do labels go?",
+      }),
+    ).toThrow("current");
+  });
+  test("settles an existing question while the current proposal waits", () => {
+    const { bed } = garden();
+    const place = { of: bed.thread, task: "contract" };
+    talkCall(bed, {
+      ...place,
+      tool: "talk-ask",
+      key: "colour",
+      area: "Labels",
+      text: "Which colour?",
+      would: "Use blue.",
+    });
+    writeContract(bed);
+    propose(bed, "contract");
+    expect(() =>
+      talkCall(bed, { ...place, tool: "talk-say", text: "Where do labels go?" }),
+    ).toThrow("current");
+    expect(
+      talkCall(bed, {
+        ...place,
+        tool: "talk-settle",
+        key: "blue",
+        answers: "colour",
+        area: "Labels",
+        thing: "Label colour",
+        text: "Use blue.",
+        source: "The author's answer",
+      }),
+    ).toHaveProperty("id");
+  });
+  test("refuses completion while an exchange is unanswered", () => {
+    const { bed } = garden();
+    const place = { of: bed.thread, task: "contract" };
+    talkCall(bed, {
+      ...place,
+      tool: "talk-say",
+      text: "Where do labels go?",
+      toAsk: ["Label colour"],
+    });
+    expect(() => talkCall(bed, { ...place, tool: "talk-done", left: [""] })).toThrow("answer");
+  });
+  test("refuses empty dispositions even after the exchange is answered", () => {
+    const { bed } = garden();
+    const place = { of: bed.thread, task: "contract" };
+    talkCall(bed, {
+      ...place,
+      tool: "talk-say",
+      text: "Where do labels go?",
+      toAsk: ["Label colour"],
+    });
+    bed.put({ kind: "message", by: "person", text: "On the front" });
+    expect(() => talkCall(bed, { ...place, tool: "talk-done", left: [""] })).toThrow(
+      "Label colour",
+    );
+  });
+  test("completed talk notes retain what happened to each listed matter", () => {
+    const { bed } = garden();
+    const place = { of: bed.thread, task: "contract" };
+    talkCall(bed, {
+      ...place,
+      tool: "talk-say",
+      text: "Where do labels go?",
+      toAsk: ["Label colour"],
+    });
+    bed.put({ kind: "message", by: "person", text: "On the front, in blue" });
+    talkCall(bed, {
+      ...place,
+      tool: "talk-settle",
+      key: "colour",
+      area: "Labels",
+      thing: "Label colour",
+      text: "The labels are blue.",
+      source: "The author's answer",
+    });
+    expect(() =>
+      talkCall(bed, { ...place, tool: "talk-done", left: ["Label colour: settled missing"] }),
+    ).toThrow("Label colour");
+    talkCall(bed, { ...place, tool: "talk-done", left: ["Label colour: settled colour"] });
+    expect(talksSoFar(bed.events, bed.thread ?? "", "contract").join("\n")).toContain(
+      "Label colour: settled colour",
+    );
+  });
+});

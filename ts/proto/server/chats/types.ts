@@ -148,6 +148,7 @@ type Call =
   // The session asks for her yes to an operation with an effect.
   | {
       readonly tool: "propose";
+      readonly revision?: string;
       readonly operation: Proposable;
       readonly title: string;
       readonly text: string;

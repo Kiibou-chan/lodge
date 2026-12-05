@@ -3,7 +3,8 @@
 // sits in her seat.
 import { planningOf, planOn } from "../../shared/plans.ts";
 import { questionsOf } from "../../shared/questions.ts";
-import { talkOf } from "../../shared/talk.ts";
+import { runOf } from "../../shared/run.ts";
+import { type Talk, talkOf } from "../../shared/talk.ts";
 import {
   type LaterTask,
   TALK_NAMES,
@@ -14,6 +15,7 @@ import {
 import type { ChatLog } from "../chats/log.ts";
 import { planOf } from "../chats/planning.ts";
 import type { Fresh } from "../chats/types.ts";
+import { talkNow } from "./current.ts";
 
 type Body = Readonly<Record<string, unknown>>;
 const session = { kind: "call", by: "session" } as const;
@@ -63,14 +65,54 @@ function areasIn(body: Body): readonly TalkArea[] {
   });
 }
 
+function talkIn(log: ChatLog, body: Body) {
+  const of = planOf(log, body["of"]).of;
+  const task = taskIn(body);
+  const talk = talkOf(log.events, of, task);
+  if (of !== log.thread) throw new Error("this talk belongs to another planning chat");
+  if (task === talkNow(log)) return talk;
+  const run = runOf(planningOf(log.events), of);
+  const earlier = run?.tasks.some((each) => each.level === task && each.state === "done");
+  const answering = body["tool"] === "talk-settle" && optional(body, "answers") !== undefined;
+  if (!run?.paused && run?.next?.level === task && run.next.state === "waits" && answering)
+    return talk;
+  // An earlier talk can still receive an answer to a question or withdraw a settled thing or question.
+  if (!run?.paused && earlier && (body["tool"] === "talk-withdraw" || answering)) return talk;
+  throw new Error("this call requires the current task's talk");
+}
+
+function dispositions(talk: Talk, body: Body) {
+  if (talk.open !== null) throw new Error("the last exchange still needs an answer");
+  const left = textsIn(body, "left").map((entry) => entry.trim());
+  const missing = talk.toAsk.find((matter, index) => {
+    const prefix = `${matter.trim()}: `;
+    const entry = left[index];
+    if (!entry?.startsWith(prefix)) return true;
+    const disposition = entry.slice(prefix.length);
+    return !(
+      talk.settled.some(({ key }) => disposition === `settled ${key}`) ||
+      talk.asked.some(({ key }) => disposition === `asked ${key}`) ||
+      /^set aside for\s+\S/u.test(disposition) ||
+      /^dropped because\s+\S/u.test(disposition)
+    );
+  });
+  if (missing !== undefined || left.length !== talk.toAsk.length)
+    throw new Error(
+      `give one entry in "left" for each matter, in order, as "matter: settled key", "matter: asked key", "matter: set aside for a later task", or "matter: dropped because of a reason". Matters: ${talk.toAsk.join(", ") || "none"}`,
+    );
+  return left;
+}
+
+export function checkTalkDone(log: ChatLog, body: Body) {
+  dispositions(talkIn(log, body), body);
+}
+
 // The calls of a session in a plan's talk. Answers undefined for any other tool.
 export function talkCall(log: ChatLog, body: Body): unknown {
   const tool = body["tool"];
   if (typeof tool !== "string" || !tool.startsWith("talk-")) return undefined;
-  const of = planOf(log, body["of"]).of;
-  const task = taskIn(body);
-  const own = { ...session, of, task } as const;
-  const talk = talkOf(log.events, of, task);
+  const talk = talkIn(log, body);
+  const own = { ...session, of: talk.of, task: talk.task } as const;
   switch (tool) {
     case "talk-areas":
       return { id: log.put({ ...own, tool, areas: areasIn(body) }).id };
@@ -132,11 +174,7 @@ export function talkCall(log: ChatLog, body: Body): unknown {
         }).id,
       };
     case "talk-done": {
-      const left = textsIn(body, "left");
-      if (left.length < talk.toAsk.length)
-        throw new Error(
-          `your list still holds ${talk.toAsk.length} matters: ${talk.toAsk.join("; ")}. Ask them with talk-say, or say in "left" what became of each: settled with its key, asked of the author, set aside, or dropped with why`,
-        );
+      const left = dispositions(talk, body);
       return { id: log.put({ ...own, tool, ...(left.length > 0 ? { left } : {}) }).id };
     }
     default:

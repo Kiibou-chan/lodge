@@ -10,6 +10,7 @@ export interface Preview {
   readonly also: readonly string[];
   readonly branches: readonly string[];
   readonly refused: string | null;
+  readonly token: string;
 }
 // A taking back that was kept, and can be brought back or discarded.
 export interface EarlierRun {
@@ -38,8 +39,13 @@ interface Rewound {
 export const previewTakeBack = (project: string, what: TakeBackTarget) =>
   call<Preview>("takeback-preview", { project, what });
 // Takes a thing back, kept as an earlier run or discarded, and with `again` starts it anew.
-export const takeBack = (project: string, what: TakeBackTarget, keep: boolean, again: boolean) =>
-  call("takeback", { project, what, keep, again });
+export const takeBack = (
+  project: string,
+  what: TakeBackTarget,
+  keep: boolean,
+  again: boolean,
+  token?: string,
+) => call("takeback", { project, what, keep, again, token });
 export const readEarlierRuns = (project: string) =>
   call<readonly EarlierRun[]>("takeback-runs", { project });
 export const bringBack = (project: string, run: string) => call("takeback-bring", { project, run });

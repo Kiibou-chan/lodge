@@ -1,0 +1,100 @@
+import { describe, expect, test } from "bun:test";
+import type { Chat, ChatEvent } from "../../web/api/chat.ts";
+import { viewOf } from "../../web/screens/chat/view.ts";
+
+const at = "2026-01-01T10:00:00Z";
+const chat = (events: readonly ChatEvent[]): Chat => ({
+  project: "seed-shelf",
+  agent: "Garden planner",
+  state: "idle",
+  status: "Ready",
+  events,
+  threads: {},
+  seen: [],
+  rewindable: [],
+});
+const point = {
+  kind: "call",
+  by: "session",
+  tool: "open-point",
+  at,
+  id: "shelf-material",
+  text: "What should the seed shelf be made of?",
+  choices: ["Pine", "Cedar"],
+} as const satisfies ChatEvent;
+const answer = {
+  kind: "call",
+  by: "person",
+  tool: "respond",
+  at,
+  id: "mira-answer",
+  answers: [{ point: point.id, text: "Pine\nUse the offcuts." }],
+} as const satisfies ChatEvent;
+
+describe("viewOf", () => {
+  test("shows the choice and the author's words when she answers a point", () => {
+    const view = viewOf(chat([point, answer]));
+    expect(view.points).toMatchObject([
+      { id: point.id, state: "answered", answer: "Pine\nUse the offcuts." },
+    ]);
+    expect(view.items.find((item) => item.id === answer.id)).toMatchObject({
+      kind: "answers",
+      answers: [{ question: point.text, picks: ["Pine"], own: "Use the offcuts." }],
+    });
+  });
+
+  test("keeps explicitly addressed messages and open points in their own chat", () => {
+    const projectMessage = {
+      kind: "message",
+      by: "person",
+      at,
+      id: "garden",
+      text: "Plan the garden storage.",
+    } as const;
+    const planMessage = {
+      ...projectMessage,
+      id: "shelf",
+      thread: "shelf-plan",
+      text: "Start with the seed shelf.",
+    };
+    const source = chat([projectMessage, planMessage, { ...point, thread: "shelf-plan" }]);
+    const project = viewOf(source);
+    const plan = viewOf(source, "shelf-plan");
+    expect(project.items.filter((item) => item.kind === "message").map((item) => item.id)).toEqual([
+      projectMessage.id,
+    ]);
+    expect(plan.items.filter((item) => item.kind === "message").map((item) => item.id)).toEqual([
+      planMessage.id,
+    ]);
+    expect(project.points).toEqual([]);
+    expect(plan.points).toMatchObject([{ id: point.id, state: "open" }]);
+    expect(project.askedIn.get("shelf-plan")).toBe(1);
+  });
+
+  test("clears the name suggestion when the author keeps the project name", () => {
+    const suggestion = {
+      kind: "call",
+      by: "session",
+      at,
+      id: "shelf-name",
+      tool: "name-suggest",
+      name: "Garden storage",
+    } as const;
+    expect(viewOf(chat([suggestion])).suggested).toMatchObject({ name: suggestion.name });
+    expect(
+      viewOf(
+        chat([
+          suggestion,
+          {
+            kind: "call",
+            by: "person",
+            at,
+            id: "keep-name",
+            tool: "name-dismiss",
+            of: suggestion.id,
+          },
+        ]),
+      ).suggested,
+    ).toBeNull();
+  });
+});

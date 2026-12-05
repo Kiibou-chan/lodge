@@ -1,6 +1,4 @@
-import { mkdir } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { snapshot } from "../snapshot.ts";
 
 // One section of an area of the specification: a heading and the entries read under it.
 export interface Section {
@@ -16,17 +14,9 @@ export interface Sectioned {
 // keeps them between runs.
 export type KeptSections = Readonly<Record<string, Readonly<Record<string, Sectioned>>>>;
 
-// Outside the repository, beside the person's chats.
-const FOLDER = join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "lodge-prototype");
-const FILE = join(FOLDER, "sections.json");
+const stored = snapshot<KeptSections>("sections.json", {});
 
 export const sectionKeep = {
-  async all(): Promise<KeptSections> {
-    const file = Bun.file(FILE);
-    return (await file.exists()) ? ((await file.json()) as KeptSections) : {};
-  },
-  async save(sections: KeptSections) {
-    await mkdir(FOLDER, { recursive: true });
-    await Bun.write(FILE, JSON.stringify(sections, null, 1));
-  },
+  all: stored.read,
+  save: stored.save,
 };

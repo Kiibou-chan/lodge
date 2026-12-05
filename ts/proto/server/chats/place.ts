@@ -53,6 +53,8 @@ export function wrongChat(log: ChatLog, body: Body): string | null {
     return "this chat plans one part: the parts of the project and its roadmap are changed in the project's chat, so pass what should change there on with pass-on";
   const row = stepsOf(plans).get(String(body["of"] ?? body["value"] ?? ""));
   const of = tool === "propose" ? body["value"] : body["of"];
+  if (tool === "contract" && row?.under === log.thread && row.sub && planOn(plans, row.id))
+    return "this subpart has its own planning chat, where its contract is changed";
   const mine = of === log.thread || (tool === "contract" && row?.under === log.thread && row.sub);
   if ((PLAN_ONLY.includes(tool) || tool === "contract" || gated) && of !== undefined && !mine)
     return `this chat plans “${own?.name ?? log.thread}” (${log.thread}) alone: give "${tool === "propose" ? "value" : "of"}": "${log.thread}"${tool === "contract" ? ", or the ID of a subpart that this plan names" : ""}`;

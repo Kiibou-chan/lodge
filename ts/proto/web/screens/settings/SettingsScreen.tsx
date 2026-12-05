@@ -5,6 +5,7 @@ import { labelOf } from "../../state/marks.ts";
 import { useScope } from "../../state/scope.ts";
 import { CodeRulesScreen } from "../codeRules/CodeRulesScreen.tsx";
 import { RulesScreen } from "../rules/RulesScreen.tsx";
+import { BuildSettings } from "./BuildSettings.tsx";
 import { FolderEditor } from "./FolderEditor.tsx";
 import { MarkEditor } from "./MarkEditor.tsx";
 import { NameEditor } from "./NameEditor.tsx";
@@ -75,6 +76,7 @@ function ProjectSettings() {
           <FolderEditor project={null} />
         </>
       )}
+      <BuildSettings key={scope ?? ""} project={scope} />
       <p class="meta">Passkeys, agent tokens, and machines are not in this prototype.</p>
     </div>
   );

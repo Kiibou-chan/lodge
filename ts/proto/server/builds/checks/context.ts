@@ -6,6 +6,7 @@ import type { CodeRule } from "../../../shared/codeRules.ts";
 export type CheckpointEntry = Extract<BuildEntry, { kind: "checkpoint" }>;
 export interface Context {
   readonly project: string;
+  readonly signal?: AbortSignal;
   readonly folder: string;
   readonly point: CheckpointEntry;
   // The build's entries up to and with the checkpoint.
@@ -19,6 +20,8 @@ export interface Context {
   // The test files that builds of earlier steps named at their checkpoints.
   readonly earlierTests: readonly string[];
   readonly testCommand: string | null;
+  // The step and run that the checkpoint is of, where a request for approval is shown.
+  readonly build?: { readonly step: string; readonly run: string };
   readonly row: { readonly name: string; readonly text: string; readonly shows: string };
   readonly contract: readonly string[];
   // The rows of the same plan after this one.

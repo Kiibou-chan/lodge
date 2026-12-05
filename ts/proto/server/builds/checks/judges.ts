@@ -1,9 +1,9 @@
 // The checks a model answers: the tests judged once written, and at the end of the step what was
 // built against what was agreed, against earlier work, and against the rules for code and the
 // author's say in choices. Each is one question to a model with no tools.
-import { join } from "node:path";
 import type { BuildEntry, Found, JudgedCheck } from "../../../shared/build.ts";
 import { findingsIn, JSON_ONLY, sentence } from "../../chats/asking.ts";
+import { readWorktreeFile } from "../files.ts";
 import type { JudgeAsk } from "./ask.ts";
 import { type Context, testsOf, writtenIn } from "./context.ts";
 import type { Checked } from "./plain.ts";
@@ -21,11 +21,8 @@ const list = (lines: readonly string[]) =>
 async function filesIn(folder: string, paths: readonly string[]) {
   const texts = await Promise.all(
     paths.map(async (path) => {
-      const file = Bun.file(join(folder, path));
-      if (!(await file.exists())) return null;
-      const text = await file.text();
-      const cut = text.length > FILE_LENGTH ? `${text.slice(0, FILE_LENGTH)}\n…` : text;
-      return `=== ${path}\n${cut}`;
+      const file = await readWorktreeFile(folder, path, FILE_LENGTH);
+      return file === null ? null : `=== ${path}\n${file.text}${file.truncated ? "\n…" : ""}`;
     }),
   );
   return texts.filter((each) => each !== null).join("\n\n") || "(no files)";

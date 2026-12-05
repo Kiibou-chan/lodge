@@ -11,6 +11,7 @@ import type {
 } from "../../shared/build.ts";
 import { type CheckpointEntry, checkpointsIn, testerOf, writtenIn } from "./checks/context.ts";
 import { clashesIn } from "./clashes.ts";
+import { isOutside } from "./files.ts";
 
 type CheckEntry = Extract<BuildEntry, { kind: "check" }>;
 type ChoiceEntry = Extract<BuildEntry, { kind: "choice" }>;
@@ -136,13 +137,15 @@ function changesOf(seen: Seen): readonly Change[] {
   return writtenIn(seen.entries).map((path) => ({
     path,
     lines: seen.lines.get(path) ?? null,
-    against: seen.shape.includes(path)
-      ? "shape"
-      : own.has(path)
-        ? "own"
-        : isTest(path)
-          ? "test"
-          : "outside",
+    against: isOutside(path)
+      ? "outside"
+      : seen.shape.includes(path)
+        ? "shape"
+        : own.has(path)
+          ? "own"
+          : isTest(path)
+            ? "test"
+            : "outside",
   }));
 }
 

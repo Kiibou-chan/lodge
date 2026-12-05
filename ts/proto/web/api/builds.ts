@@ -32,12 +32,13 @@ export const readBuilding = (project: string) => call<Building>("build-read", { 
 export const startBuilding = (project: string, step: string | null) =>
   call("build-start", { project, step });
 // Stops the builder of a step's part, or without a step every builder.
-export const stopBuilding = (project: string, step: string | null) =>
-  call("build-stop", { project, step });
+export const stopBuilding = (project: string, step: string | null, run?: string) =>
+  call("build-stop", { project, step, run });
 // Tries again the merge of a part that stopped.
 export const mergeAgain = (project: string, part: string) => call("build-merge", { project, part });
 // Sends a step back to a builder with what to change, or answers what its builder asked.
-export const sendBack = (project: string, step: string, text: string) =>
-  call("build-back", { project, step, text });
+export const sendBack = (project: string, step: string, text: string, run?: string) =>
+  call("build-back", { project, step, text, run });
 // Says that a step that waits for the person's look is right.
-export const acceptStep = (project: string, step: string) => call("build-ok", { project, step });
+export const acceptStep = (project: string, step: string, run?: string) =>
+  call("build-ok", { project, step, run });

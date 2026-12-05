@@ -47,6 +47,7 @@ export function talksSoFar(
       ? [
           `The talk before the ${TALK_NAMES[task]}${talk.done ? "" : ", which is not done"}:`,
           ...talkStands(talk),
+          ...talk.left.map((entry) => `  - ${entry}`),
         ]
       : [];
   });

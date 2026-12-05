@@ -28,11 +28,12 @@ import type { ChatKeep } from "./keep.ts";
 import { type ChatLog, chatLog, threadKey, threadOf } from "./log.ts";
 import { needKindAct } from "./needKind.ts";
 import { offerAct } from "./offers.ts";
+import { partsRead } from "./partsRead.ts";
 import { passCall } from "./passing.ts";
 import type { PlanJudge } from "./planJudge.ts";
 import { acceptPlan } from "./planning.ts";
 import { chatOf } from "./points.ts";
-import { named } from "./progress.ts";
+import { proposalQueue } from "./proposalQueue.ts";
 import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
 import { partAgain } from "./rounds.ts";
@@ -218,13 +219,19 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     };
   };
 
+  const markFor = async (log: ChatLog) => ({
+    approvalTasks: log.taskLinks(),
+    project: log.project,
+    label: deps.label(log.project) ?? null,
+    rows: await deps.rows.take(log.project),
+  });
+
   // Puts what the person wrote, with the project's rows as they were before it, and starts the
   // turn that answers it.
   const hears = async (log: ChatLog, event: Parameters<ChatLog["put"]>[0], text: string) => {
-    const rows = deps.seeders.has(log.project) ? await deps.rows.take(log.project) : null;
+    const mark = deps.seeders.has(log.project) ? await markFor(log) : null;
     const put = log.put(event);
-    if (rows)
-      log.marks.set(put.id, { rows, project: log.project, label: deps.label(log.project) ?? null });
+    if (mark) log.marks.set(put.id, mark);
     turns.start(log, text);
     return {};
   };
@@ -274,10 +281,11 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   };
   // The name a label makes for a project, which no other project has; empty where it makes none.
   // A project that already has the label's name keeps it.
-  const freeName = (label: string, own: string) => {
-    const base = slug(label);
+  const freeName = (base: string, own?: string, reclaim = false) => {
+    const taken = (name: string) =>
+      deps.seeders.has(name) || (moved.has(name) && !(reclaim && moved.get(name) === own));
     let name = base;
-    for (let n = 2; name !== own && deps.seeders.has(name); n += 1) name = `${base}-${n}`;
+    for (let n = 2; name !== own && taken(name); n += 1) name = `${base}-${n}`;
     return name;
   };
   // Gives a project another name, with everything it holds. The server has no rename, since a
@@ -286,11 +294,26 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const move = async (log: ChatLog, name: string) => {
     const old = log.project;
     if (!deps.seeders.has(old) || name === "" || name === old || deps.seeders.has(name)) return old;
-    const rows = await deps.rows.take(old);
-    deps.seeders.set(name, await deps.create(name));
-    // The old rows go first: an event's number may be held by one row only.
-    await deps.rows.put(old, {});
-    await deps.rows.put(name, rows);
+    await writing.get(old);
+    const destination = await deps.rows.take(name);
+    const seeder = await deps.create(name);
+    try {
+      await deps.rows.move(old, name);
+    } catch (error) {
+      // A new destination has seed rows until the move replaces them.
+      if (Object.values(destination).every((rows) => rows.length === 0)) {
+        try {
+          await deps.rows.put(name, {});
+        } catch (cleanup) {
+          throw new AggregateError(
+            [error, cleanup],
+            "The move failed and its destination could not be cleared.",
+          );
+        }
+      }
+      throw error;
+    }
+    deps.seeders.set(name, seeder);
     deps.seeders.delete(old);
     logs.set(name, chatLog(name, log.kept()));
     logs.delete(old);
@@ -300,6 +323,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     await deps.moved?.(old, name);
     if (made.delete(old)) {
       made.add(name);
+      await writing.get(old);
       unsaved.delete(old);
       await deps.keep.drop(old);
       await touched(name);
@@ -311,7 +335,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     // A plan's go is carried out where it is answered, since it makes a task for each step.
     if (proposal.operation === "plan") return null;
     if (proposal.operation === "project-rename") {
-      const name = await move(log, freeName(proposal.value, log.project)).catch(() => log.project);
+      const name = await move(log, freeName(slug(proposal.value), log.project));
       deps.rename(name, proposal.value);
       return null;
     }
@@ -331,7 +355,28 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     });
     return task["id"] as string;
   };
-  const answer = async (
+  const queue = proposalQueue();
+  const answering = new Set<string>();
+  const exclusive = <T>(log: ChatLog, change: (current: ChatLog) => Promise<T>) =>
+    queue.run(log.project, async () => {
+      const current = logOf(log.project);
+      answering.add(current.project);
+      try {
+        return await change(current);
+      } finally {
+        answering.delete(current.project);
+      }
+    });
+  const answer = (log: ChatLog, id: string, accept: boolean, by: "person" | "session" = "person") =>
+    exclusive(log, (current) => answerProposal(current, id, accept, by));
+  const checkRevision = (log: ChatLog, proposal: Proposal) => {
+    if (
+      ["contract", "plan", "shape"].includes(proposal.operation) &&
+      !planningOf(log.events).currentProposal(proposal.id)
+    )
+      throw new Error("The proposal has changed. Ask the planning session for a fresh proposal.");
+  };
+  const answerProposal = async (
     log: ChatLog,
     id: string,
     accept: boolean,
@@ -339,6 +384,20 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   ) => {
     const proposal = unanswered(log).find((each) => each.id === id);
     if (!proposal) return {};
+    if (accept) checkRevision(log, proposal);
+    if (proposal.operation === "plan") {
+      const other = calls(log, "propose").some(
+        (each) =>
+          each.operation === "plan" &&
+          each.value === proposal.value &&
+          (accept ? each.id !== id : each.id === id) &&
+          Object.keys(log.approvalTasks.get(each.id) ?? {}).length > 0,
+      );
+      if (other)
+        throw new Error(
+          "Some tasks were already created in a partial approval. Finish that approval or rewind the chat to before it began.",
+        );
+    }
     const before =
       accept && proposal.operation === "project-rename" ? deps.label(log.project) : undefined;
     const result = accept ? await carryOut(log, proposal) : null;
@@ -347,8 +406,9 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       throw new Error("This prototype cannot change this project. Use a new project.");
     const steps =
       accept && proposal.operation === "plan" && seeder
-        ? await acceptPlan(seeder, log, proposal.value)
+        ? await approveRows(seeder, log, proposal)
         : null;
+    if (accept) checkRevision(log, proposal);
     // A rename moves the chat to the project's new name. An answer is in the chat of its proposal.
     const base = logOf(log.project);
     const now = threadOf(base, proposal.thread ?? null);
@@ -362,6 +422,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       ...(steps ? { tasks: steps.tasks } : {}),
       ...(before !== undefined ? { before } : {}),
     });
+    now.approvalTasks.delete(id);
     touched(now.project);
     // Her go for a contract, a plan, or a shape of the code is followed by the next task of the
     // part's planning, which the session takes up at once.
@@ -369,6 +430,23 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     // A go may be what the plan of something else waited for.
     if (accept) advance(base);
     return {};
+  };
+  const approveRows = async (seeder: Seeder, log: ChatLog, proposal: Proposal) => {
+    const checkpoint = async () => {
+      await touched(log.project);
+      const error = unsaved.get(log.project);
+      if (error !== undefined)
+        throw new Error(
+          `The plan's task links could not be saved. Retry approval to save the existing links: ${error}`,
+        );
+    };
+    const previous = log.approvalTasks.get(proposal.id);
+    const tasks = previous ?? {};
+    log.approvalTasks.set(proposal.id, tasks);
+    if (previous !== undefined) await checkpoint();
+    return acceptPlan(seeder, log, proposal.value, tasks, checkpoint, () =>
+      checkRevision(log, proposal),
+    );
   };
   // Whether a plan has a further task after this proposal's go that nothing holds back.
   const goesOn = (log: ChatLog, proposal: Proposal) => {
@@ -384,7 +462,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       throw new Error(
         "The project was not renamed because a session is working. Rename it when the session's turn has finished.",
       );
-    const name = await move(log, freeName(label, log.project)).catch(() => log.project);
+    const name = await move(log, freeName(slug(label), log.project));
     deps.rename(name, label);
     logOf(name).put({ kind: "call", by: "person", tool: "rename", name: label, before });
     touched(name);
@@ -403,16 +481,14 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     if (way.kind === "calls") for (const call of way.calls) made.push(log.put(call).id);
     if (way.kind === "record") made.push((await takeBack(seeder, log, way.record)).id);
     if (way.kind === "rename")
-      deps.rename(await move(log, freeName(way.label, log.project)), way.label);
+      deps.rename(await move(log, freeName(slug(way.label), log.project, true)), way.label);
     const now = logOf(log.project);
     now.put({ kind: "call", by: "person", tool: "undo", of: id, with: made });
     touched(now.project);
     return {};
   };
   const create = async () => {
-    const base = `new-${today()}`;
-    let name = base;
-    for (let n = 2; deps.seeders.has(name); n += 1) name = `${base}-${n}`;
+    const name = freeName(`new-${today()}`);
     const seeder = await deps.create(name);
     deps.rename(name, `New ${name.slice("new-".length)}`);
     await seeder.person("workflow-adopt");
@@ -505,7 +581,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         });
       }
       case "chat-call":
-        return turns.step(at.key, String(body["tool"]), named(body), () => session.call(at, body));
+        return session.call(at, body);
       case "chat-checks":
         return checks.held(log).then((held) => ({
           checks: calls(log, "check"),
@@ -538,17 +614,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       case "chat-part-plan": {
         const own = threadOf(log, String(body["part"]));
         const seeder = deps.seeders.get(log.project);
-        const before = seeder ? deps.rows.take(log.project) : null;
+        const before = seeder ? markFor(log) : null;
         return (
-          before?.then(async (rows) => {
+          before?.then(async (mark) => {
             const made = await roadmapAct(own, seeder, operation, body);
             const noted = log.events.at(-1);
-            if (noted)
-              log.marks.set(noted.id, {
-                rows,
-                project: log.project,
-                label: deps.label(log.project) ?? null,
-              });
+            if (noted) log.marks.set(noted.id, mark);
             advance(log);
             return made;
           }) ?? roadmapAct(own, seeder, operation, body)
@@ -591,19 +662,15 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
             text: "Write what the new round is for, and try again.",
           });
         const seeder = deps.seeders.get(log.project);
-        const before = seeder ? deps.rows.take(log.project) : null;
+        const before = seeder ? markFor(log) : null;
         if (!before) {
           again();
           advance(log);
           return Promise.resolve({});
         }
-        return before.then((rows) => {
+        return before.then((mark) => {
           const made = again();
-          log.marks.set(made.id, {
-            rows,
-            project: log.project,
-            label: deps.label(log.project) ?? null,
-          });
+          log.marks.set(made.id, mark);
           advance(log);
           return {};
         });
@@ -656,6 +723,13 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
             ? view(log)
             : { ...view(log), movedFrom: body["project"] as string },
         );
+      if (operation === "chat-parts") return Promise.resolve(partsRead(log.events));
+      const exclusiveWrite = ["chat-rename", "chat-rewind", "chat-undo"].includes(operation);
+      const duringApproval = ["chat-act", "chat-checks", "chat-origin", "chat-log", "chat-seen"];
+      if (answering.has(log.project) && !exclusiveWrite && !duringApproval.includes(operation))
+        return Promise.reject(
+          new Error("A change to this project is in progress. Try again when it has finished."),
+        );
       const why = notYet(
         log.events,
         working(log, concerned(log, operation, body)),
@@ -663,7 +737,9 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         body,
       );
       if (why !== null) return Promise.reject(new Error(why));
-      return act(log, operation, body)?.finally(() => touched(log.project));
+      const run = (current: ChatLog) =>
+        act(current, operation, body)?.finally(() => touched(current.project));
+      return exclusiveWrite ? exclusive(log, async (current) => run(current)) : run(log);
     },
     // Why the person cannot do this to a record of a chat yet; null where she can.
     notYet(operation: string, body: Record<string, unknown>): string | null {
@@ -757,7 +833,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           kept.project.startsWith("new-") &&
           !kept.label.startsWith("New ")
         )
-          deps.rename(await move(log, freeName(kept.label, kept.project)), kept.label);
+          deps.rename(await move(log, freeName(slug(kept.label), kept.project)), kept.label);
       }
     },
   };

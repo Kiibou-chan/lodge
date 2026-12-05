@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { DebugKeep } from "./keep.ts";
+import { debugProject, debugRules } from "./name.ts";
 import type { Noted, Traced } from "./types.ts";
 
 // What the models did for each chat, for the person who looks into how a turn went: the desk
@@ -47,10 +48,10 @@ export function debugDesk(keep: DebugKeep, now: () => string = () => new Date().
       await keep.move(from, to);
     },
     async answer(operation: string, body: Record<string, unknown>): Promise<unknown> {
-      if (operation === "debug-rules") return { text: await keep.rules(String(body["rules"])) };
+      if (operation === "debug-rules") return { text: await keep.rules(debugRules(body["rules"])) };
       if (operation !== "debug-read") return undefined;
       const from = typeof body["from"] === "number" ? body["from"] : 0;
-      const trace = await of(String(body["project"]));
+      const trace = await of(debugProject(body["project"]));
       return { entries: trace.slice(from), next: trace.length };
     },
   };

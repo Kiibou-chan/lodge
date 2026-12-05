@@ -1,7 +1,10 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Ran } from "../../shared/sessions.ts";
 import { talkRules } from "../talk/rules.ts";
 import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
+import { credentials, toolsForTurn } from "./turnCredential.ts";
 import type { ChatEvent } from "./types.ts";
 
 const INSTRUCTIONS = new URL("../../SESSION-CHAT.md", import.meta.url);
@@ -16,7 +19,13 @@ const instructions = async (thread: string | null) =>
   (await Bun.file(INSTRUCTIONS).text()) +
   (thread === null ? "" : (await Bun.file(PLANNING).text()) + (await talkRules()));
 // The one tool server a turn's command line starts, and the project its calls are about.
-const toolServers = (project: string, thread: string | null, files: boolean, list: boolean) =>
+const toolServers = (
+  project: string,
+  thread: string | null,
+  files: boolean,
+  list: boolean,
+  secret: string,
+) =>
   JSON.stringify({
     mcpServers: {
       lodge: {
@@ -24,6 +33,7 @@ const toolServers = (project: string, thread: string | null, files: boolean, lis
         args: [TOOL_SERVER],
         env: {
           LODGE_ORIGIN: ORIGIN,
+          LODGE_TURN_CREDENTIAL: secret,
           LODGE_PROJECT: project,
           LODGE_THREAD: thread ?? "",
           LODGE_FILES: files ? "1" : "0",
@@ -97,48 +107,65 @@ export async function runTurn(
         ? "This conversation of yours is new, and the chat is not: read it with chat-read first.\n"
         : "This conversation of yours is new, and this planning is not: what stands of it is below.\n";
   const prompt = `Project: ${project}\n${anew}Turn input:\n${JSON.stringify(input, null, 1)}${note}`;
-  const process = Bun.spawn(
-    [
-      "claude",
-      "--print",
-      prompt,
-      "--model",
-      ran.model,
-      ...(ran.effort === null ? [] : ["--effort", ran.effort]),
-      "--system-prompt",
-      text,
-      "--tools",
-      BUILT_IN.join(","),
-      "--mcp-config",
-      toolServers(project, thread, files, list),
-      "--allowedTools",
-      ["mcp__lodge", ...BUILT_IN].join(" "),
-      ...STREAM_ARGUMENTS,
-      "--setting-sources",
-      "local",
-      "--strict-mcp-config",
-      ...(resumed ? ["--resume", from.conversation, "--fork-session"] : []),
-      "--session-id",
+  const credential = credentials.getStore();
+  if (credential?.project === project && credential.thread === thread)
+    for (const tool of toolsForTurn(thread, files, list))
+      if (!tool.reads) credential.tools.add(tool.name);
+  const folder = await mkdtemp(join(tmpdir(), "lodge-chat-turn-"));
+  const file = join(folder, "mcp.json");
+  const clean = () => rm(folder, { recursive: true, force: true }).catch(() => undefined);
+  try {
+    await writeFile(file, toolServers(project, thread, files, list, credential?.secret ?? ""), {
+      mode: 0o600,
+    });
+    const process = Bun.spawn(
+      [
+        "claude",
+        "--print",
+        prompt,
+        "--model",
+        ran.model,
+        ...(ran.effort === null ? [] : ["--effort", ran.effort]),
+        "--system-prompt",
+        text,
+        "--tools",
+        BUILT_IN.join(","),
+        "--mcp-config",
+        file,
+        "--allowedTools",
+        ["mcp__lodge", ...BUILT_IN].join(" "),
+        ...STREAM_ARGUMENTS,
+        "--setting-sources",
+        "local",
+        "--strict-mcp-config",
+        ...(resumed ? ["--resume", from.conversation, "--fork-session"] : []),
+        "--session-id",
+        conversation,
+      ],
+      {
+        cwd: tmpdir(),
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    void readStream(process.stdout, heard);
+    return {
       conversation,
-    ],
-    {
-      cwd: tmpdir(),
-      stdin: "ignore",
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-  );
-  void readStream(process.stdout, heard);
-  return {
-    conversation,
-    rules,
-    instructions: text,
-    prompt,
-    resumed,
-    ran,
-    ended: process.exited.then(async (code) =>
-      code === 0 ? null : (await new Response(process.stderr).text()).trim() || `exit ${code}`,
-    ),
-    stop: () => process.kill(),
-  };
+      rules,
+      instructions: text,
+      prompt,
+      resumed,
+      ran,
+      ended: process.exited
+        .then(async (code) =>
+          code === 0 ? null : (await new Response(process.stderr).text()).trim() || `exit ${code}`,
+        )
+        .finally(clean),
+      stop: () => process.kill(),
+    };
+  } catch (error) {
+    await clean();
+    throw error;
+  }
 }

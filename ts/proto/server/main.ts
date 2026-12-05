@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { plansOf, stepsOf } from "../shared/plans.ts";
 import index from "../web/index.html";
+import { buildPermissions } from "./builds/approved.ts";
 import { judgeAsk } from "./builds/checks/ask.ts";
 import { checkSettings } from "./builds/checks/settings.ts";
 import { buildDesk } from "./builds/desk.ts";
@@ -24,6 +25,8 @@ import { decisionDesk } from "./decisions.ts";
 import { drawingDesk } from "./drawings/desk.ts";
 import { folderDesk } from "./folders/desk.ts";
 import { folderKeep } from "./folders/keep.ts";
+import { postOperation } from "./folders/postOperation.ts";
+import { traceOperation } from "./folders/traceOperation.ts";
 import { laneDesk } from "./lanes/desk.ts";
 import { markDesk } from "./marks.ts";
 import { optionDesk } from "./options/desk.ts";
@@ -288,6 +291,7 @@ const waits = waitDesk({
   projects: chats.projects,
   events: chats.events,
   waiting: pages.waiting,
+  permissions: buildPermissions,
 });
 const timeline = timelineDesk({
   events: chats.events,
@@ -345,21 +349,12 @@ async function rewound(named: unknown) {
 // A read of a session is a step of its turn; the mark that says whose it is goes no further.
 function api(operation: string, sent: Record<string, unknown>): Promise<Response> {
   const project = typeof sent["project"] === "string" ? chats.nameOf(sent["project"]) : null;
-  return debug.within(project, () => apiOf(operation, sent));
-}
-function apiOf(operation: string, { by, ...all }: Record<string, unknown>): Promise<Response> {
-  if (by !== "session") return answer(operation, all);
-  // A read from a plan's own chat is a step of the turn that runs there.
-  const { thread, ...sent } = all;
-  // What the read names, for the line that says what the session is doing.
-  const about = sent["path"] ?? sent["text"] ?? sent["query"] ?? "";
-  const key = threadKey(
-    chats.nameOf(String(sent["project"])),
-    typeof thread === "string" ? thread : null,
+  return debug.within(project, () =>
+    traceOperation(operation, sent, answer, (project, thread, about, read) =>
+      chats.step(threadKey(chats.nameOf(project), thread), operation, about, read),
+    ),
   );
-  return chats.step(key, operation, String(about), () => answer(operation, sent));
 }
-
 async function answer(operation: string, sent: Record<string, unknown>): Promise<Response> {
   // A page or a session may still call a renamed project by its earlier name; only the chat's
   // own read is told so.
@@ -424,14 +419,7 @@ Bun.serve({
   routes: {
     "/api/v1/:operation": {
       // A desk's refusal reaches the page as the server's own refusals do.
-      POST: async (request) =>
-        api(request.params.operation, (await request.json()) as Record<string, unknown>).catch(
-          (error: unknown) =>
-            Response.json(
-              { error: { message: error instanceof Error ? error.message : String(error) } },
-              { status: 400 },
-            ),
-        ),
+      POST: (request) => postOperation(request, origin, request.params.operation, api),
     },
     // elkjs's layout code, which the page runs as a worker.
     "/elk-worker.js": () =>

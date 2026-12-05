@@ -2,13 +2,15 @@
 // merges the folder's branch in, the merging agent resolves what conflicts, lodge checks that no
 // conflict marker is left and that the tests pass, commits, and merges the part again. Where any
 // of that fails the merge in the working copy is undone and the conflict waits for the author.
-import { join } from "node:path";
 import { planOn, plansOf } from "../../shared/plans.ts";
 import type { RunNote } from "../../shared/runCosts.ts";
 import type { Ran } from "../../shared/sessions.ts";
 import type { ChatEvent, Fresh } from "../chats/types.ts";
+import { permittedCommand, sandboxOn } from "./approved.ts";
 import { runIn } from "./checks/shell.ts";
-import { copyPath, endCopyMerge, mergeIntoCopy } from "./git.ts";
+import { missingWorktreeFile, readWorktreeFile } from "./files.ts";
+import { copyPath, endCopyMerge, mergeIntoCopy, serialRepository } from "./git.ts";
+import { checkSandbox } from "./gitProcess.ts";
 import { type MergeReport, runMerge } from "./mergeRunner.ts";
 
 interface Deps {
@@ -46,16 +48,24 @@ export function mergeAgent(deps: Deps) {
   // tried twice against the same branch.
   const tried = new Set<string>();
   // Checks what the agent left: no marker in a file in conflict, and the tests pass.
-  const checked = async (project: string, path: string, files: readonly string[]) => {
+  const checked = async (project: string, part: string, path: string, files: readonly string[]) => {
     for (const file of files) {
-      const text = await Bun.file(join(path, file))
-        .text()
-        .catch(() => "");
-      if (MARKER.test(text)) return `A conflict marker is left in ${file}.`;
+      const read = await readWorktreeFile(path, file);
+      if (read === null && (await missingWorktreeFile(path, file))) continue;
+      if (read === null || read.truncated)
+        return `The whole file “${file}” could not be read. Check it by hand.`;
+      if (MARKER.test(read.text)) return `Unresolved merge conflict text remains in ${file}.`;
     }
-    const tests = await deps.tests(project);
-    if (tests === null) return null;
-    const ran = await runIn(path, tests);
+    const command = await deps.tests(project);
+    if (command === null) return null;
+    const argv = await permittedCommand(project, command, undefined, { part });
+    await checkSandbox(project, path);
+    const ran = await runIn(path, argv, { isolate: sandboxOn(project) }).catch(
+      (error: unknown) => ({
+        code: null,
+        output: String(error),
+      }),
+    );
     return ran.code === 0 ? null : `The tests fail after the merge:\n${ran.output}`;
   };
   const resolve = async (project: string, part: string) => {
@@ -64,7 +74,7 @@ export function mergeAgent(deps: Deps) {
     if (folder === undefined) return;
     const started = await mergeIntoCopy(folder, path).catch(() => null);
     if (started === null || tried.has(`${part}\n${started.head}`)) {
-      if (started !== null) await endCopyMerge(path, false);
+      if (started !== null) await serialRepository(folder, () => endCopyMerge(path, false));
       return;
     }
     tried.add(`${part}\n${started.head}`);
@@ -99,10 +109,11 @@ export function mergeAgent(deps: Deps) {
         tokens: report.tokens,
         dollars: report.dollars,
       });
-    const failed = report.outcome === "merged" ? await checked(project, path, started.files) : null;
+    const failed =
+      report.outcome === "merged" ? await checked(project, part, path, started.files) : null;
     const resolved = report.outcome === "merged" && failed === null;
     if (started.files.length > 0) {
-      await endCopyMerge(path, resolved);
+      await serialRepository(folder, () => endCopyMerge(path, resolved));
       deps.note(project, {
         kind: "call",
         by: "session",

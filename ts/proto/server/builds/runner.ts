@@ -1,7 +1,8 @@
-import { basename, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Fresh } from "../../shared/build.ts";
 import type { Ran } from "../../shared/sessions.ts";
 import { readStream, STREAM_ARGUMENTS } from "../chats/stream.ts";
+import { pathIn } from "./files.ts";
 
 const INSTRUCTIONS = new URL("../../BUILD-SESSION.md", import.meta.url);
 export const BUILDER_MODEL = process.env["LODGE_PROTO_BUILDER"] ?? "sonnet";
@@ -12,7 +13,26 @@ const FILE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep"];
 const TOOLS = [...FILE_TOOLS, "Bash"];
 const WRITES = new Set(["Write", "Edit"]);
 const PORT = process.env["PORT"] ?? "4600";
-const TOOL_SERVER = new URL("./toolServer.ts", import.meta.url).pathname;
+const WRITE_HOOK = fileURLToPath(new URL("./writeHook.ts", import.meta.url));
+const shellWord = (value: string) => "'" + value.replaceAll("'", "'\"'\"'") + "'";
+const writeSettings = (folder: string) =>
+  JSON.stringify({
+    disableAllHooks: false,
+    hooks: {
+      PreToolUse: [
+        {
+          matcher: "Write|Edit",
+          hooks: [
+            {
+              type: "command",
+              command: [process.execPath, WRITE_HOOK, folder].map(shellWord).join(" "),
+            },
+          ],
+        },
+      ],
+    },
+  });
+const TOOL_SERVER = fileURLToPath(new URL("./toolServer.ts", import.meta.url));
 const OUTPUT_LENGTH = 4000;
 // The calls to lodge, which the build's journal notes as lodge answers them.
 const OWN = "mcp__lodge__";
@@ -44,20 +64,34 @@ function reportOf(answer: string): Ended {
   };
 }
 
-// A path the builder named, from the folder; one outside it by its last part alone.
-const pathIn = (folder: string, asked: unknown) => {
-  const within = typeof asked === "string" ? relative(folder, asked) || asked : "";
-  return within.startsWith("..") ? basename(within) : within;
-};
+export function fileActivity(
+  folder: string,
+  name: string,
+  input: Readonly<Record<string, unknown>>,
+) {
+  return {
+    kind: WRITES.has(name)
+      ? ("write" as const)
+      : name === "Read"
+        ? ("read" as const)
+        : ("search" as const),
+    path: pathIn(folder, input["file_path"] ?? input["pattern"] ?? input["path"]),
+  };
+}
 
 // The one tool server a builder's command line starts, with the build its calls belong to.
-const toolServers = (project: string, run: string) =>
+const toolServers = (project: string, run: string, token: string) =>
   JSON.stringify({
     mcpServers: {
       lodge: {
         command: process.execPath,
         args: [TOOL_SERVER],
-        env: { LODGE_ORIGIN: `http://localhost:${PORT}`, LODGE_PROJECT: project, LODGE_RUN: run },
+        env: {
+          LODGE_ORIGIN: `http://localhost:${PORT}`,
+          LODGE_PROJECT: project,
+          LODGE_RUN: run,
+          LODGE_BUILD_TOKEN: token,
+        },
       },
     },
   });
@@ -70,10 +104,13 @@ const toolServers = (project: string, run: string) =>
 export async function runBuild(
   folder: string,
   prompt: string,
-  build: { readonly project: string; readonly run: string },
+  build: { readonly project: string; readonly run: string; readonly token: string },
   heard: (entry: Fresh) => void,
   ran: Ran = { model: BUILDER_MODEL, effort: null },
+  signal?: AbortSignal,
 ): Promise<BuildRun> {
+  const instructions = await Bun.file(INSTRUCTIONS).text();
+  signal?.throwIfAborted();
   const process = Bun.spawn(
     [
       "claude",
@@ -83,11 +120,11 @@ export async function runBuild(
       ran.model,
       ...(ran.effort === null ? [] : ["--effort", ran.effort]),
       "--system-prompt",
-      await Bun.file(INSTRUCTIONS).text(),
+      instructions,
       "--tools",
       TOOLS.join(","),
       "--mcp-config",
-      toolServers(build.project, build.run),
+      toolServers(build.project, build.run, build.token),
       "--allowedTools",
       [...FILE_TOOLS, "mcp__lodge"].join(" "),
       "--permission-mode",
@@ -96,6 +133,8 @@ export async function runBuild(
       "--setting-sources",
       "local",
       "--strict-mcp-config",
+      "--settings",
+      writeSettings(folder),
     ],
     { cwd: folder, stdin: "ignore", stdout: "pipe", stderr: "pipe" },
   );
@@ -119,15 +158,9 @@ export async function runBuild(
       commands.add(said.id);
       return heard({ kind: "command", use: said.id, command: String(said.input["command"]) });
     }
-    const path = pathIn(
-      folder,
-      said.input["file_path"] ?? said.input["pattern"] ?? said.input["path"],
-    );
-    if (WRITES.has(said.name) && path !== "") files.add(path);
-    heard({
-      kind: WRITES.has(said.name) ? "write" : said.name === "Read" ? "read" : "search",
-      path,
-    });
+    const entry = fileActivity(folder, said.name, said.input);
+    if (entry.kind === "write" && entry.path !== "") files.add(entry.path);
+    heard(entry);
   });
   return {
     files: () => [...files],

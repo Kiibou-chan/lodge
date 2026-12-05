@@ -2,6 +2,7 @@ import { planOn, plansOf } from "../../shared/plans.ts";
 import { FEATURES } from "../../shared/roadmapCalls.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
+import { checkTalkDone } from "../talk/calls.ts";
 import { restsOn } from "./answered.ts";
 import type { TurnChecks } from "./checks.ts";
 import { shapeTooEarly } from "./contracts.ts";
@@ -16,6 +17,7 @@ import { plainNotes } from "./plainCheck.ts";
 import type { PlanJudge } from "./planJudge.ts";
 import { planTooEarly } from "./planning.ts";
 import { planSentBack, reviewPlan } from "./planReview.ts";
+import { named } from "./progress.ts";
 import { reviewRoadmap, sentBack } from "./review.ts";
 import { afterProposal, sessionGives } from "./runNotes.ts";
 import { roadmapTooEarly, sessionCall } from "./session.ts";
@@ -180,6 +182,7 @@ export function sessionCalls(deps: Deps) {
     const checked =
       judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };
     if ("error" in checked) return checked;
+    if (tool === "talk-done") checkTalkDone(log, body);
     const unasked = tool === "talk-done" ? await deps.talkEnd?.(log, seeder, body) : null;
     if (typeof unasked === "string") return { error: unasked };
     const planned =
@@ -287,11 +290,15 @@ export function sessionCalls(deps: Deps) {
       const seeder = seeders.get(log.project);
       const reply = body["tool"] === "say";
       const refusal = seeder
-        ? (turns.refusal(log.key) ?? wrongChat(log, body))
+        ? (turns.credentialRefusal(log, body["credential"], body["tool"]) ??
+          turns.refusal(log.key) ??
+          wrongChat(log, body))
         : "this project is read only here";
       if (!seeder || refusal !== null) return { error: refusal };
-      const answer = await (reply ? say(log, seeder, body) : make(log, seeder, body)).catch(
-        (error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }),
+      const answer = await turns.step(log.key, String(body["tool"]), named(body), () =>
+        (reply ? say(log, seeder, body) : make(log, seeder, body)).catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : String(error),
+        })),
       );
       const refused = typeof answer === "object" && answer !== null && "error" in answer;
       if (refused && !reply) turns.refuses(log.key, body["use"]);

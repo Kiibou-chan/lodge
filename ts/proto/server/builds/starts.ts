@@ -16,9 +16,15 @@ export function projectStarts() {
       const now = started.get(project);
       return now ? { address: now.address, output: now.output(), ended: now.ended } : null;
     },
-    start(project: string, folder: string, command: string, address: string) {
+    start(
+      project: string,
+      folder: string,
+      argv: readonly string[],
+      address: string,
+      isolate = true,
+    ) {
       if (started.get(project)?.ended === false) return;
-      const process = startIn(folder, command);
+      const process = startIn(folder, argv, isolate);
       const now: Started = { address, output: process.output, stop: process.stop, ended: false };
       started.set(project, now);
       void process.exited.then(() => {

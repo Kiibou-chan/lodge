@@ -9,6 +9,7 @@ import { useAction } from "../../parts/useAction.ts";
 import { overturnWords } from "../run/decisionWords.ts";
 import { ChoiceCards } from "./ChoiceCards.tsx";
 import type { DecidedCard } from "./decided.ts";
+import { overturnChoice } from "./overturnChoice.ts";
 
 const BY_WORDS: Readonly<Record<DecidedCard["by"], string>> = {
   author: "Decided by you",
@@ -37,7 +38,7 @@ interface Props {
 // What was decided in a plan as cards: the way taken beside the ways dropped with why, who
 // decided, what it touches, and for the session's decisions "Overturn".
 export function DecisionCards({ project, thread, planning, cards, onChanged }: Props) {
-  const [asked, setAsked] = useState<string | null>(null);
+  const [asked, setAsked] = useState<ReturnType<typeof overturnChoice> | null>(null);
   const action = useAction("The decision was not overturned");
   const standing = new Map(planning.decisions.map((each) => [each.id, each]));
   return (
@@ -59,11 +60,7 @@ export function DecisionCards({ project, thread, planning, cards, onChanged }: P
                   decision
                     ? {
                         label: "Take this instead",
-                        run: (text) =>
-                          void action.run(async () => {
-                            await overturn(project, decision.id, text);
-                            onChanged();
-                          }),
+                        run: (text) => setAsked(overturnChoice(card.id, text)),
                       }
                     : card.by === "settled"
                       ? {
@@ -82,8 +79,8 @@ export function DecisionCards({ project, thread, planning, cards, onChanged }: P
                 <span>{BY_WORDS[card.by]}</span>
                 {card.level !== null && <span class="tag">{card.level}</span>}
                 {card.by === "session" && <span>{touchWords(card.touches)}</span>}
-                {decision && asked !== card.id && (
-                  <Button variant="quiet" onClick={() => setAsked(card.id)}>
+                {decision && asked?.card !== card.id && (
+                  <Button variant="quiet" onClick={() => setAsked(overturnChoice(card.id))}>
                     Overturn
                   </Button>
                 )}
@@ -101,16 +98,17 @@ export function DecisionCards({ project, thread, planning, cards, onChanged }: P
                   }}
                 />
               </p>
-              {decision && asked === card.id && (
+              {decision && asked?.card === card.id && (
                 <div class="decision-ask">
                   <p>{overturnWords(planning, decision)}</p>
+                  {asked.alternative !== undefined && <p>Take “{asked.alternative}” instead.</p>}
                   <span class="button-row">
                     <Button
                       variant="primary"
                       disabled={action.pending}
                       onClick={() =>
                         void action.run(async () => {
-                          await overturn(project, decision.id);
+                          await overturn(project, decision.id, asked.alternative);
                           setAsked(null);
                           onChanged();
                         })

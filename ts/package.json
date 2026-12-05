@@ -17,7 +17,7 @@
     "check": "biome check --error-on-warnings . && tsc --noEmit -p . && depcruise src tests scripts --config .dependency-cruiser.cjs && knip && bun test",
     "proto": "bun --hot proto/server/main.ts",
     "proto:session": "LODGE_PROTO_SESSION=claude bun proto/server/main.ts",
-    "proto:check": "biome check proto && tsc --noEmit -p proto",
+    "proto:check": "biome check proto && tsc --noEmit -p proto && bun test proto/test",
     "build": "bun build --compile src/main.ts --outfile dist/lodge"
   },
   "dependencies": {

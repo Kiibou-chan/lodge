@@ -25,6 +25,14 @@ import {
   SUGGESTION_USES,
   SUGGESTIONS_KEY,
 } from "../../shared/sessions.ts";
+import {
+  answerPermission,
+  buildPermissions,
+  type Permission,
+  type PermissionAnswer,
+  refreshBuildPermissions,
+  useBuildPolicy,
+} from "../builds/approved.ts";
 import { chainOf, type Place, scopeKey, settingAlong } from "./chain.ts";
 import type { KeptSettings } from "./keep.ts";
 import { stackAlong } from "./stack.ts";
@@ -48,6 +56,8 @@ const slug = (name: string) =>
 
 // The values a key takes; null for a key there is not.
 function choicesOf(key: string): readonly string[] | null {
+  if (key === "build.commands") return ["ask", "all"];
+  if (key === "build.sandbox") return ["on", "off"];
   if (key === SUGGESTIONS_KEY) return SUGGESTION_USES;
   if (key.startsWith(AREA_PREFIX)) return OWNERS;
   if (timingFallback(key) !== null) return TIMINGS;
@@ -63,7 +73,13 @@ const sessionKeys = (kinds: readonly SessionKind[]) =>
 function keysAt(place: Place): readonly string[] {
   if (place.row !== undefined) return sessionKeys(["building"]);
   if (place.plan !== undefined) return sessionKeys(["planning", "building"]);
-  return [...sessionKeys(SESSION_KINDS), SUGGESTIONS_KEY, ...JUDGED_CHECKS.map(timingKey)];
+  return [
+    ...sessionKeys(SESSION_KINDS),
+    SUGGESTIONS_KEY,
+    ...JUDGED_CHECKS.map(timingKey),
+    "build.commands",
+    "build.sandbox",
+  ];
 }
 const placeIn = (body: Body): Place => ({
   project: typeof body["project"] === "string" ? body["project"] : null,
@@ -83,7 +99,13 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
   const defaultOwner = (id: string) =>
     DEFAULT_OWNERS[id] ?? (id.startsWith("a-") ? ADDED_OWNER : "session");
   const fallbackOf = (key: string) =>
-    key.startsWith(AREA_PREFIX) ? defaultOwner(key.slice(AREA_PREFIX.length)) : fallback(key);
+    key.startsWith(AREA_PREFIX)
+      ? defaultOwner(key.slice(AREA_PREFIX.length))
+      : key === "build.commands"
+        ? "ask"
+        : key === "build.sandbox"
+          ? "on"
+          : fallback(key);
   // The value of a key at a place, and where it came from.
   const settingOf = (key: string, place: Place): Setting =>
     settingAlong(settings, key, linksOf(place), fallbackOf(key));
@@ -106,6 +128,7 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
   const write = async (next: KeptSettings) => {
     settings = next;
     await save(settings);
+    refreshBuildPermissions();
   };
   const set = async (body: Body) => {
     const place = placeIn(body);
@@ -130,6 +153,26 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
       },
     });
   };
+  const permissions = (project: string) => settings.buildPermissions?.[scopeKey({ project })] ?? [];
+  const matches = (left: Permission, right: Permission) =>
+    left.kind === right.kind && left.text === right.text;
+  const savePermissions = (project: string, list: readonly Permission[]) =>
+    write({
+      ...settings,
+      buildPermissions: { ...settings.buildPermissions, [scopeKey({ project })]: list },
+    });
+  useBuildPolicy({
+    all: (project) => settingOf("build.commands", { project }).value === "all",
+    sandbox: (project) => settingOf("build.sandbox", { project }).value !== "off",
+    approved: (project, permission) =>
+      permissions(project).some((entry) => matches(entry, permission)),
+    save: async (project, permission, answer) => {
+      if (answer === "all") await set({ project, key: "build.commands", value: "all" });
+      if (answer === "disable") await set({ project, key: "build.sandbox", value: "off" });
+      if (answer === "always" && !permissions(project).some((entry) => matches(entry, permission)))
+        await savePermissions(project, [...permissions(project), permission]);
+    },
+  });
   const addArea = async (body: Body) => {
     const project = placeIn(body).project;
     const name = typeof body["name"] === "string" ? body["name"].trim() : "";
@@ -148,6 +191,7 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
     values: Object.fromEntries(
       keysAt(place).map((key) => [key, { own: ownOf(key, place), above: aboveOf(key, place) }]),
     ),
+    buildPermissions: place.project === null ? [] : permissions(place.project),
     areas:
       place.plan === undefined && place.row === undefined
         ? areasOf(place.project).map((area) => ({
@@ -176,6 +220,25 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
     async answer(operation: string, body: Body): Promise<unknown> {
       if (operation === "settings-read") return read(placeIn(body));
       if (operation === "setting-stack") return stacks(placeIn(body));
+      if (operation === "build-permissions")
+        return typeof body["project"] === "string" ? buildPermissions(body["project"]) : [];
+      if (operation === "build-permission-answer" && typeof body["project"] === "string") {
+        await answerPermission(
+          body["project"],
+          String(body["id"]),
+          body["answer"] as PermissionAnswer,
+        );
+        return {};
+      }
+      if (operation === "build-permission-revoke" && typeof body["project"] === "string") {
+        await savePermissions(
+          body["project"],
+          permissions(body["project"]).filter(
+            (entry) => entry.kind !== body["kind"] || entry.text !== body["text"],
+          ),
+        );
+        return read(placeIn(body));
+      }
       if (operation === "setting-set") await set(body);
       else if (operation === "area-add") await addArea(body);
       else return undefined;

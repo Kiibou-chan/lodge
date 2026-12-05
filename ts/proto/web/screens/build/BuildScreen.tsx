@@ -14,6 +14,8 @@ import { usePolled } from "../../parts/useLoad.ts";
 import { labelOf } from "../../state/marks.ts";
 import { BuilderChat, BuilderState } from "./BuilderChat.tsx";
 import { BuildSections } from "./BuildSections.tsx";
+import { buildActions } from "./buildActions.ts";
+import { CommandPermissions } from "./CommandPermissions.tsx";
 import { OlderBuild } from "./OlderBuild.tsx";
 import { BUILD_WORDS, buildPath, took } from "./words.ts";
 
@@ -62,8 +64,8 @@ function BuildRun({ project, step, run }: Props) {
   const chat = usePolled(() => readChat(project), [project], EVERY_MS, true);
   const view = loaded.data;
   useEffect(() => {
-    setEnded(view !== null && view.outcome !== "running");
-  }, [view?.outcome]);
+    setEnded(view !== null && view.outcome !== "running" && view.waiting.length === 0);
+  }, [view?.outcome, view?.waiting.length]);
   const events = chat.data?.project === project ? chat.data.events : null;
   const planning = useMemo(() => (events ? planningOf(events) : null), [events]);
   const plans = planning?.plans ?? [];
@@ -80,6 +82,12 @@ function BuildRun({ project, step, run }: Props) {
   if (!view || (!events && !chat.error)) return null;
   const plan = current ? planOn(plans, current.under) : undefined;
   const older = latest !== null && latest !== run;
+  const actions = buildActions(
+    view,
+    latest,
+    current?.state,
+    planning !== null && current !== undefined && waitsForLook(planning, current),
+  );
   const changed = () => {
     loaded.reload();
     chat.reload();
@@ -88,15 +96,15 @@ function BuildRun({ project, step, run }: Props) {
     <article class="screen build-page">
       {older && <OlderBuild href={buildPath(project, step, latest)} />}
       <Head project={project} view={view} />
+      <CommandPermissions project={project} />
       <BuildSections
         project={project}
         view={view}
         plan={plan ?? null}
         plans={plans}
         step={current}
-        look={
-          !older && planning !== null && current !== undefined && waitsForLook(planning, current)
-        }
+        answer={actions.answer}
+        accept={actions.accept}
         onChanged={changed}
         onSent={() => setFollowing(true)}
       />
@@ -109,7 +117,16 @@ function BuildRun({ project, step, run }: Props) {
           title="Builder chat"
           state={<BuilderState view={view} />}
           holds={view.stretches.length + view.waiting.length}
-          chat={<BuilderChat project={project} step={current} view={view} onChanged={changed} />}
+          chat={
+            <BuilderChat
+              project={project}
+              step={current}
+              view={view}
+              answer={actions.answer}
+              sendBackAllowed={actions.sendBack}
+              onChanged={changed}
+            />
+          }
         >
           {page}
         </PageWithChat>

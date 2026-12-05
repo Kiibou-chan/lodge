@@ -40,6 +40,7 @@ An answer that is an error is a refusal; read it and decide what to do, without 
 Reading:
 
 - `chat-read`: the whole chat so far, as the list of messages and calls.
+- `chat-parts`: the parts of every roadmap, each with its ID, name, roadmap, how it stands, how far its planning is, and the lines of its contract. Read the parts here, never from `chat-read`.
 - `spec`: the project's specification by area.
 - `search` with `query`, and optionally `limit`: records that match a text.
 - `show` with `ref`: one record with its threads.

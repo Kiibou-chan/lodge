@@ -303,6 +303,7 @@ export type PlanRead =
   | { readonly tool: "part-plan"; readonly part: string; readonly task: string }
   | {
       readonly tool: "propose";
+      readonly revision?: string;
       readonly operation: string;
       readonly value: string;
       readonly notes?: readonly StepNote[];

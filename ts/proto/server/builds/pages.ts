@@ -1,12 +1,22 @@
 // A build's page and what a builder adds to it: the journal of each build, its view, the author's
 // answers to what waits, and running what the builder built.
-import { join } from "node:path";
+
+import { realpath } from "node:fs/promises";
+import { relative } from "node:path";
 import type { Fresh } from "../../shared/build.ts";
+import { latestBuild } from "../../shared/latestBuild.ts";
 import { isCall } from "../../shared/planCalls.ts";
 import { planningOf, plansOf, stepsOf } from "../../shared/plans.ts";
+import { visible } from "../../shared/takeback.ts";
+import { approvedCommand, permittedCommand, sandboxOn } from "./approved.ts";
 import { builderCall, type CallDeps, lastSaid, stepOfRun } from "./calls.ts";
+import { requireBuild } from "./capabilities.ts";
 import { earlierTestsOf } from "./checks/context.ts";
 import { runIn } from "./checks/shell.ts";
+import { isOutside, readWorktreeFile } from "./files.ts";
+import { copyPath } from "./git.ts";
+import { checkSandbox, WORKTREES } from "./gitProcess.ts";
+import { changeBuildReview } from "./mutations.ts";
 import { BUILDER_MODEL } from "./runner.ts";
 import { projectStarts } from "./starts.ts";
 import { buildView, type Seen } from "./view.ts";
@@ -43,14 +53,17 @@ export function doingOf(entry: Fresh): string | null {
   }
 }
 
-export function buildPages(deps: Deps) {
+const commandRuntime = { projectStarts, permittedCommand, checkSandbox, runIn };
+
+export function buildPages(deps: Deps, runtime = commandRuntime) {
   const { journal } = deps;
-  const starts = projectStarts();
+  const starts = runtime.projectStarts();
   // What each build's builder did last, while it runs.
   const doing = new Map<string, string>();
   // What the chat says of a build: its step, when it began, and how it ended.
-  const chatOf = (project: string, run: string) => {
-    const events = deps.events(project);
+  const chatOf = (project: string, run: string, current: boolean) => {
+    const all = deps.events(project);
+    const events = current ? visible(all) : all;
     const at = events.findIndex((event) => event.id === run);
     const began = events[at];
     if (!began || !isCall(began, "build")) throw new Error("This build is no longer in the chat.");
@@ -64,9 +77,13 @@ export function buildPages(deps: Deps) {
       );
     return { began, end };
   };
-  const seenOf = async (project: string, run: string): Promise<Seen> => {
+  const seenOf = async (project: string, run: string, current = false): Promise<Seen> => {
+    if (!/^[a-z0-9][a-z0-9-]*$/u.test(project))
+      throw new Error(
+        "Lodge has no project with this name. Choose a project from the list and try again.",
+      );
+    const { began, end } = chatOf(project, run, current);
     await journal.load(project);
-    const { began, end } = chatOf(project, run);
     const entries = journal.of(project, run);
     const plans = plansOf(deps.events(project));
     const step = stepsOf(plans).get(began.step);
@@ -79,14 +96,19 @@ export function buildPages(deps: Deps) {
     const lines = new Map(
       await Promise.all(
         [...new Set(written)].map(async (path) => {
-          const file = Bun.file(join(folder, path));
-          const count = (await file.exists()) ? (await file.text()).split("\n").length : null;
+          const file = await readWorktreeFile(folder, path);
+          const count = file === null || file.truncated ? null : file.text.split("\n").length;
           return [path, count] as const;
         }),
       ),
     );
     const built = end && isCall(end, "built") ? end : null;
     const starting = lastSaid(journal.all(project), "starts-with");
+    const startsWith = starting && {
+      command: starting.command,
+      address: starting.address,
+      at: starting.at,
+    };
     return {
       run,
       entries,
@@ -104,7 +126,7 @@ export function buildPages(deps: Deps) {
       doing: doing.get(run) ?? "Starting",
       shape,
       lines,
-      starts: starting ? { command: starting.command, address: starting.address } : null,
+      starts: startsWith,
       running: starts.state(project),
       hers: (area) => deps.checks.areaOwner(project, area) === "author",
       records: await Promise.all(
@@ -135,6 +157,32 @@ export function buildPages(deps: Deps) {
       throw new Error("This project has no folder. Choose one in Settings.");
     return folder;
   };
+  const worktreeOf = async (project: string, step: string) => {
+    const folder = folderOf(project, step);
+    if (runtime !== commandRuntime) return folder;
+    const part = stepsOf(plansOf(deps.events(project))).get(step)?.part;
+    if (part !== undefined && folder === copyPath(project, part)) {
+      const [root, path] = await Promise.all([realpath(WORKTREES), realpath(folder)]);
+      if (root !== path && !isOutside(relative(root, path))) return path;
+    }
+    throw new Error("This build has no working copy. Build the step again to run its command.");
+  };
+  const review = async (project: string, run: string, requested: ReadonlySet<string>) => {
+    const { began } = chatOf(project, run, true);
+    const step = stepsOf(plansOf(deps.events(project))).get(began.step);
+    if (step && latestBuild(step) !== run)
+      throw new Error("This build has changed. Reload the page and try again.");
+    const seen = await seenOf(project, run, true);
+    chatOf(project, run, true);
+    const current = stepsOf(plansOf(deps.events(project))).get(began.step);
+    if (current && latestBuild(current) !== run)
+      throw new Error("This build has changed. Reload the page and try again.");
+    const view = buildView({ ...seen, entries: journal.of(project, run) });
+    const items = view.waiting.filter((item) => requested.has(item.id));
+    if (items.length === 0 || items.length !== requested.size)
+      throw new Error("These findings are no longer waiting. Reload the page.");
+    return { view, items };
+  };
   return {
     began: (project: string, run: string, step: string) =>
       journal.add(project, run, { kind: "began", step, model: BUILDER_MODEL }),
@@ -148,15 +196,18 @@ export function buildPages(deps: Deps) {
     // What a builder is told beside its step: the rules for code, and how the project is tested.
     async brief(project: string): Promise<readonly string[]> {
       await journal.load(project);
-      const tests = lastSaid(journal.all(project), "tests-with");
+      const proposed = lastSaid(journal.all(project), "tests-with");
+      const tests = approvedCommand(project, "tests", proposed?.command);
       return [
         "",
         "The rules for code of this project:",
         ...deps.rules(project).map((rule) => `- ${rule.text} (${rule.why})`),
         "",
         tests
-          ? `The tests run with: ${tests.command}`
-          : "No test command is known yet; name it with tests-with.",
+          ? `The approved test command is: ${tests.join(" ")}`
+          : proposed === null
+            ? "No test command has been proposed yet."
+            : `The proposed test command is waiting for approval: ${proposed.command}`,
       ];
     },
     // The desk's answer to one of its operations, or undefined for any other.
@@ -165,46 +216,79 @@ export function buildPages(deps: Deps) {
       const run = String(body["run"]);
       switch (operation) {
         case "build-call":
-          if (body["tool"] === "checkpoint") doing.set(run, "Checking the work at a checkpoint");
-          return builderCall(deps, body);
+          return (async () => {
+            requireBuild(project, run, body["token"]);
+            if (body["tool"] === "checkpoint") doing.set(run, "Checking the work at a checkpoint");
+            return builderCall(deps, body);
+          })();
         case "build-view":
           return seenOf(project, run).then(buildView);
         case "build-keep":
-          return (async () => {
-            for (const item of itemsOf(body))
-              await journal.add(project, run, { kind: "kept", item });
+          return changeBuildReview(project, async () => {
+            const { items } = await review(project, run, new Set(itemsOf(body)));
+            for (const item of items)
+              await journal.add(project, run, { kind: "kept", item: item.id });
             await settle(project, run);
             return {};
-          })();
+          });
         case "build-send":
-          return (async () => {
+          return changeBuildReview(project, async () => {
             const text = typeof body["text"] === "string" ? body["text"].trim() : "";
             if (text === "") throw new Error("Write what the builder should know, and try again.");
-            const view = buildView(await seenOf(project, run));
-            const asked = itemsOf(body);
-            const items = view.waiting.filter((each) => asked.includes(each.id));
-            if (items.length === 0 || items.length < asked.length)
-              throw new Error("This has been answered already. Reload the page.");
+            const { view, items } = await review(project, run, new Set(itemsOf(body)));
             for (const item of items)
               await journal.add(project, run, { kind: "sent", item: item.id, text });
             await deps.back(project, view.step.id, `${aboutWords(items)}: ${text}`);
             return {};
-          })();
+          });
         case "build-try":
           return (async () => {
             const view = buildView(await seenOf(project, run));
             const shows = view.result?.shows;
-            const tests = lastSaid(journal.all(project), "tests-with")?.command;
-            const command = shows?.kind === "command" ? shows.command : tests;
-            if (!command) throw new Error("The builder named no command to run it with.");
-            return { command, ...(await runIn(folderOf(project, view.step.id), command)) };
+            const command =
+              shows?.kind === "command"
+                ? shows.command
+                : lastSaid(journal.all(project), "tests-with")?.command;
+            if (!command)
+              throw new Error("No command is available. Reload the build and check its result.");
+            const folder = await worktreeOf(project, view.step.id);
+            const argv = await runtime.permittedCommand(project, command, undefined, {
+              step: view.step.id,
+              run,
+            });
+            await runtime.checkSandbox(project, folder);
+            return {
+              command,
+              ...(await runtime.runIn(folder, argv, { isolate: sandboxOn(project) })),
+            };
           })();
         case "project-start":
           return (async () => {
             await journal.load(project);
-            const starting = lastSaid(journal.all(project), "starts-with");
-            if (!starting) throw new Error("No builder has said how this project starts.");
-            starts.start(project, folderOf(project), starting.command, starting.address);
+            const requested = () => {
+              const entry = lastSaid(journal.all(project), "starts-with");
+              if (
+                entry === null ||
+                entry.command !== body["command"] ||
+                entry.address !== body["address"] ||
+                entry.at !== body["at"]
+              )
+                throw new Error(
+                  "The start command has changed. Reload the build before starting it.",
+                );
+              return entry;
+            };
+            const starting = requested();
+            const { began } = chatOf(project, run, true);
+            const folder = await worktreeOf(project, began.step);
+            const argv = await runtime.permittedCommand(project, starting.command, undefined, {
+              step: began.step,
+              run,
+            });
+            await runtime.checkSandbox(project, folder, undefined, true);
+            requested();
+            chatOf(project, run, true);
+            starts.start(project, folder, argv, starting.address, sandboxOn(project));
             return {};
           })();
         case "project-stop":

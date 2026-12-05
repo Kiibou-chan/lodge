@@ -1,4 +1,5 @@
 import { ARRIVES } from "../../shared/passCalls.ts";
+import { takenBackIn } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { waitingNote } from "./held.ts";
@@ -11,6 +12,7 @@ import { threadNote } from "./runNotes.ts";
 import { BUILT_IN, type Turn } from "./runner.ts";
 import type { Said } from "./stream.ts";
 import { sessionTools } from "./tools.ts";
+import { credentials, turnCredential } from "./turnCredential.ts";
 import type { ChatEvent } from "./types.ts";
 
 // How long a made-up session takes to answer.
@@ -72,6 +74,7 @@ export function chatTurns(deps: Deps) {
   };
   const madeUp = new Map<string, ReturnType<typeof setTimeout>>();
   const real = new Map<string, Turn>();
+  const authorised = new Map<string, ReturnType<typeof turnCredential>>();
   // The chats whose running turn has given its reply.
   const spoke = new Set<string>();
   // The running turn's calls by the model's message they came in, and the messages a call of
@@ -108,16 +111,21 @@ export function chatTurns(deps: Deps) {
   // A real session's turn: it is handed everything the person said and did since the last one.
   // What arrives while it runs starts the next turn once it has ended.
   const realTurn = async (log: ChatLog, run: RunTurn) => {
-    if (real.has(log.key)) return;
+    if (authorised.has(log.key)) return;
+    const credential = turnCredential(log.project, log.thread);
+    authorised.set(log.key, credential);
+    const current = () => authorised.get(log.key) === credential;
     const from = log.turns.at(-1) ?? null;
-    const input = log.events
-      .slice(from?.upTo ?? 0)
-      .filter(
-        (event) =>
-          (event.by === "person" || fromSeat(event) || arrives(event)) &&
-          !toBuilder(event) &&
-          inThread(event, log.thread),
-      );
+    const visibleSince = (index: number) => {
+      const { hidden } = takenBackIn(log.events);
+      return log.events.slice(index).filter((event) => !hidden.has(event.id));
+    };
+    const input = visibleSince(from?.upTo ?? 0).filter(
+      (event) =>
+        (event.by === "person" || fromSeat(event) || arrives(event)) &&
+        !toBuilder(event) &&
+        inThread(event, log.thread),
+    );
     const upTo = log.events.length;
     const started = log.now();
     begins(log.key, "Working");
@@ -125,26 +133,58 @@ export function chatTurns(deps: Deps) {
     sent.delete(log.key);
     messages.set(log.key, new Map());
     refused.delete(log.key);
-    const turn = await run(
-      log.project,
-      input,
-      from,
-      (said) => heard(log, said),
-      log.thread === null
-        ? waitingNote(log.events) + waitingPartsNote(log.events) + roadmapsNote(log)
-        : threadNote(log, log.thread),
-      log.thread,
-    );
-    const { instructions, prompt, resumed, rules } = turn;
-    deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });
-    log.turns.push({ upTo, conversation: turn.conversation, rules: turn.rules });
-    real.set(log.key, turn);
-    const failed = await turn.ended;
-    // A turn that was stopped or rewound away is no longer the one that runs.
-    if (real.get(log.key) !== turn) return;
-    real.delete(log.key);
-    await deps.ended?.(log);
-    ends(log.key);
+    let turn: Turn | undefined;
+    let failed: string | null | undefined;
+    try {
+      turn = await credentials.run(credential, () =>
+        run(
+          log.project,
+          input,
+          from,
+          (said) => {
+            if (current()) heard(log, said);
+          },
+          log.thread === null
+            ? waitingNote(log.events) + waitingPartsNote(log.events) + roadmapsNote(log)
+            : threadNote(log, log.thread),
+          log.thread,
+        ),
+      );
+      if (!current()) {
+        turn.stop();
+        return;
+      }
+      const { instructions, prompt, resumed, rules } = turn;
+      deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });
+      log.turns.push({ upTo, conversation: turn.conversation, rules });
+      real.set(log.key, turn);
+      failed = await turn.ended;
+      if (!current()) return;
+      real.delete(log.key);
+      await deps.ended?.(log);
+      if (!current()) return;
+    } catch (error) {
+      if (!current()) return;
+      const reason = error instanceof Error ? error.message : String(error);
+      deps.traced?.(log.project, { kind: "failed", text: reason });
+      failed = undefined;
+      says(
+        log,
+        turn
+          ? "The session stopped unexpectedly. Send your message again."
+          : "The session could not start. Send your message again.",
+      );
+    } finally {
+      if (current()) {
+        authorised.delete(log.key);
+        real.delete(log.key);
+        ends(log.key);
+      }
+    }
+    if (turn === undefined || failed === undefined) {
+      deps.over?.(log);
+      return;
+    }
     log.put({ kind: "call", by: "session", tool: "ran", ...turn.ran, started });
     if (failed !== null) deps.traced?.(log.project, { kind: "failed", text: failed });
     if (failed !== null)
@@ -152,9 +192,9 @@ export function chatTurns(deps: Deps) {
     // A turn that ended without its reply would leave the chat silent.
     else if (!spoke.has(log.key))
       says(log, "The session stopped without replying.\nSend your message again.");
-    const waits = log.events
-      .slice(log.turns.at(-1)?.upTo)
-      .some((event) => (startsTurn(event) || arrives(event)) && inThread(event, log.thread));
+    const waits = visibleSince(upTo).some(
+      (event) => (startsTurn(event) || arrives(event)) && inThread(event, log.thread),
+    );
     if (waits) void realTurn(log, run);
     else deps.over?.(log);
   };
@@ -207,12 +247,27 @@ export function chatTurns(deps: Deps) {
     halt(log: ChatLog) {
       const made = madeUp.get(log.key);
       const turn = real.get(log.key);
+      const wasRunning = authorised.delete(log.key);
       clearTimeout(made);
       madeUp.delete(log.key);
       real.delete(log.key);
       turn?.stop();
       ends(log.key);
-      return made !== undefined || turn !== undefined;
+      return made !== undefined || wasRunning;
+    },
+    credentialRefusal(log: ChatLog, secret: unknown, tool: unknown): string | null {
+      const credential = authorised.get(log.key);
+      if (
+        !credential ||
+        !real.has(log.key) ||
+        credential.project !== log.project ||
+        credential.thread !== log.thread ||
+        secret !== credential.secret
+      )
+        return "a valid turn credential is required for this chat";
+      if (typeof tool !== "string" || !credential.tools.has(tool))
+        return "this tool is unavailable in your turn";
+      return null;
     },
     // Why a real session may not make a call now, or null where it may: a turn's reply ends it.
     refusal(project: string): string | null {

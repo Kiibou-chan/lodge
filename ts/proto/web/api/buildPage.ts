@@ -20,5 +20,9 @@ export interface Tried {
 export const tryResult = (project: string, run: string) =>
   call<Tried>("build-try", { project, run });
 // lodge starts the project with its start command, and stops it again.
-export const startProject = (project: string) => call("project-start", { project });
+export const startProject = (
+  project: string,
+  run: string,
+  start: NonNullable<BuildView["starts"]>,
+) => call("project-start", { project, run, ...start });
 export const stopProject = (project: string) => call("project-stop", { project });

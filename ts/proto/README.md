@@ -1447,12 +1447,53 @@ No session ran: every run was a script without a model, against a made-up projec
 - A rework is not taken up again as a whole: each stage is a part and has its rounds.
 - Not seen in a browser: any of it.
 
+## A review of the code, its tests, and how builds run commands: what is there
+
+The whole prototype was reviewed by two kinds of reviewer, each finding checked by another one, and the 38 findings ranked high were fixed in two rounds, each followed by a recheck.
+The fixes came with tests, and settled code got tests beyond the findings.
+
+### What is built
+
+- **Tests**: `test/<area>/*.test.ts`, run with `bun test proto/test` from `ts/`, and as a part of `bun run proto:check`.
+  They take under two seconds together: no server, no session, no model call, no waiting on a clock, and Git only in a temporary folder with an empty configuration.
+- **Requests**: an operation is refused before anything runs where the request comes from another website or its body is not JSON, and a file is read only where no link on the way leads out of the project's folder.
+- **Chats**: a rename moves a project's rows and its chat in one step or not at all, and a write that arrives during a change to the project waits or is refused.
+- **Builds and take-back**: an answer, a stop, or a send-back names the build the page showed and is refused where a newer one stands; a take-back names what it showed and is refused where that changed; a take-back that fails halfway puts the branches back; a build that finishes saving during a take-back merges and starts the next step afterwards.
+- **How builds run commands**: before a build runs a command it has not run before, or uses a Git repository, it asks, with the command or the folder shown and three answers: this once, always in this project, or every command in this project without asking.
+  The request stands on the build's page, in the project's Settings, and in the list of what waits for the author.
+  Settings has "Command approval" ("Ask me before a build runs a new command" or "Builds run every command without asking") and "Build sandbox", each for all projects with a value of its own per project, and the list of what was approved with a button to remove each.
+  A new project asks.
+- **The sandbox**: build commands run through Bubblewrap with no network, a private temporary folder, and writes only in the build's working copy; the tools on the server's path outside the system folders are readable there, so a Bun installed for one user is found.
+  A start command keeps the network, so the browser reaches the address the build's page shows.
+  Where the sandbox cannot start, the build asks whether to run this project's commands without it or to keep it on.
+- **For sessions**: the tool `chat-parts` gives the parts of every roadmap with ID, name, how each stands, how far its planning is, and the lines of its contract.
+- **In a chat**: which model a turn ran with is said once, and again only where the model or the effort changes.
+
+### What was checked
+
+- The gate and 193 tests pass, also in a random order.
+- A real `bun test` ran inside the sandbox on a made-up folder: it passed, could not reach the network, and saw no file outside the folder.
+- The tool for the parts answered for a made-up project with three parts on two roadmaps.
+- Settings was seen in a browser at 1500 px.
+- The new strings went through the text judge: about 92 strings, 32 findings, all but those read only by programs changed.
+
+### Not built, and open
+
+- Not checked: a real session's build going through approval and sandbox, the request on the build's page and in the waiting list in a browser, a start command reached from the browser, and reading files on macOS.
+- Left from the second recheck, ranked high: the agent that resolves a merge conflict can wait for an approval while a take-back resets its working copy; two projects on one folder share approvals and trust; a take-back that fails halfway does not put back an unfinished merge.
+- Left partly fixed: a take-back's chat entry is not confirmed as saved before the saved branch heads are dropped; the older dialogue on the log and a step's Stop on the plan board do not yet name what the page showed; a test command with quoted arguments cannot be narrowed to single files.
+- A local program can still post to the prototype as a session: the session tools have no credentials of their own.
+- 137 findings ranked medium and 88 ranked low were not taken up.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
+- 2026-12-05 12:24, on a session that wrote it could not list the roadmap's parts: "that should be possible". The sessions have a tool for it now (`chat-parts`, `server/chats/partsRead.ts`). And: "why is the \"ran with <model>, <effort>\" still everywhere in the chat?" It was taken out of the planning chats only; a chat now says it once, and again where it changes (`web/screens/chat/ranLines.ts`). Not seen on a page with real turns yet.
+- 2026-12-05 11:56, on builds that ask before they run a command: "B, but there should always be options to (from the ui) easily set it such that everything can run without having to wait for me." Asking and the sandbox are settings with a switch for all projects and one per project, and each request offers "Run every command in this project without asking" (see "A review of the code, its tests, and how builds run commands: what is there").
+- 2026-12-05 11:29, on the review's findings: "And do all (A)", and a minute before: "can you also have agents work on writing tests for this? possibly through going through the code in areas where things are already settled, reviewing it and adding tests? would that make sense?", later "the agents should make sure that tests can still always run fast". All 38 high findings went through two fix rounds with a recheck each; the second recheck still found new problems in builds and take-back, and she chose to merge after a finishing pass, with what is left written down as open.
 - 2026-12-05 10:18, on what a roadmap is over time: "I've been wondering if 1) a roadmap can be changed/revised later and 2) a project may have multiple roadmaps I think. For example maybe at some point something like a bigger refactoring or cleanup of a projects codebase might come along and that would be its own roadmap then, living beside the original one. Also, maybe when something is built and I realise I want new features I'm wondering where those could live well."
   On a refactoring: "a refactoring for example takes the codebase as it is right now and reworks it. So it touches everything. It should not change what exists as features and while that goes on probably no other features are implemented."
   On new features: "I guess new features could become a part of the roadmap? Either changing or adding to existing points or adding wholly new ones."

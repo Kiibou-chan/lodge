@@ -67,7 +67,7 @@ function recordsIn(log: ChatLog, plan: Plan, named: readonly string[]) {
 function draftOf(log: ChatLog, id: unknown) {
   const plans = plansOf(log.events);
   const step = stepsOf(plans).get(String(id));
-  if (!step) throw new Error(`no step ${String(id)} in this chat`);
+  if (!step || step.under !== log.thread) throw new Error(`no step ${String(id)} in this chat`);
   if (step.state !== "draft")
     throw new Error(
       `the step “${step.name}” has the author's go and is not changed here: say in your reply what should change, and name a further step where the plan needs one`,
@@ -96,7 +96,7 @@ export function planCall(log: ChatLog, body: Body): unknown {
         text: textOf(body, "text"),
         shows: sub ? "" : textOf(body, "shows"),
         records: recordsIn(log, plan, textsOf(body, "records")),
-        needs: needsIn(log, body["needs"], null, "row"),
+        needs: needsIn(log, body["needs"], log.nextId(), "row", plan.of),
         ...(body["look"] === true ? { look: true } : {}),
         ...(lines.length > 0 ? { lines } : {}),
         ...suggesting(body),
@@ -195,11 +195,19 @@ export function proposePlan(log: ChatLog, body: Body, found: readonly PlanNote[]
 // The go for a plan: each row without a task becomes one under the plan of its part, since
 // lodge's tasks nest one level deep and a subpart cannot hold tasks of its own. Answers with the
 // task of each row.
-export async function acceptPlan(seeder: Seeder, log: ChatLog, of: string) {
+export async function acceptPlan(
+  seeder: Seeder,
+  log: ChatLog,
+  of: string,
+  tasks: Record<string, string>,
+  checkpoint: () => Promise<void>,
+  checkRevision: () => void,
+) {
   const plan = planOf(log, of);
   const root = planOn(plansOf(log.events), plan.part)?.task ?? null;
-  const tasks: Record<string, string> = {};
   for (const step of plan.steps.filter((each) => each.state === "draft" && each.task === null)) {
+    if (Object.hasOwn(tasks, step.id)) continue;
+    checkRevision();
     const made = await seeder.agent("task-new", {
       title: step.name,
       text: step.sub ? step.text : `${step.text}\nDone when: ${step.shows}`,
@@ -208,6 +216,7 @@ export async function acceptPlan(seeder: Seeder, log: ChatLog, of: string) {
       assignee: null,
     });
     tasks[step.id] = made["id"] as string;
+    await checkpoint();
   }
   return { plan: plan.task, tasks };
 }

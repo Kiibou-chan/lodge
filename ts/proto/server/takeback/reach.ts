@@ -57,6 +57,7 @@ export async function reachOf(
   events: readonly ChatEvent[],
   target: TakeBackTarget,
   folder: string | undefined,
+  parent = parentOf,
 ): Promise<Reach> {
   const shown = visible(events);
   const planning = planningOf(events);
@@ -170,7 +171,7 @@ export async function reachOf(
             [...branches.values()].map(async ({ part, branch, commit }) => ({
               part,
               branch,
-              to: await parentOf(folder, commit),
+              to: await parent(folder, commit),
             })),
           ),
     steps,

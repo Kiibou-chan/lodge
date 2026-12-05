@@ -3,54 +3,12 @@
 // is built. Every command runs in the project's folder or in one of its working copies, with a
 // fixed identity and without the machine's git settings; nothing is pushed and no remote is read.
 import { realpath } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Merged } from "../../shared/planCalls.ts";
+import { registerRepository, registerWorktree, runGit as run, WORKTREES } from "./gitProcess.ts";
 
-const COPIES = join(
-  process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"),
-  "lodge-prototype",
-  "worktrees",
-);
-const SETTINGS = [
-  "-c",
-  "user.name=lodge",
-  "-c",
-  "user.email=lodge@lodge.invalid",
-  "-c",
-  "commit.gpgsign=false",
-  "-c",
-  "core.hooksPath=/dev/null",
-];
-const ENV = {
-  ...process.env,
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_NOSYSTEM: "1",
-  GIT_TERMINAL_PROMPT: "0",
-  GIT_EDITOR: "true",
-};
 const SLUG_LENGTH = 40;
 
-interface Ran {
-  readonly code: number;
-  readonly out: string;
-  readonly err: string;
-}
-async function run(cwd: string, args: readonly string[]): Promise<Ran> {
-  const process = Bun.spawn(["git", ...SETTINGS, ...args], {
-    cwd,
-    env: ENV,
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  const [out, err, code] = await Promise.all([
-    new Response(process.stdout).text(),
-    new Response(process.stderr).text(),
-    process.exited,
-  ]);
-  return { code, out: out.trim(), err: err.trim() };
-}
 // A command that has to work; its error carries git's own message.
 async function git(cwd: string, ...args: string[]): Promise<string> {
   const ran = await run(cwd, args);
@@ -61,13 +19,15 @@ async function git(cwd: string, ...args: string[]): Promise<string> {
 // What changes a folder's repository runs one after the other, so that two parts that start at
 // once do not make it twice.
 const queues = new Map<string, Promise<unknown>>();
-function serial<T>(folder: string, task: () => Promise<T>): Promise<T> {
-  const done = (queues.get(folder) ?? Promise.resolve()).then(task, task);
-  queues.set(
-    folder,
-    done.catch(() => undefined),
-  );
-  return done;
+export async function serialRepository<T>(folder: string, task: () => Promise<T>): Promise<T> {
+  const root = await realpath(folder);
+  const done = (queues.get(root) ?? Promise.resolve()).then(task, task);
+  queues.set(root, done);
+  try {
+    return await done;
+  } finally {
+    if (queues.get(root) === done) queues.delete(root);
+  }
 }
 
 const branchName = (part: string, name: string) =>
@@ -98,16 +58,30 @@ async function ownRepository(folder: string) {
 }
 
 // Where the working copy of a part is made.
-export const copyPath = (project: string, part: string) => join(COPIES, project, part);
+export const copyPath = (project: string, part: string) => join(WORKTREES, project, part);
 
 // The working copy that has a branch checked out, from git's own list.
 async function copyOf(folder: string, branch: string): Promise<string | null> {
   const listed = await git(folder, "worktree", "list", "--porcelain");
   for (const block of listed.split("\n\n")) {
     const path = /^worktree (.+)$/mu.exec(block)?.[1];
-    if (path && block.includes(`\nbranch refs/heads/${branch}`)) return path;
+    if (path && block.includes(`\nbranch refs/heads/${branch}`)) {
+      await registerWorktree(folder, path).catch(() => undefined);
+      return path;
+    }
   }
   return null;
+}
+export async function cleanCopy(folder: string, project: string, part: string) {
+  await registerRepository(folder, project);
+  const branch = await copyBranch(folder, part);
+  if (branch === null) return false;
+  const path = await copyOf(folder, branch);
+  return (
+    path !== null &&
+    path === copyPath(project, part) &&
+    (await git(path, "status", "--porcelain")) === ""
+  );
 }
 const hasBranch = async (folder: string, branch: string) =>
   (await run(folder, ["rev-parse", "--verify", `refs/heads/${branch}`])).code === 0;
@@ -116,7 +90,7 @@ const hasBranch = async (folder: string, branch: string) =>
 // step the folder's branch is merged in, so that a step builds on parts merged since; where that
 // merge has a conflict it is aborted and the step does not start.
 export const workingCopy = (folder: string, project: string, part: string, name: string) =>
-  serial(folder, () => copyFor(folder, project, part, name));
+  serialRepository(folder, () => copyFor(folder, project, part, name));
 async function copyFor(folder: string, project: string, part: string, name: string) {
   await ownRepository(folder);
   const branch = (await copyBranch(folder, part)) ?? branchName(part, name);
@@ -124,8 +98,12 @@ async function copyFor(folder: string, project: string, part: string, name: stri
   if (path === null) {
     path = copyPath(project, part);
     await git(folder, "worktree", "prune");
-    if (await hasBranch(folder, branch)) await git(folder, "worktree", "add", path, branch);
-    else await git(folder, "worktree", "add", "-b", branch, path, "HEAD");
+    const refs = (await hasBranch(folder, branch)) ? [path, branch] : ["-b", branch, path, "HEAD"];
+    const added = await run(folder, ["worktree", "add", ...refs], path);
+    if (added.code !== 0)
+      throw new Error(
+        `Git could not set up the working copy. Check the message and try again: ${added.err || added.out}`,
+      );
   }
   const head = await git(folder, "rev-parse", "HEAD");
   if ((await run(path, ["merge-base", "--is-ancestor", head, "HEAD"])).code !== 0) {
@@ -153,7 +131,12 @@ async function copyBranch(folder: string, part: string): Promise<string | null> 
 // Commits everything in a working copy; null where nothing changed.
 export async function commitAll(path: string, message: string): Promise<string | null> {
   await git(path, "add", "-A");
-  if ((await run(path, ["diff", "--cached", "--quiet"])).code === 0) return null;
+  const diff = await run(path, ["diff", "--cached", "--quiet"]);
+  if (diff.code === 0) return null;
+  if (diff.code !== 1)
+    throw new Error(
+      `Git could not tell whether this step changed any files. Try again: ${diff.err || diff.out}`,
+    );
   await git(path, "commit", "-m", message);
   return git(path, "rev-parse", "HEAD");
 }
@@ -161,7 +144,7 @@ export async function commitAll(path: string, message: string): Promise<string |
 // Sets a part's branch back to an earlier commit. Where it is kept, what was there, unfinished
 // work included, stays reachable under `keep`. Answers with the commit it was set back from.
 export const setBack = (folder: string, branch: string, to: string, keep: string | null) =>
-  serial(folder, () => setBackNow(folder, branch, to, keep));
+  serialRepository(folder, () => setBackNow(folder, branch, to, keep));
 async function setBackNow(folder: string, branch: string, to: string, keep: string | null) {
   const path = await copyOf(folder, branch);
   if (path !== null && keep !== null)
@@ -179,7 +162,7 @@ async function setBackNow(folder: string, branch: string, to: string, keep: stri
 // Puts a kept run's commits back on its branch, where nothing was committed there since it was
 // set back. Answers why not, or null.
 export const bringBack = (folder: string, branch: string, to: string, ref: string) =>
-  serial(folder, () => bringBackNow(folder, branch, to, ref));
+  serialRepository(folder, () => bringBackNow(folder, branch, to, ref));
 async function bringBackNow(folder: string, branch: string, to: string, ref: string) {
   const now = await git(folder, "rev-parse", `refs/heads/${branch}`);
   if (now !== to) return "Something was built on this part since. Take that back first.";
@@ -202,7 +185,7 @@ export async function hasMerged(folder: string, branch: string) {
 // Merges a part's branch into the folder's branch, as a plain merge. Where git reports a conflict
 // the merge is aborted, and the files are named.
 export const mergeBranch = (folder: string, branch: string, message: string) =>
-  serial(folder, () => mergeNow(folder, branch, message));
+  serialRepository(folder, () => mergeNow(folder, branch, message));
 async function mergeNow(folder: string, branch: string, message: string) {
   const merged = await run(folder, ["merge", "--no-edit", "-m", message, branch]);
   if (merged.code === 0)
@@ -239,7 +222,7 @@ export async function changesOf(folder: string, commit: string) {
 // there for the merging agent. Answers with the files in conflict, empty where git merged it all
 // and committed; null where the merge did not start.
 export const mergeIntoCopy = (folder: string, path: string) =>
-  serial(folder, async () => {
+  serialRepository(folder, async () => {
     const head = await git(folder, "rev-parse", "HEAD");
     const merged = await run(path, ["merge", "--no-edit", head]);
     if (merged.code === 0) return { head, files: [] as string[] };

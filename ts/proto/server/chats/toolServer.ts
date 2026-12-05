@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline";
-import { SESSION_TOOLS } from "./toolList.ts";
+import { toolsForTurn } from "./turnCredential.ts";
 
 // The program a real session's command line starts to reach its chat: it lists the session's
 // tools and passes each call on to the prototype's server. It speaks the Model Context Protocol
@@ -10,15 +10,13 @@ const origin = process.env["LODGE_ORIGIN"] ?? "";
 const project = process.env["LODGE_PROJECT"] ?? "";
 // The plan whose own chat the session is in; empty in the project's chat.
 const thread = process.env["LODGE_THREAD"] ?? "";
-const place = thread === "" ? { project } : { project, thread };
-// The tools of this turn: those that need something only where the turn has it.
-const has = {
-  folder: process.env["LODGE_FILES"] === "1",
-  list: process.env["LODGE_LIST"] === "1",
-  project: thread === "",
-  plan: thread !== "",
-};
-const tools = SESSION_TOOLS.filter((each) => !each.where || has[each.where]);
+const place = { project, thread: thread === "" ? null : thread };
+const credential = process.env["LODGE_TURN_CREDENTIAL"] ?? "";
+const tools = toolsForTurn(
+  thread === "" ? null : thread,
+  process.env["LODGE_FILES"] === "1",
+  process.env["LODGE_LIST"] === "1",
+);
 
 interface Message {
   readonly id?: string | number;
@@ -44,8 +42,8 @@ async function call(name: string, sent: Readonly<Record<string, unknown>>, use: 
   const tool = tools.find((each) => each.name === name);
   if (!tool) return answered(`no tool "${name}"`, true);
   const [operation, body] = tool.reads
-    ? [name, { ...sent, ...tool.reads, ...BY_SESSION, ...place }]
-    : ["chat-call", { ...sent, tool: name, ...place, use }];
+    ? [name, { ...sent, ...tool.reads, ...BY_SESSION, ...(thread === "" ? { project } : place) }]
+    : ["chat-call", { ...sent, tool: name, ...place, use, credential }];
   const response = await fetch(`${origin}/api/v1/${operation}`, {
     method: "POST",
     headers: { "content-type": "application/json" },

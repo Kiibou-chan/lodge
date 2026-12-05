@@ -1,5 +1,7 @@
-import { lstat, realpath, stat } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
+
+import { openProjectFile } from "./open.ts";
 
 const LIST_MOST = 400;
 const READ_LINES = 400;
@@ -24,25 +26,34 @@ const isRepository = async (folder: string) =>
 const hidden = (path: string) => path.split(/[\\/]/u).some((part) => part.startsWith("."));
 const lines = (text: string) => text.split("\n").filter((line) => line !== "");
 
-// A path a session named, as the place inside the folder it stands for; a refusal where it
-// leaves the folder, is hidden, or names nothing there.
-async function inside(folder: string, path: string) {
-  if (isAbsolute(path))
-    throw new Error("give a path inside the project's folder, such as src/main.ts");
-  const root = await realpath(folder);
-  const real = await realpath(join(root, path)).catch(() => null);
-  if (real === null) throw new Error(`nothing at ${path} in the project's folder`);
-  if (real !== root && !real.startsWith(root + sep))
-    throw new Error(`${path} is outside the project's folder`);
-  const within = relative(root, real);
-  if (hidden(within)) throw new Error(`${path} is hidden, and hidden files are not read`);
-  return { root, real, within: within === "" ? "." : within };
+function outside(within: string) {
+  return within === ".." || within.startsWith(".." + sep) || isAbsolute(within);
 }
 
-// Of some paths, those that are files themselves: a link could point outside the folder.
+async function inside(root: string, path: string) {
+  if (isAbsolute(path))
+    throw new Error("give a path inside the project's folder, such as src/main.ts");
+  const named = join(root, path);
+  const within = relative(root, named);
+  if (outside(within)) throw new Error(`${path} is outside the project's folder`);
+  if (hidden(within)) throw new Error(`${path} is hidden, and hidden files are not read`);
+  const real = await realpath(named).catch(() => null);
+  if (real === null) throw new Error(`nothing at ${path} in the project's folder`);
+  if (outside(relative(root, real))) throw new Error(`${path} is outside the project's folder`);
+  if (real !== named) throw new Error(`${path} leads through a link, and links are not read`);
+  return { real, within: within || "." };
+}
+
 async function plain(root: string, paths: readonly string[]): Promise<string[]> {
   const kept = await Promise.all(
-    paths.map(async (path) => ((await lstat(join(root, path))).isFile() ? [path] : [])),
+    paths.map(async (path) => {
+      try {
+        const { real } = await inside(root, path);
+        return (await lstat(real)).isFile() ? [path] : [];
+      } catch {
+        return [];
+      }
+    }),
   );
   return kept.flat();
 }
@@ -58,10 +69,7 @@ async function filesUnder(root: string, within: string): Promise<string[]> {
       "--",
       within,
     ]);
-    return plain(
-      root,
-      lines(listed.out).filter((path) => !hidden(path)),
-    );
+    return plain(root, lines(listed.out));
   }
   const found: string[] = [];
   const scan = new Bun.Glob("**/*").scan({ cwd: join(root, within), onlyFiles: true });
@@ -74,24 +82,32 @@ async function filesUnder(root: string, within: string): Promise<string[]> {
 }
 // A file's text, or a refusal where it is no text a session should read.
 async function textOf(real: string, path: string): Promise<string> {
-  const about = await stat(real);
-  if (!about.isFile()) throw new Error(`${path} is a folder: list it with files-list`);
-  if (about.size > FILE_BYTES) throw new Error(`${path} is too large to read here`);
-  const text = await Bun.file(real).text();
-  if (text.includes("\0")) throw new Error(`${path} is not a text file`);
-  return text;
+  const handle = await openProjectFile(real);
+  try {
+    const about = await handle.stat();
+    if (about.isDirectory()) throw new Error(`${path} is a folder: list it with files-list`);
+    if (!about.isFile()) throw new Error(`${path} is not a regular file`);
+    if (about.size > FILE_BYTES) throw new Error(`${path} is too large to read here`);
+    const text = await handle.readFile({ encoding: "utf8" });
+    if (text.includes("\0")) throw new Error(`${path} is not a text file`);
+    return text;
+  } finally {
+    await handle.close();
+  }
 }
 
 // What a session may read of a project's folder: it lists, reads, and searches, never writes,
 // and never leaves the folder.
 export const projectFiles = {
   async list(folder: string, under = ".") {
-    const { root, within } = await inside(folder, under);
+    const root = await realpath(folder);
+    const { within } = await inside(root, under);
     const files = await filesUnder(root, within);
     return { files: files.slice(0, LIST_MOST), more: Math.max(0, files.length - LIST_MOST) };
   },
   async read(folder: string, path: string, from = 1) {
-    const { root, real, within } = await inside(folder, path);
+    const root = await realpath(folder);
+    const { real, within } = await inside(root, path);
     if (
       (await isRepository(root)) &&
       (await git(root, ["check-ignore", "-q", "--", real])).code === 0
@@ -109,12 +125,14 @@ export const projectFiles = {
   },
   // The lines that hold a text, whatever its case.
   async search(folder: string, text: string, under = ".") {
-    const { root, within } = await inside(folder, under);
+    const root = await realpath(folder);
+    const { within } = await inside(root, under);
     const wanted = text.toLowerCase();
     const hits: { path: string; line: number; text: string }[] = [];
     let more = 0;
     for (const path of await filesUnder(root, within)) {
-      const read = await textOf(join(root, path), path).catch(() => "");
+      const read = await textOf(join(root, path), path).catch(() => null);
+      if (read === null) continue;
       read.split("\n").forEach((line, index) => {
         if (!line.toLowerCase().includes(wanted)) return;
         if (hits.length < HITS_MOST)

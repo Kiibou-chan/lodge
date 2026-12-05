@@ -200,6 +200,11 @@ export interface Planning {
   readonly paused: ReadonlySet<string>;
   // The names of the project's parts and of every row.
   readonly names: ReadonlyMap<string, string>;
+  // The rows that must finish before this plan is built.
+  readonly completionRows: (of: string) => readonly string[];
+  // Whether a planning proposal still waits for a go on the revision it reviewed.
+  readonly proposalRevision: (operation: string, of: string) => string;
+  readonly currentProposal: (id: string) => boolean;
   // What a part or a row needs of others, and what of that is not there yet; its own and that of
   // everything above it.
   readonly needs: (of: string) => readonly Need[];
@@ -222,9 +227,15 @@ export interface Planning {
 const needsIn = (call: { needs?: readonly Need[]; after?: readonly string[] }) =>
   call.needs ?? call.after?.map((on): Need => ({ on, of: "built" }));
 
-type KeptStep = Omit<Step, "state"> & { readonly accepted: boolean; readonly by: Who | null };
+type KeptStep = Omit<Step, "state"> & {
+  readonly revision: string;
+  readonly approvedContract: string | null;
+  readonly by: Who | null;
+};
 interface KeptGate<T> {
   now: T;
+  revision: string;
+  approval: string | null;
   // What had the go that stands, as text to compare with.
   accepted: string | null;
   by: Who | null;
@@ -242,14 +253,14 @@ interface KeptContract
 type Open = {
   operation: string;
   of: string;
+  revision: string;
   leaves: readonly string[];
   lineNotes: readonly LineNote[];
   must: MustWait | null;
 };
 const GATED = ["contract", "plan", "shape"];
 
-function stateOf(step: KeptStep, held: boolean, looks: boolean): StepState {
-  if (!step.accepted) return "draft";
+function stateOf(step: KeptStep, held: () => boolean, looks: boolean): StepState {
   const last = step.runs.at(-1);
   switch (last?.kind) {
     case "started":
@@ -262,7 +273,7 @@ function stateOf(step: KeptStep, held: boolean, looks: boolean): StepState {
     case "accepted":
       return "built";
     default:
-      return held ? "waits" : "ready";
+      return held() ? "waits" : "ready";
   }
 }
 
@@ -290,9 +301,14 @@ export function planningOf(events: readonly Listed[]): Planning {
   const ran = (id: string, run: Run) =>
     change(id, (step) => ({ ...step, runs: [...step.runs, run] }));
   const under = (of: string) => [...steps.values()].filter((step) => step.under === of);
+  const inRound = (of: string, row: { readonly round: number }) =>
+    steps.has(of) || row.round === roundOf(of);
+  const currentRows = (of: string) => under(of).filter((row) => inRound(of, row));
   const contractOf = (of: string): KeptContract => {
     const kept = contracts.get(of) ?? {
       now: { lines: [], elsewhere: [] },
+      revision: "",
+      approval: null,
       accepted: null,
       by: null,
       hers: false,
@@ -307,6 +323,8 @@ export function planningOf(events: readonly Listed[]): Planning {
   const shapeOf = (of: string) => {
     const kept = shapes.get(of) ?? {
       now: { files: [] },
+      revision: "",
+      approval: null,
       accepted: null,
       by: null,
       hers: false,
@@ -315,6 +333,41 @@ export function planningOf(events: readonly Listed[]): Planning {
     shapes.set(of, kept);
     return kept;
   };
+  const write = <T>(kept: KeptGate<T>, now: T, revision: string) => {
+    if (JSON.stringify(kept.now) !== JSON.stringify(now)) kept.revision = revision;
+    kept.now = now;
+  };
+  const contractRevision = (of: string) => contractOf(of).revision;
+  const contractApproved = (of: string) => {
+    const kept = contractOf(of);
+    return kept.approval === kept.revision;
+  };
+  const revisionOf = (operation: string, of: string): string => {
+    if (operation === "contract") return contractRevision(of);
+    const contract = contractRevision(of);
+    if (operation === "shape") return JSON.stringify([contract, shapeOf(of).revision]);
+    return JSON.stringify([
+      contract,
+      currentRows(of).map((row) => [
+        row.id,
+        row.revision,
+        row.sub ? contractRevision(row.id) : null,
+      ]),
+    ]);
+  };
+  const currentProposal = (id: string): boolean => {
+    const asked = open.get(id);
+    return (
+      asked !== undefined &&
+      asked.revision === revisionOf(asked.operation, asked.of) &&
+      (asked.operation === "contract" || contractApproved(asked.of))
+    );
+  };
+  const rowApproved = (row: KeptStep) =>
+    row.approvedContract !== null &&
+    (row.approvedContract === contractRevision(row.under) ||
+      (!row.sub &&
+        ["started", "built", "accepted", "asks", "failed"].includes(row.runs.at(-1)?.kind ?? "")));
   const based = (of: string, since: Contract["since"]) => {
     const kept = contractOf(of);
     kept.base = kept.now.lines.map((line) => line.text);
@@ -326,7 +379,7 @@ export function planningOf(events: readonly Listed[]): Planning {
     if (!step) return;
     if (step.runs.length > 0 && step.runs.at(-1)?.kind !== "reopened")
       ran(id, { kind: "reopened", at });
-    if (!keep) change(id, (each) => ({ ...each, accepted: false, by: null }));
+    if (!keep) change(id, (each) => ({ ...each, approvedContract: null, by: null }));
     if (step.sub) for (const inner of under(id)) reopen(inner.id, at, keep);
   };
   for (const event of visible(events)) {
@@ -356,7 +409,8 @@ export function planningOf(events: readonly Listed[]): Planning {
         look: event.look === true,
         lines: event.lines ?? [],
         task: null,
-        accepted: false,
+        revision: id,
+        approvedContract: null,
         by: null,
         runs: [],
         notes: [],
@@ -376,6 +430,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         ...(look !== undefined ? { look } : {}),
         ...(lines !== undefined ? { lines } : {}),
         ...(suggests !== undefined ? { suggests } : {}),
+        revision: id,
         notes: [],
       }));
     } else if (isCall(event, "step-drop")) {
@@ -384,16 +439,21 @@ export function planningOf(events: readonly Listed[]): Planning {
         if (each.needs.some((need) => need.on === event.step))
           change(each.id, (step) => ({
             ...step,
+            revision: id,
             needs: step.needs.filter((need) => need.on !== event.step),
           }));
     } else if (isCall(event, "contract"))
-      contractOf(event.of).now = { lines: event.lines, elsewhere: event.elsewhere ?? [] };
+      write(contractOf(event.of), { lines: event.lines, elsewhere: event.elsewhere ?? [] }, id);
     else if (isCall(event, "shape"))
-      shapeOf(event.of).now = {
-        files: event.files,
-        outside: event.outside,
-        entries: event.entries,
-      };
+      write(
+        shapeOf(event.of),
+        {
+          files: event.files,
+          outside: event.outside,
+          entries: event.entries,
+        },
+        id,
+      );
     else if (isCall(event, "decide")) {
       decided.set(id, {
         id,
@@ -412,9 +472,16 @@ export function planningOf(events: readonly Listed[]): Planning {
       decided.set(decision.id, { ...decision, overturned: true });
       hers.add(`${decision.level}:${decision.of}`);
       const rows = touches.get(decision.id) ?? under(decision.of).map((step) => step.id);
-      if (decision.level === "contract") contractOf(decision.of).accepted = null;
+      if (decision.level === "contract") {
+        const kept = contractOf(decision.of);
+        kept.accepted = null;
+        kept.approval = null;
+        for (const [proposal, asked] of open) if (asked.of === decision.of) open.delete(proposal);
+      }
       // The shape of the code rests on the plan, and the plan on the contract.
-      shapeOf(decision.of).accepted = null;
+      const shaped = shapeOf(decision.of);
+      shaped.accepted = null;
+      shaped.revision = id;
       for (const row of rows) reopen(row, at, decision.level === "shape");
     } else if (isCall(event, "waits")) waiting.set(event.part ?? "", event.levels);
     else if (isCall(event, "part-again")) {
@@ -431,6 +498,7 @@ export function planningOf(events: readonly Listed[]): Planning {
       // given where the author's waits say, as for a first round.
       kept.prior = kept.accepted ?? kept.prior;
       kept.accepted = null;
+      kept.revision = id;
       kept.hers = false;
       kept.built = kept.now.lines;
       based(event.part, "round");
@@ -443,18 +511,20 @@ export function planningOf(events: readonly Listed[]): Planning {
     else if (isCall(event, "propose")) {
       if (event.operation === "roadmap") roadmaps.add(id);
       if (!GATED.includes(event.operation)) continue;
+      if (event.operation !== "contract" && !contractApproved(event.value)) continue;
       for (const [earlier, asked] of open)
         if (asked.of === event.value && asked.operation === event.operation) open.delete(earlier);
       open.set(id, {
         operation: event.operation,
         of: event.value,
+        revision: event.revision ?? revisionOf(event.operation, event.value),
         leaves: event.leaves ?? [],
         lineNotes: event.lineNotes ?? [],
         must: event.must ?? null,
       });
       if (event.operation === "plan")
-        for (const step of under(event.value))
-          if (!step.accepted)
+        for (const step of currentRows(event.value))
+          if (!rowApproved(step))
             change(step.id, (each) => ({
               ...each,
               notes: (event.notes ?? []).flatMap((note) =>
@@ -467,27 +537,30 @@ export function planningOf(events: readonly Listed[]): Planning {
         for (const part of parts.keys()) based(part, "roadmap");
       const asked = open.get(event.proposal);
       if (!asked) continue;
+      const current = currentProposal(event.proposal);
       open.delete(event.proposal);
-      if (!event.accept) continue;
+      if (!event.accept || !current) continue;
       const mine = event.by === "person";
       if (mine) hers.delete(`${asked.operation}:${asked.of}`);
       if (asked.operation === "contract") {
         const kept = contractOf(asked.of);
+        kept.approval = asked.revision;
         kept.accepted = JSON.stringify(kept.now);
         kept.by = event.by;
         kept.hers ||= mine;
         based(asked.of, "contract");
       } else if (asked.operation === "shape") {
         const kept = shapeOf(asked.of);
+        kept.approval = asked.revision;
         kept.accepted = JSON.stringify(kept.now);
         kept.by = event.by;
         kept.hers ||= mine;
       } else
-        for (const step of under(asked.of)) {
-          if (step.accepted) continue;
+        for (const step of currentRows(asked.of)) {
+          if (rowApproved(step)) continue;
           change(step.id, (each) => ({
             ...each,
-            accepted: true,
+            approvedContract: contractRevision(asked.of),
             by: event.by,
             task: event.tasks?.[each.id] ?? each.task,
             notes: [],
@@ -510,13 +583,15 @@ export function planningOf(events: readonly Listed[]): Planning {
 
   const waits = (part: string) => waiting.get(part) ?? waiting.get("") ?? DEFAULT_WAITS;
   const waitingFor = (operation: string, of: string) =>
-    [...open].find(([, asked]) => asked.operation === operation && asked.of === of);
+    [...open].find(
+      ([id, asked]) => asked.operation === operation && asked.of === of && currentProposal(id),
+    );
   const gate = <T>(kept: KeptGate<T>, level: string, of: string, empty: boolean): Gate => {
     const asked = waitingFor(level, of);
     return {
       state: asked
         ? "proposed"
-        : kept.accepted !== null && kept.accepted === JSON.stringify(kept.now)
+        : kept.approval === revisionOf(level, of) && (level === "contract" || contractApproved(of))
           ? "accepted"
           : empty
             ? "none"
@@ -581,31 +656,39 @@ export function planningOf(events: readonly Listed[]): Planning {
     const rows = under(of);
     const done =
       rows.length > 0 &&
-      rows.every((each) => each.accepted && (!each.sub || shaped(each.id))) &&
+      rows.every((each) => rowApproved(each) && (!each.sub || shaped(each.id))) &&
       (rows.every((each) => each.sub) || shape(of).state === "accepted");
     shaping.delete(of);
     return done;
   };
   // A row is built once its own state says so; a row that was dropped holds nothing back.
   const states = new Map<string, StepState>();
+  const approvedAbove = (of: string): boolean => {
+    if (!contractApproved(of)) return false;
+    const row = steps.get(of);
+    return !row || (rowApproved(row) && approvedAbove(row.under));
+  };
   const stateFor = (step: KeptStep): StepState => {
-    if (!step.accepted) return "draft";
     if (step.sub) {
-      const going = under(step.id).filter((each) => each.accepted);
-      if (going.length === 0) return "planning";
-      return going.every((each) => built(each.id)) ? "built" : "building";
+      const rows = currentRows(step.id);
+      if (step.approvedContract !== null && complete(rows, (each) => built(each.id)))
+        return "built";
+      if (!rowApproved(step)) return "draft";
+      return rows.some(rowApproved) ? "building" : "planning";
     }
-    const held = holdsOf(step.id).build.length > 0 || shape(step.under).state !== "accepted";
+    if (!rowApproved(step)) return "draft";
+    const held = () =>
+      holdsOf(step.id).build.length > 0 ||
+      !approvedAbove(step.under) ||
+      shape(step.under).state !== "accepted";
     return stateOf(step, held, waits(step.part).includes("step"));
   };
   const built = (id: string): boolean => {
     const step = steps.get(id);
     if (!step) {
       if (!parts.has(id)) return true;
-      // A part taken up again stays built as its earlier rounds built it.
-      const round = roundOf(id);
-      const rows = under(id).filter((each) => round === 1 || each.round < round);
-      return rows.length > 0 && rows.every((each) => built(each.id));
+      // Each later round starts after the preceding round has been built.
+      return again.has(id) || complete(currentRows(id), (each) => built(each.id));
     }
     const known = states.get(id);
     if (known !== undefined) return known === "built";
@@ -632,15 +715,15 @@ export function planningOf(events: readonly Listed[]): Planning {
     const row = steps.get(of);
     // The plan of a part lists the rows of its round; a subpart's lists all of its own.
     const round = row ? 0 : roundOf(of);
-    const current = (step: { readonly round: number }) => round === 0 || step.round === round;
-    const all = under(of).map(({ accepted: _accepted, by: _by, ...step }): Step => {
-      built(step.id);
-      return { ...step, state: states.get(step.id) ?? "draft" };
-    });
-    const own = all.filter(current);
     const asked = waitingFor("plan", of);
-    const going = own.filter((step) => step.state !== "draft");
-    const givers = under(of).filter((step) => step.accepted && current(step));
+    const all = under(of).map(
+      ({ approvedContract: _approvedContract, revision: _revision, by: _by, ...step }): Step => {
+        built(step.id);
+        return { ...step, state: states.get(step.id) ?? "draft" };
+      },
+    );
+    const own = all.filter((step) => inRound(of, step));
+    const givers = currentRows(of).filter(rowApproved);
     const rounds = again.get(of) ?? [];
     const plan: Plan = {
       of,
@@ -654,7 +737,7 @@ export function planningOf(events: readonly Listed[]): Planning {
       by: givers.at(-1)?.by ?? null,
       proposal: asked?.[0] ?? null,
       must: asked?.[1].must ?? null,
-      hers: givers.some((step) => step.by === "person") || hers.has(`plan:${of}`),
+      hers: currentRows(of).some((step) => step.by === "person") || hers.has(`plan:${of}`),
       leaves: asked?.[1].leaves ?? [],
       lineNotes: asked?.[1].lineNotes ?? [],
       contract: contract(of),
@@ -664,29 +747,25 @@ export function planningOf(events: readonly Listed[]): Planning {
       round: Math.max(round, 1),
       again: rounds.at(-1) ?? null,
       earlier: earlierRounds(rounds, all),
-      state: asked
-        ? "proposed"
-        : going.length === 0
-          ? "planning"
-          : going.every((step) => step.state === "built")
-            ? "built"
-            : "building",
+      state: complete(own, (step) => step.state === "built")
+        ? "built"
+        : asked
+          ? "proposed"
+          : own.some((step) => step.state !== "draft")
+            ? "building"
+            : "planning",
     };
     return [
       plan,
       ...all
-        .filter((step) => step.sub && step.state !== "draft")
+        .filter((step) => step.sub && steps.get(step.id)?.approvedContract != null)
         .flatMap((step) => planFor(step.id, part, of, depth + 1)),
     ];
   };
   const plans = [...roots.keys()].flatMap((part) => planFor(part, part, null, 0));
   const partOf = (of: string) => steps.get(of)?.part ?? of;
   const maps = roadmapsOf(events);
-  // A part is finished for its roadmap once its plan is built and no row of it waits for a go.
-  const done = (part: string) => {
-    const plan = planOn(plans, part);
-    return plan?.state === "built" && plan.steps.every((step) => step.state !== "draft");
-  };
+  const done = (part: string) => planOn(plans, part)?.state === "built";
   const holding = reworkGoing(maps, done);
   return {
     plans,
@@ -707,6 +786,9 @@ export function planningOf(events: readonly Listed[]): Planning {
       ...[...steps].map(([id, step]) => [id, step.name] as const),
     ]),
     needs: needsOf,
+    proposalRevision: revisionOf,
+    currentProposal,
+    completionRows: (of) => currentRows(of).map((row) => row.id),
     holds: holdsOf,
     contracts: new Map(
       [...new Set([...parts.keys(), ...contracts.keys()])].map((of) => [of, contract(of)]),
@@ -741,14 +823,39 @@ export const planOn = (plans: readonly Plan[], of: string): Plan | undefined =>
 export const readySteps = (plans: readonly Plan[]): readonly Step[] =>
   plans.flatMap((plan) => plan.steps.filter((step) => step.state === "ready"));
 
-// Whether giving `of` these needs would close a ring of parts and rows that need each other.
-export function ringWith(planning: Planning, of: string, needs: readonly Need[]): boolean {
-  const seen = new Set<string>();
-  const reaches = (from: string): boolean => {
-    if (from === of) return true;
-    if (seen.has(from)) return false;
-    seen.add(from);
-    return planning.needs(from).some((need) => reaches(need.on));
+function complete<T>(rows: readonly T[], built: (row: T) => boolean): boolean {
+  return rows.length > 0 && rows.every(built);
+}
+
+// Whether giving `of` these needs would close a ring. `under` is the plan of a prospective row.
+export function ringWith(
+  planning: Planning,
+  of: string,
+  needs: readonly Need[],
+  under?: string,
+): boolean {
+  const descendants = new Set<string>();
+  const collect = (id: string) => {
+    for (const row of planning.completionRows(id)) {
+      if (descendants.has(row)) continue;
+      descendants.add(row);
+      collect(row);
+    }
   };
-  return needs.some((need) => reaches(need.on));
+  collect(of);
+  const seen = new Set<string>();
+  const reaches = (from: string, completion: boolean): boolean => {
+    if (from === of || (completion && descendants.has(from))) return true;
+    const key = JSON.stringify([from, completion]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return (
+      (completion &&
+        (from === under || planning.completionRows(from).some((row) => reaches(row, true)))) ||
+      planning.needs(from).some(follows)
+    );
+  };
+  const follows = (need: Need) =>
+    reaches(need.on, need.of === "built" || need.of === "built-first");
+  return needs.some(follows);
 }

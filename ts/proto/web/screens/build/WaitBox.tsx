@@ -17,15 +17,15 @@ import { reportBody } from "./words.ts";
 interface Props {
   readonly project: string;
   readonly view: BuildView;
-  // Whether the step waits for the author's look on this build.
-  readonly look: boolean;
+  readonly answer: boolean;
+  readonly accept: boolean;
   readonly onChanged: () => void;
   // Called once something sent from the box starts a new build of the step.
   readonly onSent: () => void;
 }
 
 // The one box at the top: what the builder is doing, or what waits for the author.
-export function WaitBox({ project, view, look, onChanged, onSent }: Props) {
+export function WaitBox({ project, view, answer, accept, onChanged, onSent }: Props) {
   const stopping = useAction("The builder was not stopped");
   const answering = useAction("Your answer was not sent");
   const refs = useChatRefs();
@@ -36,7 +36,7 @@ export function WaitBox({ project, view, look, onChanged, onSent }: Props) {
         <Button
           disabled={stopping.pending}
           onClick={() =>
-            void stopping.run(() => stopBuilding(project, view.step.id).then(onChanged))
+            void stopping.run(() => stopBuilding(project, view.step.id, view.run).then(onChanged))
           }
         >
           Stop the builder
@@ -49,26 +49,28 @@ export function WaitBox({ project, view, look, onChanged, onSent }: Props) {
       <section class="build-box" id={BUILD_BOX} data-tone="question">
         <h2>The builder asks you</h2>
         <Markdown text={reportBody(view.report ?? "")} />
-        <Memory at={`asks/${view.run}`}>
-          <RefChips />
-          <TextForm
-            label="Your answer to the builder"
-            submit="Send the answer"
-            action={answering}
-            primary
-            onSubmit={async (text) => {
-              await sendBack(project, view.step.id, withRefs(refs?.refs ?? [], text));
-              refs?.clear();
-              onChanged();
-              onSent();
-            }}
-          />
-        </Memory>
-        <Failure of={answering} />
+        {answer && (
+          <Memory at={`asks/${view.run}`}>
+            <RefChips />
+            <TextForm
+              label="Your answer to the builder"
+              submit="Send the answer"
+              action={answering}
+              primary
+              onSubmit={async (text) => {
+                await sendBack(project, view.step.id, withRefs(refs?.refs ?? [], text), view.run);
+                refs?.clear();
+                onChanged();
+                onSent();
+              }}
+            />
+            <Failure of={answering} />
+          </Memory>
+        )}
       </section>
     );
   const waiting = view.waiting.length;
-  if (waiting === 0 && !look) return null;
+  if (waiting === 0 && !accept) return null;
   return (
     <section class="build-box" id={BUILD_BOX} data-tone="question">
       <h2>
@@ -105,13 +107,8 @@ export function WaitBox({ project, view, look, onChanged, onSent }: Props) {
           )}
         </ul>
       )}
-      {look && (
-        <LookAccept
-          project={project}
-          step={view.step.id}
-          below={waiting > 0}
-          onChanged={onChanged}
-        />
+      {accept && (
+        <LookAccept project={project} step={view.step.id} run={view.run} onChanged={onChanged} />
       )}
     </section>
   );

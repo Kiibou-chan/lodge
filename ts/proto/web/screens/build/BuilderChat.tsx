@@ -23,12 +23,14 @@ interface Props {
   readonly project: string;
   readonly step: Step;
   readonly view: BuildView;
+  readonly answer: boolean;
+  readonly sendBackAllowed: boolean;
   readonly onChanged: () => void;
 }
 // The chat between the author and the step's builders: what each builder asked or reported, what
 // she sent back, and a box that sends the step back with a note. While the builder asks, the box at
 // the top of the page takes her answer, and the chat points there.
-export function BuilderChat({ project, step, view, onChanged }: Props) {
+export function BuilderChat({ project, step, view, answer, sendBackAllowed, onChanged }: Props) {
   const refs = useChatRefs();
   const running = view.outcome === "running";
   const entry = (run: Run) => {
@@ -70,25 +72,26 @@ export function BuilderChat({ project, step, view, onChanged }: Props) {
           </ol>
         )}
       </div>
-      {view.outcome === "asks" ? (
+      {answer && (
         <p class="chat-in-box meta">
           <OnPageLink to={BUILD_BOX}>
             The builder's question waits for your answer at the top of the page
           </OnPageLink>
         </p>
-      ) : (
+      )}
+      {sendBackAllowed && (
         <ChatField
           placeholder="Send the step back with a note…"
           quiet
           working={running}
           above={<RefChips />}
           onSend={async (text) => {
-            await sendBack(project, step.id, withRefs(refs?.refs ?? [], text));
+            await sendBack(project, step.id, withRefs(refs?.refs ?? [], text), view.run);
             refs?.clear();
             onChanged();
           }}
           onStop={async () => {
-            await stopBuilding(project, step.id);
+            await stopBuilding(project, step.id, view.run);
             onChanged();
           }}
         />

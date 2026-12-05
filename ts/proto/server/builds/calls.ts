@@ -10,6 +10,7 @@ import {
 import type { CodeRule } from "../../shared/codeRules.ts";
 import { type Plan, planOn, plansOf, type Step, stepsOf } from "../../shared/plans.ts";
 import type { ChatEvent } from "../chats/types.ts";
+import { requireBuild } from "./capabilities.ts";
 import type { JudgeAsk } from "./checks/ask.ts";
 import { checkAt } from "./checks/checkpoint.ts";
 import { type Context, checkpointsIn, earlierPointsOf, earlierTestsOf } from "./checks/context.ts";
@@ -100,6 +101,7 @@ async function contextFor(
     earlierPoints: earlierPointsOf(all, id, run),
     earlierTests: earlierTestsOf(all, id),
     testCommand: lastSaid(all, "tests-with")?.command ?? null,
+    build: { step: id, run },
     row: { name: step.name, text: step.text, shows: step.shows },
     contract: plan.contract.lines.map((line) => line.text),
     later: plan.steps.slice(at + 1).map((each) => `${each.name}: ${each.text}`),
@@ -120,9 +122,15 @@ async function contextFor(
 export async function builderCall(deps: CallDeps, body: Body): Promise<{ text: string }> {
   const project = String(body["project"]);
   const run = String(body["run"]);
+  const requireActive = () => requireBuild(project, run, body["token"]);
+  requireActive();
   const entries = await deps.journal.load(project).then(() => deps.journal.of(project, run));
-  if (stepOfRun(entries) === null) throw new Error("This build is not known to lodge.");
-  const add = (fresh: Fresh) => deps.journal.add(project, run, fresh);
+  if (stepOfRun(entries) === null)
+    throw new Error("This build is not known to Lodge. Reload the page.");
+  const add = (fresh: Fresh) => {
+    requireActive();
+    return deps.journal.add(project, run, fresh);
+  };
   const count = (kind: BuildEntry["kind"]) => entries.filter((entry) => entry.kind === kind).length;
   switch (body["tool"]) {
     case "checkpoint": {
@@ -151,8 +159,9 @@ export async function builderCall(deps: CallDeps, body: Body): Promise<{ text: s
           : {}),
       })) as Context["point"];
       let found = entries.flatMap((entry) => (entry.kind === "check" ? entry.found : [])).length;
+      const context = { ...(await contextFor(deps, project, run, point)), signal: requireActive() };
       const checked = await checkAt(
-        await contextFor(deps, project, run, point),
+        context,
         deps.ask,
         () => {
           found += 1;
@@ -203,10 +212,12 @@ export async function builderCall(deps: CallDeps, body: Body): Promise<{ text: s
         command: text(body["command"]),
         address: text(body["address"]),
       });
-      return { text: "Noted for the project." };
+      return { text: "Proposed for the project." };
     case "tests-with":
       await add({ kind: "tests-with", command: text(body["command"]) });
-      return { text: "Noted for the project. lodge runs the tests with it at each checkpoint." };
+      return {
+        text: "Proposed for the project. Lodge runs approved test commands at checkpoints.",
+      };
     default:
       throw new Error(`No call ${String(body["tool"])}.`);
   }

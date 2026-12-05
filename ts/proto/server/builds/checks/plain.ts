@@ -1,10 +1,14 @@
 // The checks that need no model, run at every checkpoint: lodge runs the tests itself, and reads
 // the build's own entries and the files it wrote.
-import { isAbsolute, join, normalize } from "node:path";
+import { isAbsolute, normalize } from "node:path";
 import type { CheckName, Found } from "../../../shared/build.ts";
+import { approvedCommand, permittedCommand, sandboxOn } from "../approved.ts";
+import { isOutside, pathIn, readWorktreeFile } from "../files.ts";
+import { checkSandbox } from "../gitProcess.ts";
 import { type Context, checkpointsIn, plainName, testerOf, testsOf, writtenIn } from "./context.ts";
 import { asPlanned } from "./planned.ts";
 import { runIn } from "./shell.ts";
+import { evidenceFrom, testPaths } from "./testCommand.ts";
 
 // One check's answer before its findings get IDs. failed: it could not be run.
 export interface Checked {
@@ -21,26 +25,69 @@ const tail = (output: string) => output.trim().split("\n").slice(-OUTPUT_LINES).
 
 // At "tests" the thing's new tests must fail, at "thing" they pass, and at "step" the whole suite
 // passes, which holds the tests of earlier steps too.
-async function testsRun(context: Context): Promise<Checked> {
+async function testsRun(
+  context: Context,
+  run: typeof runIn,
+  approve: typeof approvedCommand,
+): Promise<Checked> {
   const { point, testCommand, entries } = context;
-  if (testCommand === null)
-    return {
-      check: "tests-run",
-      read: "no test command",
-      found: [said("lodge knows no command that runs the tests. Name it with tests-with.")],
-    };
-  const files = point.point === "step" ? [] : testsOf(entries, point.thing);
-  const command = [testCommand, ...files].join(" ");
-  const read = point.point === "step" ? `the whole suite, with ${command}` : command;
-  const ran = await runIn(context.folder, command);
-  if (ran.timedOut)
-    return { check: "tests-run", read, found: [said("The tests ran longer than two minutes.")] };
-  const fail = point.point === "tests";
-  if ((ran.code !== 0) === fail) return { check: "tests-run", read, found: [] };
-  const text = fail
-    ? `The new tests of “${point.thing ?? "the step"}” pass before it is written, so they do not test it yet.`
-    : `The tests fail:\n${tail(ran.output)}`;
-  return { check: "tests-run", read, found: [said(text)] };
+  const argv =
+    approve === approvedCommand && testCommand !== null
+      ? await permittedCommand(context.project, testCommand, context.signal, context.build)
+      : approve(context.project, "tests", testCommand);
+  const read = argv?.join(" ") ?? testCommand ?? "no test command";
+  const answer = (message?: string): Checked => ({
+    check: "tests-run",
+    read,
+    found: message === undefined ? [] : [said(message)],
+  });
+  if (argv === null)
+    return answer(
+      testCommand === null
+        ? "No test command is known yet. Propose one."
+        : "The project's test command is waiting for approval.",
+    );
+  const targeted = point.point !== "step";
+  const current = testsOf(entries, point.thing);
+  const earlier = context.earlierPoints.findLast(
+    (each) => each.point === "tests" && plainName(each.thing) === plainName(point.thing),
+  );
+  const files = targeted
+    ? await testPaths(context.folder, current.length > 0 ? current : (earlier?.files ?? []))
+    : [];
+  if (files === null || (targeted && files.length === 0))
+    return answer("Name the new test files in the working copy.");
+  if (targeted && (argv[0] !== "bun" || argv[1] !== "test"))
+    return answer(
+      "The approved command cannot check single test files. Use an approved Bun test command that names them.",
+    );
+  if (run === runIn) await checkSandbox(context.project, context.folder, context.signal);
+  const ran = await run(context.folder, [...argv, ...files.map((file) => `./${file}`)], {
+    files,
+    isolate: sandboxOn(context.project),
+  }).catch((error: unknown) => ({
+    code: null,
+    timedOut: false,
+    output: String(error),
+    evidence: undefined,
+  }));
+  if (ran.timedOut) return answer("The tests ran longer than two minutes.");
+  const evidence = ran.evidence ?? evidenceFrom(ran.output, files);
+  if (targeted && !evidence.ranFiles)
+    return answer(
+      `Lodge could not confirm that Bun ran the named tests. Check the output and try again:\n${tail(ran.output)}`,
+    );
+  if (point.point === "tests") {
+    if (ran.code === 1 && evidence.failed) return answer();
+    if (ran.code === 0)
+      return answer(
+        `The new tests for “${point.thing ?? "the step"}” already pass before the step is written, so they do not test it yet.`,
+      );
+    return answer(
+      `Lodge could not tell why the tests failed. Check the output and try again:\n${tail(ran.output)}`,
+    );
+  }
+  return ran.code === 0 ? answer() : answer(`The tests fail:\n${tail(ran.output)}`);
 }
 
 // A thing is written only after its tests were reported failing, in this build or an earlier one
@@ -101,36 +148,43 @@ function inShape(context: Context): Checked {
     ...checkpointsIn(entries).flatMap((each) => (each.own ? each.files : [])),
   ]);
   const files = point.point === "step" ? writtenIn(entries) : point.files;
-  const outside = files.filter((path) => !isTest(path) && !allowed.has(path));
+  const escaped = escapedWrites(context);
+  const outside = files.filter(
+    (path) => !escaped.includes(path) && !isTest(path) && !allowed.has(path),
+  );
   return {
     check: "in-shape",
     read: `${files.length} written files against the shape of the code`,
-    found:
-      outside.length > 0
+    found: [
+      ...escaped.map((path) => said(`This write reaches outside the folder: ${path}`)),
+      ...(outside.length > 0
         ? [
             said(
               `${quoted(outside)} is in no file of the shape of the code and in no thing of the builder's own.`,
             ),
           ]
-        : [],
+        : []),
+    ],
   };
 }
 
 async function size(context: Context): Promise<Checked> {
   const files = context.point.point === "step" ? writtenIn(context.entries) : context.point.files;
-  const long = await Promise.all(
+  const findings = await Promise.all(
     files.map(async (path) => {
-      const file = Bun.file(join(context.folder, path));
-      if (!(await file.exists())) return null;
-      const lines = (await file.text()).split("\n").length;
-      return lines > SIZE_LIMIT ? `“${path}” has ${lines} lines` : null;
+      const file = await readWorktreeFile(context.folder, path);
+      if (file === null) return [];
+      if (file.truncated) return [said(`“${path}” is too large to count its lines.`)];
+      const lines = file.text.split("\n").length;
+      return lines > SIZE_LIMIT
+        ? [said(`“${path}” has ${lines} lines, over the limit of ${SIZE_LIMIT}.`)]
+        : [];
     }),
   );
-  const over = long.filter((each) => each !== null);
   return {
     check: "size",
     read: `the length of ${files.length} written files`,
-    found: over.length > 0 ? [said(`${over.join(", ")}, over the limit of ${SIZE_LIMIT}.`)] : [],
+    found: findings.flat(),
   };
 }
 
@@ -159,6 +213,16 @@ function reachesOut(folder: string, command: string): boolean {
     );
   });
 }
+function escapedWrites(context: Context): string[] {
+  return [
+    ...new Set(
+      context.entries.flatMap((entry) =>
+        entry.kind === "write" && isOutside(pathIn(context.folder, entry.path)) ? [entry.path] : [],
+      ),
+    ),
+  ];
+}
+
 function insideFolder(context: Context): Checked {
   const commands = context.entries.flatMap((each) =>
     each.kind === "command" ? [each.command] : [],
@@ -167,9 +231,14 @@ function insideFolder(context: Context): Checked {
   return {
     check: "inside-folder",
     read: `${commands.length} commands of the builder`,
-    found: out.map((command) =>
-      said(`This command reaches outside the folder: ${command.split("\n")[0]}`),
-    ),
+    found: [
+      ...out.map((command) =>
+        said(`This command reaches outside the folder: ${command.split("\n")[0]}`),
+      ),
+      ...escapedWrites(context).map((path) =>
+        said(`This write reaches outside the folder: ${path}`),
+      ),
+    ],
   };
 }
 
@@ -205,8 +274,12 @@ function resultRan(context: Context): Checked {
 }
 
 // The checks without a model that run at a checkpoint of this kind.
-export async function plainChecks(context: Context): Promise<readonly Checked[]> {
-  const always = [await testsRun(context), inShape(context), await size(context)];
+export async function plainChecks(
+  context: Context,
+  run = runIn,
+  approve = approvedCommand,
+): Promise<readonly Checked[]> {
+  const always = [await testsRun(context, run, approve), inShape(context), await size(context)];
   if (context.point.point === "tests") return always;
   const thing = [...always, testFirst(context)];
   if (context.point.point === "thing") return thing;

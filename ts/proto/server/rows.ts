@@ -6,7 +6,8 @@ export type Rows = Readonly<Record<string, readonly Readonly<Record<string, unkn
 // Copies of one project's rows, taken and put back. The server cannot take a record back or carry
 // a project over a restart, so the prototype does both below it, in the database.
 // biome-ignore lint/suspicious/noExplicitAny: the tables are found at run time, not by their types.
-export function projectRows(database: Kysely<any>) {
+type ProjectDatabase = Kysely<any>;
+export function projectRows(database: ProjectDatabase) {
   let found: readonly string[] | null = null;
   // The tables that keep their rows by project.
   const tables = async () => {
@@ -17,6 +18,31 @@ export function projectRows(database: Kysely<any>) {
       )
     ).rows.map((row) => row.name);
     return found;
+  };
+  const take = async (project: string, all: readonly string[], from = database): Promise<Rows> => {
+    const rows: Record<string, readonly Record<string, unknown>[]> = {};
+    for (const table of all)
+      rows[table] = (
+        await sql<
+          Record<string, unknown>
+        >`select * from ${sql.table(table)} where project = ${project}`.execute(from)
+      ).rows;
+    return rows;
+  };
+  const replace = async (
+    step: ProjectDatabase,
+    project: string,
+    all: readonly string[],
+    rows: Rows,
+  ) => {
+    for (const table of all) {
+      await sql`delete from ${sql.table(table)} where project = ${project}`.execute(step);
+      for (const row of rows[table] ?? [])
+        await step
+          .insertInto(table)
+          .values({ ...row, project })
+          .execute();
+    }
   };
   return {
     // Makes the database fit for both. Later runs number their events after every earlier
@@ -29,29 +55,20 @@ export function projectRows(database: Kysely<any>) {
       await sql`drop trigger events_no_delete`.execute(database);
     },
     async take(project: string): Promise<Rows> {
-      const rows: Record<string, readonly Record<string, unknown>[]> = {};
-      for (const table of await tables())
-        rows[table] = (
-          await sql<
-            Record<string, unknown>
-          >`select * from ${sql.table(table)} where project = ${project}`.execute(database)
-        ).rows;
-      return rows;
+      return take(project, await tables());
     },
-    // Replaces the project's rows with the copy, which may be another project's: every row then
-    // belongs to this one.
+    // Replaces the project's rows with the copy, which may be another project's.
     async put(project: string, rows: Rows) {
-      // Found before the transaction, which holds the one connection.
+      const all = await tables();
+      await database.transaction().execute((step) => replace(step, project, all, rows));
+    },
+    async move(from: string, to: string) {
+      if (from === to) return;
       const all = await tables();
       await database.transaction().execute(async (step) => {
-        for (const table of all) {
-          await sql`delete from ${sql.table(table)} where project = ${project}`.execute(step);
-          for (const row of rows[table] ?? [])
-            await step
-              .insertInto(table)
-              .values({ ...row, project })
-              .execute();
-        }
+        const rows = await take(from, all, step);
+        await replace(step, from, all, {});
+        await replace(step, to, all, rows);
       });
     },
   };

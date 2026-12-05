@@ -6,13 +6,16 @@ import type { PartWait } from "../../shared/partWaits.ts";
 import { isCall } from "../../shared/planCalls.ts";
 import { planningOf } from "../../shared/plans.ts";
 import { visible } from "../../shared/takeback.ts";
+import type { BuildPermission } from "../builds/approved.ts";
 import type { ChatEvent } from "../chats/types.ts";
 import { partWaitsIn, stepsToRead } from "./items.ts";
+import { permissionWaits } from "./permissions.ts";
 
 interface Deps {
   readonly projects: () => readonly string[];
   readonly events: (project: string) => readonly ChatEvent[];
   readonly waiting: (project: string, run: string) => Promise<readonly Waiting[]>;
+  readonly permissions: (project: string) => readonly BuildPermission[];
 }
 // An item of the list as the other sources send it.
 type Item = Readonly<Record<string, unknown>> & { readonly at: string };
@@ -40,7 +43,10 @@ export function waitDesk(deps: Deps) {
     const waiting = new Map(
       await Promise.all(runs.map(async (run) => [run, await deps.waiting(project, run)] as const)),
     );
-    return partWaitsIn(project, events, waiting);
+    return [
+      ...partWaitsIn(project, events, waiting),
+      ...permissionWaits(project, deps.permissions(project), events),
+    ];
   };
   return {
     async list(items: readonly Item[]): Promise<readonly Item[]> {

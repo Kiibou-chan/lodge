@@ -4,8 +4,8 @@ import type { Level, Need } from "../../shared/planCalls.ts";
 import { type Hold, type Planning, planningOf, planOn } from "../../shared/plans.ts";
 import { type RunTask, runOf } from "../../shared/run.ts";
 import { talkOf } from "../../shared/talk.ts";
-import { TALK_TASKS } from "../../shared/talkCalls.ts";
 import { questionsNext } from "../questions/notes.ts";
+import { taskInTalk } from "../talk/current.ts";
 import { talkNext, talksSoFar } from "../talk/notes.ts";
 import type { ChatLog } from "./log.ts";
 import { recordsFor } from "./planning.ts";
@@ -68,8 +68,8 @@ const nextWords = (task: RunTask | null) => {
 // What is next in a plan's chat: the talk before its next task while that is not done, and the
 // task itself after it.
 function nextIn(log: ChatLog, task: RunTask | null): string {
-  const level = TALK_TASKS.find((each) => each === task?.level);
-  if (task === null || task.state !== "doing" || level === undefined) return nextWords(task);
+  const level = taskInTalk(task);
+  if (task === null || level === null) return nextWords(task);
   const talk = talkOf(log.events, task.of, level);
   if (talk.done)
     return `${nextWords(task)} Write it from what its talk settled, and note with decide what the author could have decided differently.`;

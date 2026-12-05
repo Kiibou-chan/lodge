@@ -62,8 +62,11 @@ export function BarDetail({ lane, bar, now, onJump, onChanged }: Props) {
         : `${clock(bar.from)} to ${clock(bar.to)}, ${length}`;
   const halt = () =>
     void stop.run(async () => {
-      if (bar.kind === "work" && bar.step) await stopBuilding(lane.project, bar.step);
-      else await stopTurn(lane.project, lane.of);
+      if (bar.kind === "work" && bar.step) {
+        if (!("run" in bar) || typeof bar.run !== "string")
+          throw new Error("This build has changed. Reload the page and try again.");
+        await stopBuilding(lane.project, bar.step, bar.run);
+      } else await stopTurn(lane.project, lane.of);
       onChanged();
     });
   return (

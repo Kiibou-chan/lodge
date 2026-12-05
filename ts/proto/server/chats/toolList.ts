@@ -112,6 +112,13 @@ function tool(
 export const SESSION_TOOLS: readonly SessionTool[] = [
   { ...tool("chat-read", "Reads the whole chat so far.", {}, {}, {}), where: "project" },
   tool(
+    "chat-parts",
+    "Reads the parts of every roadmap: each with its ID, name, roadmap, how it stands, how far its planning is, and the lines of its contract.",
+    {},
+    {},
+    {},
+  ),
+  tool(
     "chat-checks",
     "Reads every automatic check of this chat with its ID: what it looked at, what it found, and which records and which parts of the proposed roadmap wait for the author because of one.",
     {},
@@ -393,7 +400,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
   {
     ...tool(
       "talk-done",
-      "Says that nothing is left to ask in a talk.",
+      'Closes the current talk after its last answer. In "left", give one entry per remaining matter in order, as "matter: settled key", "matter: asked key", "matter: set aside for a later task", or "matter: dropped because of a reason".',
       { of: TEXT, task: TALK_TASK },
       { left: TEXTS },
     ),

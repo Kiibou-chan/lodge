@@ -1,0 +1,94 @@
+import { describe, expect, test } from "bun:test";
+import { credentials } from "../../server/chats/turnCredential.ts";
+import { chatTurns } from "../../server/chats/turns.ts";
+import { garden, seeder, turn } from "./fixtures.ts";
+
+describe("real chat turns", () => {
+  test("a restarted planning turn receives only visible input and marks the raw cursor", async () => {
+    const { bed } = garden();
+    const earlier = bed.put({ kind: "message", by: "person", text: "Sort the seeds" });
+    bed.turns.push({ upTo: bed.events.length, conversation: earlier.id });
+    const hidden = bed.put({ kind: "message", by: "person", text: "Paint the trays" });
+    const answer = bed.put({
+      kind: "call",
+      by: "person",
+      tool: "respond",
+      answers: [{ point: "colour", text: "Blue" }],
+    });
+    const takeBack = bed.put({
+      kind: "call",
+      by: "person",
+      tool: "take-back",
+      what: { kind: "rewind", thread: bed.thread ?? "", from: hidden.id },
+      plan: bed.thread ?? "",
+      text: "Take back the paint plan",
+      also: [],
+      events: [hidden.id, answer.id],
+      keep: true,
+      branches: [],
+    }).id;
+    const latest = bed.put({ kind: "message", by: "person", text: "Label the trays" });
+    const input = Promise.withResolvers<readonly string[]>();
+    const over = Promise.withResolvers<void>();
+    const turns = chatTurns({
+      seeders: new Map([[bed.project, seeder()]]),
+      runTurn: async (_project, events) => {
+        input.resolve(events.map((event) => event.id));
+        return turn(Promise.resolve(null));
+      },
+      over: () => over.resolve(),
+    });
+    turns.start(bed, "");
+    await over.promise;
+    expect(await input.promise).toEqual([takeBack, latest.id]);
+    expect(bed.turns.at(-1)?.upTo).toBe(bed.events.indexOf(latest) + 1);
+  });
+
+  test("a spawn rejection clears Working, reports the failure, and finishes the turn", async () => {
+    const { bed } = garden();
+    let finished = false;
+    const turns = chatTurns({
+      seeders: new Map([[bed.project, seeder()]]),
+      runTurn: async () => {
+        throw new Error("ENOENT");
+      },
+      over: () => {
+        finished = true;
+      },
+    });
+    turns.start(bed, "");
+    await Promise.resolve();
+    expect(turns.status(bed.key)).toBeUndefined();
+    expect(finished).toBe(true);
+    expect(bed.events.at(-1)).toMatchObject({
+      kind: "message",
+      text: expect.stringContaining("could not start"),
+    });
+  });
+  test("a credential is scoped to its project, chat, and advertised tools and expires on stop", async () => {
+    const { bed, shelf } = garden();
+    const ended = Promise.withResolvers<string | null>();
+    const started = Promise.withResolvers<string | undefined>();
+    const turns = chatTurns({
+      seeders: new Map([[bed.project, seeder()]]),
+      runTurn: async () => {
+        const credential = credentials.getStore();
+        credential?.tools.add("say");
+        started.resolve(credential?.secret);
+        return { ...turn(ended.promise), stop: () => ended.resolve(null) };
+      },
+    });
+    turns.start(bed, "");
+    const secret = await started.promise;
+    await Promise.resolve();
+    expect(secret).toBeString();
+    expect(turns.credentialRefusal(bed, secret, "say")).toBeNull();
+    expect(turns.credentialRefusal(bed, secret, "step")).toContain("unavailable");
+    expect(turns.credentialRefusal(shelf, secret, "say")).toContain("credential");
+    expect(turns.credentialRefusal({ ...bed, project: "orchard" }, secret, "say")).toContain(
+      "credential",
+    );
+    expect(turns.halt(bed)).toBe(true);
+    expect(turns.credentialRefusal(bed, secret, "say")).toContain("credential");
+  });
+});

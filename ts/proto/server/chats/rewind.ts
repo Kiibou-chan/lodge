@@ -1,5 +1,5 @@
 import { plansOf } from "../../shared/plans.ts";
-import type { ProjectRows } from "../rows.ts";
+import type { ProjectRows, Rows } from "../rows.ts";
 import type { ChatLog } from "./log.ts";
 import type { ChatEvent, Fresh } from "./types.ts";
 
@@ -31,6 +31,16 @@ function buildingSince(log: ChatLog, index: number): readonly Built[] {
     );
 }
 
+function linksInRows(log: ChatLog, rows: Rows) {
+  const ids = new Set(rows["tasks"]?.map((row) => row["id"]));
+  return Object.fromEntries(
+    Object.entries(log.taskLinks()).flatMap(([proposal, tasks]) => {
+      const kept = Object.entries(tasks).filter(([, task]) => ids.has(task));
+      return kept.length === 0 ? [] : [[proposal, Object.fromEntries(kept)]];
+    }),
+  );
+}
+
 // Takes a chat back to just before one of the person's messages or sets of answers: the project
 // is as it was then, and the session's calls since are undone with it. What she did beside the
 // chat since is hers, so it is done again where its record is still there. What builders did since
@@ -45,6 +55,10 @@ export async function rewind(log: ChatLog, to: string, deps: Deps) {
   await deps.rows.put(log.project, mark.rows);
   const building = buildingSince(log, index);
   const undone = log.cut(index);
+  const links = mark.approvalTasks ?? linksInRows(log, mark.rows);
+  log.approvalTasks.clear();
+  for (const [proposal, tasks] of Object.entries(links))
+    log.approvalTasks.set(proposal, { ...tasks });
   for (const { id: _id, at, ...event } of building) {
     log.backdate(at);
     log.put(event as Fresh);

@@ -58,6 +58,7 @@ export interface Talk {
   readonly task: TalkTask;
   readonly started: boolean;
   readonly done: boolean;
+  readonly left: readonly string[];
   readonly areas: readonly TalkArea[];
   readonly settled: readonly Settled[];
   // What the talks of the part's earlier rounds settled and this round has not taken up again,
@@ -95,6 +96,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
   const later: Later[] = [];
   const exchanges: Exchange[] = [];
   let done = false;
+  let left: readonly string[] = [];
   let toAsk: readonly string[] = [];
   const missed: (readonly string[])[] = [];
   let started = false;
@@ -116,11 +118,13 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
       areas = [];
       settled.clear();
       asked.clear();
+      answered.clear();
       later.length = 0;
       exchanges.length = 0;
       missed.length = 0;
       toAsk = [];
       done = false;
+      left = [];
       started = false;
     }
     const call = TALK_TOOLS.find((tool) => isCall(event, tool));
@@ -161,6 +165,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
       }
     else if (isCall(event, "talk-say")) {
       done = false;
+      left = [];
       toAsk = event.toAsk;
       exchanges.push({
         id: event.id,
@@ -175,7 +180,10 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
       const open = last();
       if (open) exchanges[exchanges.length - 1] = { ...open, findings: event.findings };
     } else if (isCall(event, "talk-missed")) missed.push(event.findings);
-    else if (isCall(event, "talk-done")) done = true;
+    else if (isCall(event, "talk-done")) {
+      done = true;
+      left = event.left ?? [];
+    }
   }
   const open = last();
   return {
@@ -183,6 +191,7 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
     task,
     started,
     done,
+    left,
     areas,
     settled: [...settled.values()].map((each) => ({
       ...each,

@@ -1,21 +1,15 @@
 // The rules for code: the starting set, rules a project or all projects added, and where each is
 // switched on or off. A project's switch wins over the switch for all projects.
-import { mkdir } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
+
 import {
   CODE_RULE_KINDS,
   type CodeRule,
   type CodeRuleKind,
   type RuleInForce,
 } from "../../shared/codeRules.ts";
+import { snapshot } from "../snapshot.ts";
 import { STARTING_CODE_RULES } from "./rules.ts";
 
-const FILE = join(
-  process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"),
-  "lodge-prototype",
-  "code-rules.json",
-);
 // What the person changed: the rules she added, and her switches by project ("" for all).
 interface Kept {
   readonly added: readonly CodeRule[];
@@ -23,15 +17,11 @@ interface Kept {
 }
 const ALL = "";
 
+const stored = snapshot<Kept>("code-rules.json", { added: [], switched: {} });
+
 export const codeRuleKeep = {
-  async read(): Promise<Kept> {
-    const file = Bun.file(FILE);
-    return (await file.exists()) ? ((await file.json()) as Kept) : { added: [], switched: {} };
-  },
-  async save(kept: Kept) {
-    await mkdir(join(FILE, ".."), { recursive: true });
-    await Bun.write(FILE, JSON.stringify(kept, null, 1));
-  },
+  read: stored.read,
+  save: stored.save,
 };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");

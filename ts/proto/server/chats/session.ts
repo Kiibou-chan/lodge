@@ -1,6 +1,7 @@
 import type { PlanNote } from "../../shared/planCalls.ts";
 import { planningOf } from "../../shared/plans.ts";
 import { FEATURES } from "../../shared/roadmapCalls.ts";
+import { visible } from "../../shared/takeback.ts";
 import type { Followed } from "../preferences/types.ts";
 import { isQuestion, questionCall } from "../questions/calls.ts";
 import { talkCall } from "../talk/calls.ts";
@@ -8,7 +9,7 @@ import { restsOn, wordsOf } from "./answered.ts";
 import { combining } from "./choices.ts";
 import { contractCall, proposeContract, proposeShape } from "./contracts.ts";
 import { type Held, heldOf, standingHeld, standingRecords } from "./entries.ts";
-import type { ChatLog } from "./log.ts";
+import { type ChatLog, inThread } from "./log.ts";
 import { needsIn } from "./needs.ts";
 import { entriesIn, sameSubject } from "./noting.ts";
 import { planCall, proposePlan } from "./planning.ts";
@@ -262,20 +263,23 @@ export async function sessionCall(
       return { id: tools.suggestPreference(text("text").trim()).id };
     case "withdraw-proposal": {
       const id = text("proposal");
-      const closed = new Set(
-        log.events.flatMap((e) =>
-          e.kind === "call" && (e.tool === "answer" || e.tool === "retract") ? [e.proposal] : [],
-        ),
+      const events = visible(log.events);
+      const last = events.findLast(
+        (event) =>
+          event.kind === "call" &&
+          (event.tool === "answer" || event.tool === "retract" || event.tool === "reopen") &&
+          event.proposal === id,
       );
-      const waits = log.events.some(
-        (e) =>
-          e.kind === "call" &&
-          e.tool === "propose" &&
-          e.id === id &&
-          e.operation !== "roadmap" &&
-          e.operation !== "project-rename" &&
-          !closed.has(id),
-      );
+      const waits =
+        events.some(
+          (event) =>
+            event.kind === "call" &&
+            event.tool === "propose" &&
+            event.id === id &&
+            inThread(event, log.thread) &&
+            ["contract", "plan", "shape"].includes(event.operation),
+        ) &&
+        (last === undefined || (last.kind === "call" && last.tool === "reopen"));
       if (!waits) throw new Error(`no proposed plan ${id} waits for the author's answer`);
       return { id: tools.retract(id).id };
     }

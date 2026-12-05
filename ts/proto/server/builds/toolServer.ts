@@ -9,6 +9,7 @@ const PROTOCOL = "2025-06-18";
 const origin = process.env["LODGE_ORIGIN"] ?? "";
 const project = process.env["LODGE_PROJECT"] ?? "";
 const run = process.env["LODGE_RUN"] ?? "";
+const token = process.env["LODGE_BUILD_TOKEN"] ?? "";
 
 interface Message {
   readonly id?: string | number;
@@ -30,7 +31,7 @@ async function call(name: string, sent: Readonly<Record<string, unknown>>) {
   const response = await fetch(`${origin}/api/v1/build-call`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...sent, tool: name, project, run }),
+    body: JSON.stringify({ ...sent, tool: name, project, run, token }),
   });
   const answer = (await response.json()) as {
     result?: { text?: string };

@@ -2,13 +2,13 @@
 // the session in the author's seat answers it with a check beside, and the plan's session goes on.
 import { isCall } from "../../shared/planCalls.ts";
 import { planningOf, planOn } from "../../shared/plans.ts";
-import { runOf } from "../../shared/run.ts";
 import { seatOf, talkOf } from "../../shared/talk.ts";
-import { TALK_TASKS, type TalkTask } from "../../shared/talkCalls.ts";
+import type { TalkTask } from "../../shared/talkCalls.ts";
 import type { ChatLog } from "../chats/log.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { talkBrief } from "./brief.ts";
 import type { TalkCheck } from "./check.ts";
+import { talkNow } from "./current.ts";
 import { rulesFor } from "./rules.ts";
 import type { Seat } from "./seat.ts";
 
@@ -25,15 +25,6 @@ interface Deps {
   // Whether a turn of the plan's session runs in this chat, and the start of its next one.
   readonly busy: (log: ChatLog) => boolean;
   readonly start: (log: ChatLog) => void;
-}
-
-// The talk a plan's chat is in now: that of its next task, where that task is worked out.
-export function talkNow(log: ChatLog): TalkTask | null {
-  if (log.thread === null) return null;
-  const run = runOf(planningOf(log.events), log.thread);
-  const level = run?.next?.level;
-  if (!run || run.paused || run.next?.state !== "doing") return null;
-  return TALK_TASKS.find((task) => task === level) ?? null;
 }
 
 export function talkDesk(deps: Deps) {

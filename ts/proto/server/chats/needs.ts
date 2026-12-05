@@ -14,6 +14,7 @@ export function needsIn(
   value: unknown,
   of: string | null,
   kind: "part" | "row",
+  under?: string,
 ): readonly Need[] {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value) || value.some((each) => typeof each !== "object" || each === null))
@@ -32,7 +33,7 @@ export function needsIn(
     if (!NEEDS_OF.includes(each["of"] as NeedOf)) throw new Error(HOW);
     return { on, of: each["of"] as NeedOf };
   });
-  if (of !== null && ringWith(planning, of, needs))
+  if (of !== null && ringWith(planning, of, needs, under))
     throw new Error("these would need each other in a ring: leave one of the needs out");
   return needs;
 }

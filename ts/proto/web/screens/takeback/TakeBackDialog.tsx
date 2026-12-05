@@ -31,7 +31,13 @@ export function TakeBackDialog({ project, what, again, onClose, onDone }: Props)
   const found = preview.data;
   const confirm = () =>
     void action.run(async () => {
-      await takeBack(project, what, keep, again);
+      if (!found) return;
+      try {
+        await takeBack(project, what, keep, again, found.token);
+      } catch (error) {
+        preview.reload();
+        throw error;
+      }
       onDone();
       onClose();
     });

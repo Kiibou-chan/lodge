@@ -13,11 +13,8 @@ export interface KeptChat {
 }
 
 // Outside the repository: what the person writes in a chat is hers and is never checked in.
-const FOLDER = join(
-  process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"),
-  "lodge-prototype",
-  "chats",
-);
+const defaultFolder = () =>
+  join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "lodge-prototype", "chats");
 const BYTES = "$bytes";
 // JSON has no bytes, so a row's bytes are written as text under a key of their own.
 // A buffer turns itself into a list of numbers before this is asked, so it reads the holder.
@@ -31,7 +28,7 @@ const unpack = (_: string, value: unknown) => {
 };
 
 // The chats kept between runs of the prototype, one file each.
-export function chatKeep(folder = FOLDER) {
+export function chatKeep(folder = defaultFolder()) {
   const written = new Map<string, string>();
   return {
     async save(chat: KeptChat) {

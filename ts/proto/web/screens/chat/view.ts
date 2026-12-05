@@ -7,6 +7,7 @@ import { extendedIn, heldOf } from "./entries.ts";
 import { noticeOf } from "./notices.ts";
 import { type Roadmap, roadmapOf } from "./parts.ts";
 import { draftOf } from "./pointDrafts.ts";
+import { withoutRepeatedRan } from "./ranLines.ts";
 import { type TalkLine, talkLineShows, talkLines } from "./talkLines.ts";
 
 interface Placed {
@@ -615,10 +616,10 @@ export function viewOf(
     // line: a talk's line of the session says it in its label.
     items:
       thread === null
-        ? shownItems
-        : shownItems.filter(
-            (item, at) =>
-              !(item.kind === "notice" && item.ran && at > 0 && !isHers(shownItems[at - 1])),
+        ? withoutRepeatedRan(shownItems)
+        : withoutRepeatedRan(shownItems).filter(
+            (item, at, all) =>
+              !(item.kind === "notice" && item.ran && at > 0 && !isHers(all[at - 1])),
           ),
     points: listed,
     roadmap,

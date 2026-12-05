@@ -64,7 +64,9 @@ function StartHere({ project, view, onChanged }: Props) {
       <div class="build-try">
         <Button
           disabled={action.pending}
-          onClick={() => void action.run(() => startProject(project).then(onChanged))}
+          onClick={() =>
+            void action.run(() => startProject(project, view.run, starts).then(onChanged))
+          }
         >
           Start it
         </Button>

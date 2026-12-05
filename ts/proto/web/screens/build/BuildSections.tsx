@@ -29,8 +29,8 @@ interface Props {
   readonly plan: Plan | null;
   readonly plans: readonly Plan[];
   readonly step: Step | undefined;
-  // Whether the step waits for the author's look on this build.
-  readonly look: boolean;
+  readonly answer: boolean;
+  readonly accept: boolean;
   readonly onChanged: () => void;
   readonly onSent: () => void;
 }
@@ -92,7 +92,8 @@ export function BuildSections({
   plan,
   plans,
   step,
-  look,
+  answer,
+  accept,
   onChanged,
   onSent,
 }: Props) {
@@ -142,7 +143,14 @@ export function BuildSections({
   );
   return (
     <>
-      <WaitBox project={project} view={view} look={look} onChanged={onChanged} onSent={onSent} />
+      <WaitBox
+        project={project}
+        view={view}
+        answer={answer}
+        accept={accept}
+        onChanged={onChanged}
+        onSent={onSent}
+      />
       {running && how}
       <ResultCard project={project} view={view} onChanged={onChanged} />
       {plan && (
