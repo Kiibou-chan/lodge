@@ -6,6 +6,7 @@ import { askedBook, type Standing } from "../../../shared/askedBook.ts";
 import { ranWords } from "../../../shared/sessions.ts";
 import type { LaterTask, TalkArea, TalkTask, TalkWay } from "../../../shared/talkCalls.ts";
 import type { ChatEvent } from "../../api/chat.ts";
+import { firstSentence } from "./exchangeAbout.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
 
@@ -39,7 +40,15 @@ type TalkWhat =
   | { readonly what: "start"; readonly task: TalkTask; readonly again: boolean }
   | { readonly what: "areas"; readonly areas: readonly TalkArea[] }
   // `ran` says with which model and effort the turn ran, once the turn has ended.
-  | { readonly what: "say"; readonly text: string; ran: string | null }
+  // `exchange` counts the messages of the planning session in the talk from one; `about` names
+  // what the exchange is about, the area of its first settled thing where it has one.
+  | {
+      readonly what: "say";
+      readonly text: string;
+      ran: string | null;
+      readonly exchange: number;
+      about: string;
+    }
   | { readonly what: "answer"; readonly text: string }
   | { readonly what: "settled"; readonly things: SettledThing[] }
   | {
@@ -90,6 +99,10 @@ export function talkLines() {
   let last: TalkLine | null = null;
   // What the planning session laid out in the turn that runs.
   let said: Extract<TalkLine, { what: "say" }> | null = null;
+  // The message that opened the exchange that runs, and whether an area already names it.
+  let exchange: { line: Extract<TalkLine, { what: "say" }>; named: boolean } | null = null;
+  // The exchanges of each talk so far, by its plan and task.
+  const exchanges = new Map<string, number>();
   // The questions of each talk, by its plan and task, and the line that holds its cards.
   const books = new Map<string, ReturnType<typeof askedBook<AskedThing>>>();
   const deckLines = new Map<string, Extract<TalkLine, { what: "asked" }>>();
@@ -130,6 +143,8 @@ export function talkLines() {
           books.delete(talk);
           deckLines.delete(talk);
         }
+      for (const talk of exchanges.keys())
+        if (talk.startsWith(`${event.part}:`)) exchanges.delete(talk);
     }
     if (event.kind === "call" && event.tool === "talk-answer" && event.by === "person") {
       if (event.key !== undefined)
@@ -174,8 +189,18 @@ export function talkLines() {
         push({ what: "areas", areas: event.areas });
         break;
       case "talk-say":
-        push({ what: "say", text: event.text, ran: null });
-        if (last?.what === "say") said = last;
+        exchanges.set(talk, (exchanges.get(talk) ?? 0) + 1);
+        push({
+          what: "say",
+          text: event.text,
+          ran: null,
+          exchange: exchanges.get(talk) ?? 1,
+          about: firstSentence(event.text),
+        });
+        if (last?.what === "say") {
+          said = last;
+          exchange = { line: last, named: false };
+        }
         break;
       case "talk-answer":
         push({ what: "answer", text: event.text });
@@ -190,6 +215,10 @@ export function talkLines() {
           again: again(event.key) || named.has(event.key),
         };
         named.set(event.key, event.thing);
+        if (exchange && !exchange.named) {
+          exchange.line.about = event.area;
+          exchange.named = true;
+        }
         if (event.answers !== undefined) bookOf(talk).settle(event.answers);
         if (last?.what === "settled") last.things.push(thing);
         else push({ what: "settled", things: [thing] });

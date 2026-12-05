@@ -1,3 +1,4 @@
+import { ListChecks } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { TALK_NAMES } from "../../../shared/talkCalls.ts";
 import { count } from "../../parts/count.ts";
@@ -55,6 +56,14 @@ export function TalkLine({ project, line, parts, onChanged }: Props) {
   const label = labelOf(line);
   switch (line.what) {
     case "say":
+      return (
+        <>
+          <div class="chat-topic">
+            <h2>{`Exchange ${line.exchange} · ${line.about}`}</h2>
+          </div>
+          <TalkTurn project={project} line={line} label={label} parts={parts} />
+        </>
+      );
     case "answer":
       return <TalkTurn project={project} line={line} label={label} parts={parts} />;
     case "settled":
@@ -66,17 +75,22 @@ export function TalkLine({ project, line, parts, onChanged }: Props) {
         <TalkAsked project={project} line={line} label={label} say={say} onChanged={onChanged} />
       );
   }
-  // A check and a review are their label, which opens to what they found.
+  // A check and a review are one line, which opens to each finding in full.
   if (line.what === "check" || line.what === "missed")
     return (
-      <details class="talk-line" data-what={line.what} title={stamp(line.at)}>
-        <summary class="label">{label}</summary>
-        <ul>
-          {line.findings.map((each) => (
-            <li key={each}>{say(each)}</li>
-          ))}
-        </ul>
-      </details>
+      <div class="check-line talk-check" data-what={line.what} title={stamp(line.at)}>
+        <details>
+          <summary class="check-head">
+            <ListChecks size={14} aria-hidden="true" />
+            <span>{label}</span>
+          </summary>
+          <ul class="check-runs">
+            {line.findings.map((each) => (
+              <li key={each}>{say(each)}</li>
+            ))}
+          </ul>
+        </details>
+      </div>
     );
   return (
     <div
