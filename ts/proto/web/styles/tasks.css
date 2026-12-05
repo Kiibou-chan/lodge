@@ -27,7 +27,7 @@
 }
 .step-chip {
   justify-self: start;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-small);
   padding: 0.1em 0.5em;
   border: 1px solid var(--tone-go);

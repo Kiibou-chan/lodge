@@ -22,9 +22,9 @@ const takeWords = (card: DecidedCard, text: string) =>
 
 const touchWords = (rows: DecidedCard["touches"]) =>
   rows === null
-    ? "Touches every row"
+    ? "Touches every step"
     : rows.length === 0
-      ? "Touches no row"
+      ? "Touches no step"
       : `Touches ${rows.length === 1 ? "row" : "rows"} ${listed(rows.map(String))}`;
 
 interface Props {

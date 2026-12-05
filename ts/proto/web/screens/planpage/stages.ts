@@ -36,7 +36,7 @@ function taskStage(
   working: boolean,
   gate?: Plan["contract"] | Plan["shape"],
 ): Stage {
-  if (!task) return { name, state: "done", line: "Not needed: every row is a subpart" };
+  if (!task) return { name, state: "done", line: "Not needed: every step is a subpart" };
   const state = TASK_STATES[task.state];
   const stands = state === "todo" && gate ? gateWords(gate) : null;
   if (stands) return { name, state, line: stands.text };

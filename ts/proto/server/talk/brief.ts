@@ -1,5 +1,5 @@
 // What the seat and the check of a plan's talk know of the project: its parts, the plan with its
-// contract, rows, and records, and what the plan's talks have left so far.
+// contract, steps, and records, and what the plan's talks have left so far.
 import { type Plan, planningOf } from "../../shared/plans.ts";
 import type { TalkTask } from "../../shared/talkCalls.ts";
 import type { ChatLog } from "../chats/log.ts";
@@ -56,7 +56,7 @@ export async function talkBrief(
       ? plan.contract.lines.map((line, at) => `- L${at + 1}: ${line.text}`)
       : ["(none yet)"]),
     "",
-    "### Its rows",
+    "### Its steps",
     ...(plan.steps.length > 0
       ? plan.steps.map(
           (step, at) =>

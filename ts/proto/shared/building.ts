@@ -45,6 +45,8 @@ export interface Building {
   readonly name: string;
   readonly stage: BuildStage;
   readonly steps: readonly BuildStep[];
+  // The parts its steps are built in, which a merge is of.
+  readonly parts: readonly string[];
   // The steps built, and all that builders build.
   readonly built: number;
   readonly total: number;
@@ -159,6 +161,7 @@ export function buildingOf(
     name: planning.names.get(of) ?? plan.name,
     stage: plan.state === "built" ? "built" : started ? "building" : "unbuilt",
     steps: views,
+    parts: [...new Set(plan.steps.map((step) => step.part))],
     built,
     total: direct.length,
     waitsForYou: stuck

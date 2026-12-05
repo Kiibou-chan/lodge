@@ -24,7 +24,7 @@ interface Props {
 }
 
 const LEVEL_WORDS: Readonly<Record<SettingFrom["kind"], string>> = {
-  row: "This row",
+  row: "This step",
   suggestion: "The planner's suggestion",
   plan: "Plan",
   project: "This project",

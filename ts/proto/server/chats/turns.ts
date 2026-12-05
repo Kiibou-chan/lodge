@@ -1,4 +1,3 @@
-import { ARRIVES } from "../../shared/passCalls.ts";
 import { takenBackIn } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
@@ -14,6 +13,7 @@ import { BUILT_IN, type Turn } from "./runner.ts";
 import type { Said } from "./stream.ts";
 import { sessionTools } from "./tools.ts";
 import { credentials, turnCredential } from "./turnCredential.ts";
+import { arrives, fromSeat, toBuilder } from "./turnKinds.ts";
 import type { ChatEvent } from "./types.ts";
 
 // How long a made-up session takes to answer.
@@ -48,17 +48,6 @@ interface Deps {
   // Told what a real session's turn starts with, everything it puts out, and how it failed.
   readonly traced?: ((project: string, entry: Noted) => void) | undefined;
 }
-
-// What the author says and does to a builder is the builder's, and no turn is handed it: the
-// session would take her words to a builder as said to itself.
-const TO_BUILDER: readonly string[] = ["build-back", "build-stop", "step-ok"];
-// What the seat of a plan's talk answered and what the check beside it found are handed to the
-// plan's session like the author's own words.
-const fromSeat = (event: ChatEvent) =>
-  event.kind === "call" && (event.tool === "talk-answer" || event.tool === "talk-check");
-// What another chat's session passed to this one is handed to its session too, and starts a turn.
-const arrives = (event: ChatEvent) => event.kind === "call" && ARRIVES.includes(event.tool);
-const toBuilder = (event: ChatEvent) => event.kind === "call" && TO_BUILDER.includes(event.tool);
 
 // The session's turns in the project chats: which one runs, and how one starts and ends.
 export function chatTurns(deps: Deps) {

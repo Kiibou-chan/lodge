@@ -90,5 +90,16 @@ describe("waiting items", () => {
     expect(partWaitsIn("garden", log.events, new Map(), false)).toMatchObject([
       { what: "card", plan: part, question: "Which tray first?" },
     ]);
+    log.put({
+      kind: "call",
+      by: "person",
+      tool: "talk-answer",
+      thread: buildThread(part),
+      of: buildThread(part),
+      task: "build",
+      key: "tray",
+      text: "The top tray.",
+    } as never);
+    expect(partWaitsIn("garden", log.events, new Map(), false)).toEqual([]);
   });
 });

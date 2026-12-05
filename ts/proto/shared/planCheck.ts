@@ -64,7 +64,7 @@ export function planFindings(plan: Plan, plans: readonly Plan[]): readonly Findi
   const unworked = unworkedLines(plan).map(
     ({ line }): Finding => ({
       about: { kind: "line", line },
-      text: "No row works on this line.",
+      text: "No step works on this line.",
       in: "rows",
     }),
   );

@@ -12,7 +12,7 @@ import { SettingStacks } from "../settingstack/SettingStack.tsx";
 const MODEL = modelKey("building");
 const EFFORT = effortKey("building");
 
-// The model and the effort a step is built with, which she can set for the row before it is
+// The model and the effort a step is built with, which she can set for the step before it is
 // built, with what the planner suggested and why.
 export function StepRunWith({ project, step }: { readonly project: string; readonly step: Step }) {
   const place = { project, row: step.id };
@@ -33,7 +33,9 @@ export function StepRunWith({ project, step }: { readonly project: string; reado
   const { suggests } = step;
   return (
     <Fold name="run-with" class="step-run-with">
-      <summary class="meta">Built with {ranWords(holds)}</summary>
+      <summary class="meta">
+        Built with {ranWords(holds)} · <span class="link">Change how it is built</span>
+      </summary>
       {suggests && (
         <p class="meta">
           The planner suggests

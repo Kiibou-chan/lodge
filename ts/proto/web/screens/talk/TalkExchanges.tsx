@@ -1,6 +1,7 @@
 import type { Talk } from "../../../shared/talk.ts";
 import { count } from "../../parts/count.ts";
 import { Markdown } from "../../parts/Markdown.tsx";
+import { RuleCites } from "./RuleCites.tsx";
 
 interface Props {
   readonly project: string;
@@ -49,7 +50,9 @@ export function TalkExchanges({ project, talk, seat }: Props) {
                   <p class="label">The check of the planning session's turn</p>
                   <ul>
                     {each.findings.map((finding) => (
-                      <li key={finding}>{finding}</li>
+                      <li key={finding}>
+                        <RuleCites text={finding} />
+                      </li>
                     ))}
                   </ul>
                 </div>
@@ -65,7 +68,9 @@ export function TalkExchanges({ project, talk, seat }: Props) {
           </summary>
           <ul>
             {findings.map((each) => (
-              <li key={each}>{each}</li>
+              <li key={each}>
+                <RuleCites text={each} />
+              </li>
             ))}
           </ul>
         </details>

@@ -20,7 +20,7 @@ const where = (about: About, plan: Plan): { label: string; href: string } => {
     case "row": {
       const at = plan.steps.findIndex((step) => step.id === about.step);
       return {
-        label: `Row ${at + 1} “${plan.steps[at]?.name ?? ""}”`,
+        label: `Step ${at + 1} “${plan.steps[at]?.name ?? ""}”`,
         href: `#row-${about.step}`,
       };
     }

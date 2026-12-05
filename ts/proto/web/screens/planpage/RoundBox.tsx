@@ -45,7 +45,7 @@ export function RoundBox({ project, plan, noun, on, onChanged }: Props) {
           <summary>
             {roundWords(round.round)} ·{" "}
             {round.built === null ? "nothing built" : `built ${stamp(round.built)}`} ·{" "}
-            {count(round.steps.length, "row")}
+            {count(round.steps.length, "step")}
           </summary>
           {round.text !== "" && <p>{round.text}</p>}
           <ol class="contract-lines">

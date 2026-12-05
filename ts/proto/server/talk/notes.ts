@@ -6,7 +6,7 @@ import { type Talk, talkOf } from "../../shared/talk.ts";
 import { TALK_NAMES, TALK_TASKS, type TalkTask } from "../../shared/talkCalls.ts";
 
 const LATER_NAMES = {
-  plan: "the rows",
+  plan: "the steps",
   shape: "the shape of the code",
   build: "the build",
 } as const;

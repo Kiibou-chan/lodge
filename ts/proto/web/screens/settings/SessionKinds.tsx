@@ -21,7 +21,7 @@ const useName = (value: string | null) =>
   value === null ? "Default" : (USE_WORDS[value as keyof typeof USE_WORDS] ?? value);
 
 // The section "Sessions": for each kind of session the provider, the model, and the effort, and
-// what becomes of a model and an effort the planner suggests for a row.
+// what becomes of a model and an effort the planner suggests for a step.
 export function SessionKinds({ read, project, pending, set }: Props) {
   const marked = project !== null;
   const suggestions = read.values[SUGGESTIONS_KEY];
@@ -29,7 +29,7 @@ export function SessionKinds({ read, project, pending, set }: Props) {
     <section class="session-kinds">
       <h2>Sessions</h2>
       <p class="meta">
-        Each kind of session runs with the model and the effort set here. A plan or a row can set
+        Each kind of session runs with the model and the effort set here. A plan or a step can set
         its own on the plan's page; what is not set there comes from here.
       </p>
       <table>
@@ -86,7 +86,7 @@ export function SessionKinds({ read, project, pending, set }: Props) {
       {suggestions && (
         <div class="session-suggestions">
           <SettingSelect
-            label="A model and an effort the planner suggests for a row"
+            label="A model and an effort the planner suggests for a step"
             value={suggestions}
             choices={SUGGESTION_USES}
             name={useName}
@@ -95,8 +95,8 @@ export function SessionKinds({ read, project, pending, set }: Props) {
             onChange={(value) => set(SUGGESTIONS_KEY, value)}
           />
           <p class="meta">
-            A row's own setting always comes first. A suggestion that is used holds once you approve
-            the plan, before what the plan, the project, or all projects set.
+            A step's own setting always comes first. A suggestion that is used holds once you
+            approve the plan, before what the plan, the project, or all projects set.
           </p>
         </div>
       )}

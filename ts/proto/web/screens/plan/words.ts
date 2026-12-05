@@ -4,7 +4,10 @@ import { runOf } from "../../../shared/run.ts";
 import { buildChip } from "../building/chip.ts";
 import { taskName } from "../run/words.ts";
 
-// How a row stands, as its chip says it, with the chip's tone.
+// The chip of a step that waits for the shape of the code.
+export const SHAPE_CHIP = { text: "Waits for the shape of the code", done: true } as const;
+
+// How a step stands, as its chip says it, with the chip's tone.
 export const STEP_WORDS: Readonly<
   Record<Step["state"], { readonly text: string; readonly tone?: string; readonly done?: true }>
 > = {

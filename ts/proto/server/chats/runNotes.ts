@@ -1,6 +1,6 @@
-import { isBuildThread } from "../../shared/building.ts";
 // What the session of a plan's own chat is told about the planning: at the start of a turn, and
 // after each contract, plan, or shape of the code it proposes.
+import { isBuildThread } from "../../shared/building.ts";
 import type { Level, Need } from "../../shared/planCalls.ts";
 import { type Hold, type Planning, planningOf, planOn } from "../../shared/plans.ts";
 import { type RunTask, runOf } from "../../shared/run.ts";
@@ -185,8 +185,8 @@ export function threadNote(log: ChatLog, of: string): string {
     ...roundNote(log, plan),
     `It may build the records: ${recordsFor(log, plan).join(", ") || "none"}. Read each with show.`,
     plan.steps.length > 0
-      ? `Its rows: ${plan.steps.map((step) => `${step.id} “${step.name}” (${step.sub ? "subpart, " : ""}${step.state})`).join(", ")}.`
-      : "It has no rows yet.",
+      ? `Its steps: ${plan.steps.map((step) => `${step.id} “${step.name}” (${step.sub ? "subpart, " : ""}${step.state})`).join(", ")}.`
+      : "It has no steps yet.",
     ...talksSoFar(log.events, of, "shape"),
     ...(needs.length > 0 ? ["What it needs of others:"] : []),
     ...needs.flatMap((need) => needWords(planning, need)),

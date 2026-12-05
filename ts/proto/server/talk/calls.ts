@@ -43,7 +43,7 @@ const optional = (body: Body, name: string) =>
 const taskIn = (body: Body): TalkTask => {
   const task = body["task"] as TalkTask;
   if (!TALK_TASKS.includes(task))
-    throw new Error(`"task" names the talk: "contract", "plan" for the rows, or "shape"`);
+    throw new Error(`"task" names the talk: "contract", "plan" for the steps, or "shape"`);
   return task;
 };
 function areasIn(body: Body): readonly TalkArea[] {

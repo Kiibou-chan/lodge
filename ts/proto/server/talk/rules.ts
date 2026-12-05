@@ -4,7 +4,7 @@ import type { TalkTask } from "../../shared/talkCalls.ts";
 const RULES = new URL("../../TALK-RULES.md", import.meta.url);
 const HEADS: Readonly<Record<TalkTask, string>> = {
   contract: "## Before the contract",
-  plan: "## Before the rows",
+  plan: "## Before the steps",
   shape: "## Before the shape",
 };
 

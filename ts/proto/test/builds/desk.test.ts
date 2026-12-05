@@ -524,3 +524,39 @@ test("a step started as the last one is noted waits for the part's slot instead 
     await again;
     expect(launches.length).toBe(2);
   }));
+
+test("the coordinator's start of the next step waits for the merge her look began", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    const merge = Promise.withResolvers<void>();
+    let launches = 0;
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => {
+        launches++;
+        return { ended: new Promise(() => {}), files: () => [], stop: () => {} };
+      },
+      commitAll: async () => null,
+      mergeIfDone: () => merge.promise,
+    });
+    f.events.push(
+      call("done", {
+        kind: "call",
+        by: "session",
+        tool: "built",
+        step: "row",
+        outcome: "built",
+        text: "Sorted.",
+        files: [],
+        waits: 1,
+      }),
+    );
+    const accepting = desk.answer("build-ok", { project, step: "row" });
+    const starting = desk.coordinate(project, "later");
+    await new Promise((done) => setImmediate(done));
+    expect(launches).toBe(0);
+    merge.resolve();
+    await accepting;
+    await starting;
+    expect(launches).toBe(1);
+  }));

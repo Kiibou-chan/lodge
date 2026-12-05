@@ -81,6 +81,13 @@
 .step-run-with {
   margin: 0.25rem 0;
 }
+.step-run-with > summary {
+  cursor: pointer;
+}
+.step-run-with > summary .link {
+  color: var(--accent);
+  text-decoration: underline;
+}
 .step-run-selects {
   display: flex;
   flex-wrap: wrap;

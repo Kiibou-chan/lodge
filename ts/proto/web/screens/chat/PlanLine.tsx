@@ -21,7 +21,7 @@ export function PlanLine({ chat, item, onChanged }: Props) {
       project={chat.project}
       item={item}
       icon={ListChecks}
-      lead="The rows in the order they are built. A step is built directly, and a subpart gets a plan of its own."
+      lead="The steps in the order they are built. A step is built directly, and a subpart gets a plan of its own."
       accept="Accept the plan"
       decline={PLAN_DECLINE}
       hint="Nothing is built until you accept the plan. To change it, write in the chat what should change."

@@ -12,8 +12,8 @@ export const WAIT_LABELS: Readonly<Record<Level, string>> = {
 };
 // Why a proposal waits for her although she did not choose to be asked at its level.
 export const MUST_WORDS = {
-  problem: "A problem the session cannot fix",
-  change: "A change to something you accepted",
+  problem: "You are asked because the check found something the session did not fix",
+  change: "You are asked because it changes something you accepted",
 } as const;
 // What declines a proposed plan, the one kind of proposal at a plan's levels she can decline.
 export const PLAN_DECLINE = "Not now";

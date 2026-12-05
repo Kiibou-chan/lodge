@@ -4,20 +4,25 @@ import { Button } from "../../parts/Button.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { useAction } from "../../parts/useAction.ts";
 import type { Proposed } from "../chat/view.ts";
-import { MUST_WORDS, PLAN_DECLINE, TURN_RUNS } from "../run/words.ts";
+import { PLAN_DECLINE, TURN_RUNS } from "../run/words.ts";
+import { WAIT_HEAD } from "./carried.ts";
+import { waitHeading } from "./words.ts";
 
 interface Props {
   readonly project: string;
   readonly proposal: Proposed;
+  // The level of the plan's run that the proposal answers.
+  readonly level: "contract" | "plan" | "shape";
   // Whether it waits for the answers to open points first.
   readonly held: boolean;
   // The plan's chat, where she can talk about it.
   readonly chatHref: string;
   readonly onChanged: () => void;
 }
-// A proposal in the box at the top of a plan's page, with her go and, where the proposal's card
-// offers one, the decline; or why she cannot answer it yet.
-export function WaitGo({ project, proposal, held, chatHref, onChanged }: Props) {
+// The head of the box at the top of a plan's page where a proposal waits: what waits, her go and,
+// where the proposal's card offers one, the decline, or why she cannot answer yet. It stays in
+// view while the page scrolls, so that the answer is at hand while she reads the proposal.
+export function WaitGo({ project, proposal, level, held, chatHref, onChanged }: Props) {
   const action = useAction("Your answer was not saved");
   const answer = (yes: boolean) =>
     action.run(async () => {
@@ -31,12 +36,8 @@ export function WaitGo({ project, proposal, held, chatHref, onChanged }: Props) 
       ? "Answer the open points first, then approve."
       : null;
   return (
-    <div class="plan-wait-item">
-      {proposal.must && <span class="label gate-must">{MUST_WORDS[proposal.must]}</span>}
-      <p>
-        <strong>{proposal.title}</strong> waits for your approval.
-      </p>
-      {proposal.text !== "" && <p>{proposal.text}</p>}
+    <div class="plan-wait plan-wait-head" id={WAIT_HEAD} data-tone="question">
+      <h2 class="plan-wait-title">{waitHeading(level)}</h2>
       <span class="button-row">
         {blocked === null && (
           <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>

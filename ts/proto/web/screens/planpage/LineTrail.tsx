@@ -14,7 +14,7 @@ export function LineTrail({ trail, numbers }: Props) {
   return (
     <div class="line-trail" data-bare={bare ? "" : undefined}>
       {bare ? (
-        <p>Nothing works on this line yet: no row, no path through the shape, and no test.</p>
+        <p>Nothing works on this line yet: no step, no path through the shape, and no test.</p>
       ) : (
         <>
           <p>

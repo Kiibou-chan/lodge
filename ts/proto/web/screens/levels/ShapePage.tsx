@@ -43,7 +43,7 @@ export function ShapePage({ project, of }: Props) {
     return (
       <section class="screen">
         <p class="empty">
-          This plan has no shape of the code yet. The session writes it once the plan's rows are
+          This plan has no shape of the code yet. The session writes it once the plan's steps are
           accepted. <Link href={planPagePath(project, of)}>Open the plan</Link>
         </p>
       </section>

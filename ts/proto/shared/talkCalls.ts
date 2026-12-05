@@ -12,7 +12,7 @@ export type AskedIn = TalkTask | "build";
 // What each talk comes before, as it stands in a sentence.
 export const TALK_NAMES: Readonly<Record<TalkTask, string>> = {
   contract: "contract",
-  plan: "rows",
+  plan: "steps",
   shape: "shape of the code",
 };
 // A later task that something is set aside for.

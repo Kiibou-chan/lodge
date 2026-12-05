@@ -3,11 +3,11 @@ import type { LaterTask, TalkTask } from "../../../shared/talkCalls.ts";
 
 export const TASK_WORDS: Readonly<Record<TalkTask, string>> = {
   contract: "Before the contract",
-  plan: "Before the rows",
+  plan: "Before the steps",
   shape: "Before the shape of the code",
 };
 export const LATER_WORDS: Readonly<Record<LaterTask, string>> = {
-  plan: "For the rows",
+  plan: "For the steps",
   shape: "For the shape of the code",
   build: "For the build",
 };

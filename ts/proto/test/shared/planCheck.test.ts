@@ -47,7 +47,7 @@ describe("plan checks", () => {
     const plan = plans[0];
     if (!plan) throw new Error("The shelf plan is missing.");
     expect(planFindings(plan, plans)).toEqual([
-      { in: "rows", about: { kind: "line", line: 2 }, text: "No row works on this line." },
+      { in: "rows", about: { kind: "line", line: 2 }, text: "No step works on this line." },
       {
         in: "shape",
         about: { kind: "line", line: 2 },

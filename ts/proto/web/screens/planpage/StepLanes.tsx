@@ -5,7 +5,8 @@ import type { Plan, Planning } from "../../../shared/plans.ts";
 import { standsInFor } from "../../../shared/standIn.ts";
 import { useWidth } from "../../parts/drawing/useWidth.ts";
 import { ZoomPan } from "../../parts/drawing/ZoomPan.tsx";
-import { STEP_WORDS } from "../plan/words.ts";
+import { usePassed } from "../plan/passedHere.ts";
+import { planStepChip } from "../plan/stepWaits.ts";
 import { type LaneCard, type Lanes, lanesOf, type Outside } from "./lanes.ts";
 import { tieId, useLaneLayout } from "./useLaneLayout.ts";
 
@@ -33,17 +34,19 @@ const NEEDED: Readonly<Record<NeedOf, string>> = {
 
 function Card({
   card,
+  plans,
   hot,
   onHot,
   lit,
   standIn,
 }: {
   readonly card: LaneCard;
+  readonly plans: readonly Plan[];
   readonly lit: boolean | null;
   readonly standIn: boolean;
 } & Hover) {
   const { step, number } = card;
-  const words = STEP_WORDS[step.state];
+  const words = planStepChip(plans, step, usePassed());
   return (
     <a
       class="lane-card"
@@ -214,6 +217,7 @@ export function StepLanes({
           <div key={card.step.id} style={placed(card.step.id)}>
             <Card
               card={card}
+              plans={planning.plans}
               hot={hot}
               onHot={setHot}
               lit={lit ? lit.has(card.step.id) : null}
@@ -225,9 +229,9 @@ export function StepLanes({
     </div>
   );
   return (
-    <figure class="lanes" ref={frame} aria-label="Rows by what they wait for">
+    <figure class="lanes" ref={frame} aria-label="Steps by what they wait for">
       {laid ? (
-        <ZoomPan room={width} width={laid.width} height={laid.height}>
+        <ZoomPan room={width} width={laid.width} height={laid.height} fitted>
           <svg class="lanes-ties" width={laid.width} height={laid.height} aria-hidden="true">
             <defs>
               <marker
@@ -261,7 +265,7 @@ export function StepLanes({
         </ZoomPan>
       ) : (
         <>
-          <p class="meta">Laying out the rows…</p>
+          <p class="meta">Laying out the steps…</p>
           {cards}
         </>
       )}

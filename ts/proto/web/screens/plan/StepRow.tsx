@@ -1,5 +1,5 @@
 import { Link } from "wouter-preact";
-import { type Plan, planOn, type Run, type Step, stepsOf } from "../../../shared/plans.ts";
+import type { Plan, Run, Step } from "../../../shared/plans.ts";
 import type { Building } from "../../api/builds.ts";
 import { Age } from "../../parts/Age.tsx";
 import { Button } from "../../parts/Button.tsx";
@@ -16,8 +16,10 @@ import { BuildLink } from "../build/BuildLink.tsx";
 import { needWords } from "../run/words.ts";
 import { MoreMenu, type Taken } from "../takeback/MoreMenu.tsx";
 import { StepChanges } from "../takeback/StepChanges.tsx";
+import { usePassed } from "./passedHere.ts";
 import { StepRunWith } from "./StepRunWith.tsx";
-import { namedIn, STEP_WORDS } from "./words.ts";
+import { planStepChip } from "./stepWaits.ts";
+import { namedIn } from "./words.ts";
 
 // What the person can do to a step that is being built.
 export interface StepActs {
@@ -78,14 +80,7 @@ function LastReport({ step }: { readonly step: Step }) {
 // One step of a plan: what it builds, how one sees that it is built, what it comes after, and
 // once it has the go how its building stands, with what the person can do about it.
 export function StepRow({ project, plans, names, step, number, building, acts, plain }: Props) {
-  // A step that only the shape of the code holds back says so.
-  const shapeless =
-    step.state === "waits" &&
-    planOn(plans, step.under)?.shape.state !== "accepted" &&
-    step.needs.every((need) => (stepsOf(plans).get(need.on)?.state ?? "built") === "built");
-  const words = shapeless
-    ? { text: "Waits for the shape of the code", done: true as const, tone: undefined }
-    : STEP_WORDS[step.state];
+  const words = planStepChip(plans, step, usePassed());
   const running = building?.runs.find((run) => run.step === step.id) ?? null;
   // What it needs: a row by its place in its plan, with how far that row is where it is waited for.
   const needs = step.needs.map((need) => {
@@ -101,7 +96,7 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
   const things: Taken[] = [
     ...(built ? [{ what: { kind: "build", step: step.id } as const, name: "the build" }] : []),
     ...(looked ? [{ what: { kind: "look", step: step.id } as const, name: "your look" }] : []),
-    { what: { kind: "row", step: step.id }, name: "the row" },
+    { what: { kind: "row", step: step.id }, name: "the step" },
   ];
   return (
     <li class="step" data-state={step.state}>
@@ -116,7 +111,7 @@ export function StepRow({ project, plans, names, step, number, building, acts, p
             ) : (
               <span class="step-name">{step.name}</span>
             )}
-            <span class="tag">Step</span>
+            <span class="tag step-tag">Step</span>
             {step.look && step.state !== "built" && step.state !== "look" && (
               <span class="tag" title="You look at what was built before the steps after it start.">
                 You look at it first

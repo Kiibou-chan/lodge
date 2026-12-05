@@ -33,7 +33,7 @@ export function PlanMore({ project, plan, building, onChanged, turn }: Props) {
       ? [{ what: { kind: "contract", of: plan.of } as const, name: "the contract" }]
       : []),
     ...(plan.steps.length > 0
-      ? [{ what: { kind: "plan", of: plan.of } as const, name: "the rows" }]
+      ? [{ what: { kind: "plan", of: plan.of } as const, name: "the steps" }]
       : []),
     ...(plan.shape.state !== "none"
       ? [{ what: { kind: "shape", of: plan.of } as const, name: "the shape of the code" }]

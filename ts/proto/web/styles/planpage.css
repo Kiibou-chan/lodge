@@ -1,5 +1,5 @@
 /* The page of one plan: a head with the section links, the box of what waits, then one section
-   each for the contract, the rows, the shape of the code, the questions, and what was read. */
+   each for the contract, the steps, the shape of the code, the questions, and what was read. */
 .plan-page {
   container: plan-page / inline-size;
   height: 100%;
@@ -49,6 +49,28 @@
   border-left: 3px solid var(--tone-go);
   border-radius: var(--radius);
   scroll-margin-top: 0.75rem;
+}
+/* Where a proposal waits, the head with her go stays at the top of the page's scroll. */
+.plan-wait-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-left-color: var(--tone-question);
+  /* Covers the page's top padding, which would show the text scrolling past above the head. */
+  box-shadow: 0 -0.75rem 0 var(--bg);
+}
+/* A jump inside the page lands below the head, which stands over the top of what scrolls. */
+.plan-page:has(.plan-wait-head) {
+  scroll-padding-top: 5.5rem;
+}
+.plan-wait-head > .meta {
+  grid-column: 1 / -1;
+}
+.plan-wait-title {
+  margin: 0;
+  font-size: 1.05em;
 }
 .plan-wait-item {
   display: grid;
@@ -233,13 +255,6 @@
   border-left: 3px solid var(--tone-question);
   border-radius: var(--radius);
 }
-.plan-go {
-  display: grid;
-  gap: 0.35rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
-  scroll-margin-top: 0.75rem;
-}
 .plan-mark {
   font-family: var(--font-mono);
   font-size: var(--text-small);
@@ -322,8 +337,9 @@
   gap: 0.2rem 0.6rem;
 }
 
-/* "Say something about this" shows on a line, a row, or a decision while it is pointed at or
-   holds the focus, and stays once the thing is in the chat box; always where nothing hovers. */
+/* "Say something about this" and "Mark what works on this line" show on a line, a step, or a
+   decision while it is pointed at or holds the focus, and stay once the thing is in the chat box;
+   always where nothing hovers. */
 .plan-lines > li,
 .plan-row {
   position: relative;
@@ -343,6 +359,7 @@
 @media (hover: hover) {
   .plan-lines > :where(li):not(:hover, :focus-within) .say-about:not(:disabled),
   .plan-row:not(:hover, :focus-within) > .say-about:not(:disabled),
+  .plan-lines > :where(li):not(:hover, :focus-within) .plan-follow:not([aria-pressed="true"]),
   .decision-card:not(:hover, :focus-within) .say-about:not(:disabled) {
     opacity: 0;
   }

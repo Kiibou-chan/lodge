@@ -138,7 +138,7 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
         )}
         {plan.state === "proposed" && (
           <span class="meta">
-            {count(plan.steps.filter((step) => step.state === "draft").length, "row")} proposed.{" "}
+            {count(plan.steps.filter((step) => step.state === "draft").length, "step")} proposed.{" "}
             {!bare && <Link href={planningPath(project, plan.of)}>Answer in the chat</Link>}
           </span>
         )}

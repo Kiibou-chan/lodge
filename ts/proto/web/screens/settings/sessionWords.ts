@@ -25,7 +25,7 @@ export const OWNER_WORDS: Readonly<Record<Owner, string>> = {
 };
 export const USE_WORDS: Readonly<Record<SuggestionUse, string>> = {
   use: "Used once you approve the plan",
-  show: "Shown beside the row only",
+  show: "Shown beside the step only",
   off: "Not asked for",
 };
 
@@ -38,7 +38,7 @@ export const effortName = (value: string | null) =>
 export function fromWords(from: SettingFrom): string {
   switch (from.kind) {
     case "row":
-      return "for this row";
+      return "for this step";
     case "suggestion":
       return "by the planner's suggestion";
     case "plan":

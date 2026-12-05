@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import type { Plan } from "../../../shared/plans.ts";
 import { stopTurn } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
@@ -16,12 +17,13 @@ interface Props {
   readonly chat: ChatView;
   readonly plan: Plan;
   readonly onChanged: () => void;
+  // What the box says of the proposal that waits, whose head with the go stands above it.
+  readonly detail?: ComponentChildren;
 }
 // The one box at the top of a plan's page: while a turn runs in the plan's chat, what the session
-// is doing; and the open points with their answers, the start of the building, and the rows
-// that wait for her; nothing where nothing runs or waits. A proposal's go is in the section it
-// is for.
-export function WaitBox({ chat, plan, onChanged }: Props) {
+// is doing; and the open points with their answers, the start of the building, and the steps
+// that wait for her; nothing where nothing runs or waits. A proposal's go is in the head above.
+export function WaitBox({ chat, plan, onChanged, detail = null }: Props) {
   const now = useNow(TICK_MS);
   const action = useAction("The session was not stopped");
   const { project } = chat;
@@ -30,6 +32,7 @@ export function WaitBox({ chat, plan, onChanged }: Props) {
   if (chat.state === "working")
     return (
       <div class="plan-wait" id={WAIT_BOX} data-tone="go">
+        {detail !== null && <div class="plan-wait-item">{detail}</div>}
         <Working text={chat.status} since={chat.turn?.since} now={now} />
         <Button
           disabled={action.pending}
@@ -46,9 +49,10 @@ export function WaitBox({ chat, plan, onChanged }: Props) {
       </div>
     );
   const yours = plan.steps.filter((step) => step.state === "look" || step.state === "asks");
-  if (asked === 0 && yours.length === 0) return null;
+  if (asked === 0 && yours.length === 0 && detail === null) return null;
   return (
     <div class="plan-wait" id={WAIT_BOX} data-tone="question">
+      {detail !== null && <div class="plan-wait-item">{detail}</div>}
       {asked > 0 && (
         <div class="plan-wait-item">
           <PointsForm
@@ -61,8 +65,8 @@ export function WaitBox({ chat, plan, onChanged }: Props) {
       )}
       {yours.length > 0 && (
         <p class="plan-wait-item">
-          {count(yours.length, "row")} {yours.length === 1 ? "waits" : "wait"} for your look or
-          answer. <a href="#plan-rows">Show the rows</a>
+          {count(yours.length, "step")} {yours.length === 1 ? "waits" : "wait"} for your look or
+          answer. <a href="#plan-rows">Show the steps</a>
         </p>
       )}
     </div>

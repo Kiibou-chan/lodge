@@ -1,6 +1,6 @@
 import { useMemo } from "preact/hooks";
 import { Link, Redirect } from "wouter-preact";
-import { buildingOf, buildThread, passedSteps } from "../../../shared/building.ts";
+import { buildingOf, buildStarted, buildThread, passedSteps } from "../../../shared/building.ts";
 import { WITHOUT_KEY } from "../../../shared/sessions.ts";
 import { startBuild, stopPlanBuilders } from "../../api/builds.ts";
 import { readChat, stopTurn } from "../../api/chat.ts";
@@ -48,7 +48,11 @@ export function BuildingPage({ project, of }: Props) {
     [read, chat, of, without],
   );
   const progress = useBuilding(project, true, loaded.reload);
-  const action = useAction("Nothing changed. Try again.");
+  const acts = {
+    start: useAction("The build did not start. Try again."),
+    stop: useAction("The builders did not stop. Try again."),
+    without: useAction("Running without you was not changed. Try again."),
+  };
   usePageTitle(building ? `Build of “${building.name}”` : null);
   if (scope && project !== scope) return <Redirect to={buildingPath(scope, of)} />;
   if (loaded.error) return <Failure of={loaded} page />;
@@ -81,17 +85,18 @@ export function BuildingPage({ project, of }: Props) {
             progress={progress.building}
             working={chat.state === "working"}
             without={without}
-            action={action}
-            onStart={() => void action.run(() => startBuild(project, of).then(changed))}
+            begun={buildStarted(read.events, of)}
+            acts={acts}
+            onStart={() => void acts.start.run(() => startBuild(project, of).then(changed))}
             onStop={() =>
-              void action.run(async () => {
+              void acts.stop.run(async () => {
                 if (chat.state === "working") await stopTurn(project, thread);
                 await stopPlanBuilders(project, of);
                 changed();
               })
             }
             onWithout={(on) =>
-              void action.run(() =>
+              void acts.without.run(() =>
                 setSetting({ project }, WITHOUT_KEY, on ? "on" : "off").then(settings.reload),
               )
             }

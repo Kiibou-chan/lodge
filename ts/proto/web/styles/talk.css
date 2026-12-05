@@ -367,3 +367,12 @@ details.talk-line > ul {
 .passed-line[open] .passed-start {
   font-weight: 600;
 }
+/* The words of a rule a check cites, folded under the line that cites it. */
+.rule-cite {
+  margin-top: 0.2rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+.rule-cite summary {
+  cursor: pointer;
+}

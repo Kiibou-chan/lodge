@@ -12,6 +12,9 @@ interface Props {
   readonly room: number;
   readonly width: number;
   readonly height: number;
+  // Set where the drawing starts fitted to the room, and stays fitted as the room changes until
+  // the person zooms or moves it.
+  readonly fitted?: boolean;
   readonly children: ComponentChildren;
 }
 
@@ -27,11 +30,12 @@ const TALLEST = 0.75;
 const clamped = (at: number, drawing: number, room: number) =>
   Math.min(Math.max(at, Math.min(0, room - drawing)), Math.max(0, room - drawing));
 
-// A drawing at full size, with no controls where it fits. A wider one also starts at full size,
-// since the drawings' text is 11 to 12 pixels, at its left edge, and can be moved by dragging, zoomed with
-// the buttons or with Ctrl or Cmd and the wheel, and fitted to the width. Zoomed in, the box grows
+// A drawing at full size, with no controls where it fits. A wider one starts at full size, at its
+// left edge, or fitted to the width where `fitted` is set, and then follows the room until it is
+// moved or zoomed. It can be moved by dragging, zoomed with the buttons or with Ctrl or Cmd and the
+// wheel, and fitted to the width. Zoomed in, the box grows
 // in height up to most of the window before the drawing moves inside it.
-export function ZoomPan({ room, width, height, children }: Props) {
+export function ZoomPan({ room, width, height, fitted = false, children }: Props) {
   const fit = room > 0 ? Math.min(1, room / width) : 1;
   const wide = fit < 1;
   const full = Math.ceil(height);
@@ -43,10 +47,10 @@ export function ZoomPan({ room, width, height, children }: Props) {
       ),
     );
   const [view, setView] = useState<View | null>(null);
-  const high = view ? highAt(view.scale) : full;
+  const high = view ? highAt(view.scale) : fitted ? Math.ceil(height * fit) : full;
   const drag = useRef<{ x: number; y: number; from: View; moved: boolean } | null>(null);
   const swallow = useRef(false);
-  const now = view ?? { scale: 1, x: 0, y: 0 };
+  const now = view ?? { scale: fitted ? fit : 1, x: 0, y: 0 };
   const moveTo = (x: number, y: number, scale: number) =>
     setView({
       scale,
@@ -69,7 +73,10 @@ export function ZoomPan({ room, width, height, children }: Props) {
           <Button variant="quiet" onClick={() => zoomTo(now.scale / STEP, centre)}>
             Zoom out
           </Button>
-          <Button variant="quiet" onClick={() => setView({ scale: fit, x: 0, y: 0 })}>
+          <Button
+            variant="quiet"
+            onClick={() => setView(fitted ? null : { scale: fit, x: 0, y: 0 })}
+          >
             Fit to the width
           </Button>
           <span class="meta">Drag to move it.</span>

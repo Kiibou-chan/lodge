@@ -7,7 +7,9 @@ import { Button } from "../../parts/Button.tsx";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { count, listed } from "../../parts/count.ts";
 import { planPagePath, taskPath } from "../../parts/taskPaths.ts";
-import { namedIn, STEP_WORDS } from "../plan/words.ts";
+import { usePassed } from "../plan/passedHere.ts";
+import { planStepChip } from "../plan/stepWaits.ts";
+import { namedIn } from "../plan/words.ts";
 import { needWords } from "../run/words.ts";
 import { CheckMark } from "../shape/CheckMark.tsx";
 import type { Trail } from "./lineTrail.ts";
@@ -43,7 +45,7 @@ function Row({ project, planning, plan, building, step, number, trail, onChanged
   const own = new Set(plan.steps.map((each) => each.id));
   const standIn = standsInFor(planning, step);
   const sub = step.sub ? planOn(planning.plans, step.id) : undefined;
-  const words = STEP_WORDS[step.state];
+  const words = planStepChip(planning.plans, step, usePassed());
   const running = building?.running?.step === step.id ? building.running : null;
   const needs = needsOf(planning, step);
   return (
@@ -124,7 +126,7 @@ function Row({ project, planning, plan, building, step, number, trail, onChanged
         <p class="meta">Gets a plan of its own once this plan is accepted.</p>
       )}
       <SayAbout
-        about={{ key: `row-${step.id}`, label: `Row ${number}`, text: step.name, id: step.id }}
+        about={{ key: `row-${step.id}`, label: `Step ${number}`, text: step.name, id: step.id }}
       />
     </li>
   );
@@ -141,17 +143,17 @@ export function RowsSection(props: Props) {
       empty={plan.steps.length === 0 && plan.leaves.length === 0}
     >
       {plan.steps.length === 0 ? (
-        <p class="meta">The session names the rows once the contract is accepted.</p>
+        <p class="meta">The session names the steps once the contract is accepted.</p>
       ) : (
         <>
           {props.trail && (
             <p class="line-picked">
               <span>
-                Following contract line {lineMark(props.trail.line)}: the rows that work on it stand
-                out.
+                Following contract line {lineMark(props.trail.line)}: the steps that work on it
+                stand out.
               </span>
               <Button variant="quiet" onClick={() => props.onPick(null)}>
-                Show every row alike
+                Show every step alike
               </Button>
             </p>
           )}

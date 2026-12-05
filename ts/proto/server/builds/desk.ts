@@ -60,6 +60,7 @@ export function buildDesk(
     runBuild: typeof runBuild;
     prepare?: typeof allowRepository;
     clean?: typeof cleanCopy;
+    mergeIfDone?: (project: string, part: string, force: boolean) => Promise<void>;
   } = { workingCopy, commitAll, runBuild, prepare: allowRepository, clean: cleanCopy },
 ) {
   // The builder that runs on each part of each project; parts build at once, each in its own
@@ -139,7 +140,7 @@ export function buildDesk(
     const folder = deps.folder(project);
     const job = (async () => {
       if (folder && work.prepare) await registerRepository(folder, project);
-      await git.mergeIfDone(project, part, force);
+      await (work.mergeIfDone ?? git.mergeIfDone)(project, part, force);
     })();
     jobs.add(job);
     return job.finally(() => {
@@ -440,7 +441,7 @@ export function buildDesk(
       await start(project, stepOf(project, id, ["ready"]));
     },
     // The coordinator starts a step that is ready: not where the part's planning is paused, and
-    // after the builder that ended last has released the part.
+    // after the builder that ended last has released the part and the merge under way has ended.
     coordinate: async (project: string, id: string) => {
       const step = stepOf(project, id, ["ready"]);
       if (planningOf(deps.events(project)).paused.has(step.part))
@@ -450,6 +451,7 @@ export function buildDesk(
       const current = running.get(keyOf(project, step.part));
       if (current && (current.finishing || current.cancel.signal.aborted))
         await current.idle.promise;
+      await Promise.allSettled(mergingNow.get(project) ?? []);
       await start(project, stepOf(project, id, ["ready"]));
     },
     // A step that the list calls building while nothing runs was cut off, as by a restart.

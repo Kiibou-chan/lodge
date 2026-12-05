@@ -8,6 +8,7 @@ import type { Action } from "../../parts/useAction.ts";
 import { labelOf } from "../../state/marks.ts";
 import { NOT_LIVE, NoFolder } from "../plan/BuildStart.tsx";
 import { buildChip } from "./chip.ts";
+import { mergesOf, startShown } from "./headWords.ts";
 
 interface Props {
   readonly project: string;
@@ -17,7 +18,10 @@ interface Props {
   // Whether the coordinator's turn runs.
   readonly working: boolean;
   readonly without: boolean;
-  readonly action: Action;
+  // Whether the coordinator has had a turn in the build chat.
+  readonly begun: boolean;
+  // One for each thing she does to the build, so that an error stands for what failed.
+  readonly acts: Readonly<Record<"start" | "stop" | "without", Action>>;
   readonly onStart: () => void;
   readonly onStop: () => void;
   readonly onWithout: (on: boolean) => void;
@@ -25,7 +29,8 @@ interface Props {
 // The head of a build page: where it is, how far the build is, and the three things she does to
 // the build as a whole: start it, stop it, and let it run without her.
 export function BuildingHead(props: Props) {
-  const { project, building, progress, working, without, action } = props;
+  const { project, building, progress, working, without, acts } = props;
+  const pending = acts.start.pending || acts.stop.pending || acts.without.pending;
   const chip = buildChip(building);
   const running = progress?.runs.length ?? 0;
   const live = progress?.live === true;
@@ -53,17 +58,17 @@ export function BuildingHead(props: Props) {
           <NoFolder project={project} />
         ) : (
           <>
-            {building.stage === "unbuilt" && (
+            {startShown(building.stage, props.begun) && (
               <Button
                 variant="primary"
-                disabled={action.pending || working || building.shapeOpen}
+                disabled={pending || working || building.shapeOpen}
                 onClick={props.onStart}
               >
                 Start building
               </Button>
             )}
             {(working || running > 0) && (
-              <Button disabled={action.pending} onClick={props.onStop}>
+              <Button disabled={pending} onClick={props.onStop}>
                 Stop building
               </Button>
             )}
@@ -74,7 +79,7 @@ export function BuildingHead(props: Props) {
             <input
               type="checkbox"
               checked={without}
-              disabled={action.pending}
+              disabled={pending}
               onChange={(event) => props.onWithout(event.currentTarget.checked)}
             />
             <span class="label">Build without me</span>
@@ -84,11 +89,12 @@ export function BuildingHead(props: Props) {
             answer as its own decision for you to confirm later.
           </span>
         </div>
-        <Failure of={action} />
+        <Failure of={acts.start} />
+        <Failure of={acts.stop} />
+        <Failure of={acts.without} />
       </div>
-      {progress?.merges
-        .filter((merge) => merge.part === building.of)
-        .map((merge) => (
+      {progress &&
+        mergesOf(progress.merges, building).map((merge) => (
           <p key={merge.part} class="meta" role="status" data-tone="question">
             The part was not merged: {merge.text}{" "}
             <Link href={planPagePath(project, building.of)}>Open the plan</Link> to try the merge

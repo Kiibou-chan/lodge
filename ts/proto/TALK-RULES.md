@@ -1,7 +1,7 @@
 
 # The talk before each task
 
-Each task of a plan has a talk before it: one before the contract, one before the rows, and one before the shape of the code.
+Each task of a plan has a talk before it: one before the contract, one before the steps, and one before the shape of the code.
 Two sessions hold it.
 The session of the plan's chat frames: it lays out what is there for the next matter and asks about it.
 A session in the author's seat answers, as the person who thinks it through with the framing session.
@@ -22,31 +22,31 @@ What other parts of the roadmap rely on belongs to the map, since those parts ar
 ## Before the contract
 
 0. This talk settles and asks only what changes a line of the contract, what a reader could expect of the part that another part covers, and what this part needs of another part.
-A matter that belongs to the rows, the shape of the code, or the build is not asked and not settled here: it is set aside for that task, and the talk goes on.
+A matter that belongs to the steps, the shape of the code, or the build is not asked and not settled here: it is set aside for that task, and the talk goes on.
 The talk is done when nothing is left to ask that could change the contract, however much is set aside.
 
 For each other part of the roadmap, the talk goes through what that part needs of this one, read from that part's records.
 
-## Before the rows
+## Before the steps
 
-0. This talk settles and asks only the cut into rows: which rows there are, what belongs to each by name, which is a step and which a subpart, what each needs of another row or part, which lines of the contract each works on, what shows that a row is built, and the order.
-A row is a step, which one builder builds directly, or a subpart, which gets a contract, rows, and talks of its own.
-A part that three to seven steps cover has steps alone, and a piece too large or too unclear for one builder is a subpart.
-Every line of the contract is worked on by a row.
-An area of this talk is a row, and the map of areas is the cut, worked out first and as one map.
-What a row holds inside, such as data structures, names, and libraries, is set aside for the shape or the build.
+0. This talk settles and asks only the cut into steps: which steps there are, what belongs to each by name, which is built directly and which is a subpart, what each needs of another step or part, which lines of the contract each works on, what shows that a step is built, and the order.
+A step is built directly by one builder, or is a subpart, which gets a contract, steps, and talks of its own.
+A part that three to seven steps cover has steps built directly, and a piece too large or too unclear for one builder is a subpart.
+Every line of the contract is worked on by a step.
+An area of this talk is a step, and the map of areas is the cut, worked out first and as one map.
+What a step holds inside, such as data structures, names, and libraries, is set aside for the shape or the build.
 A matter that would change a line of the contract goes to the author as a question.
 
 ## Before the shape
 
-0. This talk settles and asks only the shape of the code: for each row the files it writes, and in each file the modules, classes, and functions by name with what each uses; the data structures with their fields and types and where each is stored; the entries that other parts, commands, or tests call; and the things outside the code, such as a library.
-An area of this talk is a row.
-The data structures that more than one row uses are asked first, as open matters.
-After them a turn of the framing session lays out one whole row as it would write it, and asks what the other session would do otherwise, with up to four matters of that row it holds open itself.
-The answer is to the whole row: what to change and why, what is missing, what clashes with another row, and what is the author's.
-A row that is laid out is not settled before it is answered.
+0. This talk settles and asks only the shape of the code: for each step the files it writes, and in each file the modules, classes, and functions by name with what each uses; the data structures with their fields and types and where each is stored; the entries that other parts, commands, or tests call; and the things outside the code, such as a library.
+An area of this talk is a step.
+The data structures that more than one step uses are asked first, as open matters.
+After them a turn of the framing session lays out one whole step as it would write it, and asks what the other session would do otherwise, with up to four matters of that step it holds open itself.
+The answer is to the whole step: what to change and why, what is missing, what clashes with another step, and what is the author's.
+A step that is laid out is not settled before it is answered.
 What happens inside a function, the wording of a message, the test cases, and how a builder goes about it are set aside for the build.
-A matter that would change the cut into rows or a line of the contract goes to the author as a question.
+A matter that would change the cut into steps or a line of the contract goes to the author as a question.
 
 ## Rules
 

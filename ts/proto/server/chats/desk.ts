@@ -4,7 +4,7 @@
 
 import { planningOf } from "../../shared/plans.ts";
 import { runOf } from "../../shared/run.ts";
-import { takenBackIn, visible } from "../../shared/takeback.ts";
+import { visible } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Followed } from "../preferences/types.ts";
 import { questionAct } from "../questions/calls.ts";
@@ -20,6 +20,7 @@ import { buildChat } from "./buildChat.ts";
 import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
+import { calls, slug, today, unanswered } from "./deskParts.ts";
 import { notYet } from "./guard.ts";
 import { waitingRecords } from "./held.ts";
 import { waitingParts } from "./heldParts.ts";
@@ -51,14 +52,6 @@ const AGENT = "claude-code";
 const SEAT_ANSWERS = "The session in your seat is answering";
 // How many sessions work at the same time, in all chats together.
 const AT_ONCE = 3;
-// The local date, as a new project's default name carries it.
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, "-")
-    .replace(/^-|-$/gu, "");
-const today = () => new Date().toLocaleDateString("sv");
-
 interface Deps {
   // The calls of a project the desk may write to; an imported project has none.
   readonly seeders: Map<string, Seeder>;
@@ -95,22 +88,6 @@ interface Deps {
     | undefined;
 }
 type Proposal = Extract<ChatEvent, { tool: "propose" }>;
-const calls = <T extends string>(log: ChatLog, tool: T) =>
-  log.events.filter(
-    (event): event is Extract<ChatEvent, { tool: T }> =>
-      event.kind === "call" && event.tool === tool,
-  );
-const unanswered = (log: ChatLog) => {
-  // A proposal that was taken back waits for nothing.
-  const answered = new Set<string>(takenBackIn(log.events).hidden);
-  for (const event of log.events) {
-    if (event.kind !== "call") continue;
-    if (event.tool === "answer" || event.tool === "retract") answered.add(event.proposal);
-    if (event.tool === "reopen") answered.delete(event.proposal);
-  }
-  return calls(log, "propose").filter((proposal) => !answered.has(proposal.id));
-};
-
 export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   const logs = new Map(initial.map((log) => [log.project, log]));
   const checks = turnChecks(deps.checkers, deps.traced);

@@ -123,7 +123,7 @@ function backsOf(events: readonly ChatEvent[], keys: readonly string[]): readonl
     ),
   );
   const rows = [...stepsOf(planning.plans).values()].flatMap((step) =>
-    step.records.some((key) => keys.includes(key)) ? [`Row “${step.name}”`] : [],
+    step.records.some((key) => keys.includes(key)) ? [`Step “${step.name}”`] : [],
   );
   return [...lines, ...rows];
 }
