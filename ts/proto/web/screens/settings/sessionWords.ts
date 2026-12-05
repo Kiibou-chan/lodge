@@ -12,6 +12,10 @@ import {
 export const KIND_WORDS: Readonly<Record<SessionKind, { name: string; what: string }>> = {
   chat: { name: "Project chat", what: "Asks you about the project and names its parts" },
   planning: { name: "Planning", what: "Works out the plan of a part or a subpart" },
+  coordinator: {
+    name: "Build coordinator",
+    what: "Starts the builders of a plan, answers their questions, and asks you what it cannot answer",
+  },
   building: { name: "Building", what: "Builds one step of a plan" },
   checks: { name: "Checks", what: "Checks what a session wrote" },
 };

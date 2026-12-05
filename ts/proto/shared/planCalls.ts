@@ -204,7 +204,7 @@ export type PlanCall =
   // The author stopped the builder of a step.
   | { readonly tool: "build-stop"; readonly step: string }
   // The author looked at a step that waits for her look, and it is right.
-  | { readonly tool: "step-ok"; readonly step: string }
+  | { readonly tool: "step-ok"; readonly step: string; readonly why?: string }
   // lodge merged a part's branch into the folder's branch, or stopped where git could not.
   | {
       readonly tool: "merge";
@@ -283,9 +283,23 @@ export type PlanNote = StepNote | LineNote | ShapeNote;
 // the session could not fix what a check found, or it changes something she accepted.
 export type MustWait = "problem" | "change";
 
+// The author started the build of a plan: its coordinator's first turn follows.
+export interface BuildBeginCall {
+  readonly tool: "build-begin";
+  readonly of: string;
+}
+export interface BuildPassCall {
+  readonly tool: "build-pass";
+  readonly step: string;
+  readonly text: string;
+}
 // The other calls a plan is read from, with what of them matters here.
 export type PlanRead =
   | PlanCall
+  // The coordinator of a build passed a builder's question to the author, with why it could not
+  // answer it.
+  | BuildPassCall
+  | BuildBeginCall
   | {
       readonly tool: "part";
       readonly name: string;

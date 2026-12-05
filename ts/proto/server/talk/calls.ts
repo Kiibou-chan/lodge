@@ -1,6 +1,7 @@
 // The talk before each task of a plan as calls: the plan's session sends its map of areas, what
 // it settles, asks, and sets aside, and what it lays out for the seat; the author chooses who
 // sits in her seat.
+import { isBuildThread } from "../../shared/building.ts";
 import { planningOf, planOn } from "../../shared/plans.ts";
 import { questionsOf } from "../../shared/questions.ts";
 import { runOf } from "../../shared/run.ts";
@@ -16,6 +17,7 @@ import type { ChatLog } from "../chats/log.ts";
 import { planOf } from "../chats/planning.ts";
 import type { Fresh } from "../chats/types.ts";
 import { herWords, quotesHer, takeAnswer } from "./answers.ts";
+import { buildAsk } from "./buildAsk.ts";
 import { talkNow } from "./current.ts";
 import { waysIn } from "./ways.ts";
 
@@ -113,6 +115,7 @@ export function checkTalkDone(log: ChatLog, body: Body) {
 export function talkCall(log: ChatLog, body: Body): unknown {
   const tool = body["tool"];
   if (typeof tool !== "string" || !tool.startsWith("talk-")) return undefined;
+  if (isBuildThread(log.thread)) return buildAsk(log, body);
   const talk = talkIn(log, body);
   const own = { ...session, of: talk.of, task: talk.task } as const;
   switch (tool) {

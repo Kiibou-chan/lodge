@@ -2,10 +2,11 @@
 // check that an answer settled with `answers` is hers.
 
 import { isOpen } from "../../shared/askedBook.ts";
+import { isBuildThread } from "../../shared/building.ts";
 import { isCall, type Listed } from "../../shared/planCalls.ts";
 import { visible } from "../../shared/takeback.ts";
 import { talkOf } from "../../shared/talk.ts";
-import { TALK_TASKS, type TalkTask } from "../../shared/talkCalls.ts";
+import { type AskedIn, TALK_TASKS, type TalkTask } from "../../shared/talkCalls.ts";
 import type { ChatLog } from "../chats/log.ts";
 import type { Fresh } from "../chats/types.ts";
 import { talkNow } from "./current.ts";
@@ -55,8 +56,11 @@ export function quotesHer(words: string, source: string) {
 
 function questionOf(log: ChatLog, of: string, key: unknown) {
   const current = talkNow(log);
-  const tasks =
-    current === null ? TALK_TASKS : [current, ...TALK_TASKS.filter((t) => t !== current)];
+  const tasks: readonly AskedIn[] = isBuildThread(of)
+    ? ["build"]
+    : current === null
+      ? TALK_TASKS
+      : [current, ...TALK_TASKS.filter((t) => t !== current)];
   const found = tasks.flatMap((task) => {
     const asked = talkOf(log.events, of, task).asked.find((each) => each.key === key);
     return asked ? [{ task, asked }] : [];

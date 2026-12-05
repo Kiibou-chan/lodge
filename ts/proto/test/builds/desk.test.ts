@@ -356,12 +356,10 @@ test("waits for the saving build before inspecting the chat for take-back", () =
     expect(await inspected).toMatchObject({ tool: "built", commit: "shelf-commit" });
   }));
 
-test("schedules the next step once a take-back that held the pause is released", () =>
+test("starts no further step by itself once a step is built", () =>
   scratch(async (path) => {
     const f = await deskFixture(path);
     const launches: Array<PromiseWithResolvers<{ outcome: "built"; text: string }>> = [];
-    const saving = Promise.withResolvers<void>();
-    const saved = Promise.withResolvers<string>();
     const desk = f.buildDesk(f.deps, {
       workingCopy: f.workingCopy,
       runBuild: async () => {
@@ -369,20 +367,91 @@ test("schedules the next step once a take-back that held the pause is released",
         launches.push(finished);
         return { ended: finished.promise, files: () => [], stop: () => {} };
       },
-      commitAll: async () => {
-        saving.resolve();
-        return saved.promise;
-      },
+      commitAll: async () => "shelf-commit",
     });
-    await desk.answer("build-start", { project });
+    await desk.build(project, "row");
     launches[0]?.resolve({ outcome: "built", text: "Seeds sorted." });
-    await saving.promise;
-    const held = Promise.withResolvers<void>();
-    const taking = desk.withIdle(project, () => held.promise);
-    saved.resolve("shelf-commit");
     await f.outcome.promise;
-    held.resolve();
-    await taking;
-    for (let turn = 0; turn < 20 && launches.length < 2; turn++) await Promise.resolve();
-    expect(launches.length).toBe(2);
+    for (let turn = 0; turn < 50; turn++) await Promise.resolve();
+    expect(launches.length).toBe(1);
+  }));
+
+test("the coordinator's answer to a builder is its own call, and builds the step again", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    let launches = 0;
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => {
+        launches++;
+        return { ended: new Promise(() => {}), files: () => [], stop: () => {} };
+      },
+      commitAll: async () => null,
+    });
+    f.events.push(
+      call("asked", {
+        kind: "call",
+        by: "session",
+        tool: "built",
+        step: "row",
+        outcome: "asks",
+        text: "Which tray?",
+        files: [],
+      }),
+    );
+    await desk.back(project, "row", "The top tray.");
+    expect(
+      f.events.find((event) => event.kind === "call" && event.tool === "build-back"),
+    ).toMatchObject({
+      by: "session",
+      step: "row",
+      text: "The top tray.",
+    });
+    expect(launches).toBe(1);
+  }));
+
+test("the coordinator accepts a look as its own call, with why", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => ({ ended: new Promise(() => {}), files: () => [], stop: () => {} }),
+      commitAll: async () => null,
+    });
+    f.events.push(
+      call("done", {
+        kind: "call",
+        by: "session",
+        tool: "built",
+        step: "row",
+        outcome: "built",
+        text: "Sorted.",
+        files: [],
+        waits: 1,
+      }),
+    );
+    await desk.accept(project, "row", "The tests pass.");
+    expect(f.events.at(-1)).toMatchObject({
+      by: "session",
+      tool: "step-ok",
+      step: "row",
+      why: "The tests pass.",
+    });
+  }));
+
+test("stops the builders of one plan and notes each stop", () =>
+  scratch(async (path) => {
+    const f = await deskFixture(path);
+    const desk = f.buildDesk(f.deps, {
+      workingCopy: f.workingCopy,
+      runBuild: async () => ({ ended: new Promise(() => {}), files: () => [], stop: () => {} }),
+      commitAll: async () => null,
+    });
+    await desk.build(project, "row");
+    await desk.answer("build-stop", { project, of: "elsewhere" });
+    expect(f.events.some((event) => event.kind === "call" && event.tool === "build-stop")).toBe(
+      false,
+    );
+    await desk.answer("build-stop", { project, of: "part" });
+    expect(f.events.at(-1)).toMatchObject({ tool: "build-stop", step: "row", by: "person" });
   }));

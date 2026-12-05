@@ -24,6 +24,7 @@ import {
   type Setting,
   SUGGESTION_USES,
   SUGGESTIONS_KEY,
+  WITHOUT_KEY,
 } from "../../shared/sessions.ts";
 import {
   answerPermission,
@@ -58,6 +59,7 @@ const slug = (name: string) =>
 function choicesOf(key: string): readonly string[] | null {
   if (key === "build.commands") return ["ask", "all"];
   if (key === "build.sandbox") return ["on", "off"];
+  if (key === WITHOUT_KEY) return ["off", "on"];
   if (key === SUGGESTIONS_KEY) return SUGGESTION_USES;
   if (key.startsWith(AREA_PREFIX)) return OWNERS;
   if (timingFallback(key) !== null) return TIMINGS;
@@ -79,6 +81,7 @@ function keysAt(place: Place): readonly string[] {
     ...JUDGED_CHECKS.map(timingKey),
     "build.commands",
     "build.sandbox",
+    WITHOUT_KEY,
   ];
 }
 const placeIn = (body: Body): Place => ({
@@ -105,7 +108,9 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
         ? "ask"
         : key === "build.sandbox"
           ? "on"
-          : fallback(key);
+          : key === WITHOUT_KEY
+            ? "off"
+            : fallback(key);
   // The value of a key at a place, and where it came from.
   const settingOf = (key: string, place: Place): Setting =>
     settingAlong(settings, key, linksOf(place), fallbackOf(key));
@@ -162,7 +167,9 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
       buildPermissions: { ...settings.buildPermissions, [scopeKey({ project })]: list },
     });
   useBuildPolicy({
-    all: (project) => settingOf("build.commands", { project }).value === "all",
+    all: (project) =>
+      settingOf("build.commands", { project }).value === "all" ||
+      settingOf(WITHOUT_KEY, { project }).value === "on",
     sandbox: (project) => settingOf("build.sandbox", { project }).value !== "off",
     approved: (project, permission) =>
       permissions(project).some((entry) => matches(entry, permission)),

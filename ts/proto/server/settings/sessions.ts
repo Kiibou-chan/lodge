@@ -23,6 +23,7 @@ import { suggestsNote } from "./suggests.ts";
 const MODEL_OF: Readonly<Record<SessionKind, string>> = {
   chat: CHAT_MODEL,
   planning: CHAT_MODEL,
+  coordinator: CHAT_MODEL,
   building: BUILDER_MODEL,
   checks: CHECK_MODEL,
 };

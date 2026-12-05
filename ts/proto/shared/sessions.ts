@@ -1,10 +1,16 @@
 // How a session is run: which model the Claude command line is started with, and at which effort.
 // The server and the page both read the names from here.
 
-// The four kinds of session lodge starts: the project's chat, a plan's own chat, a builder, and a
-// check of what a session wrote.
-export type SessionKind = "chat" | "planning" | "building" | "checks";
-export const SESSION_KINDS: readonly SessionKind[] = ["chat", "planning", "building", "checks"];
+// The kinds of session lodge starts: the project's chat, a plan's own chat, the coordinator of a
+// plan's build, a builder, and a check of what a session wrote.
+export type SessionKind = "chat" | "planning" | "coordinator" | "building" | "checks";
+export const SESSION_KINDS: readonly SessionKind[] = [
+  "chat",
+  "planning",
+  "coordinator",
+  "building",
+  "checks",
+];
 
 // The names the command line takes for `--model` and `--effort`.
 export const MODELS = ["haiku", "sonnet", "opus"] as const;
@@ -25,6 +31,8 @@ export type SuggestionUse = (typeof SUGGESTION_USES)[number];
 export const modelKey = (kind: SessionKind) => `session.${kind}.model`;
 export const effortKey = (kind: SessionKind) => `session.${kind}.effort`;
 export const SUGGESTIONS_KEY = "session.suggestions";
+// Whether a build runs without the author: "on" or "off".
+export const WITHOUT_KEY = "build.without";
 
 // Where the value of a setting that holds came from.
 export type SettingFrom =
