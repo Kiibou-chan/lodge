@@ -1,4 +1,3 @@
-import type { LineRows } from "../../../shared/lines.ts";
 import type { Plan } from "../../../shared/plans.ts";
 
 interface Stands {
@@ -23,12 +22,4 @@ export function rowsWords(plan: Plan): Stands | null {
   const built = plan.steps.filter((step) => step.state === "built").length;
   if (built === plan.steps.length) return { text: "Built" };
   return { text: `${built} of ${plan.steps.length} rows built` };
-}
-
-// Who wrote the contract's lines, said once above them: null when every line names its source.
-export function authorWords(lines: readonly LineRows[]): string | null {
-  const unsourced = lines.filter((line) => line.from.length === 0).length;
-  if (unsourced === 0) return null;
-  if (unsourced === lines.length) return "These lines come from the session.";
-  return "Lines with no “From:” under them come from the session.";
 }

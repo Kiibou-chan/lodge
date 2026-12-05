@@ -83,8 +83,80 @@
   scroll-margin-top: 0.75rem;
 }
 .draft-lines > li {
-  background: none;
   border-style: dashed;
+}
+/* Where a line comes from shows at its left edge: a record of the author's, or the session. */
+.plan-lines > li[data-source] {
+  border-left: 3px solid var(--accent);
+}
+.plan-lines > li[data-source="session"] {
+  border-left-color: var(--tone-held);
+}
+.plan-lines > li > .plan-mark {
+  align-self: start;
+  padding: 0.1rem 0;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  background: var(--raised);
+  border-radius: var(--radius);
+}
+.plan-line-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+}
+.plan-lines > li[data-source="session"] .plan-line-tags .tag:first-child {
+  color: var(--tone-held);
+  border-color: var(--tone-held);
+}
+/* The contract in numbers, above its lines. */
+.contract-sums,
+.contract-elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.contract-sums li {
+  display: grid;
+  min-width: 7rem;
+  padding: 0.4rem 0.75rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.contract-sums li[data-source="record"] {
+  border-left: 3px solid var(--accent);
+}
+.contract-sums li[data-source="session"] {
+  border-left: 3px solid var(--tone-held);
+}
+.contract-sums strong {
+  font-size: 1.4rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.contract-elsewhere {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+.contract-elsewhere li {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  font-size: var(--text-small);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+.contract-elsewhere p {
+  margin: 0;
   color: var(--ink-soft);
 }
 .plan-follow {

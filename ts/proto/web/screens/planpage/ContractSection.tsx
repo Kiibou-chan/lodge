@@ -9,7 +9,6 @@ import { LineTrail } from "./LineTrail.tsx";
 import type { Trail } from "./lineTrail.ts";
 import { NeedKind } from "./NeedKind.tsx";
 import { PlanSection } from "./PlanSection.tsx";
-import { authorWords } from "./words.ts";
 
 interface Props {
   readonly project: string;
@@ -38,13 +37,25 @@ export function ContractSection({
   const held = planning.holds(plan.of);
   const waiting = new Set([...held.plan, ...held.shape, ...held.build].map((hold) => hold.on));
   const lines = linesOf(plan);
-  const authors = authorWords(lines);
   // One source for every line is said once, under the lines.
   const [first] = lines;
   const shared =
     first && lines.length > 1 && first.from.length > 0
       ? lines.every((line) => line.from.join() === first.from.join())
       : false;
+  const sourced = lines.filter((line) => line.from.length > 0).length;
+  const added = contract.lines.filter((line) => line.fresh === true).length;
+  const sums = [
+    { n: lines.length, label: lines.length === 1 ? "line" : "lines", source: undefined },
+    { n: sourced, label: "from your records", source: "record" },
+    { n: lines.length - sourced, label: "written by the session", source: "session" },
+    { n: added, label: "new since the roadmap", source: undefined },
+    {
+      n: contract.elsewhere.length,
+      label: "covered by other parts",
+      source: undefined,
+    },
+  ].filter((each, at) => at === 0 || each.n > 0);
   // Not hers to accept yet: the detail questions are still open, and their answers can change it.
   const draft = contract.state !== "accepted" && planning.questions(plan.of).stage !== "done";
   return (
@@ -52,17 +63,28 @@ export function ContractSection({
       {contract.lines.length === 0 && (
         <p class="meta">The session writes the contract first, in the planning chat.</p>
       )}
-      {authors && <p class="meta">{authors}</p>}
+      {lines.length > 0 && (
+        <ul class="contract-sums" aria-label="The contract in numbers">
+          {sums.map((each) => (
+            <li key={each.label} data-source={each.source}>
+              <strong>{each.n}</strong>
+              {each.label}
+            </li>
+          ))}
+        </ul>
+      )}
       <ol class={draft ? "plan-lines draft-lines" : "plan-lines"}>
         {lines.map((line) => {
           const rows = new Set(line.rows.map((row) => row.step.id)).size;
-          const fresh = contract.lines[line.line - 1]?.fresh === true;
+          // Where most lines are new, the number above says so and the lines stay quiet.
+          const fresh = contract.lines[line.line - 1]?.fresh === true && added * 2 <= lines.length;
           return (
             <li
               key={line.line}
               id={`line-${line.line}`}
               data-picked={trail?.line === line.line ? "" : undefined}
               data-bare={rows === 0 ? "" : undefined}
+              data-source={line.from.length > 0 ? "record" : "session"}
             >
               <span class="plan-mark">{lineMark(line.line)}</span>
               <div class="plan-line-body">
@@ -81,6 +103,12 @@ export function ContractSection({
                     {line.from.map((id) => (
                       <Ref key={id} project={project} id={id} />
                     ))}
+                  </p>
+                )}
+                {(line.from.length === 0 || fresh) && (
+                  <p class="plan-line-tags">
+                    {line.from.length === 0 && <span class="tag">Written by the session</span>}
+                    {fresh && <span class="tag">New since the roadmap</span>}
                   </p>
                 )}
                 {rows > 0 && (
@@ -130,11 +158,19 @@ export function ContractSection({
           ))}
         </p>
       )}
-      {contract.elsewhere.map((each) => (
-        <p key={each.text} class="meta">
-          Covered by another part: {each.text}, in “{planning.names.get(each.part) ?? ""}”.
-        </p>
-      ))}
+      {contract.elsewhere.length > 0 && (
+        <>
+          <h3>Covered by other parts</h3>
+          <ul class="contract-elsewhere">
+            {contract.elsewhere.map((each) => (
+              <li key={each.text}>
+                <strong>{planning.names.get(each.part) ?? ""}</strong>
+                <p>{each.text}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {plan.needs.length > 0 && (
         <>
           <h3>What it needs of others</h3>
