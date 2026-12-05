@@ -1605,7 +1605,7 @@ Every text a model reads as instructions in the prototype is judged against devf
 
 - The agent definitions in `.claude/agents/` have findings ("her rulings" with no name, the same block in five files, no fallback without a report path); they belong on `main`, not this branch.
 - `server/chats/checkers.ts`, `server/sessionTexts.ts`, and the type lists of the `shape` tool were not judged.
-- What the session in the author's seat may decide (SEAT-1), and the reasons for the numbers in the instructions (two to four ways, 100 and 250 words, four matters, three to seven steps), wait for the author.
+- The reasons for the numbers in the instructions (two to four ways, 100 and 250 words, four matters, three to seven steps) wait for the author.
 
 ## Not there yet
 
@@ -1613,6 +1613,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-05 17:20, "A: decides, flags two" (SEAT-1): the session in the author's seat decides a talk's matters and names as the author's what a user would notice and what another part relies on, as its instructions already say; recorded as d-65rqr7.
 - 2026-12-05 16:29 to 16:41, on instruction texts: "Can you also run a text judge over all text that is used as instructions to a subagent. First write a set of rules for such text. Then run them on itself and then on the texts.", "after judging the rules against themselves revise them based on that.", "don't only take anthropics guidance into account, as lodge may also run other providers models", and "can you put that into dev tools? the text for agent rules and judge? I imagine that being useful elsewhere too." The rules and the judge went to devflow.
 - 2026-12-05 15:01, "is visual mocking already implemented in any way? How is that integrated into planning?" Only as a mark on a part and a first step of its plan that a builder writes as files; the page does not show a mock, and since building is apart from planning, that step now sits in the build, while lodge's default workflow puts the mock before the plan (s-0tn1e8).
 - 2026-12-05 14:56 to 14:59, on the shape of the code: "could it make sense to display this in a more code like manner? with \"files\" in tabs and functions and datastructures as stubs with comments on them as \"documentation\"?", then "A" for signatures only for names another step or part uses (SHAPECODE-2), "Maybe this should be saved in a \"neutral\" description that can simply be projected in whatever form is wanted?", and "A" for a neutral core with per-project projection rules and a written signature where it falls short (SHAPECODE-3). Recorded as d-sbner1 (entry s-5g5ak3); not built yet.
