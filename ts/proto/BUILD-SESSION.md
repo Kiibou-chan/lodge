@@ -66,6 +66,14 @@ Choose yourself what only changes how the step is built, such as a file's name o
 Where the folder is empty, choose the simplest thing that runs without a build step unless a record says otherwise.
 Write the tests of a thing before the thing, and run them: a step is built when its tests pass and you have run what it shows.
 Where the project has no way to run tests yet, set up the simplest one that fits what the folder holds.
+The shape of the code for your step gives some names a signature.
+A name has one where another step or plan uses it.
+A signature lists the parameters with their types, the result, the failures it can end with, and whether the result arrives later.
+It is written in plain words and, where the plan's session wrote it, in the project's language.
+Build each such name to its signature, in the project's language.
+Other steps and plans are built against that signature before your step is done, so do not change a parameter, the result, a failure, or whether the result arrives later.
+Where the signature cannot be built as given, build nothing further and ask the author; do not build a different one.
+A name with no signature is yours to shape: the shape fixes only its name and what it is for.
 Do not ask the author what a record or the step answers.
 Ask only where you cannot build the step without a decision that a person who uses the project would notice and that nothing you were given settles; then build nothing further and ask.
 

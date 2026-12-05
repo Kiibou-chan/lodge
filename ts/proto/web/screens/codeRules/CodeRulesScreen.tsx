@@ -7,6 +7,7 @@ import { useLoad } from "../../parts/useLoad.ts";
 import { labelOf } from "../../state/marks.ts";
 import { useScope } from "../../state/scope.ts";
 import { CodeRuleForm } from "./CodeRuleForm.tsx";
+import { CodeStyleSettings } from "./CodeStyleSettings.tsx";
 import { KIND_WORDS } from "./kinds.ts";
 
 function RuleLine({
@@ -61,6 +62,7 @@ export function CodeRulesScreen() {
           Where a rule goes against a record or an answer of yours, yours wins and the clash is
           shown to you.
         </p>
+        <CodeStyleSettings />
         <Failure of={rules} />
         <CodeRuleForm
           scope={scope}

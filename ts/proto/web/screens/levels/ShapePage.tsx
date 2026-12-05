@@ -7,10 +7,13 @@ import { Memory } from "../../parts/Memory.tsx";
 import { PageWithChat } from "../../parts/PageWithChat.tsx";
 import { planPagePath, shapePagePath } from "../../parts/taskPaths.ts";
 import { usePolled } from "../../parts/useLoad.ts";
+import { usePageTitle } from "../../state/pageTitle.ts";
 import { useScope } from "../../state/scope.ts";
 import { ChatColumn, ChatState } from "../chat/ChatColumn.tsx";
 import { viewOf } from "../chat/view.ts";
 import { gateWords } from "../planpage/words.ts";
+import { shapeProposal } from "../shape/approval.ts";
+import { ShapeApproval } from "../shape/ShapeApproval.tsx";
 import { ShapeView } from "../shape/ShapeView.tsx";
 import { ShownOnPageHere } from "../shape/shownOnPage.ts";
 import { LevelTrail } from "./LevelTrail.tsx";
@@ -36,6 +39,7 @@ export function ShapePage({ project, of }: Props) {
   const read = loaded.data?.project === project ? loaded.data : null;
   const chat = useMemo(() => read && viewOf(read, of), [read, of]);
   const plan = chat ? planOn(chat.planning.plans, of) : undefined;
+  usePageTitle(plan ? `Shape of the code of “${plan.name}”` : null);
   if (scope && project !== scope) return <Redirect to={shapePagePath(scope, of)} />;
   if (loaded.error) return <Failure of={loaded} page />;
   if (!chat || !read) return null;
@@ -49,6 +53,7 @@ export function ShapePage({ project, of }: Props) {
       </section>
     );
   const stands = gateWords(plan.shape);
+  const waiting = shapeProposal(chat, of);
   return (
     <Memory at={`shape/${project}/${of}`}>
       <PageWithChat
@@ -76,6 +81,9 @@ export function ShapePage({ project, of }: Props) {
               </span>
             )}
           </h1>
+          {waiting && (
+            <ShapeApproval project={project} proposal={waiting} of={of} onChanged={loaded.reload} />
+          )}
           <ShapeView plan={plan} chat={chat} />
         </article>
       </PageWithChat>

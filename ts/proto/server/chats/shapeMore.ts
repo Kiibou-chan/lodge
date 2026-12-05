@@ -18,6 +18,7 @@ import {
   type ThingKind,
   type ThingState,
 } from "../../shared/shapeTypes.ts";
+import { signatureOf } from "./shapeSignature.ts";
 
 type Body = Readonly<Record<string, unknown>>;
 
@@ -74,6 +75,8 @@ function thingMore(raw: Body, thing: ShapeThing): ShapeThing {
   const returns = textsOf(raw, "returns", of);
   const fields = fieldsOf(raw, of);
   const stored = raw["stored"];
+  const signature =
+    raw["signature"] === undefined ? undefined : signatureOf(raw["signature"], thing.name);
   return {
     ...thing,
     ...(kind ? { kind } : {}),
@@ -82,6 +85,7 @@ function thingMore(raw: Body, thing: ShapeThing): ShapeThing {
     ...(takes ? { takes } : {}),
     ...(returns ? { returns } : {}),
     ...(fields ? { fields } : {}),
+    ...(signature ? { signature } : {}),
     ...(typeof stored === "string" && stored.trim() !== "" ? { stored: stored.trim() } : {}),
   };
 }

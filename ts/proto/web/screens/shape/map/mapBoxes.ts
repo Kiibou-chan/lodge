@@ -25,9 +25,14 @@ export const folds = (graph: ShapeGraph) =>
   graph.files.length > FOLD_FILES ||
   graph.files.reduce((sum, file) => sum + file.names.length, 0) > FOLD_NAMES;
 
-const widthFor = (texts: readonly string[]) =>
+// A box is 150 to 300 wide for its names, and wider where a file's path needs it, so that no path
+// is cut.
+const widthFor = (texts: readonly string[], path = "") =>
   Math.round(
-    Math.min(300, Math.max(150, Math.max(...texts.map((text) => text.length)) * CHAR + 48)),
+    Math.max(
+      Math.min(300, Math.max(150, Math.max(...texts.map((text) => text.length)) * CHAR + 48)),
+      path.length * CHAR + 48,
+    ),
   );
 
 // A line to a hub is drawn only while the hub or the name it comes from is picked. It is laid out
@@ -50,7 +55,10 @@ export function mapBoxes(
     const bares = file.names.map((key) => graph.names.get(key)?.bare ?? "");
     return {
       id: fileBox(file.path),
-      width: widthFor([...bares.map((bare) => `${bare} Used by 10`), file.path]),
+      width: widthFor(
+        bares.map((bare) => `${bare} Used by 10`),
+        file.path,
+      ),
       head: shut(file.path) ? TALL_HEAD : HEAD,
       rows: shut(file.path) ? [] : file.names.map(() => ROW),
       column: file.column,

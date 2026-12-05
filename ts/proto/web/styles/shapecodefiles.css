@@ -1,0 +1,97 @@
+/* The tree of the files and the tabs of the opened files beside the shape of the code. */
+.code-tree,
+.code-tree ul {
+  display: grid;
+  gap: 0.05rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.code-tree ul {
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--line);
+}
+.code-tree summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.2rem;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.code-tree-file {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.1rem 0.3rem;
+  font: inherit;
+  font-size: var(--text-small);
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.code-tree-file:hover {
+  background: var(--surface);
+}
+.code-tree-file[aria-current="true"] {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+.code-tree-file > span:nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-tree-file .tag {
+  flex: none;
+}
+.code-tree-file .tag[data-state="new"] {
+  color: var(--tone-confirm);
+}
+.code-tree-file .tag[data-state="changed"] {
+  color: var(--tone-held);
+}
+
+.code-main {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.code-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  border-bottom: 1px solid var(--line);
+}
+.code-tab {
+  display: inline-flex;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+}
+.code-tab[data-active] {
+  border-bottom-color: var(--ink);
+}
+.code-tab > button:first-child {
+  padding: 0.2rem 0.4rem 0.2rem 0.6rem;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.code-tab[data-active] > button:first-child {
+  color: var(--ink);
+}
+.code-file {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}

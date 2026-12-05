@@ -7,8 +7,8 @@ export interface Checked {
   readonly text: string;
 }
 
-// The address of a file's block in the list of the shape of one plan.
-export const fileAnchor = (of: string, path: string) => `shape-${of}-file-${path}`;
+// The anchor of a file of the shape, for the plan check to link to.
+export { fileAnchor } from "./code/anchors.ts";
 
 // Where the plan check's findings about a name or a file of the shape stand: by the file's path,
 // and by its path and the name's.

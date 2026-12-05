@@ -11,7 +11,7 @@ import {
   thingKey,
   typeOf,
 } from "./shapeRefs.ts";
-import type { Field, ShapeThing, ThingKind, ThingState } from "./shapeTypes.ts";
+import type { Field, ShapeThing, Signature, ThingKind, ThingState } from "./shapeTypes.ts";
 
 // A name that at least this many others use is a hub, whose lines show only once it is picked.
 const HUB_AT = 4;
@@ -30,6 +30,8 @@ export interface Name {
   readonly fields: readonly Field[];
   // Where a data thing is kept; null where it is passed around.
   readonly stored: string | null;
+  // What a name that another step or part uses promises; null where it has no signature.
+  readonly signature: Signature | null;
   // For a thing of another plan's shape: that plan, its name, and whether the thing is built.
   readonly plan: string | null;
   readonly planName: string | null;
@@ -113,6 +115,7 @@ export function shapeGraph(plan: Plan, plans: readonly Plan[]): ShapeGraph {
   const base = {
     fields: [],
     stored: null,
+    signature: null,
     plan: null,
     planName: null,
     built: false,
@@ -135,6 +138,7 @@ export function shapeGraph(plan: Plan, plans: readonly Plan[]): ShapeGraph {
         step: thing.step ?? null,
         fields: thing.fields ?? [],
         stored: thing.stored ?? null,
+        signature: thing.signature ?? null,
       });
   for (const each of outside)
     names.set(outsideKey(each.name), {
@@ -165,6 +169,7 @@ export function shapeGraph(plan: Plan, plans: readonly Plan[]): ShapeGraph {
       kind: thing?.kind ?? null,
       fields: thing?.fields ?? [],
       stored: thing?.stored ?? null,
+      signature: thing?.signature ?? null,
       plan: target.plan,
       planName: owner?.name ?? target.plan,
       built: step ? step.state === "built" : owner?.state === "built",

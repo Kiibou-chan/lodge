@@ -24,7 +24,7 @@ export interface OtherShape {
 }
 
 // A thing's name without its arguments or type: "addSeed(seed: Seed): Seed" is "addSeed".
-export const bareName = (name: string): string => name.trim().split(/[\s(<:]/, 1)[0] ?? name;
+export const bareName = (name: string): string => name.split(/[(<:]/, 1)[0]?.trim() ?? name;
 
 export const thingKey = (path: string, name: string) => `${path}:${name}`;
 const otherKey = (plan: string, path: string, name: string) => `${plan}:${path}:${name}`;

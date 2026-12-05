@@ -1,0 +1,207 @@
+/* The shape of the code as code: a tree of files, tabs, and each name as a stub under a doc comment. */
+.code-view {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.code-head {
+  display: grid;
+  gap: 0.4rem;
+}
+.code-starts {
+  display: grid;
+  gap: 0.2rem;
+}
+.code-starts h3 {
+  margin: 0;
+}
+.code-starts ul {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.code-starts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  font-size: var(--text-small);
+}
+.code-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  font-size: var(--text-small);
+}
+.code-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.code-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+}
+.code-key {
+  width: 3px;
+  height: 0.9em;
+  margin-left: 0.6rem;
+  border-radius: 1px;
+  background: var(--ink-soft);
+}
+.code-key:first-child {
+  margin-left: 0;
+}
+.code-key[data-mark="new"],
+.code-name[data-mark^="new"] .code-pick {
+  background: var(--tone-confirm);
+}
+.code-key[data-mark="changed"],
+.code-name[data-mark^="changed"] .code-pick {
+  background: var(--tone-held);
+}
+
+.code-editor {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+@container (min-width: 44rem) {
+  .code-editor {
+    grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.code-side {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.code-step {
+  display: grid;
+  gap: 0.2rem;
+}
+.code-step select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.3em 0.4em;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.code-file > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--line);
+}
+.code-file > header .tag[data-state="new"] {
+  color: var(--tone-confirm);
+}
+.code-file > header .tag[data-state="changed"] {
+  color: var(--tone-held);
+}
+.code-name {
+  display: grid;
+  grid-template-columns: 0.9rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0 0.5rem;
+  border-radius: var(--radius);
+  scroll-margin: 2rem;
+}
+.code-name > .check-mark {
+  grid-column: 2;
+}
+.code-name[data-picked] {
+  outline: 2px solid var(--accent);
+}
+.code-name[data-near] {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.code-gutter {
+  align-self: stretch;
+  display: flex;
+}
+.code-pick {
+  width: 3px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  background: color-mix(in srgb, var(--ink-soft) 25%, transparent);
+  border: 0;
+  border-radius: 1px;
+  cursor: pointer;
+}
+.code-pick:hover,
+.code-pick[aria-pressed="true"] {
+  background: var(--accent);
+}
+.code-block {
+  min-width: 0;
+  margin: 0;
+  padding: 0.3rem 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre;
+}
+.code-line[data-comment] {
+  color: var(--ink-soft);
+}
+.code-type {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.code-type[data-link] {
+  color: var(--tone-question);
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.code-type[data-link]:hover {
+  text-decoration-style: solid;
+}
+.code-removed {
+  grid-column: 2;
+  text-decoration: line-through;
+}
+
+.shape-approval {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--tone-start);
+  border-radius: var(--radius);
+}
+.code-template {
+  margin-top: 0.6rem;
+}
+.code-template input {
+  width: min(24rem, 100%);
+  padding: 0.35em 0.5em;
+  font: inherit;
+  font-family: var(--font-mono);
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}

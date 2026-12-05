@@ -7,6 +7,7 @@ import { unworkedLines } from "./lines.ts";
 import type { Plan } from "./plans.ts";
 import { shapeGraph } from "./shapeMap.ts";
 import { shapeFindings } from "./shapePaths.ts";
+import { signatureFindings } from "./shapeShared.ts";
 
 export type About =
   | { readonly kind: "line"; readonly line: number }
@@ -69,7 +70,11 @@ export function planFindings(plan: Plan, plans: readonly Plan[]): readonly Findi
     }),
   );
   if (plan.shape.files.length === 0) return unworked;
-  const found = shapeFindings(plan, shapeGraph(plan, plans));
+  const graph = shapeGraph(plan, plans);
+  const found = shapeFindings(plan, graph);
+  const signatures = signatureFindings(plan, plans, graph).map(
+    ({ path, name, text }): Finding => ({ about: { kind: "name", path, name }, text, in: "shape" }),
+  );
   return [
     ...unworked,
     ...found.lines.map(
@@ -93,6 +98,7 @@ export function planFindings(plan: Plan, plans: readonly Plan[]): readonly Findi
         in: "shape",
       }),
     ),
+    ...signatures,
     ...sharedFiles(plan, plans),
   ];
 }

@@ -27,6 +27,13 @@ import {
   WITHOUT_KEY,
 } from "../../shared/sessions.ts";
 import {
+  FAILS_KEY,
+  LANGUAGE_KEY,
+  LANGUAGES,
+  LATER_KEY,
+  templateRefusal,
+} from "../../shared/shapeCode.ts";
+import {
   answerPermission,
   buildPermissions,
   type Permission,
@@ -60,6 +67,7 @@ function choicesOf(key: string): readonly string[] | null {
   if (key === "build.commands") return ["ask", "all"];
   if (key === "build.sandbox") return ["on", "off"];
   if (key === WITHOUT_KEY) return ["off", "on"];
+  if (key === LANGUAGE_KEY) return LANGUAGES;
   if (key === SUGGESTIONS_KEY) return SUGGESTION_USES;
   if (key.startsWith(AREA_PREFIX)) return OWNERS;
   if (timingFallback(key) !== null) return TIMINGS;
@@ -82,8 +90,14 @@ function keysAt(place: Place): readonly string[] {
     "build.commands",
     "build.sandbox",
     WITHOUT_KEY,
+    LANGUAGE_KEY,
+    FAILS_KEY,
+    LATER_KEY,
   ];
 }
+// The settings whose value is free text: a template, checked as the page projects it.
+const templateOf = (key: string) =>
+  key === FAILS_KEY ? "fails" : key === LATER_KEY ? "later" : null;
 const placeIn = (body: Body): Place => ({
   project: typeof body["project"] === "string" ? body["project"] : null,
   plan: typeof body["plan"] === "string" ? body["plan"] : undefined,
@@ -110,7 +124,9 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
           ? "on"
           : key === WITHOUT_KEY
             ? "off"
-            : fallback(key);
+            : key === LANGUAGE_KEY
+              ? "typescript"
+              : fallback(key);
   // The value of a key at a place, and where it came from.
   const settingOf = (key: string, place: Place): Setting =>
     settingAlong(settings, key, linksOf(place), fallbackOf(key));
@@ -144,9 +160,14 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
         place.row === undefined &&
         areaList(place.project).some((area) => areaKey(area.id) === key)
       : keysAt(place).includes(key);
-    if (choices === null || !here) throw new Error(`No setting “${key}” is set here.`);
+    const template = templateOf(key);
+    if ((choices === null && template === null) || !here)
+      throw new Error(`No setting “${key}” is set here.`);
     const value = body["value"];
-    if (value !== null && !choices.includes(String(value)))
+    if (value !== null && template !== null) {
+      const refused = templateRefusal(template, String(value));
+      if (refused !== null) throw new Error(`The template does not work. ${refused}`);
+    } else if (value !== null && choices !== null && !choices.includes(String(value)))
       throw new Error(`“${String(value)}” is not a value of this setting: ${choices.join(", ")}.`);
     const scope = scopeKey(place);
     const { [key]: _gone, ...rest } = settings.values[scope] ?? {};
@@ -154,7 +175,7 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
       ...settings,
       values: {
         ...settings.values,
-        [scope]: value === null ? rest : { ...rest, [key]: String(value) },
+        [scope]: value === null ? rest : { ...rest, [key]: String(value).trim() },
       },
     });
   };
@@ -210,10 +231,12 @@ export function settingDesk({ kept, save, events, fallback }: Deps) {
   });
   // Every level of each key a place can set, with the one that holds.
   const stacks = (place: Place) =>
-    keysAt(place).map((key) => ({
-      key,
-      levels: stackAlong(settings, key, linksOf(place), fallbackOf(key)),
-    }));
+    keysAt(place)
+      .filter((key) => templateOf(key) === null && key !== LANGUAGE_KEY)
+      .map((key) => ({
+        key,
+        levels: stackAlong(settings, key, linksOf(place), fallbackOf(key)),
+      }));
   return {
     settingOf,
     areasOf,

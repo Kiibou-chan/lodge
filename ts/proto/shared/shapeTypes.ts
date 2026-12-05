@@ -2,6 +2,8 @@
 // paths through the code start. Every part of it is optional, so that a shape written before still
 // reads.
 
+import type { Term } from "./shapeTerms.ts";
+
 // What a thing of a shape of the code is.
 export type ThingKind = "function" | "class" | "data" | "screen" | "table" | "test" | "other";
 export const THING_KINDS: readonly ThingKind[] = [
@@ -27,6 +29,22 @@ export interface Field {
   readonly text: string;
   readonly state?: FieldState;
 }
+// One parameter of a signature: its name and its type as a term.
+export interface Param {
+  readonly name: string;
+  readonly type: Term;
+}
+// What a name that another step or another part uses promises, in a neutral form that each
+// project projects into its language. `returns` is absent where nothing comes back, `fails` names
+// the kinds of failure it can end with, `later` says the result arrives later than the call, and
+// `written` is the signature in the project's own language, for what the neutral form cannot say.
+export interface Signature {
+  readonly params: readonly Param[];
+  readonly returns?: Term;
+  readonly fails?: readonly string[];
+  readonly later?: boolean;
+  readonly written?: string;
+}
 // One module, class, function, or data structure of a file of the shape. The references in
 // `uses`, `takes`, and `returns` name another thing: by its name where that is unique in the
 // shape, else as `path:name`; a thing of another plan's shape as `<plan ID>:path:name`; a thing
@@ -44,6 +62,8 @@ export interface ShapeThing {
   readonly takes?: readonly string[];
   readonly returns?: readonly string[];
   readonly fields?: readonly Field[];
+  // For a name that another step or part uses: what it promises.
+  readonly signature?: Signature;
   // Where a data thing is kept, such as a table or a file format; absent where it is only passed
   // around.
   readonly stored?: string;

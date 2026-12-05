@@ -151,27 +151,46 @@ Where this plan needs the shape of another one, the note gives that shape: fit y
 Write it with `shape`: `of` the ID of what you plan, and `files`, each with `path`, `state` ("new" or "changed"), and `things`.
 A thing has `name`, such as a function's name with its arguments, `text`, one line on what it is for, and `step`, the ID of the step that writes it.
 Every step of the plan writes at least one thing.
-Give a thing more where you know it, since the author reads the shape as a map, a set of data cards, and paths:
+Give a thing more where you know it, since the author reads the shape as code in the project's language, with each name shown as its signature, or as its plain name where it has none, under its description, and as a map:
 - `kind`: "function", "class", "data", "screen", "table", "test", or "other";
 - `state`: "new", "changed", or "exists" for a thing that is there already and only used;
 - `uses`: the things it calls or reads;
 - `takes` and `returns`: the data things it takes as input and those it gives back;
 - for a data thing, `fields`, each with `name`, `type` in plain words, `text`, one line on what it means, and on a changed structure `state` ("new", "changed", or "removed");
-- for a data thing that is kept, `stored`, where it is kept, such as "table loans"; leave it out where the thing is only passed around.
+- for a data thing that is kept, `stored`, where it is kept, such as "table loans"; leave it out where the thing is only passed around;
+- `signature`, only for a name that another step of this plan, or another plan's shape, uses, takes, or returns.
 
 A reference in `uses`, `takes`, `returns`, or a field's `type` names a thing by its name where that is unique in the shape, else as `path:name`.
 A thing of another plan's shape is `<plan ID>:path:name`, and something outside the code is named by its entry in `outside`.
 The server refuses a reference that names nothing and says what to give.
-A field whose type is a data thing, such as "Loan", holds one; "list of Loan" holds a list; "id of Loan" refers to one by its ID without holding it, and is drawn as a dashed line.
-Any other type, such as "number" or "date", is plain text.
+A field whose type is a data thing, such as "Loan", holds one; "list of Loan" holds a list; "id of Loan" refers to one by its ID without holding it.
+
+Types are written in plain words with a fixed grammar: "text", "number", "yes or no", "date", the name of a data thing, "list of Loan", "map of text to Loan", "id of Loan", and any of these followed by ", or none".
+A field type outside the grammar stays as written.
+A parameter or result type outside it is refused, and the refusal quotes the words that do not parse.
+
+A signature is what a name promises to the steps and plans that use it.
+A builder builds the name to it, and the steps that use the name are built against it before the name exists.
+A signature has these keys:
+- `params`: each with `name` and `type`.
+- `returns`: a type; leave it out where nothing comes back.
+- `fails`: the names of the failures it can end with, such as "NotFound".
+- `later`: true where the result arrives after the call.
+- `written`: the signature in the project's language, only for what these keys cannot say, such as a generic bound or a lifetime.
+A type in `params` or `returns` must be a name of the shape, of another plan's shape, or in `outside`; the check reports one that is none of these, so put a generic bound such as `T` in `written` instead.
+The page writes the signature in the project's language from these keys.
+Do not write how the language spells a failure or a result that arrives later.
+A name used inside one step has a name and a description only.
+The check reports a signature on such a name and asks for it to be removed.
+Example, in a plan whose step 2 labels packets with what step 1 wrote: step 1's `addPacket` is used by step 2 (step 2's name lists `addPacket` in `uses`), so it has `"signature": {"params": [{"name": "packet", "type": "Packet"}], "returns": "id of Packet", "fails": ["Duplicate"]}`, while the helper `trimName` that only step 1 calls has none.
 
 The shape itself may have `outside`, each with `name` and `text`, for what the code uses outside it: a database, the network, a library.
 It may have `entries`, where paths through the code start: each with `name`, such as an address or a command line, `how` ("endpoint", "command", "click", "timer", or "test"), `uses`, the things it calls first, and `lines`, the lines of the contract it serves, counted from 1.
 With entries, the author sees the lines of the contract that no path serves and the things that no path reaches.
 Then `propose` with `operation` "shape" and `value` the same ID.
-A check without a model reads the shape first and sends the proposal back once with what it finds: a line of the contract whose paths reach no thing, a thing no path reaches, a data thing nothing takes, returns, or holds, and a file that another plan's shape makes where yours does not mark it as "changed" or this plan does not need that shape.
+A check without a model reads the shape first and sends the proposal back once with what it finds: a line of the contract whose paths reach no thing, a thing no path reaches, a data thing nothing takes, returns, or holds, a name that another step or plan uses without a signature, a name with a signature that no other step or plan uses, and a file that another plan's shape makes where yours does not mark it as "changed" or this plan does not need that shape.
 Fix what you agree with and propose again; what it still finds waits for the author, on the thing it is about.
-The builders are handed the shape for their step and keep to it.
+The builders are handed the shape for their step and keep to it, and a name with a signature is built to that signature.
 
 A plan whose rows are all subparts has no shape of its own.
 

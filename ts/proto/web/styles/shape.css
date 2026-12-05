@@ -1,4 +1,4 @@
-/* The shape of the code: list, map, data structures, and paths. Colour means a line or a pick. */
+/* The shape of the code: its views, the picked name, and the map. Colour means a line or a pick. */
 .shape-view {
   container-type: inline-size;
   display: grid;
@@ -6,136 +6,11 @@
   gap: 0.6rem;
   min-width: 0;
 }
-.shape-panes {
-  display: grid;
-  gap: 0.8rem;
-  min-width: 0;
-}
-@container (min-width: 50rem) {
-  .shape-panes {
-    grid-template-columns: minmax(14rem, 1fr) 3fr;
-    align-items: start;
-  }
-}
 .shape-side {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
   min-width: 0;
-}
-
-.shape-steps {
-  display: grid;
-  gap: 0.1rem;
-  list-style: none;
-  padding: 0;
-}
-.shape-step {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.15rem 0.4rem;
-  text-align: left;
-  color: inherit;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.shape-step:hover {
-  background: var(--raised);
-}
-.shape-step[aria-pressed="true"] {
-  border-color: var(--accent);
-}
-.shape-step-number {
-  min-width: 1.2em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
-}
-
-.shape-list {
-  display: grid;
-  gap: 0.7rem;
-  min-width: 0;
-}
-.shape-file > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.45rem;
-  padding-bottom: 0.2rem;
-  border-bottom: 1px solid var(--line);
-}
-.shape-file > ul {
-  display: grid;
-  list-style: none;
-  padding: 0;
-}
-.shape-row {
-  border-radius: var(--radius);
-  scroll-margin: 2rem;
-}
-.shape-row-pick {
-  display: grid;
-  gap: 0.1rem;
-  width: 100%;
-  padding: 0.3rem 0.4rem;
-  text-align: left;
-  color: inherit;
-  background: none;
-  border: 0;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.shape-row-pick:hover {
-  background: var(--raised);
-}
-.shape-row[data-picked] {
-  outline: 2px solid var(--accent);
-}
-.shape-row[data-near] {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-.shape-row-head {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-.shape-row-head > svg {
-  flex: none;
-  color: var(--ink-soft);
-}
-.shape-sig {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.shape-sig-rest {
-  color: var(--ink-soft);
-}
-.shape-row-text {
-  font-size: var(--text-small);
-}
-.shape-fields {
-  display: grid;
-  gap: 0.1rem;
-  margin: 0 0 0.3rem 1.6rem;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-small);
-}
-.shape-fields li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
-}
-.shape-field-type {
-  color: var(--ink-soft);
 }
 
 .shape-picked {
@@ -250,8 +125,6 @@ button.map-head,
   cursor: pointer;
 }
 .map-path {
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--ink-soft);
 }
 .map-row:hover,
@@ -318,125 +191,12 @@ button.map-head:hover {
   gap: 0.3rem;
 }
 
-.data-dot {
-  fill: var(--accent);
-}
-.data-card {
-  height: 100%;
-  box-sizing: border-box;
-  overflow: hidden;
-  font-size: var(--text-small);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-}
-.data-card[data-picked] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.data-card[data-near] {
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-}
-.data-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0 0.6rem;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.data-stored {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0 0.6rem;
-}
-.data-card ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--line);
-}
-.data-field {
-  display: grid;
-  align-content: center;
-  box-sizing: border-box;
-  padding: 0 0.6rem;
-}
-.data-field-head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  white-space: nowrap;
-}
-.data-field-head .tag {
-  margin-left: auto;
-}
-.data-type {
-  color: var(--ink-soft);
-}
-.data-type[data-line] {
-  color: var(--accent);
-}
-.data-meaning {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.shape-paths {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  align-items: start;
-  gap: 0.7rem 1.2rem;
-}
-.shape-paths > p {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-.shape-path {
-  min-width: 0;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-.shape-path > header {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-}
-.shape-path-lines {
-  margin: 0.2rem 0 0.2rem 1.4rem;
-  font-size: var(--text-small);
-}
-.shape-tree,
-.shape-tree ul {
-  list-style: none;
-  margin: 0;
-  padding-left: 1rem;
-  border-left: 1px solid var(--line);
-}
-.shape-tree li {
-  padding: 0.1rem 0;
-}
-
 /* What changed since the shape's go. */
 .shape-since {
   margin: 0;
 }
-.shape-row[data-since="new"],
-.shape-row[data-since="changed"],
 .map-row[data-since] {
   box-shadow: inset 3px 0 0 var(--accent);
-}
-.shape-row[data-since="removed"] .shape-sig,
-.shape-file[data-since="removed"] > header code {
-  text-decoration: line-through;
-  color: var(--ink-soft);
 }
 .shape-elsewhere {
   display: inline-block;

@@ -37,3 +37,63 @@ test("the brief says that the coordinator wrote what the coordinator sent back",
   expect(brief).toContain("The coordinator wrote: The top tray.");
   expect(brief).toContain("The author wrote: Label it too.");
 });
+
+test("the brief gives each name the step writes its signature, and the signature of each name of another step that it uses", async () => {
+  const { log, part, sort, label } = gardenPlan();
+  const packet = { name: "packet", type: { is: "named", name: "Packet" } } as const;
+  log.put({
+    ...session,
+    tool: "shape",
+    of: part,
+    files: [
+      {
+        path: "src/packets.ts",
+        state: "new",
+        things: [
+          {
+            name: "addPacket",
+            text: "Add a packet.",
+            step: sort,
+            signature: {
+              params: [packet],
+              returns: { is: "id", of: "Packet" },
+              fails: ["Duplicate"],
+            },
+          },
+          { name: "trim", text: "Trim a name.", step: sort },
+          { name: "Packet", text: "A packet.", step: sort, kind: "data", fields: [] },
+        ],
+      },
+      {
+        path: "src/labels.ts",
+        state: "new",
+        things: [
+          {
+            name: "labelAll",
+            text: "Label the packets.",
+            step: label,
+            uses: ["addPacket"],
+            signature: { params: [], written: "fun labelAll()" },
+          },
+        ],
+      },
+    ],
+  });
+  const plans = planningOf(log.events).plans;
+  const find = (id: string) => {
+    const step = plans.flatMap((plan) => plan.steps).find((each) => each.id === id);
+    if (!step) throw new Error("no step");
+    return step;
+  };
+  const first = await briefOf(deps, "garden", plans, find(sort));
+  expect(first).toContain(
+    "addPacket takes packet (Packet), gives back id of Packet, and can fail with Duplicate",
+  );
+  expect(first).not.toContain("trim takes");
+  const second = await briefOf(deps, "garden", plans, find(label));
+  expect(second).toContain("Names of other steps that this step uses, with what each promises:");
+  expect(second).toContain(
+    "- src/packets.ts: addPacket takes packet (Packet), gives back id of Packet",
+  );
+  expect(second).toContain("As written in the project's language: fun labelAll()");
+});

@@ -5,6 +5,8 @@ import { ENTRY_HOWS, FIELD_STATES, THING_KINDS, THING_STATES } from "../../share
 type Properties = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
 const TEXT = { type: "string" };
+const TYPE_WORDS =
+  'A type in plain words: "text", "number", "yes or no", "date", a name such as "Seed", "list of Seed", "map of text to Seed", "id of Seed", or any of them followed by ", or none".';
 const REFS = {
   type: "array",
   items: { type: "string" },
@@ -37,7 +39,7 @@ export const THING_MORE: Properties = {
         type: {
           type: "string",
           description:
-            'In plain words, such as "number", "date, or none", "Seed", "list of Seed", or "id of Seed".',
+            'In plain words: "text", "number", "yes or no", "date", a name such as "Seed", "list of Seed", "map of text to Seed", "id of Seed", each also followed by ", or none". A field type outside this stays as written; a parameter or result type outside it is refused.',
         },
         text: TEXT,
         state: { type: "string", enum: FIELD_STATES },
@@ -49,6 +51,36 @@ export const THING_MORE: Properties = {
   stored: {
     type: "string",
     description: "For a data thing that is kept: where, such as a table or a file format.",
+  },
+  signature: {
+    type: "object",
+    description:
+      "Give this only for a name that another step or another plan's shape uses, takes, or returns. It states what the name promises. A name used inside one step has none.",
+    properties: {
+      params: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { name: TEXT, type: { type: "string", description: TYPE_WORDS } },
+          required: ["name", "type"],
+          additionalProperties: false,
+        },
+      },
+      returns: { type: "string", description: `${TYPE_WORDS} Leave out where nothing comes back.` },
+      fails: {
+        type: "array",
+        items: { type: "string" },
+        description: "The names of the failures it can end with, such as NotFound.",
+      },
+      later: { type: "boolean", description: "True where the result arrives later than the call." },
+      written: {
+        type: "string",
+        description:
+          "The signature in the project's language, only for what params, returns, fails, and later cannot say, such as a generic bound.",
+      },
+    },
+    required: ["params"],
+    additionalProperties: false,
   },
 };
 
