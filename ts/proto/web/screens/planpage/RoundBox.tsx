@@ -10,12 +10,14 @@ interface Props {
   readonly plan: Plan;
   // What the part is called: part, or stage of a rework.
   readonly noun: string;
+  // Whether the part is on its roadmap; one set aside is not taken up again.
+  readonly on: boolean;
   readonly onChanged: () => void;
 }
 // The rounds of a part's plan: what the round it is in is for, the start of a further round once
-// it is built, and each earlier round folded with its contract and when it was built. Nothing for
-// a subpart, nor for a part in its first round before it is built.
-export function RoundBox({ project, plan, noun, onChanged }: Props) {
+// it is built while it is on its roadmap, and each earlier round folded with its contract and
+// when it was built. Nothing for a subpart, nor for a part in its first round before it is built.
+export function RoundBox({ project, plan, noun, on, onChanged }: Props) {
   if (plan.parent !== null || (plan.again === null && plan.state !== "built")) return null;
   return (
     <section class="plan-round">
@@ -29,7 +31,7 @@ export function RoundBox({ project, plan, noun, onChanged }: Props) {
           </p>
         </>
       )}
-      {plan.state === "built" && (
+      {plan.state === "built" && on && (
         <AgainForm
           project={project}
           part={plan.part}

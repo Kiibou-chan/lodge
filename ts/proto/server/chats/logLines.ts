@@ -1,3 +1,5 @@
+import { FEATURES } from "../../shared/roadmapCalls.ts";
+import { roadmapOf } from "./standing.ts";
 import type { ChatEvent, Verdict } from "./types.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
@@ -57,6 +59,7 @@ interface PartNow {
   text: string;
   mock: boolean;
   state: keyof typeof STATES;
+  roadmap: string;
 }
 // What each call did, as a line of the log.
 export function lines(events: readonly ChatEvent[]) {
@@ -100,6 +103,7 @@ export function lines(events: readonly ChatEvent[]) {
           text: call.text,
           mock: call.mock === true,
           state: call.by === "person" ? "on" : "proposed",
+          roadmap: roadmapOf(call),
         });
         order.push(call.id);
         for (const each of [...(call.records ?? []), ...(call.points ?? [])])
@@ -268,9 +272,12 @@ export function lines(events: readonly ChatEvent[]) {
         if (!proposal) return null;
         const action = call.accept ? "accept" : "decline";
         if (proposal.operation === "roadmap") {
+          // The go is for the proposed parts of the roadmap the proposal is of.
+          const roadmap = proposal.value ?? FEATURES;
           if (call.accept)
             for (const [id, each] of parts)
-              if (each.state === "proposed") parts.set(id, { ...each, state: "on" });
+              if (each.state === "proposed" && each.roadmap === roadmap)
+                parts.set(id, { ...each, state: "on" });
           return { action, verb: call.accept ? "Accepted the roadmap" : "Declined the roadmap" };
         }
         if (proposal.operation === "project-rename")

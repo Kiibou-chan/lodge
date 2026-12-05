@@ -1,6 +1,6 @@
 // A further roadmap beside the features, and a built part taken up again: the session's calls
 // for both, and the person's taking up again on the roadmap or on a part's page.
-import { planningOf, planOn, plansOf } from "../../shared/plans.ts";
+import { planningOf, planOn } from "../../shared/plans.ts";
 import { FEATURES } from "../../shared/roadmapCalls.ts";
 import { roadmapsOf } from "../../shared/roadmaps.ts";
 import { type ChatLog, threadOf } from "./log.ts";
@@ -21,11 +21,20 @@ export function partAgain(
   log: ChatLog,
   body: Body,
   by: "person" | "session",
-  refusals: { readonly unbuilt: (name: string) => string; readonly text: string },
+  refusals: {
+    readonly unbuilt: (name: string) => string;
+    readonly off: (name: string) => string;
+    readonly text: string;
+  },
 ): ChatEvent {
   const part = partOf(log, body["part"]);
-  const plan = planOn(plansOf(log.events), part.id);
+  const planning = planningOf(log.events);
+  const plan = planOn(planning.plans, part.id);
   if (plan?.state !== "built") throw new Error(refusals.unbuilt(part.name));
+  const placed = planning.roadmaps
+    .parts(planning.roadmaps.of(part.id))
+    .find((each) => each.id === part.id);
+  if (placed?.state !== "on") throw new Error(refusals.off(part.name));
   const text = textIn(body, "text", refusals.text);
   return threadOf(log, part.id).put({ kind: "call", by, tool: "part-again", part: part.id, text });
 }
@@ -50,8 +59,13 @@ export function roundCall(log: ChatLog, body: Body): unknown {
       if (body["type"] !== "rework")
         throw new Error('roadmap-new takes "type": "rework"; the features have their roadmap');
       const planning = planningOf(log.events);
+      // A rework is open while it holds the building, or while stages of it wait for the go; one
+      // with no stage left on the roadmap or proposed is not.
       const open = planning.roadmaps.list.find(
-        (each) => each.kind === "rework" && planning.roadmapState(each.id) !== "done",
+        (each) =>
+          each.kind === "rework" &&
+          (planning.roadmapState(each.id) === "going" ||
+            planning.roadmaps.parts(each.id).some((part) => part.state === "proposed")),
       );
       if (open)
         throw new Error(
@@ -74,6 +88,8 @@ export function roundCall(log: ChatLog, body: Body): unknown {
       const made = partAgain(log, body, "session", {
         unbuilt: (name) =>
           `“${name}” is not built: a part is taken up again once all of it is built, and until then its own planning chat takes the change`,
+        off: (name) =>
+          `“${name}” is set aside, for later or dropped: a part is taken up again only while it is on the roadmap, and the author puts it back`,
         text: 'part-again needs "text": what the new round is for, in the author\'s words where she gave them',
       });
       return { id: made.id };

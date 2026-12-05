@@ -1,26 +1,17 @@
+import { fixedChecks } from "../../../shared/fixedChecks.ts";
 import type { Planning } from "../../../shared/plans.ts";
-import { FEATURES } from "../../../shared/roadmapCalls.ts";
-import type { RoadmapInfo, RoadmapState, Roadmaps } from "../../../shared/roadmaps.ts";
+import type { RoadmapInfo, RoadmapState } from "../../../shared/roadmaps.ts";
 import { REWORK_STATES } from "./roadmapWords.ts";
 
 interface Props {
   readonly rework: RoadmapInfo;
   readonly state: RoadmapState;
-  readonly roadmaps: Roadmaps;
   readonly planning: Planning;
 }
 // The head of a rework's roadmap: what it makes better, how far it is and whether it holds the
 // building of the features, and its fixed checks, the contracts of the features.
-export function ReworkHead({ rework, state, roadmaps, planning }: Props) {
-  const checks = roadmaps
-    .parts(FEATURES)
-    .filter((part) => part.state === "on" || part.state === "later")
-    .flatMap((part) => {
-      const lines = planning.contracts.get(part.id)?.lines ?? [];
-      return lines.length > 0
-        ? [{ id: part.id, name: planning.names.get(part.id) ?? "", lines }]
-        : [];
-    });
+export function ReworkHead({ rework, state, planning }: Props) {
+  const checks = fixedChecks(planning);
   return (
     <section class="rework-head">
       <p>{rework.text}</p>

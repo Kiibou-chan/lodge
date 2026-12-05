@@ -1,4 +1,5 @@
 import { planOn, plansOf } from "../../shared/plans.ts";
+import { FEATURES } from "../../shared/roadmapCalls.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { restsOn } from "./answered.ts";
@@ -173,7 +174,8 @@ export function sessionCalls(deps: Deps) {
     const waits = standing(log).parts.some((part) => part.state === "proposed");
     const roadmapAsked = tool === "propose" && body["operation"] === "roadmap";
     // A roadmap that is refused anyway is not checked first.
-    const early = roadmapAsked ? roadmapTooEarly(log) : null;
+    const named = typeof body["value"] === "string" ? body["value"] : FEATURES;
+    const early = roadmapAsked ? roadmapTooEarly(log, named) : null;
     if (early !== null) return { error: early };
     const checked =
       judge && waits && roadmapAsked ? await proposing(log, seeder, judge) : { findings: [] };

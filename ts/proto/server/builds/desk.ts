@@ -63,12 +63,15 @@ export function buildDesk(deps: Deps) {
       throw new Error("This step has changed since the page was loaded. Reload the page.");
     return step;
   };
-  const start = async (project: string, step: Step) => {
-    const held = heldBy(project, step.part);
+  const refuseHeld = (project: string, part: string) => {
+    const held = heldBy(project, part);
     if (held)
       throw new Error(
         `Building the features is held while the rework “${held.name}” is in progress. Build its stages first: building the features resumes once each of them is built or dropped.`,
       );
+  };
+  const start = async (project: string, step: Step) => {
+    refuseHeld(project, step.part);
     const folder = deps.folder(project);
     if (!deps.live)
       throw new Error(
@@ -221,6 +224,7 @@ export function buildDesk(deps: Deps) {
             const step = stepOf(project, body["step"], ["built", "look", "asks", "ready"]);
             const text = typeof body["text"] === "string" ? body["text"].trim() : "";
             if (text === "") throw new Error("Write what the builder should know, and try again.");
+            if (!running.has(keyOf(project, step.part))) refuseHeld(project, step.part);
             deps.note(project, { ...person, tool: "build-back", step: step.id, text });
             if (!running.has(keyOf(project, step.part)))
               await start(project, stepOf(project, step.id, ["ready"]));

@@ -111,6 +111,7 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
     reload();
     onChanged();
   };
+  const held = planning.heldBy(plan.part);
   const acts: StepActs = {
     action,
     build: (step) => done(startBuilding(project, step)),
@@ -118,6 +119,7 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
     accept: (step) => done(acceptStep(project, step)),
     stop: (step) => done(stopBuilding(project, step)),
     changed,
+    held: held !== null,
   };
   // The steps builders build under this plan, in its subparts as well.
   const steps = builtSteps(planning.plans, plan);
@@ -126,7 +128,6 @@ export function PlanBoard({ project, planning, plan, onChanged, only, bare }: Pr
   const running = building?.runs.find((run) => steps.some((step) => step.id === run.step));
   const here = running && steps.find((step) => step.id === running.step);
   const going = steps.some((step) => step.state !== "draft");
-  const held = planning.heldBy(plan.part);
   return (
     <section class="plan-board" data-state={plan.state}>
       <p class="plan-stands">

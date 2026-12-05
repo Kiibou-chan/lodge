@@ -427,14 +427,17 @@ export function planningOf(events: readonly Listed[]): Planning {
         ...rounds,
         { at, text: event.text, lines: kept.now.lines, built: lastBuilt(runs) },
       ]);
-      // The round's contract and shape of the code start as built, and need a go of their own.
+      // The round's contract and shape of the code start as built, and need a go of their own,
+      // given where the author's waits say, as for a first round.
       kept.prior = kept.accepted ?? kept.prior;
       kept.accepted = null;
+      kept.hers = false;
       kept.built = kept.now.lines;
       based(event.part, "round");
       const shaped = shapeOf(event.part);
       shaped.prior = shaped.accepted ?? shaped.prior;
       shaped.accepted = null;
+      shaped.hers = false;
     } else if (isCall(event, "run-pause")) paused.add(event.part);
     else if (isCall(event, "run-resume")) paused.delete(event.part);
     else if (isCall(event, "propose")) {
@@ -679,7 +682,11 @@ export function planningOf(events: readonly Listed[]): Planning {
   const plans = [...roots.keys()].flatMap((part) => planFor(part, part, null, 0));
   const partOf = (of: string) => steps.get(of)?.part ?? of;
   const maps = roadmapsOf(events);
-  const done = (part: string) => planOn(plans, part)?.state === "built";
+  // A part is finished for its roadmap once its plan is built and no row of it waits for a go.
+  const done = (part: string) => {
+    const plan = planOn(plans, part);
+    return plan?.state === "built" && plan.steps.every((step) => step.state !== "draft");
+  };
   const holding = reworkGoing(maps, done);
   return {
     plans,

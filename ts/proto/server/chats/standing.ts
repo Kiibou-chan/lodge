@@ -16,8 +16,10 @@ export interface Standing {
   readonly ofPoint: ReadonlyMap<string, string>;
   // The further parts a record belongs to, beside the one that holds it.
   readonly alsoOf: ReadonlyMap<string, readonly string[]>;
-  // The parts the waiting roadmap proposal asks the go for; empty where none waits.
+  // The parts the newest waiting roadmap proposal asks the go for; empty where none waits.
   readonly asked: readonly string[];
+  // The parts each waiting roadmap proposal asks the go for, by the proposal's ID.
+  readonly askedBy: ReadonlyMap<string, readonly string[]>;
 }
 
 // The roadmap as the chat's list of calls gives it. The page reads the same from the same list
@@ -159,5 +161,6 @@ export function standing(log: Pick<ChatLog, "events">): Standing {
       [...alsoOf].map(([record, also]) => [record, also.filter((part) => parts.has(part))]),
     ),
     asked: asked.size > 0 ? proposed([...asked.values()].at(-1)) : [],
+    askedBy: new Map([...asked].map(([proposal, roadmap]) => [proposal, proposed(roadmap)])),
   };
 }

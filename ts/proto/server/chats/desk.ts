@@ -581,13 +581,33 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         return hears(at, { kind: "message", by: "person", text: taken }, taken);
       }
       // A built part taken up again is planned anew in its plan's chat, whose session starts.
-      case "chat-part-again":
-        partAgain(log, body, "person", {
-          unbuilt: () => "This part is not built yet. Reload the page to see its current state.",
-          text: "Write what the new round is for, and try again.",
+      // A rewind to before it takes the seeded rows back as they were, as for a plan's start.
+      case "chat-part-again": {
+        const again = () =>
+          partAgain(log, body, "person", {
+            unbuilt: () => "This part is not built yet. Reload the page to see its current state.",
+            off: () =>
+              "This part is set aside. Put it back on the list first, then start the new round.",
+            text: "Write what the new round is for, and try again.",
+          });
+        const seeder = deps.seeders.get(log.project);
+        const before = seeder ? deps.rows.take(log.project) : null;
+        if (!before) {
+          again();
+          advance(log);
+          return Promise.resolve({});
+        }
+        return before.then((rows) => {
+          const made = again();
+          log.marks.set(made.id, {
+            rows,
+            project: log.project,
+            label: deps.label(log.project) ?? null,
+          });
+          advance(log);
+          return {};
         });
-        advance(log);
-        return Promise.resolve({});
+      }
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);
         return Promise.resolve({});

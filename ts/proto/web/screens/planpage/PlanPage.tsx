@@ -144,6 +144,7 @@ export function PlanPage({ project, of }: Props) {
                 project={project}
                 plan={plan}
                 noun={stage ? "stage" : "part"}
+                on={chat.roadmap.parts.find((part) => part.id === plan.part)?.state === "on"}
                 onChanged={loaded.reload}
               />
               <CheckBox found={found} />

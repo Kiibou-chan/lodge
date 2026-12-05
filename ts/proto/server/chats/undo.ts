@@ -211,18 +211,17 @@ export function wayBack(events: Events, target: ChatEvent): Way {
         if (target.before === undefined) return { kind: "none" };
         return renamed() ? RENAMED : { kind: "rename", label: target.before };
       }
+      const asked = before.askedBy.get(target.proposal) ?? [];
       const planned = events.find(
         (event): event is Extract<Call, { tool: "part-plan" }> =>
-          event.kind === "call" && event.tool === "part-plan" && before.asked.includes(event.part),
+          event.kind === "call" && event.tool === "part-plan" && asked.includes(event.part),
       );
       if (planned)
         return refused(
           `Part ${named(planned.part)} has a plan. A roadmap with a planned part stays accepted.`,
         );
       // A part she parked or dropped since stays where she put it.
-      const parts = before.asked.filter(
-        (id) => now.parts.find((part) => part.id === id)?.state === "on",
-      );
+      const parts = asked.filter((id) => now.parts.find((part) => part.id === id)?.state === "on");
       return calls({ ...person, tool: "reopen", proposal: target.proposal, parts });
     }
     default:

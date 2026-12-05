@@ -141,7 +141,6 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
         <ReworkHead
           rework={shown}
           state={chat.planning.roadmapState(shown.id)}
-          roadmaps={roadmaps}
           planning={chat.planning}
         />
       )}

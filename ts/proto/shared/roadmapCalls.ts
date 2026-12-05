@@ -5,7 +5,7 @@
 // refactoring or cleanup of the code as it is, cut into stages, which lives beside it.
 export type RoadmapKind = "features" | "rework";
 // The ID of the roadmap of the features: a part or a roadmap proposal that names no roadmap is
-// on it, as every one written before there were other roadmaps.
+// on it.
 export const FEATURES = "";
 
 export type RoadmapCall =

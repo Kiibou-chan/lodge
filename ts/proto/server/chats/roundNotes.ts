@@ -1,7 +1,8 @@
 // What a plan's session is told about the round its part is in, and about the rework the part is
 // a stage of or that holds its building.
+
+import { fixedChecks } from "../../shared/fixedChecks.ts";
 import { type Plan, planningOf } from "../../shared/plans.ts";
-import { FEATURES } from "../../shared/roadmapCalls.ts";
 import { talkOf } from "../../shared/talk.ts";
 import { TALK_TASKS } from "../../shared/talkCalls.ts";
 import type { ChatLog } from "./log.ts";
@@ -46,18 +47,10 @@ function reworkLines(log: ChatLog, plan: Plan): readonly string[] {
         ]
       : [];
   }
-  const checks = roadmaps
-    .parts(FEATURES)
-    .filter((part) => part.state === "on" || part.state === "later")
-    .flatMap((part) => {
-      const lines = planning.contracts.get(part.id)?.lines ?? [];
-      return lines.length === 0
-        ? []
-        : [
-            `  “${planning.names.get(part.id) ?? part.id}”:`,
-            ...lines.map((line) => `    - ${line.text}`),
-          ];
-    });
+  const checks = fixedChecks(planning).flatMap((each) => [
+    `  “${each.name || each.id}”:`,
+    ...each.lines.map((line) => `    - ${line.text}`),
+  ]);
   return [
     `“${plan.name}” is a stage of the rework “${roadmap.name}”: ${roadmap.text}`,
     "A stage reworks the code as it is and changes nothing a person who uses the project would notice. Its contract says what is better in the code after it, in lines that can be checked.",
