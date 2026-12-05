@@ -6,6 +6,7 @@ import type {
   Need,
   ShapeNote,
 } from "../../shared/planCalls.ts";
+import type { PlanStep } from "../../shared/planSteps.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import type { TermCall } from "../../shared/terms.ts";
 import type { Followed } from "../preferences/types.ts";

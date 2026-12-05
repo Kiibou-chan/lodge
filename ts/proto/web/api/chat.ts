@@ -1,4 +1,5 @@
 import type { Level, MustWait, NeedOf } from "../../shared/planCalls.ts";
+import type { PlanStep } from "../../shared/planSteps.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import type { TermCall } from "../../shared/terms.ts";
 import { call } from "./client.ts";

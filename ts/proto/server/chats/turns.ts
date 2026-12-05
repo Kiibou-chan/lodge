@@ -1,4 +1,6 @@
-import { takenBackIn } from "../../shared/takeback.ts";
+import { isBuildThread } from "../../shared/building.ts";
+import { type PlanStep, stepsOfEvents } from "../../shared/planSteps.ts";
+import { takenBackIn, visible } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { wakesTurn } from "./buildNotes.ts";
@@ -36,6 +38,8 @@ export type RunTurn = (
   note: string,
   // The plan whose own chat the turn is in; null in the project's chat.
   thread: string | null,
+  // The step of the plan the turn is in; undefined in the project's chat and in a build's.
+  step: PlanStep | undefined,
 ) => Promise<Turn>;
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
@@ -117,6 +121,10 @@ export function chatTurns(deps: Deps) {
         inThread(event, log.thread),
     );
     const upTo = log.events.length;
+    const step =
+      log.thread === null || isBuildThread(log.thread)
+        ? undefined
+        : stepsOfEvents(visible(log.events), log.thread).turn;
     const started = log.now();
     begins(log.key, "Working");
     spoke.delete(log.key);
@@ -138,6 +146,7 @@ export function chatTurns(deps: Deps) {
             ? waitingNote(log.events) + waitingPartsNote(log.events) + roadmapsNote(log)
             : threadNote(log, log.thread),
           log.thread,
+          step,
         ),
       );
       if (!current()) {
@@ -146,7 +155,12 @@ export function chatTurns(deps: Deps) {
       }
       const { instructions, prompt, resumed, rules } = turn;
       deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });
-      log.turns.push({ upTo, conversation: turn.conversation, rules });
+      log.turns.push({
+        upTo,
+        conversation: turn.conversation,
+        rules,
+        ...(step === undefined ? {} : { step }),
+      });
       real.set(log.key, turn);
       failed = await turn.ended;
       if (!current()) return;

@@ -10,7 +10,7 @@ import { talkBrief } from "./brief.ts";
 import type { TalkCheck } from "./check.ts";
 import { talkNow } from "./current.ts";
 import { rulesFor } from "./rules.ts";
-import type { Seat } from "./seat.ts";
+import { type Seat, seatKey } from "./seat.ts";
 
 // Exchanges after which a talk waits for the author; the talk itself has no count.
 const GUARD = 40;
@@ -89,7 +89,7 @@ export function talkDesk(deps: Deps) {
         ]);
         const before = talk.exchanges.at(-2)?.id ?? null;
         const [answer, findings] = await Promise.all([
-          seat(log.key, rules, brief, open.say),
+          seat(seatKey(log.key, task), rules, brief, open.say),
           deps.check?.(rules, brief, turnOf(log, of, task, before, open.say)) ?? [],
         ]);
         // The author answered meanwhile, or the talk went on without the seat.

@@ -1,7 +1,8 @@
 // The session in the author's seat: it answers what the framing session of a plan's talk lays
-// out, and keeps one conversation for each plan between its answers.
+// out, and keeps one conversation for each plan and step between its answers.
 import { tmpdir } from "node:os";
 import type { Ran } from "../../shared/sessions.ts";
+import type { TalkTask } from "../../shared/talkCalls.ts";
 import { CHAT_MODEL } from "../chats/runner.ts";
 
 const ROLE = `You plan one part of a software project together with a second session, in a talk.
@@ -22,6 +23,10 @@ Where a question is one of those, say that it is the author's and why, and answe
 Write British English.
 `;
 const TOOLS = ["WebSearch", "WebFetch"];
+
+// What the seat's conversations are kept under: a plan's chat and the step it answers in, so that
+// each step starts a conversation of its own.
+export const seatKey = (chat: string, step: TalkTask) => `${chat}/${step}`;
 
 // One answer from the seat of a plan: `brief` is what it knows of the project, and `said` what
 // was laid out and asked. Fails where the session could not answer.

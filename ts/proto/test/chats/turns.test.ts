@@ -44,6 +44,40 @@ describe("real chat turns", () => {
     expect(bed.turns.at(-1)?.upTo).toBe(bed.events.indexOf(latest) + 1);
   });
 
+  test("a turn is started in the step the plan is in and keeps it in its mark", async () => {
+    const { bed } = garden();
+    const steps: (string | undefined)[] = [];
+    const run = async () => {
+      const over = Promise.withResolvers<void>();
+      const turns = chatTurns({
+        seeders: new Map([[bed.project, seeder()]]),
+        runTurn: async (_project, _input, _from, _heard, _note, _thread, step) => {
+          steps.push(step);
+          return turn(Promise.resolve(null));
+        },
+        over: () => over.resolve(),
+      });
+      turns.start(bed, "");
+      await over.promise;
+    };
+    bed.put({ kind: "message", by: "person", text: "Begin" });
+    await run();
+    const proposal = bed.put({
+      kind: "call",
+      by: "session",
+      tool: "propose",
+      operation: "contract",
+      value: bed.thread,
+    });
+    bed.put({ kind: "call", by: "person", tool: "answer", proposal: proposal.id, accept: true });
+    bed.put({ kind: "message", by: "person", text: "Go on" });
+    await run();
+    bed.put({ kind: "message", by: "person", step: "contract", text: "One more thing" } as never);
+    await run();
+    expect(steps).toEqual(["contract", "plan", "contract"]);
+    expect(bed.turns.map((mark) => mark.step)).toEqual(["contract", "plan", "contract"]);
+  });
+
   test("a spawn rejection clears Working, reports the failure, and finishes the turn", async () => {
     const { bed } = garden();
     let finished = false;

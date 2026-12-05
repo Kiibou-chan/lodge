@@ -1,3 +1,4 @@
+import type { PlanStep } from "../../shared/planSteps.ts";
 import { planningOf } from "../../shared/plans.ts";
 import type { Rows } from "../rows.ts";
 import type { ChatEvent, Fresh } from "./types.ts";
@@ -8,6 +9,9 @@ export interface TurnMark {
   readonly conversation: string;
   // Which text of the instructions the turn ran under.
   readonly rules?: string;
+  // The step of the plan's planning the turn ran in; absent in a turn of before turns kept it,
+  // and in the chats that have no steps.
+  readonly step?: PlanStep;
 }
 // Something the person did beside the chat, as the server took it, under the event that notes it.
 interface Beside {
