@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { VNode } from "preact";
 import type { ChatEvent } from "../../web/api/chat.ts";
 import { type TalkLine as Line, talkLines } from "../../web/screens/chat/talkLines.ts";
-import "./preactTsx.ts";
+import "./jsx.ts";
 
 const { exchangeHeading } = await import("../../web/screens/chat/ExchangeHeading.tsx");
 const { TalkLine } = await import("../../web/screens/chat/TalkLine.tsx");

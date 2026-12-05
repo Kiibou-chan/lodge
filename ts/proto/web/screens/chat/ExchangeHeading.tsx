@@ -15,7 +15,7 @@ export function exchangeHeading(
 ): string {
   const said = withPartNames(about, parts).replace(IDS, (id) => title(id) ?? id);
   const cut = said.length > ABOUT_MAX ? `${said.slice(0, ABOUT_MAX).trimEnd()}…` : said;
-  return `Exchange ${exchange} · ${cut}`;
+  return cut.trim() === "" ? `Exchange ${exchange}` : `Exchange ${exchange} · ${cut}`;
 }
 
 interface Props {
