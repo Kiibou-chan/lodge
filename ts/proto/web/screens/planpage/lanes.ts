@@ -1,6 +1,7 @@
 import type { NeedOf } from "../../../shared/planCalls.ts";
 import type { Plan, Planning, Step } from "../../../shared/plans.ts";
 import { namedIn } from "../plan/words.ts";
+import { orderLevels } from "./levelOrder.ts";
 
 export interface LaneCard {
   readonly step: Step;
@@ -21,9 +22,10 @@ interface Tie {
   readonly of: NeedOf;
 }
 export interface Lanes {
-  // The rows in columns: each stands right of every row of this plan it needs, and the rows of
-  // one column can be built at the same time.
-  readonly columns: readonly (readonly LaneCard[])[];
+  // The steps in levels, top to bottom: each stands below every step of this plan it needs, and
+  // the steps of one level can be built at the same time. A level is in the order that keeps the
+  // ties from crossing.
+  readonly levels: readonly (readonly LaneCard[])[];
   readonly outside: readonly Outside[];
   // What the whole plan needs of other parts, which every row waits for.
   readonly whole: readonly Outside[];
@@ -39,13 +41,13 @@ const HOLD_OF = {
   "built-first": "plan",
 } as const;
 
-// The rows of a plan laid out by what they wait for, with their needs as ties.
+// The steps of a plan laid out by what they wait for, with their needs as ties.
 export function lanesOf(planning: Planning, plan: Plan): Lanes {
   const own = new Map(plan.steps.map((step, at) => [step.id, { step, number: at + 1 }]));
-  const columnOf = new Map<string, number>();
+  const levelOf = new Map<string, number>();
   const placing = new Set<string>();
   const place = (step: Step): number => {
-    const known = columnOf.get(step.id);
+    const known = levelOf.get(step.id);
     if (known !== undefined) return known;
     // A ring of rows is refused by the server; this keeps a page from looping on an old one.
     if (placing.has(step.id)) return 0;
@@ -54,14 +56,14 @@ export function lanesOf(planning: Planning, plan: Plan): Lanes {
       const needed = own.get(need.on);
       return needed ? [place(needed.step) + 1] : [];
     });
-    const column = Math.max(0, ...before);
-    columnOf.set(step.id, column);
-    return column;
+    const level = Math.max(0, ...before);
+    levelOf.set(step.id, level);
+    return level;
   };
-  const columns: LaneCard[][] = [];
+  const levels: LaneCard[][] = [];
   for (const card of own.values()) {
-    const column = place(card.step);
-    columns[column] = [...(columns[column] ?? []), card];
+    const level = place(card.step);
+    levels[level] = [...(levels[level] ?? []), card];
   }
   const outside = new Map<string, Outside>();
   const ties: Tie[] = [];
@@ -95,5 +97,11 @@ export function lanesOf(planning: Planning, plan: Plan): Lanes {
       ready: !held[HOLD_OF[need.of]].some((hold) => hold.on === need.on),
     }),
   );
-  return { columns: columns.filter(Boolean), outside: [...outside.values()], whole, ties };
+  const ordered = orderLevels(
+    levels.filter(Boolean),
+    (card) => card.step.id,
+    (card) => card.step.needs.map((need) => need.on),
+    (card) => card.number,
+  );
+  return { levels: ordered, outside: [...outside.values()], whole, ties };
 }
