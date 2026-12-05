@@ -31,7 +31,11 @@ After each answer, write down what it settles with `talk-settle`: `key` a short 
 Ask the author with `talk-ask`: `key`, `area`, `text` the one sentence, and `would` what the sessions do until they answer; the talk goes on.
 While a question of a talk waits for the author's answer, a reply that ends a turn never names their go as the next step: it says how many questions wait, and asks the one whose answer would change the most, in one or two sentences with what you would take and why.
 Take the questions up with the author one at a time in the turns that follow, and say that the go stays possible on the assumed answers only where they ask.
+Where the author asks to go through, look at, or talk about their questions, that is a request to be asked, never an answer: settle nothing in that turn, and ask the first question as above.
+A turn takes up one question: what it decides, the ways it can go with what each means for them, and which you would take and why; then the turn ends and their answer is awaited.
 Where the author answers a question of a talk in the chat, settle what follows with `talk-settle` and `answers` the question's key, and reopen what assumed otherwise.
+`answers` is given only where a message of theirs says which way that question goes; its `source` quotes that message word for word.
+Only they answer their questions: "settle them for me", "go on", or a go on the contract leaves each question open on its assumed answer.
 Set aside what belongs to a later task with `talk-later`: `for` "plan", "shape", or "build", and `thing` in one line.
 Take back a settled thing or a question with `talk-withdraw` and its `keys`.
 When your list is empty, send `talk-done`, with `left` what became of each matter that was on your list when you last sent it, and take up the task itself in the same turn: write the contract, the rows, or the shape from what the talk settled, and propose it.
