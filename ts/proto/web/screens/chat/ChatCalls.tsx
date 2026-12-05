@@ -56,6 +56,8 @@ const IN_LODGE: Readonly<Record<Tool, "yes" | "partly" | "no">> = {
   waits: "no",
   "run-pause": "no",
   "run-resume": "no",
+  "part-again": "no",
+  "roadmap-new": "no",
   question: "no",
   "questions-ready": "no",
   "question-sort": "no",

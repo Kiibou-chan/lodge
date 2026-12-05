@@ -18,6 +18,14 @@ import {
   type Way,
 } from "./planCalls.ts";
 import { type QuestionList, questionsOf } from "./questions.ts";
+import {
+  type Again,
+  type Changes,
+  earlierRounds,
+  lastBuilt,
+  lineChanges,
+  type Round,
+} from "./rounds.ts";
 import type { Outside, ShapeEntry } from "./shapeTypes.ts";
 import { visible } from "./takeback.ts";
 
@@ -66,6 +74,8 @@ export interface Step {
   readonly notes: readonly string[];
   // The model and effort its planner suggests for building it.
   readonly suggests: Suggests | null;
+  // The round of its part it was named in, from 1.
+  readonly round: number;
 }
 // How far a contract, a plan's rows, or a shape of the code is. none: not written. written: not
 // proposed, or changed since its go. proposed: it waits for the author. accepted: it has a go.
@@ -82,11 +92,18 @@ interface Gate {
   readonly hers: boolean;
 }
 export interface Contract extends Gate {
-  // fresh: the line was not there at the go named in `since`.
-  readonly lines: readonly (ContractLine & { readonly fresh: boolean })[];
+  // fresh: the line was not there at the go named in `since`. change: how it stands against the
+  // contract as built, in a later round of a part; null in the first.
+  readonly lines: readonly (ContractLine & {
+    readonly fresh: boolean;
+    readonly change: Changes["lines"][number] | null;
+  })[];
   readonly elsewhere: readonly Elsewhere[];
-  // The last go the lines are compared with: of the roadmap, of the plan above, or of the contract.
-  readonly since: "roadmap" | "plan" | "contract" | null;
+  // The last go the lines are compared with: of the roadmap, of the plan above, of the contract,
+  // or the contract as built when the part was taken up again.
+  readonly since: "roadmap" | "plan" | "contract" | "round" | null;
+  // In a later round of a part, the lines of the built contract that this one no longer has.
+  readonly removed: readonly ContractLine[];
 }
 interface Drawn {
   readonly files: readonly ShapeFile[];
@@ -142,6 +159,11 @@ export interface Plan {
   readonly shape: Shape;
   readonly needs: readonly Need[];
   readonly holds: Holds;
+  // The round the plan is in, from 1: a built part taken up again starts the next. `again` says
+  // when and what for, in a later round, and `earlier` holds the rounds before it as built.
+  readonly round: number;
+  readonly again: { readonly at: string; readonly text: string } | null;
+  readonly earlier: readonly Round[];
 }
 // One decision of the session, with what depends on it and who gave the go it is in.
 export interface Decision {
@@ -191,11 +213,15 @@ interface KeptGate<T> {
   accepted: string | null;
   by: Who | null;
   hers: boolean;
+  // What had the go before the part was taken up again, as text to compare with.
+  prior: string | null;
 }
 interface KeptContract
   extends KeptGate<{ lines: readonly ContractLine[]; elsewhere: readonly Elsewhere[] }> {
   base: readonly string[] | null;
   since: Contract["since"];
+  // The lines as built, from the round that took the part up again on.
+  built: readonly ContractLine[] | null;
 }
 type Open = {
   operation: string;
@@ -238,6 +264,9 @@ export function planningOf(events: readonly Listed[]): Planning {
   const hers = new Set<string>();
   const waiting = new Map<string, readonly Level[]>();
   const paused = new Set<string>();
+  // What each taking up again of a part kept of the round before it.
+  const again = new Map<string, readonly Again[]>();
+  const roundOf = (part: string) => (again.get(part)?.length ?? 0) + 1;
   const change = (id: string, how: (step: KeptStep) => KeptStep) => {
     const step = steps.get(id);
     if (step) steps.set(id, how(step));
@@ -251,14 +280,22 @@ export function planningOf(events: readonly Listed[]): Planning {
       accepted: null,
       by: null,
       hers: false,
+      prior: null,
       base: null,
       since: null,
+      built: null,
     };
     contracts.set(of, kept);
     return kept;
   };
   const shapeOf = (of: string) => {
-    const kept = shapes.get(of) ?? { now: { files: [] }, accepted: null, by: null, hers: false };
+    const kept = shapes.get(of) ?? {
+      now: { files: [] },
+      accepted: null,
+      by: null,
+      hers: false,
+      prior: null,
+    };
     shapes.set(of, kept);
     return kept;
   };
@@ -308,6 +345,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         runs: [],
         notes: [],
         suggests: event.suggests ?? null,
+        round: roundOf(event.part),
       });
     else if (isCall(event, "step-edit")) {
       const { name, text, shows, records, look, lines, suggests } = event;
@@ -363,7 +401,25 @@ export function planningOf(events: readonly Listed[]): Planning {
       shapeOf(decision.of).accepted = null;
       for (const row of rows) reopen(row, at, decision.level === "shape");
     } else if (isCall(event, "waits")) waiting.set(event.part ?? "", event.levels);
-    else if (isCall(event, "run-pause")) paused.add(event.part);
+    else if (isCall(event, "part-again")) {
+      const kept = contractOf(event.part);
+      const runs = [...steps.values()].flatMap((step) =>
+        step.part === event.part ? step.runs : [],
+      );
+      const rounds = again.get(event.part) ?? [];
+      again.set(event.part, [
+        ...rounds,
+        { at, text: event.text, lines: kept.now.lines, built: lastBuilt(runs) },
+      ]);
+      // The round's contract and shape of the code start as built, and need a go of their own.
+      kept.prior = kept.accepted ?? kept.prior;
+      kept.accepted = null;
+      kept.built = kept.now.lines;
+      based(event.part, "round");
+      const shaped = shapeOf(event.part);
+      shaped.prior = shaped.accepted ?? shaped.prior;
+      shaped.accepted = null;
+    } else if (isCall(event, "run-pause")) paused.add(event.part);
     else if (isCall(event, "run-resume")) paused.delete(event.part);
     else if (isCall(event, "propose")) {
       if (event.operation === "roadmap") roadmaps.add(id);
@@ -454,14 +510,17 @@ export function planningOf(events: readonly Listed[]): Planning {
   };
   const contract = (of: string): Contract => {
     const kept = contractOf(of);
+    const changes = kept.built === null ? null : lineChanges(kept.built, kept.now.lines);
     return {
       ...gate(kept, "contract", of, kept.now.lines.length === 0),
-      lines: kept.now.lines.map((line) => ({
+      lines: kept.now.lines.map((line, at) => ({
         ...line,
         fresh: kept.base !== null && !kept.base.includes(line.text),
+        change: changes?.lines[at] ?? null,
       })),
       elsewhere: kept.now.elsewhere,
       since: kept.since,
+      removed: changes?.removed ?? [],
     };
   };
   const shape = (of: string): Shape => {
@@ -471,12 +530,12 @@ export function planningOf(events: readonly Listed[]): Planning {
       files: kept.now.files,
       outside: kept.now.outside ?? [],
       entries: kept.now.entries ?? [],
-      before:
-        kept.accepted !== null && kept.accepted !== JSON.stringify(kept.now)
-          ? (JSON.parse(kept.accepted) as Drawn).files
-          : null,
+      before: changedFrom(kept.accepted ?? kept.prior, kept.now),
     };
   };
+  // The files as they had a go, where they changed since; null otherwise.
+  const changedFrom = (had: string | null, now: Drawn) =>
+    had !== null && had !== JSON.stringify(now) ? (JSON.parse(had) as Drawn).files : null;
   // What a part or a row needs: its own, and what everything above it needs.
   const needsOf = (of: string): readonly Need[] => {
     const row = steps.get(of);
@@ -487,7 +546,8 @@ export function planningOf(events: readonly Listed[]): Planning {
   const promised = (of: string): boolean => {
     const row = steps.get(of);
     if (row ? !row.sub : !parts.has(of)) return true;
-    return contract(of).state === "accepted";
+    // A part taken up again keeps the contract it was built with until the round's has its go.
+    return contract(of).state === "accepted" || again.has(of);
   };
   // Whether the shape of the code of a part, a subpart, or a step's plan has its go, with that
   // of every subpart under it.
@@ -496,6 +556,7 @@ export function planningOf(events: readonly Listed[]): Planning {
     const row = steps.get(of);
     if (row && !row.sub) return shape(row.under).state === "accepted";
     if (!row && !parts.has(of)) return true;
+    if (!row && (shapes.get(of)?.prior ?? null) !== null) return true;
     if (shaping.has(of)) return false;
     shaping.add(of);
     const rows = under(of);
@@ -522,7 +583,9 @@ export function planningOf(events: readonly Listed[]): Planning {
     const step = steps.get(id);
     if (!step) {
       if (!parts.has(id)) return true;
-      const rows = under(id);
+      // A part taken up again stays built as its earlier rounds built it.
+      const round = roundOf(id);
+      const rows = under(id).filter((each) => round === 1 || each.round < round);
       return rows.length > 0 && rows.every((each) => built(each.id));
     }
     const known = states.get(id);
@@ -548,13 +611,18 @@ export function planningOf(events: readonly Listed[]): Planning {
   };
   const planFor = (of: string, part: string, parent: string | null, depth: number): Plan[] => {
     const row = steps.get(of);
-    const own = under(of).map(({ accepted: _accepted, by: _by, ...step }): Step => {
+    // The plan of a part lists the rows of its round; a subpart's lists all of its own.
+    const round = row ? 0 : roundOf(of);
+    const current = (step: { readonly round: number }) => round === 0 || step.round === round;
+    const all = under(of).map(({ accepted: _accepted, by: _by, ...step }): Step => {
       built(step.id);
       return { ...step, state: states.get(step.id) ?? "draft" };
     });
+    const own = all.filter(current);
     const asked = waitingFor("plan", of);
     const going = own.filter((step) => step.state !== "draft");
-    const givers = under(of).filter((step) => step.accepted);
+    const givers = under(of).filter((step) => step.accepted && current(step));
+    const rounds = again.get(of) ?? [];
     const plan: Plan = {
       of,
       part,
@@ -574,6 +642,9 @@ export function planningOf(events: readonly Listed[]): Planning {
       shape: shape(of),
       needs: row?.needs ?? parts.get(of)?.needs ?? [],
       holds: holdsOf(of),
+      round: Math.max(round, 1),
+      again: rounds.at(-1) ?? null,
+      earlier: earlierRounds(rounds, all),
       state: asked
         ? "proposed"
         : going.length === 0
@@ -584,7 +655,7 @@ export function planningOf(events: readonly Listed[]): Planning {
     };
     return [
       plan,
-      ...own
+      ...all
         .filter((step) => step.sub && step.state !== "draft")
         .flatMap((step) => planFor(step.id, part, of, depth + 1)),
     ];
@@ -621,9 +692,16 @@ export function planningOf(events: readonly Listed[]): Planning {
 // Every plan of a chat.
 export const plansOf = (events: readonly Listed[]): readonly Plan[] => planningOf(events).plans;
 
-// The rows of every plan by their IDs.
+// The rows of every plan by their IDs, those of earlier rounds too.
 export const stepsOf = (plans: readonly Plan[]): ReadonlyMap<string, Step> =>
-  new Map(plans.flatMap((plan) => plan.steps.map((step) => [step.id, step])));
+  new Map(
+    plans.flatMap((plan) =>
+      [...plan.earlier.flatMap((round) => round.steps), ...plan.steps].map((step) => [
+        step.id,
+        step,
+      ]),
+    ),
+  );
 
 // The plan of a part or of a subpart.
 export const planOn = (plans: readonly Plan[], of: string): Plan | undefined =>

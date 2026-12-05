@@ -35,6 +35,11 @@ export function linesOf(plan: Plan): readonly LineRows[] {
   });
 }
 
-// The lines of a plan's contract that no row works on.
+// The lines of a plan's contract that no row works on. In a later round of a part, a line that
+// is unchanged against what is built was worked on by an earlier round.
 export const unworkedLines = (plan: Plan): readonly LineRows[] =>
-  linesOf(plan).filter((each) => each.rows.length === 0);
+  linesOf(plan).filter(
+    (each) =>
+      each.rows.length === 0 &&
+      plan.contract.lines[each.line - 1]?.change?.kind !== "unchanged",
+  );

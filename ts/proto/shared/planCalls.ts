@@ -1,6 +1,7 @@
 // The calls that plan and build a part, as both sides keep them in a chat's list.
 import type { Owner } from "./areas.ts";
 import type { PassCall } from "./passCalls.ts";
+import type { RoadmapCall } from "./roadmapCalls.ts";
 import type { Ran } from "./sessions.ts";
 import type { Outside, ShapeEntry, ShapeThing } from "./shapeTypes.ts";
 import type { TalkCall } from "./talkCalls.ts";
@@ -25,10 +26,12 @@ export interface Need {
 }
 
 // One line of a contract: one thing the part or subpart can do when it is built, with the entries
-// of the chat it comes from. A line from no entry is the session's own.
+// of the chat it comes from. A line from no entry is the session's own. In a later round of a
+// part, `was` is the place, from 1, of the line of the built contract that this line changes.
 export interface ContractLine {
   readonly text: string;
   readonly from: readonly string[];
+  readonly was?: number;
 }
 // Something a reader could expect of the part that another part covers.
 export interface Elsewhere {
@@ -169,6 +172,7 @@ export type PlanCall =
   | { readonly tool: "questions-drop"; readonly of: string }
   | TalkCall
   | PassCall
+  | RoadmapCall
   // A turn of a chat's session ended; it ran with this model and effort, from `started` on.
   | ({ readonly tool: "ran"; readonly started?: string } & Ran)
   // The author overturned a decision of the session: what depends on it is planned again.
