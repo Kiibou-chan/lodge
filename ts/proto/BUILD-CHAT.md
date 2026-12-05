@@ -57,7 +57,7 @@ Every tool answers with an error and a way on if it cannot do what you asked.
   - `area`: the title of the area of the specification it belongs to.
   - `text`: the question.
   - `would`: what the build does until the author answers, for a question without ways.
-  - `ways`: two to four answers, each with `text`, the answer in a few words, and `means`, one sentence on what it means for the author.
+  - `ways`: two to four answers (a starting value, not yet measured), each with `text`, the answer in a few words, and `means`, one sentence on what it means for the author.
   - `assumed`: the index of the way that holds until the author answers.
 
   Until the author answers, the build goes on with the answer you marked as assumed.

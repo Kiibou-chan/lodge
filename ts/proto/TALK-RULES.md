@@ -61,7 +61,7 @@ This talk settles and asks only the cut into steps:
 - the order.
 
 A step is built directly by one builder, or is a subpart, which gets a contract, steps, and talks of its own.
-A part that three to seven steps cover has steps built directly.
+A part that three to seven steps (a starting value, not yet measured) cover has steps built directly.
 A piece too large or too unclear for one builder is a subpart.
 Every line of the contract is worked on by a step.
 An area of this talk is a step, and the map of areas is the cut, worked out first and as one map.
@@ -81,7 +81,7 @@ This talk settles and asks only the shape of the code, for each step:
 An area of this talk is a step.
 The data structures that more than one step uses are asked first, as open matters.
 After them, a turn of the framing session lays out one whole step as it would write it.
-It asks what the answering session would do otherwise, with up to four matters of that step that it holds open itself.
+It asks what the answering session would do otherwise, with up to four matters (a starting value, not yet measured) of that step that it holds open itself.
 The answer is to the whole step: what to change and why, what is missing, what clashes with another step, and what is the author's.
 A step that is laid out is not settled before it is answered.
 These are set aside for the build: what happens inside a function, the wording of a message, the test cases, and how a builder goes about it.
@@ -122,7 +122,7 @@ What reaches the author, and how:
 
 How the talk goes:
 
-8. The framing session lays out what is there and asks openly: a group of up to four matters of one area that do not hang on each other, or one matter alone.
+8. The framing session lays out what is there and asks openly: a group of up to four matters (a starting value, not yet measured) of one area that do not hang on each other, or one matter alone.
    It does not put its own answer into the question.
    It does not offer two ways with one of them plainly preferred.
 9. A thing that hangs on a question for the author does not stop the talk.

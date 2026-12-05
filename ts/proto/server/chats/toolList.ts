@@ -40,7 +40,7 @@ const TALK_TASK: Property = { type: "string", enum: ["contract", "plan", "shape"
 const TALK_WAYS: Property = {
   type: "array",
   description:
-    "The ways to answer, 2 to 4. `text` is the answer in a few words. `means` is one sentence on what it means for the author. Give `assumed` with them.",
+    "The ways to answer, 2 to 4 (a starting value, not yet measured). `text` is the answer in a few words. `means` is one sentence on what it means for the author. Give `assumed` with them.",
   minItems: 2,
   maxItems: 4,
   items: {

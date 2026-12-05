@@ -86,7 +86,7 @@ Calls of a talk:
   - `assumes`: the key of a question for the author whose answer it assumes.
 - `talk-ask`: asks the author a question.
   - `key`, `area`, and `text`: the question, in one sentence;
-  - `ways`: two to four, each with `text`, the answer in a few words, and `means`, one sentence on what it means for them;
+  - `ways`: two to four (a starting value, not yet measured), each with `text`, the answer in a few words, and `means`, one sentence on what it means for them;
   - `assumed`: the index of the way you would take, which holds until they answer.
 
   The talk goes on.
@@ -213,7 +213,7 @@ Once the contract is approved, split what you plan into steps with `step`, `of` 
 A step is built directly by one builder, or is a subpart.
 A step built directly is something one builder builds in one sitting and that can be seen to work when it is done: a slice that runs, and not a layer.
 A subpart is a piece too large for that, which gets a contract and a plan of its own afterwards; name it with `sub: true`.
-A part that three to seven steps built directly cover is the usual case.
+A part that three to seven steps (a starting value, not yet measured) built directly cover is the usual case.
 Use subparts only where a piece needs more than one builder's sitting and its own steps would crowd the part's list.
 Parameters of `step`:
 

@@ -1605,7 +1605,7 @@ Every text a model reads as instructions in the prototype is judged against devf
 
 - The agent definitions in `.claude/agents/` have findings ("her rulings" with no name, the same block in five files, no fallback without a report path); they belong on `main`, not this branch.
 - `server/chats/checkers.ts`, `server/sessionTexts.ts`, and the type lists of the `shape` tool were not judged.
-- The reasons for the numbers in the instructions (two to four ways, 100 and 250 words, four matters, three to seven steps) wait for the author.
+- No limit in the instructions (two to four ways, 100 and 250 words, up to four matters, two to four points, three to seven parts or steps) has been measured; each says so in its text, and real talks are to show which is too tight or too loose (d-k30eaj).
 
 ## Not there yet
 
@@ -1613,6 +1613,7 @@ Live updates by server-sent events (s-w46592), reading an artefact's older versi
 
 ## The author's reactions
 
+- 2026-12-05 17:26 and 17:34, on the limits in the instructions: "I think some of those were based on some experiments/measurements. Check for that." The sessions that wrote them show none measured; the talk's trials of 2026-12-04 measured grouping matters a turn against one matter a turn, never a limit's value, and two to four ways likely follows the question tool's own limit. Then "A: starting values" (NUMBERS-1): each limit stays and says in its text that it is a starting value, not yet measured; recorded as d-k30eaj.
 - 2026-12-05 17:20, "A: decides, flags two" (SEAT-1): the session in the author's seat decides a talk's matters and names as the author's what a user would notice and what another part relies on, as its instructions already say; recorded as d-65rqr7.
 - 2026-12-05 16:29 to 16:41, on instruction texts: "Can you also run a text judge over all text that is used as instructions to a subagent. First write a set of rules for such text. Then run them on itself and then on the texts.", "after judging the rules against themselves revise them based on that.", "don't only take anthropics guidance into account, as lodge may also run other providers models", and "can you put that into dev tools? the text for agent rules and judge? I imagine that being useful elsewhere too." The rules and the judge went to devflow.
 - 2026-12-05 15:01, "is visual mocking already implemented in any way? How is that integrated into planning?" Only as a mark on a part and a first step of its plan that a builder writes as files; the page does not show a mock, and since building is apart from planning, that step now sits in the build, while lodge's default workflow puts the mock before the plan (s-0tn1e8).

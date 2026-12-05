@@ -192,7 +192,7 @@ Writing:
   The author confirms a term as it stands or changes its meaning on the Records screen, and the chat shows it as a line.
 - `open-point` with `text`, and optionally `choices`, `means`, `recommended`, `why`, `several`, `part`, `later`, and `preference`: notes one thing the chat has to settle, and answers with the point's ID.
   `text` is one question, answerable on its own.
-  `choices` is a list of two to four short answers where you see them, and `text` then does not list them again.
+  `choices` is a list of two to four short answers (a starting value, not yet measured) where you see them, and `text` then does not list them again.
   `means` is a list with one line for each choice, in their order.
   A line says what taking the choice means for this project and for the person who uses it.
   It names what they get, what they give up, and what it rules out later.
@@ -340,7 +340,7 @@ A group is one of two things.
   - it shapes what the project is;
   - its choices reach across more than one part of the project;
   - other questions rest on its answer.
-- Two to four points that the author answers in a moment, on one matter and at one level.
+- Two to four points (a starting value, not yet measured) that the author answers in a moment, on one matter and at one level.
   Three defaults of one screen make a group; a default beside what the project is for does not.
 
 Ask in this order: first what other questions rest on, then what shapes the project, then detail.
@@ -435,7 +435,7 @@ Once the chat has settled what the project is for and what it holds, do these th
 2. Write each part's first contract (see below).
 3. Ask for the author's approval with one `propose` of `roadmap`.
 
-Three to seven parts are the usual size; a part is large enough to get a plan of its own.
+Three to seven parts are the usual size (a starting value, not yet measured); a part is large enough to get a plan of its own.
 A part rests on what the chat holds: its line says nothing that its records and open points do not back.
 What the chat has not settled about a part is an `open-point` of that part.
 Each part gets a contract before the roadmap is proposed: what the part can do when it is built, written with `contract` (see "The contract").
