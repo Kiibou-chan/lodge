@@ -1485,13 +1485,38 @@ The fixes came with tests, and settled code got tests beyond the findings.
 - A local program can still post to the prototype as a session: the session tools have no credentials of their own.
 - 137 findings ranked medium and 88 ranked low were not taken up.
 
+## Terms: what is there
+
+A term records a word that means something particular in the project, what it means there, and its context (d-1rg1sw, d-apew76, entry s-yvp3pf).
+
+### What is built
+
+- A session records a term during its turn with `term` (`word`, `means`, `from`, `area`, `replaces`), as it records points and decisions with `add`, and reads them with `chat-terms` (`server/chats/termCalls.ts`, `server/chats/termRead.ts`).
+- A term is in use as soon as the session records it; the author's approval only makes it read as hers.
+- The chat shows each term as a line: "Defined the term ...", "You changed what ... means", "You approved what ... means".
+- Records has a Terms tab: each term with its meaning, where it comes from as links to the records and messages, who settled it and when, its earlier meanings, and the records that use it, with "Change the meaning", "Approve the meaning", and "Remove the term" (`web/screens/records/TermList.tsx`, `TermPage.tsx`, `termSources.ts`).
+- The first use of a term is underlined with dots in contracts, record pages, and the statements of the Specification and Decisions lists, with its meaning on hover (`web/parts/term/TermText.tsx`, `shared/terms.ts`).
+- The server refuses a second current term with the same word (ignoring case, spacing, and a plural "s"), a word without a letter or shorter than two characters, and a `from` that names nothing visible in the chat.
+
+### What was checked
+
+- On a copy of her project's chat at 1500 px with two made-up terms: the Terms tab, a term page, the underline and hover on contract lines and on an area's entries, and changing a meaning, after which the page shows the new meaning, "Changed by you", and the earlier one.
+- Not checked: a real session recording a term in a turn.
+
+### Not built, and open
+
+- A hyphen counts as part of a word, so "seed-shelf" is not a use of "shelf"; "shelves" is not a use of "shelf".
+- Two terms of equal length at one place are decided by the order they were recorded in.
+- A session cannot withdraw a term it recorded; the author removes it on the term's page.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
 
 ## The author's reactions
 
-- 2026-12-05 12:46 and 12:48, on terms: "in gloss there is a knowledge kind for \"terms\" so words that mean something in the context of the project and what it means. Would that make sense here too?", and then "context around the term would make sense to record, as you suggested". Recorded as d-1rg1sw (entry s-yvp3pf), for her to confirm; the prototype's terms are being built.
+- 2026-12-05 13:17, on terms: "I would rather for lodge have this too without having to confirm everything before it can be used." Recorded as d-apew76, which adds to s-yvp3pf that a term is in use as soon as a session records it, for her to confirm. And: "and terms would probably be recorded inline in-turn just like points and decisions?" They are: a session records a term with `term` during its turn, and the chat shows it as a line.
+- 2026-12-05 12:46 and 12:48, on terms: "in gloss there is a knowledge kind for \"terms\" so words that mean something in the context of the project and what it means. Would that make sense here too?", and then "context around the term would make sense to record, as you suggested". Recorded as d-1rg1sw (entry s-yvp3pf), for her to confirm; see "Terms: what is there".
 - 2026-12-05 12:43 and 12:44, on the words of the page: "\"Give the go\" does not read well". The page says "Approve" and "approval" where it said "the go", and the sessions are told to say so too. And: "can the strings describing what was done also be more specific, like when a part is read it could say \"reading part ...\" and when its done \"read part ...\"". Each line of a running turn names what its calls were about, a part by its name and a record by its title (`shared/stepAbout.ts`, `web/screens/chat/turnWords.ts`). Not seen with a real turn yet.
 - 2026-12-05 12:39, on a running turn's list: "What does \"took a step\" mean?" It was the words for every call that had none of its own; each call of a session has its own now, and a test fails where one has none.
 - 2026-12-05 11:44, on a planning session asked to go through her open questions with her: "asking the planning chat to go through the open questions together with me did not work very well..", and at 11:46 "A and revert the project to before this". The session had settled three of her questions itself, quoting a message of hers that did not answer them. Her questions in a talk are now cards, one at a time with "1 of 3", each possible answer a button with what it means and the assumed one marked, and a field for an answer in her own words; the server takes a session's settle of her question only with the ID of an answer of hers to it and a quote of at least 12 characters from that entry (`shared/askedBook.ts`, `server/talk/answers.ts`, `web/screens/talk/AnswerCards.tsx`). Checked: on a copy of her project's chat at 1500 px, a re-asked question with three answers showed as a card, and choosing one sent it and started a turn. Not checked: a real session settling after her answer. Left from the review: two answers sent at the same moment can both be taken, and an answer while the planning is paused is not checked against it.

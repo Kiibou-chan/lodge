@@ -1,0 +1,74 @@
+/* A word that is a term of the project, with its meaning in a popover on hover and on focus. */
+.term-word {
+  position: relative;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+.term-word:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.term-pop {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 5;
+  width: max-content;
+  max-width: min(22rem, 80vw);
+  padding-top: 0.3rem;
+  font-size: var(--text-small);
+  font-style: normal;
+  text-decoration: none;
+  white-space: normal;
+}
+.term-pop-box {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--row-shadow);
+}
+.term-pop-box strong {
+  display: block;
+}
+.term-word[data-shown] .term-pop {
+  display: block;
+}
+.term-plain {
+  cursor: default;
+}
+
+/* A term on the Records screen: its page, and the lines of what it comes from. */
+.term-page .term-means {
+  font-size: 1.05em;
+}
+.term-lines {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+}
+.term-lines > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+  margin: 0;
+}
+.term-earlier {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--ink-soft);
+}
+.term-change {
+  margin-top: 0.4rem;
+}
+.term-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}

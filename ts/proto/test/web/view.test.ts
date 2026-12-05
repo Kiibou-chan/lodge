@@ -97,4 +97,51 @@ describe("viewOf", () => {
       ).suggested,
     ).toBeNull();
   });
+
+  test("shows a term as a quiet line, and what the author did to it", () => {
+    const term = {
+      kind: "call",
+      by: "session",
+      tool: "term",
+      at,
+      id: "tray",
+      word: "tray",
+      means: "A flat box that holds seedlings.",
+      from: [],
+    } as const satisfies ChatEvent;
+    const changed = {
+      ...term,
+      by: "person",
+      id: "tray-again",
+      means: "A lidded box.",
+      replaces: term.id,
+    } as const satisfies ChatEvent;
+    const confirmed = {
+      kind: "call",
+      by: "person",
+      tool: "term-confirm",
+      at,
+      id: "tray-ok",
+      term: changed.id,
+    } as const satisfies ChatEvent;
+    const removed = {
+      kind: "call",
+      by: "person",
+      tool: "term-remove",
+      at,
+      id: "tray-gone",
+      term: changed.id,
+    } as const satisfies ChatEvent;
+    const unknown = { ...confirmed, id: "tray-lost", term: "c-404" } as const;
+    const texts = viewOf(chat([term, changed, confirmed, removed, unknown])).items.map((item) =>
+      item.kind === "notice" ? item.text : null,
+    );
+    expect(texts).toEqual([
+      "Defined the term “tray”: A flat box that holds seedlings.",
+      "You changed what “tray” means: A lidded box.",
+      "You approved what “tray” means.",
+      "You removed the term “tray”.",
+      "You approved a term's meaning.",
+    ]);
+  });
 });

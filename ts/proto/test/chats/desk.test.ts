@@ -434,4 +434,26 @@ describe("chat desk", () => {
     ).resolves.toMatchObject({ error: expect.stringContaining("credential") });
     ended.resolve(null);
   });
+
+  test("the terms are read, and the person changes and confirms them, through the desk", async () => {
+    const { log } = garden();
+    const word = log.put({
+      kind: "call",
+      by: "session",
+      tool: "term",
+      word: "tray",
+      means: "A flat box.",
+      from: [],
+    }).id;
+    const chats = desk({}, [log]);
+    const body = { project: log.project };
+    await chats.answer("chat-term-confirm", { ...body, term: word });
+    await expect(chats.answer("chat-terms", body)).resolves.toMatchObject([
+      { id: word, settledBy: "you" },
+    ]);
+    await chats.answer("chat-term", { ...body, term: word, means: "A lidded box." });
+    await expect(chats.answer("chat-terms", body)).resolves.toMatchObject([
+      { word: "tray", means: "A lidded box." },
+    ]);
+  });
 });

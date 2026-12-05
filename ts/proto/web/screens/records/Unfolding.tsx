@@ -7,6 +7,7 @@ import { CheckedText } from "../../parts/check/CheckedText.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
+import { TermText } from "../../parts/term/TermText.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
 import { person } from "../../state/person.ts";
 import { RecordLevels } from "./RecordLevels.tsx";
@@ -50,7 +51,9 @@ export function Unfolding(props: Props) {
         <span class="entry-text">
           <span class="row-line entry-title">{record.title}</span>
           {plain(record.statement) !== plain(record.title) && (
-            <span class="entry-statement">{record.statement}</span>
+            <span class="entry-statement">
+              <TermText text={record.statement} plain />
+            </span>
           )}
           {props.children}
         </span>
@@ -78,7 +81,13 @@ function Opened({ project, record, first, onChanged }: Props) {
       {first}
       {record.decidedBy !== person.value && (
         <CheckedText project={project} target={record.id} text={record.statement}>
-          {(text) => (text === record.statement ? null : <p class="statement">{text}</p>)}
+          {(text) =>
+            text === record.statement ? null : (
+              <p class="statement">
+                <TermText text={text} />
+              </p>
+            )
+          }
         </CheckedText>
       )}
       <RecordLevels

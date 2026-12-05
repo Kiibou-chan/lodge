@@ -1,5 +1,6 @@
 import type { Level, MustWait, NeedOf } from "../../shared/planCalls.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
+import type { TermCall } from "../../shared/terms.ts";
 import { call } from "./client.ts";
 
 interface Placed {
@@ -47,6 +48,7 @@ export interface Answer {
 export type LookUp = "web-search" | "web-page" | "file-list" | "file" | "file-search";
 type Call =
   | PlanCall
+  | TermCall
   | { readonly tool: "heading"; readonly title: string }
   // The session's own list of what it still means to ask; the chat does not show it.
   // `raised` is what the turn's answers brought up, each with where it went; a list kept before
@@ -387,6 +389,15 @@ export const addTodo = (project: string, text: string, part: string | null) =>
   call("chat-todo-add", { project, text, part });
 export const setTodoDone = (project: string, todo: string, done: boolean) =>
   call("chat-todo-done", { project, todo, done });
+// Replaces what a term means with the author's own wording.
+export const changeTerm = (project: string, term: string, means: string) =>
+  call("chat-term", { project, term, means });
+// Removes a term, which is then no term of the project.
+export const removeTerm = (project: string, term: string) =>
+  call("chat-term-remove", { project, term });
+// Approves a term as it stands, so that it is settled by the author.
+export const confirmTerm = (project: string, term: string) =>
+  call("chat-term-confirm", { project, term });
 // A blank project under a dated default name; answers with that name.
 export const newProject = async () =>
   (await call<{ readonly project: string }>("project-new")).project;

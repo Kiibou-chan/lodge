@@ -15,6 +15,7 @@ const PROJECT_ONLY: readonly string[] = [
   "pass-back",
   "roadmap-new",
   "part-again",
+  "term",
 ];
 const PLAN_ONLY: readonly string[] = [
   "step",

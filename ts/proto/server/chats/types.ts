@@ -1,5 +1,6 @@
 import type { LineNote, MustWait, Need, ShapeNote } from "../../shared/planCalls.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
+import type { TermCall } from "../../shared/terms.ts";
 import type { Followed } from "../preferences/types.ts";
 import type { Progress } from "./progress.ts";
 
@@ -48,6 +49,7 @@ export interface Answer {
 export type LookUp = "web-search" | "web-page" | "file-list" | "file" | "file-search";
 type Call =
   | PlanCall
+  | TermCall
   // The session heads the stretch of the chat that follows.
   | { readonly tool: "heading"; readonly title: string }
   // The session's own list of what it still means to ask; the chat does not show it.

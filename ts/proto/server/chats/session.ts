@@ -18,6 +18,7 @@ import { askedNow, openPoints, waitingPoints } from "./points.ts";
 import { partOf } from "./roadmap.ts";
 import { roadmapIn, roundCall } from "./rounds.ts";
 import { roadmapOf, standing } from "./standing.ts";
+import { termCall } from "./termCalls.ts";
 import type { sessionTools } from "./tools.ts";
 import type { Finding, Proposable } from "./types.ts";
 
@@ -428,6 +429,7 @@ export async function sessionCall(
         planReadCall(log, body) ??
         questionCall(log, body) ??
         talkCall(log, body) ??
+        termCall(log, body) ??
         roundCall(log, body);
       if (planned !== undefined) return planned;
       throw new Error(`no tool "${String(tool)}"`);

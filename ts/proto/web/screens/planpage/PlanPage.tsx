@@ -3,12 +3,14 @@ import { Redirect } from "wouter-preact";
 import { readingOf } from "../../../shared/planRead.ts";
 import { planOn } from "../../../shared/plans.ts";
 import { FEATURES } from "../../../shared/roadmapCalls.ts";
+import { termsOf } from "../../../shared/terms.ts";
 import { readChat } from "../../api/chat.ts";
 import { ChatBoxHere } from "../../parts/chat/chatBox.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { PageWithChat } from "../../parts/PageWithChat.tsx";
 import { planningPath, planPagePath } from "../../parts/taskPaths.ts";
+import { TermsProvider } from "../../parts/term/TermsContext.tsx";
 import { usePolled } from "../../parts/useLoad.ts";
 import { usePageTitle } from "../../state/pageTitle.ts";
 import { useScope } from "../../state/scope.ts";
@@ -157,16 +159,18 @@ export function PlanPage({ project, of }: Props) {
                   working={chat.state === "working"}
                   onChanged={loaded.reload}
                 />
-                <ContractSection
-                  project={project}
-                  planning={chat.planning}
-                  plan={plan}
-                  found={found}
-                  trail={trail}
-                  onPick={setPicked}
-                  onChanged={loaded.reload}
-                  stage={stage && plan.parent === null}
-                />
+                <TermsProvider terms={termsOf(read.events)}>
+                  <ContractSection
+                    project={project}
+                    planning={chat.planning}
+                    plan={plan}
+                    found={found}
+                    trail={trail}
+                    onPick={setPicked}
+                    onChanged={loaded.reload}
+                    stage={stage && plan.parent === null}
+                  />
+                </TermsProvider>
                 <RowsSection
                   project={project}
                   planning={chat.planning}

@@ -21,4 +21,11 @@ describe("planning chat ownership", () => {
     });
     expect(wrongChat(bed, body)).toContain("own planning chat");
   });
+
+  test("a term is recorded in the project's chat and not in a plan's", () => {
+    const { log, bed } = garden();
+    const body = { tool: "term", word: "tray", means: "A flat box." };
+    expect(wrongChat(log, body)).toBeNull();
+    expect(wrongChat(bed, body)).toContain("pass-on");
+  });
 });

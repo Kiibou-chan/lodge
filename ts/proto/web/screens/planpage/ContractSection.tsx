@@ -2,6 +2,7 @@ import { lineMark, linesOf } from "../../../shared/lines.ts";
 import type { Plan, Planning } from "../../../shared/plans.ts";
 import { SayAbout } from "../../parts/chat/chatRefs.tsx";
 import { Ref } from "../../parts/Ref.tsx";
+import { TermText } from "../../parts/term/TermText.tsx";
 import { CHANGE_WORDS, FIXED_LINE } from "../run/roundWords.ts";
 import { needWords } from "../run/words.ts";
 import { CheckMark } from "../shape/CheckMark.tsx";
@@ -125,7 +126,7 @@ export function ContractSection({
               <span class="plan-mark">{lineMark(line.line)}</span>
               <div class="plan-line-body">
                 <p data-fresh={fresh ? "" : undefined}>
-                  {line.text}{" "}
+                  <TermText text={line.text} />{" "}
                   <CheckMark
                     texts={found
                       .filter((each) => each.about.kind === "line" && each.about.line === line.line)

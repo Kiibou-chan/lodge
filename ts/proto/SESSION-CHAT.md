@@ -43,6 +43,8 @@ Reading:
 
 - `chat-read`: the whole chat so far, as the list of messages and calls.
 - `chat-parts`: the parts of every roadmap, each with its ID, name, roadmap, how it stands, how far its planning is, and the lines of its contract. Read the parts here, never from `chat-read`.
+- `chat-terms`: the terms of the project, each with its ID, word, meaning, area, where it comes from, who settled it and when, and the current records that use it.
+  Read the terms before you write records or contracts, and use each word as its term says.
 - `spec`: the project's specification by area.
 - `search` with `query`, and optionally `limit`: records that match a text.
 - `show` with `ref`: one record with its threads.
@@ -108,6 +110,11 @@ Writing:
   The entries in `entries` are retired, the earlier records stay in force, and the merged entry is in every part that held one of them.
   A merge says nothing new, so it takes no `quote`: it rests on the words the earlier records rest on, and a check reads it against what the entries said before.
   What an answer adds to an entry is an `add` with `extends`, and a merge of that entry with others is a call of its own.
+- `term` with `word`, `means`, and optionally `from`, `area`, and `replaces`: records a word that means something particular in this project.
+  Where the chat settles what such a word means, record it with `term`: `means` is one or two sentences, and `from` names the IDs of the records and chat entries the meaning comes from.
+  A second current term with the same word is refused, and so is a `from` that names nothing in the chat.
+  Where a term no longer fits, record the corrected meaning with `replaces`, the ID of the term it replaces.
+  The author confirms a term as it stands or changes its meaning on the Records screen, and the chat shows it as a line.
 - `open-point` with `text`, and optionally `choices`, `means`, `recommended`, `why`, `several`, `part`, `later`, and `preference`: notes one thing the chat has to settle, and answers with the point's ID.
   `text` is one question, answerable on its own.
   `choices` is a list of two to four short answers where you see them, and `text` then does not list them again.

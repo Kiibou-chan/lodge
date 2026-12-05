@@ -132,6 +132,13 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
     {},
   ),
   tool(
+    "chat-terms",
+    "Reads every current term of the project: each with its ID, word, meaning, area, where it comes from, who settled it and when, and which current records use it.",
+    {},
+    {},
+    {},
+  ),
+  tool(
     "chat-checks",
     "Reads every automatic check of this chat with its ID: what it looked at, what it found, and which records and which parts of the proposed roadmap wait for the author because of one.",
     {},
@@ -521,6 +528,15 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       "pass-back",
       "Says what became of a matter a plan's session passed on, to that plan's chat.",
       { matter: TEXT, text: TEXT },
+    ),
+    where: "project",
+  },
+  {
+    ...tool(
+      "term",
+      "Records a word that means something particular in this project, with what it means there and what it comes from. A corrected meaning replaces the term it corrects.",
+      { word: TEXT, means: TEXT },
+      { from: TEXTS, area: TEXT, replaces: TEXT },
     ),
     where: "project",
   },

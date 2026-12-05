@@ -38,6 +38,8 @@ import { rewind } from "./rewind.ts";
 import { planned, pointsOf, recordsOf, roadmapAct } from "./roadmap.ts";
 import { partAgain } from "./rounds.ts";
 import { takenInstead } from "./takenInstead.ts";
+import { termAct } from "./termCalls.ts";
+import { termsRead } from "./termRead.ts";
 import { chatTurns, type RunTurn } from "./turns.ts";
 import type { Answer, Chat, ChatEvent, Fresh, LookUp } from "./types.ts";
 import { takeBack, undos, wayBack } from "./undo.ts";
@@ -688,6 +690,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           }) ??
           needKindAct(at, operation, body) ??
           offerAct(log, operation, body, deps.preferences?.add) ??
+          termAct(log, operation, body) ??
           roadmapAct(log, deps.seeders.get(log.project), operation, body)
         );
     }
@@ -725,6 +728,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
             : { ...view(log), movedFrom: body["project"] as string },
         );
       if (operation === "chat-parts") return Promise.resolve(partsRead(log.events));
+      if (operation === "chat-terms") return Promise.resolve(termsRead(log.events));
       const exclusiveWrite = ["chat-rename", "chat-rewind", "chat-undo"].includes(operation);
       const duringApproval = ["chat-act", "chat-checks", "chat-origin", "chat-log", "chat-seen"];
       if (answering.has(log.project) && !exclusiveWrite && !duringApproval.includes(operation))

@@ -59,6 +59,8 @@ const WORDS: Readonly<Record<string, Words>> = {
   heading: makes("Setting", "Set", "a heading", "headings"),
   reply: does("Replying in a thread", "Replied in a thread"),
   "chat-parts": does("Reading the parts", "Read the parts"),
+  "chat-terms": does("Reading the terms", "Read the terms"),
+  term: makes("Defining", "Defined", "a term", "terms"),
   "chat-checks": does("Reading the checks", "Read the checks"),
   merge: does("Merging records", "Merged records"),
   share: makes("Sharing", "Shared", "a record with a further part", "records with further parts"),

@@ -6,6 +6,7 @@ import { CheckedText } from "../../parts/check/CheckedText.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { recordPath } from "../../parts/RecordLink.tsx";
 import { Ref } from "../../parts/Ref.tsx";
+import { TermText } from "../../parts/term/TermText.tsx";
 import { useLoad } from "../../parts/useLoad.ts";
 import { person } from "../../state/person.ts";
 import { RecordLevels } from "./RecordLevels.tsx";
@@ -43,10 +44,16 @@ export function RecordPage({ project, id, onChanged }: Props) {
       </header>
       <h2 class="question">{record.title}</h2>
       {record.decidedBy === person.value ? (
-        <p class="statement">{record.statement}</p>
+        <p class="statement">
+          <TermText text={record.statement} />
+        </p>
       ) : (
         <CheckedText project={project} target={id} text={record.statement}>
-          {(text) => <p class="statement">{text}</p>}
+          {(text) => (
+            <p class="statement">
+              <TermText text={text} />
+            </p>
+          )}
         </CheckedText>
       )}
       <RecordLevels project={project} shown={shown.data} onChanged={changed} />

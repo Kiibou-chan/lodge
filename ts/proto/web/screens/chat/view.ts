@@ -261,6 +261,7 @@ export function viewOf(
           .map((event) => event.id),
   );
   const points = new Map<string, Point>();
+  const words = new Map<string, string>();
   const settle = (id: string, how: Partial<Point>) => {
     const point = points.get(id);
     if (point) points.set(id, { ...point, ...how });
@@ -373,6 +374,41 @@ export function viewOf(
         });
         break;
       }
+      case "term":
+        words.set(id, event.word);
+        items.push({
+          kind: "notice",
+          id,
+          at,
+          text:
+            event.by === "person"
+              ? `You changed what “${event.word}” means: ${event.means}`
+              : `Defined the term “${event.word}”: ${event.means}`,
+          ran: false,
+        });
+        break;
+      case "term-confirm":
+        items.push({
+          kind: "notice",
+          id,
+          at,
+          text: words.has(event.term)
+            ? `You approved what “${words.get(event.term)}” means.`
+            : "You approved a term's meaning.",
+          ran: false,
+        });
+        break;
+      case "term-remove":
+        items.push({
+          kind: "notice",
+          id,
+          at,
+          text: words.has(event.term)
+            ? `You removed the term “${words.get(event.term)}”.`
+            : "You removed a term.",
+          ran: false,
+        });
+        break;
       case "heading":
         items.push({ kind: "topic", id, at, title: event.title });
         break;
