@@ -2,8 +2,6 @@
 // made up unless a real one is started; what its calls write and what its proposals make are
 // real records and tasks.
 
-import { buildingOf, buildThread } from "../../shared/building.ts";
-import { wokenBy } from "../../shared/buildWake.ts";
 import { planningOf } from "../../shared/plans.ts";
 import { runOf } from "../../shared/run.ts";
 import { takenBackIn, visible } from "../../shared/takeback.ts";
@@ -18,6 +16,7 @@ import { talkDesk } from "../talk/desk.ts";
 import { talkEnding } from "../talk/ending.ts";
 import type { Seat } from "../talk/seat.ts";
 import type { BuildHands } from "./buildCalls.ts";
+import { buildChat } from "./buildChat.ts";
 import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
@@ -131,6 +130,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     busy: (log) => turns.status(log.key) !== undefined,
     start: (log) => turns.start(log, ""),
   });
+  const building = buildChat(deps, turns);
   const session = sessionCalls({
     ...deps,
     talkEnd: talkEnding(deps.talkMissed, deps.label),
@@ -141,7 +141,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
     pass: (log, body) => {
       const passed = passCall(logOf(log.project), log, body);
       if (passed) turns.start(passed.arrives, "");
-      return passed?.result;
+      return passed?.result ?? building.call(log, body);
     },
   });
   // The projects made here, whose chats are kept between runs.
@@ -564,22 +564,6 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         .map(pick),
     };
   };
-  // The author starts the build of a finished plan: its coordinator's first turn begins.
-  const startBuild = (log: ChatLog, of: string) => {
-    const building = buildingOf(planningOf(log.events), of);
-    if (!building)
-      throw new Error(
-        "This plan is not approved yet, so there is nothing to build. Reload the page.",
-      );
-    if (!deps.runTurn || !deps.seeders.has(log.project))
-      throw new Error(
-        "The coordinator does not run here: this prototype was started without a real session. Start it with one to build.",
-      );
-    const at = threadOf(log, building.thread);
-    at.put({ kind: "call", by: "person", tool: "build-begin", of });
-    turns.start(at, "");
-    return Promise.resolve({});
-  };
   const act = (log: ChatLog, operation: string, body: Record<string, unknown>) => {
     // The chat the person or a session acts in: a plan's own where the call names it.
     const at = threadOf(log, typeof body["thread"] === "string" ? body["thread"] : null);
@@ -699,7 +683,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
         });
       }
       case "chat-build-start":
-        return startBuild(log, String(body["of"]));
+        return building.start(log, String(body["of"]));
       case "chat-seen": {
         for (const id of body["items"] as string[]) log.seen.add(id);
         return Promise.resolve({});
@@ -791,8 +775,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       const log = logOf(project);
       log.put(event);
       touched(log.project);
-      const of = deps.runTurn && deps.seeders.has(project) ? wokenBy(log.events) : null;
-      if (of !== null) turns.start(threadOf(log, buildThread(of)), "");
+      building.wake(log);
     },
     // Whether a session works in the chat of one of these plans.
     busy: (project: string, threads: readonly string[]) => working(logOf(project), threads),

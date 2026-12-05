@@ -13,8 +13,8 @@ export const STEP_WORDS: Readonly<
   waits: { text: "Waits for earlier steps", done: true },
   ready: { text: "Ready to build" },
   building: { text: "Building", tone: "go" },
-  asks: { text: "Needs your answer", tone: "question" },
-  look: { text: "Built, waiting for your look", tone: "question" },
+  asks: { text: "The builder asks", tone: "question" },
+  look: { text: "Built, waits for a look", tone: "question" },
   built: { text: "Built", done: true },
 };
 

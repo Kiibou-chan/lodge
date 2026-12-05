@@ -4,6 +4,7 @@ import {
   buildOf,
   buildThread,
   isBuildThread,
+  listed,
   passedSteps,
 } from "../../shared/building.ts";
 import { planningOf } from "../../shared/plans.ts";
@@ -99,5 +100,13 @@ describe("what the author took back of a build", () => {
       branches: [],
     } as never);
     expect([...passedSteps(log.events)]).toEqual([]);
+  });
+});
+
+describe("what a step waits for", () => {
+  test("names are listed with and, and an Oxford comma from three", () => {
+    expect(listed(["A"])).toBe("A");
+    expect(listed(["A", "B"])).toBe("A and B");
+    expect(listed(["A", "B", "C"])).toBe("A, B, and C");
   });
 });

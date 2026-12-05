@@ -50,6 +50,8 @@ export interface Building {
   readonly total: number;
   // What of the build waits for her.
   readonly waitsForYou: "answer" | "look" | null;
+  // The shape of the code is not finished, so no builder can start yet.
+  readonly shapeOpen: boolean;
 }
 
 // Whether the author started the build of a plan: its build chat has something in it.
@@ -96,16 +98,17 @@ export function stoppedMerges(
   return [...last.values()].filter((each) => each.outcome !== "merged");
 }
 
+// What a step waits for where no step before it does.
+export const SHAPE_WORDS = "the shape of the code";
+export const listed = (names: readonly string[]) =>
+  names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+
 const waitsOn = (step: Step, steps: ReadonlyMap<string, Step>): string | null => {
   const names = step.needs.flatMap((need) => {
     const on = steps.get(need.on);
     return on && on.state !== "built" && on.state !== "look" ? [on.name] : [];
   });
-  return names.length > 0
-    ? names.join(", ")
-    : step.state === "waits"
-      ? "the shape of the code"
-      : null;
+  return names.length > 0 ? listed(names) : step.state === "waits" ? SHAPE_WORDS : null;
 };
 
 function stepView(
@@ -139,6 +142,8 @@ export function buildingOf(
   planning: Planning,
   of: string,
   passed: ReadonlySet<string> = new Set(),
+  // Whether the build runs without her, so that no look is hers.
+  without = false,
 ): Building | null {
   const plan = planOn(planning.plans, of);
   if (!plan || !finished(plan)) return null;
@@ -156,6 +161,11 @@ export function buildingOf(
     steps: views,
     built,
     total: direct.length,
-    waitsForYou: stuck ? "answer" : views.some((step) => step.state === "look") ? "look" : null,
+    waitsForYou: stuck
+      ? "answer"
+      : !without && views.some((step) => step.state === "look")
+        ? "look"
+        : null,
+    shapeOpen: !started && views.some((step) => step.waitsFor === SHAPE_WORDS),
   };
 }

@@ -52,7 +52,12 @@ const WORDS: Readonly<Record<string, Words>> = {
   "build-step": makes("Starting", "Started", "a builder", "builders"),
   "build-answer": makes("Answering", "Answered", "a builder", "builders"),
   "build-accept": makes("Accepting", "Accepted", "a step", "steps"),
-  "build-pass": makes("Passing on", "Passed on", "a builder’s question", "builders’ questions"),
+  "build-pass": makes(
+    "Giving",
+    "Gave",
+    "a builder’s question to the author",
+    "builders’ questions to the author",
+  ),
   "step-drop": makes("Taking back", "Took back", "a row of the plan", "rows of the plan"),
   shape: does("Writing the shape of the code", "Wrote the shape of the code"),
   decide: makes("Noting", "Noted", "a decision", "decisions"),

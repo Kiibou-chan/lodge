@@ -7,14 +7,14 @@ type Body = Readonly<Record<string, unknown>>;
 const text = (body: Body, name: string) => {
   const value = body[name];
   if (typeof value !== "string" || value.trim() === "")
-    throw new Error(`talk-ask needs "${name}" as text`);
+    throw new Error(`talk-ask needs "${name}" as text.`);
   return value.trim();
 };
 
 export function buildAsk(log: ChatLog, body: Body) {
   if (body["tool"] !== "talk-ask" || log.thread === null)
     throw new Error(
-      "the build chat only asks the author with talk-ask: everything else of a talk is planning's",
+      "In a build chat, ask the author with `talk-ask`. The other talk tools belong to planning.",
     );
   const given = waysIn(body);
   const made = log.put({

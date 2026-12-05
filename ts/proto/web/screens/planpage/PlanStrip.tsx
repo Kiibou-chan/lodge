@@ -1,4 +1,6 @@
+import { Link } from "wouter-preact";
 import type { Plan, Planning } from "../../../shared/plans.ts";
+import { buildingPath } from "../../parts/taskPaths.ts";
 import { stagesOf } from "./stages.ts";
 
 // What each mark of the strip means, for its legend. A stage's own line says how it stands.
@@ -11,6 +13,7 @@ const MARKS = {
 const LEGEND = ["done", "now", "waits", "held"] as const;
 
 interface Props {
+  readonly project: string;
   readonly planning: Planning;
   readonly plan: Plan;
   // Whether a session works in the plan's chat now.
@@ -18,7 +21,7 @@ interface Props {
 }
 // Where the plan stands, as one strip from its first stage to all of it built: a mark for each
 // stage, filled where it is there, with who gave its go or what it waits for.
-export function PlanStrip({ planning, plan, working }: Props) {
+export function PlanStrip({ project, planning, plan, working }: Props) {
   const stages = stagesOf(planning, plan, working);
   // The legend names the marks the strip shows, and no others.
   const legend = LEGEND.filter((state) => stages.some((stage) => stage.state === state));
@@ -30,6 +33,11 @@ export function PlanStrip({ planning, plan, working }: Props) {
             <span class="plan-strip-mark" aria-hidden="true" />
             <span class="plan-strip-name">{stage.name}</span>
             {stage.line !== "" && <span class="plan-strip-line">{stage.line}</span>}
+            {stage.build && plan.state !== "planning" && plan.state !== "proposed" && (
+              <Link class="plan-strip-line" href={buildingPath(project, plan.of)}>
+                Open the build
+              </Link>
+            )}
           </li>
         ))}
       </ol>

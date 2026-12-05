@@ -389,7 +389,7 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
       { of: TEXT, task: TALK_TASK, key: TEXT, area: TEXT, text: TEXT },
       { would: TEXT, ways: TALK_WAYS, assumed: { type: "integer", minimum: 0, maximum: 3 } },
     ),
-    where: ["plan", "build"],
+    where: "plan",
   },
   {
     ...tool("talk-later", "Sets something aside for a later task.", {

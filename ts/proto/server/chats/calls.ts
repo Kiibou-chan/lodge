@@ -4,7 +4,6 @@ import type { Followed } from "../preferences/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { checkTalkDone } from "../talk/calls.ts";
 import { restsOn } from "./answered.ts";
-import { type BuildHands, buildCall } from "./buildCalls.ts";
 import type { TurnChecks } from "./checks.ts";
 import { shapeTooEarly } from "./contracts.ts";
 import { standingEntries, statementOf } from "./entries.ts";
@@ -64,8 +63,6 @@ interface Deps {
   readonly accept: (log: ChatLog, proposal: string) => Promise<unknown>;
   // Passes a matter between a plan's chat and the project's; undefined for any other call.
   readonly pass: (log: ChatLog, body: Body) => unknown;
-  // What the coordinator of a plan's build does in the project's build.
-  readonly build?: BuildHands | undefined;
 }
 const textOf = (body: Body, name: string) => (typeof body[name] === "string" ? body[name] : "");
 
@@ -176,8 +173,6 @@ export function sessionCalls(deps: Deps) {
     const { tool } = body;
     const passed = deps.pass(log, body);
     if (passed !== undefined) return passed;
-    const coordinated = deps.build && buildCall(log, body, deps.build);
-    if (coordinated !== undefined) return coordinated;
     const waits = standing(log).parts.some((part) => part.state === "proposed");
     const roadmapAsked = tool === "propose" && body["operation"] === "roadmap";
     // A roadmap that is refused anyway is not checked first.

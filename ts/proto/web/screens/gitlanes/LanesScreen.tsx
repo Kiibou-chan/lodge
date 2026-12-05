@@ -38,7 +38,7 @@ export function LanesScreen({ project }: { readonly project: string }) {
       {lanes && lanes.lanes.length === 0 && (
         <p class="empty">
           Each part gets a branch here once its first step is built.{" "}
-          <Link href={boardPath(project)}>Start building in Overview</Link>
+          <Link href={boardPath(project)}>Open the roadmap to start a build</Link>
         </p>
       )}
       {lanes && lanes.lanes.length > 0 && (

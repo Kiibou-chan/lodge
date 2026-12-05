@@ -878,7 +878,7 @@ What was there before: "Plan this part" made a plan that stood at the first step
 - **Builders** (`server/builds/`, `BUILD-SESSION.md`): a real agent in the project's folder with tools to read and write files and a shell, one at a time in a project.
   Reading, searching, and writing files need no check; each shell command passes the command line's own check of what a session may do unasked (its permission mode `auto`), as in a session she starts herself.
   Played on a scratch folder with a made-up step: the builder wrote a module and its tests, ran them, and reported what it ran.
-  "Start building" builds every ready step in order and pauses where a step waits for her; "Build this step" builds one; "Stop the builder" ends the one that runs.
+  The coordinator of the plan's build starts the steps, one at a time (see "Building in a chat of its own, with a coordinator"); "Stop the builder" ends the one that runs.
   While a builder works the page says which file it reads or writes.
   A builder ends with a report or with one question; both show on the step, with the files it wrote.
 - **Her moves on a step**: "Accept the step" on a step she looks at, "Send the step back" with what to change on a built one, and an answer to a builder's question.
@@ -891,7 +891,7 @@ On a made-up project of three parts (a street's seed swap), with a real session 
 
 - Scenario 1: the plan of "Listing seeds" came as two steps in one turn of 19 s; two builders built both steps.
 - Scenario 2 and 4: for "Asking for seeds" the session asked five things over three turns before any step, among them one that reaches into the part built already (how a neighbour gets to their own listing without an account), then proposed three steps, the first after a step of the other part.
-- Scenario 5: with that step waiting for her look, the roadmap said so on the step that waited for it; after "Accept the step", "Start building" built the next step and paused at its look.
+- Scenario 5: with that step waiting for her look, the roadmap said so on the step that waited for it; after "Accept the step", the next step was built and paused at its look.
 - Scenario 3: asked to drop a step and merge two, the session took back the proposal, changed the steps, and proposed again in 23 s.
 - Scenario 6 and 7: sent back with a question it could not settle, the builder changed nothing and asked; with the answer it went on.
 - Scenario 8: going back twice took the plan of the third part away with its task.
@@ -907,7 +907,7 @@ Problems found, and what was done:
    Fixed: such a point holds a plan back as a point of its part does.
 3. Going back in the chat cut what builders had done since, so a built step showed as being built for ever.
    Fixed: the building stays in the list, and a step nothing runs on is marked as stopped.
-4. "Start building" ended for good at the first step she had to look at.
+4. A build that went from step to step ended for good at the first step she had to look at.
    Fixed: it pauses, and goes on after her answer.
 5. A built step showed its whole report and a form, so a part with three steps filled two screens.
    Fixed: folded, as above.
@@ -1271,7 +1271,7 @@ The whole cost was $2.68 in 98 runs, and judging was 88 to 90% of each build's c
 Found, and fixed since:
 
 1. A plan's page could not start a build, and did not say that the project had no folder; only the roadmap did.
-   The box at the top now says how many steps are ready with "Start building", or links to the project's settings for the folder.
+   The box at the top now says how many steps are ready, or links to the project's settings for the folder.
 2. The Waiting view read only the old workflow's tasks and unanswered proposals, so it listed "needs a go at mock" for a part planned in its chat, and none of the open points, detail questions, built steps waiting for a look, findings, or choices.
    It now lists those, each with its part and a link to the page whose box answers it (`server/waits/`).
 3. A plan's open points showed three times (cards on the page, the chat, and a line in the box).
@@ -1445,7 +1445,7 @@ No session ran: every run was a script without a model, against a made-up projec
 
 ### Not built, and open
 
-- "Build this step" on a row of a held feature stays, and the server refuses it with the reason.
+- A step of a held feature is refused with the reason when the coordinator starts it.
 - A rework is not taken up again as a whole: each stage is a part and has its rounds.
 - Not seen in a browser: any of it.
 
@@ -1517,21 +1517,24 @@ Built on her decisions d-7cpxa4, d-dcvcsf, and d-6beqnh.
 Planning ends with her approval of a plan; building is a stage after it, in the build chat of that plan.
 
 - **The build thread** (`shared/building.ts`): `build:<of>` in the project's chat file, beside the planning thread `<of>`.
-  It exists once the plan's rows have her approval, and counts as started when she presses "Start building" (`chat-build-start` puts `build-begin`).
+  It exists once the plan's steps have her approval, and counts as started when she presses "Start building" (`chat-build-start` puts `build-begin`); the button goes once a builder ran, and is off while the shape of the code is not finished.
   Its session is the coordinator, which reads `BUILD-CHAT.md` alone and runs with the model of the new session kind "Build coordinator" (`session.coordinator.*`).
 - **The coordinator's tools** (`server/chats/buildTools.ts`, `buildCalls.ts`): `build-steps`, `build-step`, `build-answer`, `build-accept`, and `build-pass`, which gives a builder's question to her.
-  It asks her with `talk-ask` (cards with ways and an assumed one, her answer is `chat-talk-answer`, the task is "build" and `of` the thread's key) and records its own decisions with `add`.
+  It asks her with `talk-ask` (cards with ways and an assumed one, without `of` and `task`; her answer is `chat-talk-answer`) and records its own decisions with `add`.
+  `build-answer` also sends back a step that waits for a look or whose builder failed.
   Planning and project tools are refused in a build thread, and the coordinator's tools in any other.
-  Its answer to a builder is a `build-back` by "session", its acceptance a `step-ok` by "session" with its reason.
-- **Waking** (`shared/buildWake.ts`): a builder that ended (built, asks, failed) or a stop by her starts a turn of a started build, with a note of what happened; while a turn runs the note waits and one turn follows.
-  Her look and her sending back are told in the next note and start nothing.
+  Its answer to a builder is a `build-back` by "session", its acceptance a `step-ok` by "session" with its reason; the step's runs, the next builder's brief, and the builder's chat say "The coordinator wrote" and "The coordinator said the step is right".
+  A start waits for the part's builder that ended last to finish its commit and merge; a merge that stopped is told in `build-steps` and in the turn's note.
+- **Waking** (`shared/buildWake.ts`): a builder that ended (built, asks, failed), a stop of one step by her, and her look start a turn of a started build, with a note of what happened; while a turn runs the note waits and one turn follows.
+  Her sending back is told in the next note and starts nothing; "Stop building" (`build-stop` with `all`), a start that failed (`unstarted`), and what she took back start nothing.
 - **Without her**: the setting `build.without` ("off" or "on"; all projects, then the project, nearest wins) in the build page's head and in the build settings.
   On, commands run without asking (as `build.commands` "all"), `talk-ask` is refused with the words to take the assumed way and record it with `add`, and the coordinator accepts looks.
-  Off, `build-accept` is refused with words that say she looks at it herself.
-- **Pages**: `/chat/:project/building/:of` (`web/screens/building/`) with the steps and the coordinator's chat; the plan page says the plan is approved and links to it; the roadmap's chip reads "Planned, not built yet", "Building, 1 of 3 steps built", or "Built", with "waits for your answer" or "your look"; a step whose builder asks says "The coordinator answers" until it passed the question on.
+  Off, `build-accept` is refused with words that say the step waits for her look, and `build-pass` is refused where it is on.
+- **Pages**: `/chat/:project/building/:of` (`web/screens/building/`) with the steps and the coordinator's chat; the plan page says the plan is approved and links to it; the roadmap's chip reads "Planned, not built", "Building: 1 of 3 steps built", or "Built", with "waits for your answer" or "your look" (not the look where the build runs without her); a step whose builder asks says "The coordinator answers" until it passed the question on, and the plan page's strip ends with one stage "Build" that links to the build page.
 - **Removed**: "Start building" and "Build this step" on the plan, `build-start`, and the automatic chain after a step.
   She still sends back, accepts, and stops on a step's own page; `build-stop` with `of` stops every builder of a plan.
-- **Not done**: the plan board and the roadmap's step rows do not know which builder questions were passed to her (they say "Needs your answer" for every question); nothing of the build chat shows under Waiting; the pages were not looked at in a browser and no real session ran the coordinator.
+- **Waiting**: a builder's question is listed only once the coordinator passed it on, a look only where the build does not run without her, and a card of the build chat is listed as "Question from the build".
+- **Not done**: the plan board and the roadmap's step rows do not know who holds a builder's question (they say "The builder asks"); the pages were not looked at in a browser and no real session ran the coordinator.
 
 ## Not there yet
 

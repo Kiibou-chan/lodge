@@ -2,9 +2,9 @@
 // steps since its last turn, and how every step stands.
 
 import type { BuildStep } from "../../shared/building.ts";
-import { stoppedMerges } from "../../shared/building.ts";
+import { buildOf, isBuildThread, stoppedMerges } from "../../shared/building.ts";
 import type { Happened } from "../../shared/buildWake.ts";
-import { happenedSince } from "../../shared/buildWake.ts";
+import { happenedSince, wakesSince } from "../../shared/buildWake.ts";
 import { planningOf } from "../../shared/plans.ts";
 import { buildOfChat } from "./buildCalls.ts";
 import type { ChatLog } from "./log.ts";
@@ -63,3 +63,7 @@ export const withoutNote = (without: boolean) =>
   without
     ? "\n\nThis build runs without the author. Answer the builders' questions yourself and accept the steps that wait for a look. Record each answer with `add` as your own decision, for her to confirm later. Do not ask her."
     : "\n\nThis build does not run without the author. She looks at every step that waits for a look, and you ask her with `talk-ask` what you cannot answer.";
+
+// Whether what happened in a build chat since the place `upTo` starts a turn of its coordinator.
+export const wakesTurn = (log: ChatLog, upTo: number) =>
+  isBuildThread(log.thread) && wakesSince(log.events, buildOf(log.thread) ?? "", upTo);

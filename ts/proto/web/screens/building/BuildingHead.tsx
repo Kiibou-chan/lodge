@@ -31,7 +31,7 @@ export function BuildingHead(props: Props) {
   const live = progress?.live === true;
   return (
     <header class="plan-page-head">
-      <nav class="crumbs" aria-label="Where this build is">
+      <nav class="crumbs" aria-label="Where you are">
         <Link href={chatPath(project)}>{labelOf(project)}</Link>
         {" › "}
         <Link href={boardPath(project)}>Roadmap</Link>
@@ -47,16 +47,16 @@ export function BuildingHead(props: Props) {
       <div class="plan-build">
         {!live ? (
           <span class="meta">
-            {NOT_LIVE} The steps show here, and the coordinator and the builders do not run.
+            {NOT_LIVE} The steps show here, and the coordinator does not run either.
           </span>
         ) : progress?.folder === null ? (
           <NoFolder project={project} />
         ) : (
           <>
-            {building.stage !== "built" && (
+            {building.stage === "unbuilt" && (
               <Button
                 variant="primary"
-                disabled={action.pending || working}
+                disabled={action.pending || working || building.shapeOpen}
                 onClick={props.onStart}
               >
                 Start building
@@ -69,21 +69,38 @@ export function BuildingHead(props: Props) {
             )}
           </>
         )}
-        <label class="scope-switch">
-          <input
-            type="checkbox"
-            checked={without}
-            disabled={action.pending}
-            onChange={(event) => props.onWithout(event.currentTarget.checked)}
-          />{" "}
-          <span class="label">Build without me</span>
+        <div class="without-switch">
+          <label class="without-line">
+            <input
+              type="checkbox"
+              checked={without}
+              disabled={action.pending}
+              onChange={(event) => props.onWithout(event.currentTarget.checked)}
+            />
+            <span class="label">Build without me</span>
+          </label>
           <span class="meta">
-            The coordinator answers the builders and accepts the steps itself, and records each
+            The coordinator answers the builders and accepts the steps itself. It records each
             answer as its own decision for you to confirm later.
           </span>
-        </label>
+        </div>
         <Failure of={action} />
       </div>
+      {progress?.merges
+        .filter((merge) => merge.part === building.of)
+        .map((merge) => (
+          <p key={merge.part} class="meta" role="status" data-tone="question">
+            The part was not merged: {merge.text}{" "}
+            <Link href={planPagePath(project, building.of)}>Open the plan</Link> to try the merge
+            again.
+          </p>
+        ))}
+      {live && building.shapeOpen && (
+        <p class="meta">
+          The build cannot start until the shape of the code is finished.{" "}
+          <Link href={planPagePath(project, building.of)}>Open the plan</Link>.
+        </p>
+      )}
     </header>
   );
 }

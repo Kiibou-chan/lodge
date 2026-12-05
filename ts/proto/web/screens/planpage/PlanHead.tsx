@@ -51,7 +51,7 @@ export function PlanHead({ chat, plan, yours, stage }: Props) {
       {plan.text !== "" && <p>{plan.text}</p>}
       {plan.state !== "planning" && plan.state !== "proposed" && (
         <p class="meta">
-          This plan is approved. <Link href={buildingPath(project, plan.of)}>Open the build</Link>
+          This plan is approved. <Link href={buildingPath(project, plan.of)}>Open the build</Link>.
         </p>
       )}
       <nav class="plan-page-sections" aria-label="Sections of the plan">

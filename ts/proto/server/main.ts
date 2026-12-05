@@ -1,7 +1,5 @@
 import { existsSync } from "node:fs";
-import { buildOf, isBuildThread } from "../shared/building.ts";
 import { plansOf, stepsOf } from "../shared/plans.ts";
-import { WITHOUT_KEY } from "../shared/sessions.ts";
 import index from "../web/index.html";
 import { buildPermissions } from "./builds/approved.ts";
 import { judgeAsk } from "./builds/checks/ask.ts";
@@ -12,7 +10,7 @@ import { buildJournal } from "./builds/journal.ts";
 import { mergeAgent } from "./builds/mergeAgent.ts";
 import { buildPages } from "./builds/pages.ts";
 import { askClaude, askCommand, noting } from "./chats/asking.ts";
-import { withoutNote } from "./chats/buildNotes.ts";
+import { buildHands, toldOf, turnKindOf, turnPlanOf } from "./chats/buildChat.ts";
 import { checkers } from "./chats/checkers.ts";
 import { chatDesk } from "./chats/desk.ts";
 import { roadmapJudge } from "./chats/judge.ts";
@@ -77,7 +75,7 @@ const checked = (asked: Parameters<Parameters<typeof noting>[1]>[0]) => {
     runs.checked(debug.here(), settings.ranWith("checks", { project: debug.here() }), asked);
 };
 const settings = await sessionSettings((project) => chats.events(project));
-const withoutMe = (project: string) => settings.settingOf(WITHOUT_KEY, { project }).value === "on";
+const withoutMe = settings.without;
 const checkAsk = standIn
   ? noting(askCommand(standIn.split(" ")), checked)
   : process.env["LODGE_PROTO_SESSION"] === "claude"
@@ -157,12 +155,7 @@ const folders = folderDesk({
 });
 const chats = chatDesk(
   {
-    build: {
-      build: (project, step) => builds.coordinate(project, step),
-      back: (project, step, text) => builds.back(project, step, text),
-      accept: (project, step, why) => builds.accept(project, step, why),
-      without: withoutMe,
-    },
+    build: buildHands(() => builds, withoutMe),
     seeders: seeded.seeders,
     create: (name) => seedProject(world, name),
     rename: marks.rename,
@@ -178,22 +171,21 @@ const chats = chatDesk(
             const files = folders.has(project);
             // The list of what is still to ask is the project chat's.
             const list = thread === null && options.on("askList");
-            const building = isBuildThread(thread);
             const more =
               preferenceText(project) +
               (files ? FOLDER_TEXT : "") +
               (list ? LIST_TEXT : "") +
-              (thread === null || building ? "" : codeRules.plannerText(project));
-            const ran = settings.ranWith(
-              thread === null ? "chat" : building ? "coordinator" : "planning",
-              { project, plan: (building ? buildOf(thread) : thread) ?? undefined },
-            );
-            const told =
-              thread === null
-                ? note
-                : building
-                  ? note + withoutNote(withoutMe(project))
-                  : note + settings.planNote(project);
+              (thread === null || turnKindOf(thread) === "coordinator"
+                ? ""
+                : codeRules.plannerText(project));
+            const ran = settings.ranWith(turnKindOf(thread), {
+              project,
+              plan: turnPlanOf(thread),
+            });
+            const told = toldOf(thread, note, project, {
+              without: withoutMe,
+              plan: settings.planNote,
+            });
             return runs.turn(project, thread, heard, (counted) =>
               runTurn(
                 project,

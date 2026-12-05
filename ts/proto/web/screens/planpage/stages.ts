@@ -14,6 +14,8 @@ export interface Stage {
   readonly state: StageState;
   // Who gave its go, or how far it is, in a few words.
   readonly line: string;
+  // The stage is the plan's build, which has a page of its own.
+  readonly build?: true;
 }
 
 const TASK_STATES: Readonly<Record<RunTask["state"], StageState>> = {
@@ -55,18 +57,29 @@ export function stagesOf(planning: Planning, plan: Plan, working: boolean): read
   const asks = steps.filter((step) => step.state === "asks" || step.state === "look").length;
   const building: Stage =
     built === steps.length && steps.length > 0
-      ? { name: "Building", state: "done", line: `${count(built, "step")} built` }
+      ? { name: "Build", state: "done", line: `${count(built, "step")} built`, build: true }
       : asks > 0
-        ? { name: "Building", state: "waits", line: `${count(asks, "step")} waiting for you` }
+        ? {
+            name: "Build",
+            state: "waits",
+            line: `${count(asks, "step")} waiting for you`,
+            build: true,
+          }
         : started || built > 0
           ? {
-              name: "Building",
+              name: "Build",
               state: "now",
               line: `${built} of ${count(steps.length, "step")} built`,
+              build: true,
             }
           : held.length > 0 && going.length > 0
-            ? { name: "Building", state: "held", line: `Waits for ${listed(held)} built` }
-            : { name: "Building", state: "todo", line: "Not started" };
+            ? {
+                name: "Build",
+                state: "held",
+                line: `Waits for ${listed(held)} built`,
+                build: true,
+              }
+            : { name: "Build", state: "todo", line: "Not started", build: true };
   // A plan from before detail questions has none to show.
   const questions = planning.questions(plan.of).started
     ? [taskStage("Detail questions", task("questions"), working)]
@@ -77,8 +90,5 @@ export function stagesOf(planning: Planning, plan: Plan, working: boolean): read
     taskStage("Plan", task("plan"), working),
     taskStage("Shape of the code", task("shape"), working, plan.shape),
     building,
-    plan.state === "built"
-      ? { name: "Built", state: "done", line: "Every step is built" }
-      : { name: "Built", state: "todo", line: "Not yet" },
   ];
 }

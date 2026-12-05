@@ -1,10 +1,8 @@
-import { buildOf, isBuildThread } from "../../shared/building.ts";
-import { wakesSince } from "../../shared/buildWake.ts";
 import { ARRIVES } from "../../shared/passCalls.ts";
 import { takenBackIn } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
-import { buildNote } from "./buildNotes.ts";
+import { wakesTurn } from "./buildNotes.ts";
 import { waitingNote } from "./held.ts";
 import { waitingPartsNote } from "./heldParts.ts";
 import { startsTurn } from "./instead.ts";
@@ -149,9 +147,7 @@ export function chatTurns(deps: Deps) {
           },
           log.thread === null
             ? waitingNote(log.events) + waitingPartsNote(log.events) + roadmapsNote(log)
-            : isBuildThread(log.thread)
-              ? buildNote(log)
-              : threadNote(log, log.thread),
+            : threadNote(log, log.thread),
           log.thread,
         ),
       );
@@ -197,10 +193,8 @@ export function chatTurns(deps: Deps) {
     // A turn that ended without its reply would leave the chat silent.
     else if (!spoke.has(log.key))
       says(log, "The session stopped without replying.\nSend your message again.");
-    const woken =
-      isBuildThread(log.thread) && wakesSince(log.events, buildOf(log.thread) ?? "", upTo);
     const waits =
-      woken ||
+      wakesTurn(log, upTo) ||
       visibleSince(upTo).some(
         (event) => (startsTurn(event) || arrives(event)) && inThread(event, log.thread),
       );

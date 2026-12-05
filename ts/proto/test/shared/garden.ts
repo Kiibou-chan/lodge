@@ -2,7 +2,12 @@ import { type ChatLog, chatLog } from "../../server/chats/log.ts";
 
 // A made-up garden project whose "Seed shelf" part has a finished plan of two steps: the
 // contract, the plan, and the shape of the code all have her go, so the first step is ready.
-export function gardenPlan(): { log: ChatLog; part: string; sort: string; label: string } {
+export function gardenPlan(skip?: "shape"): {
+  log: ChatLog;
+  part: string;
+  sort: string;
+  label: string;
+} {
   const log = chatLog("garden");
   const session = { kind: "call", by: "session" } as const;
   const person = { kind: "call", by: "person" } as const;
@@ -27,6 +32,7 @@ export function gardenPlan(): { log: ChatLog; part: string; sort: string; label:
   }).id;
   log.put({ ...session, tool: "contract", of: part, lines: [{ text: "Sort seeds.", from: [] }] });
   for (const operation of ["contract", "plan", "shape"] as const) {
+    if (operation === skip) continue;
     const proposal = log.put({
       ...session,
       tool: "propose",

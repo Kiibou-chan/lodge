@@ -63,10 +63,10 @@ export function wrongChat(log: ChatLog, body: Body): string | null {
   const tool = String(body["tool"]);
   if (isBuildThread(log.thread))
     return NOT_IN_BUILD.includes(tool)
-      ? "this is the build chat of one plan: it starts builders, answers them, and asks the author what it cannot answer; planning and the project's parts are not its work"
+      ? "This is the build chat of one plan. Use it to start builders, answer them, and ask the author; planning and the project's parts are done in their own chats."
       : null;
   if (BUILD_ONLY.includes(tool))
-    return "this tool belongs to the build chat of a finished plan, which has its own session";
+    return "This tool works only in the build chat of an approved plan. Ask the author to open that chat.";
   const { plans } = planningOf(log.events);
   const gated = tool === "propose" && GATED.includes(String(body["operation"]));
   if (log.thread === null) {

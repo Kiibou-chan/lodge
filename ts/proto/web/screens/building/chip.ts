@@ -11,11 +11,11 @@ interface Chip {
 export function buildChip(building: Building | null): Chip {
   if (building === null) return { text: "" };
   if (building.stage === "built") return { text: "Built", done: true };
-  if (building.stage === "unbuilt") return { text: "Planned, not built yet" };
-  const count = `Building, ${building.built} of ${building.total} steps built`;
+  if (building.stage === "unbuilt") return { text: "Planned, not built" };
+  const count = `Building: ${building.built} of ${building.total} ${building.total === 1 ? "step" : "steps"} built`;
   if (building.waitsForYou === null) return { text: count };
   return {
-    text: `${count}, waits for your ${building.waitsForYou}`,
+    text: `${count}; waits for your ${building.waitsForYou}`,
     tone: "question",
   };
 }

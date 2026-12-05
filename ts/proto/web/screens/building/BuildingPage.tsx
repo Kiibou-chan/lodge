@@ -1,5 +1,5 @@
 import { useMemo } from "preact/hooks";
-import { Redirect } from "wouter-preact";
+import { Link, Redirect } from "wouter-preact";
 import { buildingOf, buildThread, passedSteps } from "../../../shared/building.ts";
 import { WITHOUT_KEY } from "../../../shared/sessions.ts";
 import { startBuild, stopPlanBuilders } from "../../api/builds.ts";
@@ -8,7 +8,7 @@ import { readSettings, setSetting } from "../../api/settings.ts";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { PageWithChat } from "../../parts/PageWithChat.tsx";
-import { buildingPath } from "../../parts/taskPaths.ts";
+import { buildingPath, planPagePath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import { useLoad, usePolled } from "../../parts/useLoad.ts";
 import { usePageTitle } from "../../state/pageTitle.ts";
@@ -35,18 +35,20 @@ export function BuildingPage({ project, of }: Props) {
     [project],
     POLL_MS,
     true,
-    "The build did not load",
+    "The build did not load. Reload the page to try again.",
   );
   const read = loaded.data?.project === project ? loaded.data : null;
   const thread = buildThread(of);
   const chat = useMemo(() => read && viewOf(read, thread), [read, thread]);
-  const building = useMemo(
-    () => (read && chat ? buildingOf(chat.planning, of, passedSteps(read.events)) : null),
-    [read, chat, of],
-  );
   const settings = useLoad(() => readSettings({ project }), [project]);
+  const value = settings.data?.values[WITHOUT_KEY];
+  const without = (value?.own ?? value?.above.value) === "on";
+  const building = useMemo(
+    () => (read && chat ? buildingOf(chat.planning, of, passedSteps(read.events), without) : null),
+    [read, chat, of, without],
+  );
   const progress = useBuilding(project, true, loaded.reload);
-  const action = useAction("The build was not changed");
+  const action = useAction("Nothing changed. Try again.");
   usePageTitle(building ? `Build of “${building.name}”` : null);
   if (scope && project !== scope) return <Redirect to={buildingPath(scope, of)} />;
   if (loaded.error) return <Failure of={loaded} page />;
@@ -55,13 +57,11 @@ export function BuildingPage({ project, of }: Props) {
     return (
       <section class="screen plan-page">
         <p class="empty">
-          This plan is not approved yet, so there is nothing to build. Its build starts once you
-          approve the plan.
+          This plan is not approved yet, so there is nothing to build. Approve the plan, then start
+          its build here. <Link href={planPagePath(project, of)}>Open the plan</Link>.
         </p>
       </section>
     );
-  const value = settings.data?.values[WITHOUT_KEY];
-  const without = (value?.own ?? value?.above.value) === "on";
   const changed = () => {
     loaded.reload();
     progress.reload();
@@ -69,7 +69,7 @@ export function BuildingPage({ project, of }: Props) {
   return (
     <Memory at={`building/${project}/${of}`}>
       <PageWithChat
-        title="Build chat"
+        title="Chat with the coordinator"
         state={<ChatState chat={chat} />}
         holds={chat.items.length}
         chat={<ChatColumn read={read} chat={chat} of={thread} onChanged={loaded.reload} />}
@@ -96,7 +96,7 @@ export function BuildingPage({ project, of }: Props) {
               )
             }
           />
-          <BuildingSteps project={project} building={building} />
+          <BuildingSteps project={project} building={building} without={without} />
         </article>
       </PageWithChat>
     </Memory>

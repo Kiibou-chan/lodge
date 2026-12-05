@@ -1,5 +1,6 @@
 // How far a taking back reaches: the thing the author named, what was built on it, the events that
 // go with them, and the branches that are set back.
+import { buildThread } from "../../shared/building.ts";
 import { isCall, type TakeBackTarget } from "../../shared/planCalls.ts";
 import { planningOf } from "../../shared/plans.ts";
 import { visible } from "../../shared/takeback.ts";
@@ -104,7 +105,10 @@ export async function reachOf(
     for (const each of more)
       if (!under.has(keyOf(each))) under.set(keyOf(each), named ? key : parent);
     for (const id of own) hidden.add(id);
-    if ("of" in thing) threads.add(thing.of);
+    if ("of" in thing) {
+      threads.add(thing.of);
+      threads.add(buildThread(thing.of));
+    }
     queue.push(...more);
   }
   // What answers, edits, or builds on something taken back goes with it. A taking back itself

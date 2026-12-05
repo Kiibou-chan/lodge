@@ -3,7 +3,7 @@ import { projectSettingsPath } from "../../parts/taskPaths.ts";
 
 // Why nothing can be built in a prototype without real sessions.
 export const NOT_LIVE =
-  "Builders do not run here: this prototype was started without a real session.";
+  "Builders do not run here: this prototype was started without live sessions.";
 
 // That the project has no folder to build in, with the way to its settings where she chooses one.
 export function NoFolder({ project }: { readonly project: string }) {

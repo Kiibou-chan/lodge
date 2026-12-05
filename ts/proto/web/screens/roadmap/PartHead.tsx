@@ -119,7 +119,7 @@ export function PartHead(props: Props) {
         <>
           {built && (
             <Link class="btn part-go part-open" href={buildingPath(project, part.id)}>
-              Open build
+              Open the build
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
           )}
