@@ -40,8 +40,8 @@ export function noticeOf(call: Call, title: string): string | null {
       }[call.state];
     case "part-again":
       return call.by === "person"
-        ? `You took up “${title}” again for a new round: ${call.text}`
-        : `The session took up “${title}” again for a new round: ${call.text}`;
+        ? `You started a new round of “${title}”: ${call.text}`
+        : `The session started a new round of “${title}”: ${call.text}`;
     case "roadmap-new":
       return `The session named the rework “${call.name}”: ${call.text}`;
     case "run-pause":

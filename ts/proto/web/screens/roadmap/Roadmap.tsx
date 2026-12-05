@@ -153,9 +153,9 @@ export function Roadmap({ project, chat, groups, views, onChanged }: Props) {
       {waits !== null && (
         <p class="roadmap-waits" data-tone="start">
           {asked && asked.kind === "rework"
-            ? `The session proposed stages for the rework “${asked.name}”.`
-            : "The session proposed parts for the roadmap."}{" "}
-          They wait for your answer. <Link href={chatPath(project)}>Answer in the chat</Link>
+            ? `Stages proposed for the rework “${asked.name}” wait for your answer.`
+            : "The session proposed parts for the roadmap. They wait for your answer."}{" "}
+          <Link href={chatPath(project)}>Answer in the chat</Link>
         </p>
       )}
       {listed.length === 0 && (

@@ -22,7 +22,7 @@ export function AgainForm({ project, part, round, noun, onChanged }: Props) {
   if (!open)
     return (
       <div class="button-row part-again">
-        <Button onClick={() => setOpen(true)}>Take this {noun} up again</Button>
+        <Button onClick={() => setOpen(true)}>Start a new round of this {noun}</Button>
       </div>
     );
   return (
@@ -52,7 +52,7 @@ export function AgainForm({ project, part, round, noun, onChanged }: Props) {
       </label>
       <p class="meta">
         The round starts from the built contract, plan, and shape of the code, and covers only what
-        changes. A wholly new feature is a new part instead.
+        changes. A feature that is entirely new is a new part.
       </p>
       <div class="button-row">
         <Button type="submit" variant="primary" disabled={action.pending || text.trim() === ""}>

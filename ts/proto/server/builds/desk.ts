@@ -67,7 +67,7 @@ export function buildDesk(deps: Deps) {
     const held = heldBy(project, step.part);
     if (held)
       throw new Error(
-        `Building the features is held while the rework “${held.name}” goes on. Build its stages first: the hold lifts once each of them is built or dropped.`,
+        `Building the features is held while the rework “${held.name}” is in progress. Build its stages first: building the features resumes once each of them is built or dropped.`,
       );
     const folder = deps.folder(project);
     if (!deps.live)

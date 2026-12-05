@@ -25,8 +25,7 @@ export function RoundBox({ project, plan, noun, onChanged }: Props) {
             <strong>{roundWords(plan.round)}</strong> {plan.again.text}
           </p>
           <p class="meta">
-            Taken up again on {stamp(plan.again.at)}. This round starts from what is built and
-            covers only what changes.
+            Started on {stamp(plan.again.at)}, from what is built. It covers only what changes.
           </p>
         </>
       )}

@@ -13,8 +13,8 @@ export function TalkBefore({ talks }: Props) {
   return (
     <details class="talk-before">
       <summary>
-        Settled in earlier rounds: {count(all.length, "thing")}, given in this round unless a talk
-        settles it again
+        Settled in earlier rounds: {count(all.length, "decision")}, which still hold in this round
+        unless a talk settles them again
       </summary>
       {talks.map(
         (talk) =>

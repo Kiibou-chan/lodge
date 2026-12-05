@@ -88,7 +88,7 @@ export function RoadmapCard({ chat, onChanged, pinned }: Props) {
           <p>{proposal.text}</p>
           <p class="meta">
             {rework
-              ? "The stages go on the rework’s roadmap in Overview. No plan is created yet. Once you set it up, building the features is held until each stage is built or dropped."
+              ? "The stages are added to the rework’s roadmap in Overview. No plan is created yet. Once you set up the rework, building the features is held until each stage is built or dropped."
               : "The parts go on the roadmap in Overview. No plan is created yet."}
             {proposal.waiting > 0 &&
               ` ${count(proposal.waiting, "open point")} ${proposal.waiting === 1 ? "is asked when its part is" : "are asked when their parts are"} planned.`}

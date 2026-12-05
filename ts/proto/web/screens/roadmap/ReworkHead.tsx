@@ -1,7 +1,6 @@
 import type { Planning } from "../../../shared/plans.ts";
 import { FEATURES } from "../../../shared/roadmapCalls.ts";
 import type { RoadmapInfo, RoadmapState, Roadmaps } from "../../../shared/roadmaps.ts";
-import { count } from "../../parts/count.ts";
 import { REWORK_STATES } from "./roadmapWords.ts";
 
 interface Props {
@@ -26,17 +25,14 @@ export function ReworkHead({ rework, state, roadmaps, planning }: Props) {
     <section class="rework-head">
       <p>{rework.text}</p>
       <p class="meta">
-        A rework changes the code as it is, in stages cut by the code. It changes nothing a person
-        who uses the project notices.
+        A rework changes the code as it is, in stages divided along the code. A person who uses the
+        project notices no change.
       </p>
       <p class="step-chip" data-done={state === "done" ? "" : undefined}>
         {REWORK_STATES[state]}
       </p>
       <details class="rework-checks">
-        <summary>
-          Fixed checks: {count(checks.length, "contract")} of the features, which every stage leaves
-          true
-        </summary>
+        <summary>Contracts of the features that every stage keeps true: {checks.length}</summary>
         {checks.length === 0 ? (
           <p class="meta">The features have no contract yet.</p>
         ) : (

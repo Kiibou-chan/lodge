@@ -583,7 +583,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       // A built part taken up again is planned anew in its plan's chat, whose session starts.
       case "chat-part-again":
         partAgain(log, body, "person", {
-          unbuilt: () => "This part is not built yet. Reload the page to see how far it is.",
+          unbuilt: () => "This part is not built yet. Reload the page to see its current state.",
           text: "Write what the new round is for, and try again.",
         });
         advance(log);
