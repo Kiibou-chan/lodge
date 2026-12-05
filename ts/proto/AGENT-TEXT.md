@@ -14,4 +14,7 @@ This file names the prototype's instruction texts and its own writing rules, for
 
 ## Writing rules of this project
 
-The hard rules in the repository's `CLAUDE.md`: British English, no em-dashes, the Oxford comma, one sentence per line, and nothing personal, since the repository is public.
+The hard rules in the repository's `CLAUDE.md`: British English, no em-dashes, the Oxford comma, one sentence per line in Markdown files, and nothing personal, since the repository is public.
+A text for a session names the person it works for "the author", and "they" where a pronoun is needed (`SESSION-CHAT.md`).
+The author approves; a text never calls the author's approval a "go".
+A piece of a plan is a "step", never a "row".
