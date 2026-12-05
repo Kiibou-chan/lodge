@@ -331,13 +331,12 @@ details.talk-line > ul {
 .talk-asked details > p {
   margin: 0.1rem 0 0.3rem 1rem;
 }
-/* A matter passed between a plan's chat and the project's chat. */
-.talk-line[data-what="passed"] {
-  border-left-color: var(--tone-held);
+/* A matter passed between a plan's chat and the project's chat: one line until it is opened. */
+.passed-line:not([open]) .passed-start {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.passed-line[data-what="answer"] {
-  margin-left: 0;
-}
-.passed-line > .label .tag {
-  margin-left: 0.5rem;
+.passed-line[open] .passed-start {
+  font-weight: 600;
 }

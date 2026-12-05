@@ -3,8 +3,16 @@
   "configurations": [
     {
       "name": "lodge-prototype",
-      "runtimeExecutable": "bun",
+      "runtimeExecutable": "systemd-run",
       "runtimeArgs": [
+        "--user",
+        "--scope",
+        "-q",
+        "-p",
+        "MemoryMax=6G",
+        "-p",
+        "MemorySwapMax=0",
+        "bun",
         "--cwd=ts",
         "run",
         "proto"
@@ -13,8 +21,16 @@
     },
     {
       "name": "lodge-prototype-session",
-      "runtimeExecutable": "bun",
+      "runtimeExecutable": "systemd-run",
       "runtimeArgs": [
+        "--user",
+        "--scope",
+        "-q",
+        "-p",
+        "MemoryMax=6G",
+        "-p",
+        "MemorySwapMax=0",
+        "bun",
         "--cwd=ts",
         "run",
         "proto:session"

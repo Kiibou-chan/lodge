@@ -3,6 +3,7 @@ import { Redirect } from "wouter-preact";
 import { readingOf } from "../../../shared/planRead.ts";
 import { planOn } from "../../../shared/plans.ts";
 import { readChat } from "../../api/chat.ts";
+import { ChatBoxHere } from "../../parts/chat/chatBox.tsx";
 import { Failure } from "../../parts/Failure.tsx";
 import { Memory } from "../../parts/Memory.tsx";
 import { PageWithChat } from "../../parts/PageWithChat.tsx";
@@ -114,67 +115,69 @@ export function PlanPage({ project, of }: Props) {
       : null;
   return (
     <Memory at={`plan/${project}/${of}`}>
-      <PointsInBoxHere value={WAIT_BOX}>
-        <PageWithChat
-          title="Planning chat"
-          state={<ChatState chat={chat} />}
-          holds={chat.items.length}
-          sides={{
-            left: <PlanChatOutline chat={chat} events={read.events} of={of} />,
-            right: <PlanChatHeld chat={chat} events={read.events} of={of} />,
-          }}
-          chat={
-            <ShownOnPageHere value={{ of, at: "plan-shape" }}>
-              <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: SECTION_GO }}>
-                <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
-              </InWaitBoxHere>
-            </ShownOnPageHere>
-          }
-        >
-          <article class="screen plan-page">
-            <PlanHead chat={chat} plan={plan} yours={yours?.id ?? null} />
-            <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
-            <WaitBox chat={chat} plan={plan} building={building} onChanged={loaded.reload} />
-            <CheckBox found={found} />
-            <YoursHere value={yours}>
-              <TalkSection
-                project={project}
-                planning={chat.planning}
-                of={of}
-                events={read.events}
-                working={chat.state === "working"}
-                onChanged={loaded.reload}
-              />
-              <ContractSection
-                project={project}
-                planning={chat.planning}
-                plan={plan}
-                found={found}
-                trail={trail}
-                onPick={setPicked}
-                onChanged={loaded.reload}
-              />
-              <RowsSection
-                project={project}
-                planning={chat.planning}
-                plan={plan}
-                building={building}
-                trail={trail}
-                onPick={setPicked}
-                onChanged={loaded.reload}
-              />
-              <ShapeSection chat={chat} plan={plan} found={found} line={trail?.line ?? null} />
-              <QuestionsSection
-                chat={chat}
-                of={of}
-                events={read.events}
-                onChanged={loaded.reload}
-              />
-              <ReadSection project={project} planning={chat.planning} reading={reading} />
-            </YoursHere>
-          </article>
-        </PageWithChat>
-      </PointsInBoxHere>
+      <ChatBoxHere>
+        <PointsInBoxHere value={WAIT_BOX}>
+          <PageWithChat
+            title="Planning chat"
+            state={<ChatState chat={chat} />}
+            holds={chat.items.length}
+            sides={{
+              left: <PlanChatOutline chat={chat} events={read.events} of={of} />,
+              right: <PlanChatHeld chat={chat} events={read.events} of={of} />,
+            }}
+            chat={
+              <ShownOnPageHere value={{ of, at: "plan-shape" }}>
+                <InWaitBoxHere value={carried && { proposal: carried.proposal.id, at: SECTION_GO }}>
+                  <ChatColumn read={read} chat={chat} of={of} onChanged={loaded.reload} />
+                </InWaitBoxHere>
+              </ShownOnPageHere>
+            }
+          >
+            <article class="screen plan-page">
+              <PlanHead chat={chat} plan={plan} yours={yours?.id ?? null} />
+              <PlanStrip planning={chat.planning} plan={plan} working={chat.state === "working"} />
+              <WaitBox chat={chat} plan={plan} building={building} onChanged={loaded.reload} />
+              <CheckBox found={found} />
+              <YoursHere value={yours}>
+                <TalkSection
+                  project={project}
+                  planning={chat.planning}
+                  of={of}
+                  events={read.events}
+                  working={chat.state === "working"}
+                  onChanged={loaded.reload}
+                />
+                <ContractSection
+                  project={project}
+                  planning={chat.planning}
+                  plan={plan}
+                  found={found}
+                  trail={trail}
+                  onPick={setPicked}
+                  onChanged={loaded.reload}
+                />
+                <RowsSection
+                  project={project}
+                  planning={chat.planning}
+                  plan={plan}
+                  building={building}
+                  trail={trail}
+                  onPick={setPicked}
+                  onChanged={loaded.reload}
+                />
+                <ShapeSection chat={chat} plan={plan} found={found} line={trail?.line ?? null} />
+                <QuestionsSection
+                  chat={chat}
+                  of={of}
+                  events={read.events}
+                  onChanged={loaded.reload}
+                />
+                <ReadSection project={project} planning={chat.planning} reading={reading} />
+              </YoursHere>
+            </article>
+          </PageWithChat>
+        </PointsInBoxHere>
+      </ChatBoxHere>
     </Memory>
   );
 }

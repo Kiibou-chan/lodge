@@ -96,7 +96,7 @@
   color: var(--tone, var(--ink-soft));
 }
 /* A question or a thing set aside in an outline, cut to two lines; its title holds the rest. */
-.outline-short .recorded-row > span {
+.outline-short li:not([data-open]) > .recorded-row > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

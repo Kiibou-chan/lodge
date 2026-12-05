@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { TALK_NAMES } from "../../../shared/talkCalls.ts";
 import { count } from "../../parts/count.ts";
-import { Refs } from "../../parts/Refs.tsx";
+import { Refs, withPartNames } from "../../parts/Refs.tsx";
 import { stamp } from "../../parts/stamp.ts";
 import { TalkAsked } from "./TalkAsked.tsx";
 import { TalkGroup } from "./TalkGroup.tsx";
@@ -61,7 +61,14 @@ export function TalkLine({ project, line, parts }: Props) {
     case "withdrawn":
       return <TalkGroup line={line} label={label} say={say} />;
     case "asked":
-      return <TalkAsked line={line} label={label} say={say} />;
+      return (
+        <TalkAsked
+          line={line}
+          label={label}
+          say={say}
+          plain={(text) => withPartNames(text, parts)}
+        />
+      );
   }
   // A check and a review are their label, which opens to what they found.
   if (line.what === "check" || line.what === "missed")

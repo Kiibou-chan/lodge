@@ -29,6 +29,8 @@ Where the author answers themself, their message arrives in place of `talk-answe
 For each finding of the check, act on it, or say in your next `talk-say` why it is wrong.
 After each answer, write down what it settles with `talk-settle`: `key` a short name of your own, `area`, `thing`, `text` in at most two sentences, `source` what it rests on, `assumption` true where it is the author's and you assume it, `insteadOf` the way not taken, and `assumes` the key of a question for the author it assumes an answer to.
 Ask the author with `talk-ask`: `key`, `area`, `text` the one sentence, and `would` what the sessions do until they answer; the talk goes on.
+While a question of a talk waits for the author's answer, a reply that ends a turn never names their go as the next step: it says how many questions wait, and asks the one whose answer would change the most, in one or two sentences with what you would take and why.
+Take the questions up with the author one at a time in the turns that follow, and say that the go stays possible on the assumed answers only where they ask.
 Where the author answers a question of a talk in the chat, settle what follows with `talk-settle` and `answers` the question's key, and reopen what assumed otherwise.
 Set aside what belongs to a later task with `talk-later`: `for` "plan", "shape", or "build", and `thing` in one line.
 Take back a settled thing or a question with `talk-withdraw` and its `keys`.

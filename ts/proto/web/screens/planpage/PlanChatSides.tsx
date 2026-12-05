@@ -5,6 +5,7 @@ import { type Talk, talkOf } from "../../../shared/talk.ts";
 import { TALK_NAMES, TALK_TASKS } from "../../../shared/talkCalls.ts";
 import type { ChatEvent } from "../../api/chat.ts";
 import { Refs, withPartNames } from "../../parts/Refs.tsx";
+import { AnswerButton } from "../chat/AnswerButton.tsx";
 import { settledMark } from "../chat/settledMark.ts";
 import type { ChatView } from "../chat/view.ts";
 import { LATER_WORDS } from "../talk/words.ts";
@@ -53,6 +54,8 @@ export function PlanChatOutline(props: Props) {
   const talks = talksOf(props);
   const asked = talks.flatMap((talk) => talk.asked.filter((each) => !each.answered));
   const later = talks.flatMap((talk) => talk.later);
+  // The question that is open here.
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <>
       <h2 class="label">Outline</h2>
@@ -74,17 +77,32 @@ export function PlanChatOutline(props: Props) {
           <h2 class="label">Questions for you</h2>
           <ul class="recorded-rows outline-short">
             {asked.map((each) => (
-              <li key={each.id}>
+              <li key={each.id} data-open={open === each.id || undefined}>
                 <button
                   type="button"
                   class="recorded-row"
                   data-tone="question"
-                  title={`${plain(each.text)} · Until you answer: ${plain(each.would)}`}
-                  onClick={() => goTo(`asked-${each.id}`, true)}
+                  aria-expanded={open === each.id}
+                  onClick={() => setOpen(open === each.id ? null : each.id)}
                 >
                   <CircleHelp size={14} aria-hidden="true" />
                   <span>{say(each.text)}</span>
                 </button>
+                {open === each.id && (
+                  <div class="record-detail">
+                    <p class="meta">Until you answer: {say(each.would)}</p>
+                    <span class="button-row">
+                      <AnswerButton question={plain(each.text)} />
+                      <button
+                        type="button"
+                        class="btn btn-plain"
+                        onClick={() => goTo(`asked-${each.id}`, true)}
+                      >
+                        Show in the chat
+                      </button>
+                    </span>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -173,7 +191,7 @@ export function PlanChatHeld(props: Props) {
       {passed.length > 0 && (
         <section>
           <h2 class="label">Passed on to the project's chat</h2>
-          <ul class="recorded-rows">
+          <ul class="recorded-rows outline-short">
             {passed.map((each) => (
               <li key={each.id}>
                 <button type="button" class="recorded-row" onClick={() => goTo(each.id)}>
