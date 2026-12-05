@@ -260,6 +260,23 @@
     border-radius: 0.75rem 0.75rem 0 0;
     box-shadow: 0 -0.5rem 1.5rem color-mix(in srgb, var(--ink) 14%, transparent);
   }
+  /* A maximised chat fills the page's area, which ends above the rail. */
+  .page-with-chat[data-maximised] .page-chat {
+    inset: 0;
+    max-height: none;
+    border-radius: 0;
+  }
+  .page-chat-maximise {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 2.5rem;
+    padding: 0 0.6rem;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    cursor: pointer;
+  }
   /* The page's last lines can be scrolled out from under the drawer. */
   .page-with-chat[data-shown] .page-with-chat-page > * {
     padding-bottom: min(70vh, 34rem);

@@ -23,6 +23,7 @@ import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
 import { calls, slug, today, unanswered } from "./deskParts.ts";
+import { goConfirmAct } from "./goConfirm.ts";
 import { notYet } from "./guard.ts";
 import { waitingRecords } from "./held.ts";
 import { waitingParts } from "./heldParts.ts";
@@ -684,6 +685,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           needKindAct(at, operation, body) ??
           offerAct(log, operation, body, deps.preferences?.add) ??
           termAct(log, operation, body) ??
+          goConfirmAct(log, operation, body) ??
           roadmapAct(log, deps.seeders.get(log.project), operation, body)
         );
     }

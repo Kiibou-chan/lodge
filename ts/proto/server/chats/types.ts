@@ -259,6 +259,8 @@ type Call =
   | { readonly tool: "rename"; readonly name: string; readonly before: string }
   // What was done to a record of this chat or in a thread on one, beside the chat.
   | { readonly tool: "confirm"; readonly record: string }
+  // The person confirms the go the session gave a stage of a plan, named by its proposal.
+  | { readonly tool: "go-confirm"; readonly proposal: string }
   | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }
   | { readonly tool: "reply"; readonly ref: string; readonly thread: string; readonly text: string }
   | { readonly tool: "close"; readonly ref: string; readonly thread: string };
