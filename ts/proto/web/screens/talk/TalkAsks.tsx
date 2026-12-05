@@ -1,3 +1,4 @@
+import { isOpen } from "../../../shared/askedBook.ts";
 import { talkOf } from "../../../shared/talk.ts";
 import { TALK_NAMES, TALK_TASKS } from "../../../shared/talkCalls.ts";
 import type { ChatEvent } from "../../api/chat.ts";
@@ -15,7 +16,7 @@ export function TalkAsks({ events, of, level }: Props) {
   const task = TALK_TASKS.find((each) => each === level);
   if (task === undefined) return null;
   const talk = talkOf(events, of, task);
-  const asked = talk.asked.filter((each) => !each.answered).length;
+  const asked = talk.asked.filter(isOpen).length;
   const assumed = talk.settled.filter((each) => each.assumption && each.assumes === null).length;
   if (asked === 0 && assumed === 0) return null;
   const holds = [

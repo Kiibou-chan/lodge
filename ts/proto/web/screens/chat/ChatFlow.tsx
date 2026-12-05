@@ -139,7 +139,7 @@ export function ChatFlow(props: Props) {
       case "talk":
         return (
           <li key={item.id} id={item.id}>
-            <TalkLine project={project} line={item} parts={parts} />
+            <TalkLine project={project} line={item} parts={parts} onChanged={onChanged} />
           </li>
         );
       case "records":

@@ -1,5 +1,6 @@
 import { CircleHelp, Clock, Forward } from "lucide-preact";
 import { useState } from "preact/hooks";
+import { isOpen } from "../../../shared/askedBook.ts";
 import { passedOn } from "../../../shared/passedOn.ts";
 import { type Talk, talkOf } from "../../../shared/talk.ts";
 import { TALK_NAMES, TALK_TASKS } from "../../../shared/talkCalls.ts";
@@ -52,7 +53,7 @@ export function PlanChatOutline(props: Props) {
     return [];
   });
   const talks = talksOf(props);
-  const asked = talks.flatMap((talk) => talk.asked.filter((each) => !each.answered));
+  const asked = talks.flatMap((talk) => talk.asked.filter(isOpen));
   const later = talks.flatMap((talk) => talk.later);
   // The question that is open here.
   const [open, setOpen] = useState<string | null>(null);

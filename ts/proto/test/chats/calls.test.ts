@@ -31,6 +31,7 @@ describe("talk calls", () => {
     expect(() =>
       talkCall(bed, { ...place, tool: "talk-say", text: "Where do labels go?" }),
     ).toThrow("current");
+    const answeredBy = bed.put({ kind: "message", by: "person", text: "Blue, please." }).id;
     expect(
       talkCall(bed, {
         ...place,
@@ -40,7 +41,8 @@ describe("talk calls", () => {
         area: "Labels",
         thing: "Label colour",
         text: "Use blue.",
-        source: "The author's answer",
+        source: "Blue, please",
+        answeredBy,
       }),
     ).toHaveProperty("id");
   });

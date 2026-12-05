@@ -703,6 +703,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       operation === "chat-question-sort" ||
       operation === "chat-questions-confirm" ||
       operation === "chat-talk-seat" ||
+      operation === "chat-talk-answer" ||
       operation === "chat-questions-drop"
     )
       return [typeof body["thread"] === "string" ? body["thread"] : null];

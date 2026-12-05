@@ -25,6 +25,19 @@ const TEXT: Property = { type: "string" };
 const TEXTS: Property = { type: "array", items: { type: "string" } };
 const FLAG: Property = { type: "boolean" };
 const TALK_TASK: Property = { type: "string", enum: ["contract", "plan", "shape"] };
+const TALK_WAYS: Property = {
+  type: "array",
+  description:
+    "The ways to answer, 2 to 4: text, the answer in a few words, and means, one sentence on what it means for the author. Give assumed with them.",
+  minItems: 2,
+  maxItems: 4,
+  items: {
+    type: "object",
+    properties: { text: TEXT, means: TEXT },
+    required: ["text", "means"],
+    additionalProperties: false,
+  },
+};
 const NEEDS: Property = {
   type: "array",
   description:
@@ -354,21 +367,19 @@ export const SESSION_TOOLS: readonly SessionTool[] = [
   {
     ...tool(
       "talk-settle",
-      "Writes down one thing a talk settled, with what it rests on.",
+      "Writes down one thing a talk settled, with what it rests on. answers, the key of a question for the author, needs answeredBy, the ID of her answer or message, and source quoting its words.",
       { of: TEXT, task: TALK_TASK, key: TEXT, area: TEXT, thing: TEXT, text: TEXT, source: TEXT },
-      { assumption: FLAG, insteadOf: TEXT, assumes: TEXT, answers: TEXT },
+      { assumption: FLAG, insteadOf: TEXT, assumes: TEXT, answers: TEXT, answeredBy: TEXT },
     ),
     where: "plan",
   },
   {
-    ...tool("talk-ask", "Asks the author one thing in a talk, which goes on meanwhile.", {
-      of: TEXT,
-      task: TALK_TASK,
-      key: TEXT,
-      area: TEXT,
-      text: TEXT,
-      would: TEXT,
-    }),
+    ...tool(
+      "talk-ask",
+      "Asks the author one thing in a talk, which goes on meanwhile. Give ways and assumed, the index of the way you would take, or would, what holds until she answers.",
+      { of: TEXT, task: TALK_TASK, key: TEXT, area: TEXT, text: TEXT },
+      { would: TEXT, ways: TALK_WAYS, assumed: { type: "integer", minimum: 0, maximum: 3 } },
+    ),
     where: "plan",
   },
   {

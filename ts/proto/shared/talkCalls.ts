@@ -21,6 +21,13 @@ export interface TalkArea {
   readonly decides: Owner;
   readonly belongs: readonly string[];
 }
+// One way to answer a question for the author, with what it means for her.
+export interface TalkWay {
+  readonly text: string;
+  readonly means: string;
+}
+export const WAYS_MIN = 2;
+export const WAYS_MAX = 4;
 interface Of {
   readonly of: string;
   readonly task: TalkTask;
@@ -45,6 +52,8 @@ export type TalkCall =
       readonly assumes?: string;
       // The question for the author that her answer settled with it, by its key.
       readonly answers?: string;
+      // With `answers`: the ID of her answer to it, or of her message, that `source` quotes.
+      readonly answeredBy?: string;
     } & Of)
   // The session asks the author one thing, which does not stop the talk.
   | ({
@@ -52,8 +61,11 @@ export type TalkCall =
       readonly key: string;
       readonly area: string;
       readonly text: string;
-      // What the sessions do until she answers.
+      // What the sessions do until she answers; where there are ways, the text of the assumed one.
       readonly would: string;
+      readonly ways?: readonly TalkWay[];
+      // The index of the way that holds until she answers.
+      readonly assumed?: number;
     } & Of)
   // The session set something aside for a later task.
   | ({ readonly tool: "talk-later"; readonly for: LaterTask; readonly thing: string } & Of)
@@ -68,8 +80,15 @@ export type TalkCall =
       readonly toAsk: readonly string[];
       readonly raised?: readonly string[];
     } & Of)
-  // The session in the author's seat answered what was asked last.
-  | ({ readonly tool: "talk-answer"; readonly text: string } & Of)
+  // The session in the author's seat answered what was asked last. With a `key` it is the
+  // author's own answer to the question of that key (by "person"): `text` is the chosen way's text
+  // or her own words, and `way` the index of the way she chose.
+  | ({
+      readonly tool: "talk-answer";
+      readonly text: string;
+      readonly key?: string;
+      readonly way?: number;
+    } & Of)
   // What the check found in the session's last turn of the talk, each as a sentence.
   | ({ readonly tool: "talk-check"; readonly findings: readonly string[] } & Of)
   // The session has nothing left to ask in this talk.

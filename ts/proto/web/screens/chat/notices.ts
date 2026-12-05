@@ -72,6 +72,8 @@ export function noticeOf(call: Call, title: string): string | null {
       return `You confirmed the detail questions: ${count(call.hers.length, "question")} for you, ${call.sessions.length} for the session.`;
     case "questions-drop":
       return "You dismissed the list of detail questions. The session talks them through.";
+    case "talk-answer":
+      return `You answered a question of the talk: ${call.text}`;
     case "talk-seat":
       return call.to === "author"
         ? "You chose to answer in the talks of this plan yourself."

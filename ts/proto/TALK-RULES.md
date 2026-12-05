@@ -80,6 +80,7 @@ How the talk goes:
 It does not put its own answer into the question, and it does not offer two ways with one of them plainly preferred.
 9. A thing that hangs on a question for the author does not stop the talk.
 It is settled for the answer the sessions expect, marked as assuming that question, and reopened if the author answers otherwise.
+A question to the author gives its ways, each with what it means for them, and names as `assumed` the way the session would take; that is the assumption that holds until they answer, not an offer of one way over another.
 10. Something that only became clear now may change the areas or reopen a settled thing.
 The framing session says so, with what changed.
 When the author writes, what hangs on their point is reopened.

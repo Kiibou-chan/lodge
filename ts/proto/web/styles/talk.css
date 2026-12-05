@@ -331,6 +331,33 @@ details.talk-line > ul {
 .talk-asked details > p {
   margin: 0.1rem 0 0.3rem 1rem;
 }
+/* One question of a talk to the author as a card: its place among the unanswered ones, its ways. */
+.answer-card {
+  max-width: 36rem;
+}
+.answer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.answer-ways {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.answer-ways li {
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+}
+.talk-replied {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
 /* A matter passed between a plan's chat and the project's chat: one line until it is opened. */
 .passed-line:not([open]) .passed-start {
   overflow: hidden;

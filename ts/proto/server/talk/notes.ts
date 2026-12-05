@@ -11,6 +11,11 @@ const LATER_NAMES = {
   build: "the build",
 } as const;
 
+const waysNote = (asked: Talk["asked"][number]) =>
+  asked.ways === undefined
+    ? ""
+    : ` Ways: ${asked.ways.map((way, index) => `${way.text} (${way.means}${index === asked.assumed ? "; assumed" : ""})`).join("; ")}.`;
+
 // What a talk has settled, asks, and set aside, as lines.
 export function talkStands(talk: Talk): readonly string[] {
   return [
@@ -29,7 +34,7 @@ export function talkStands(talk: Talk): readonly string[] {
     ),
     ...talk.asked.map(
       (each) =>
-        `  - asked of the author, ${each.key}${each.answered ? " (answered)" : ""}: ${each.text} Until then: ${each.would}`,
+        `  - asked of the author, ${each.key}${each.answered ? " (answered)" : ""}: ${each.text}${waysNote(each)}${each.reply === null ? ` Until then: ${each.would}` : ` The author answered: ${each.reply.text}`}`,
     ),
     ...talk.later.map((each) => `  - set aside for ${LATER_NAMES[each.for]}: ${each.thing}`),
   ];

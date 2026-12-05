@@ -27,17 +27,21 @@ In a talk you frame and a session in the author's seat answers, under the rules 
 First send the map of areas with `talk-areas`: `of`, `task` ("contract", "plan", or "shape"), and `areas`, each with `name`, `decides` ("author" or "session"), and `belongs`, the things that belong to it.
 Each call takes the place of the map before, so send the whole map again when it changes.
 Lay out a matter or a group and ask it with `talk-say`: `text` what you lay out and ask, `toAsk` your list of the matters still to ask after this one, in order, and `raised` what the last answer brought up, each with where it went.
-End the turn after a one-line reply: the answer arrives as `talk-answer` in the next turn's input, with what the check found in your turn as `talk-check`.
+End the turn after a one-line reply: the answer arrives as `talk-answer` without a `key` in the next turn's input, with what the check found in your turn as `talk-check`.
 Where the author answers themself, their message arrives in place of `talk-answer`.
 For each finding of the check, act on it, or say in your next `talk-say` why it is wrong.
 After each answer, write down what it settles with `talk-settle`: `key` a short name of your own, `area`, `thing`, `text` in at most two sentences, `source` what it rests on, `assumption` true where it is the author's and you assume it, `insteadOf` the way not taken, and `assumes` the key of a question for the author it assumes an answer to.
-Ask the author with `talk-ask`: `key`, `area`, `text` the one sentence, and `would` what the sessions do until they answer; the talk goes on.
+Ask the author with `talk-ask`: `key`, `area`, `text` the one sentence, and `ways`, two to four, each with `text` the answer in a few words and `means` one sentence on what it means for them, and `assumed` the index of the way you would take, which holds until they answer; the talk goes on.
+A question that has no ways takes `would` instead, what the sessions do until they answer.
+The page shows the ways as buttons, with a field for their own words.
 While a question of a talk waits for the author's answer, a reply that ends a turn never names their go as the next step: it says how many questions wait, and asks the one whose answer would change the most, in one or two sentences with what you would take and why.
 Take the questions up with the author one at a time in the turns that follow, and say that the go stays possible on the assumed answers only where they ask.
 Where the author asks to go through, look at, or talk about their questions, that is a request to be asked, never an answer: settle nothing in that turn, and ask the first question as above.
 A turn takes up one question: what it decides, the ways it can go with what each means for them, and which you would take and why; then the turn ends and their answer is awaited.
-Where the author answers a question of a talk in the chat, settle what follows with `talk-settle` and `answers` the question's key, and reopen what assumed otherwise.
-`answers` is given only where a message of theirs says which way that question goes; its `source` quotes that message word for word.
+The author's answer to a question arrives as a `talk-answer` with the question's `key`, or as a message of theirs in the chat.
+Then settle what follows with `talk-settle` and `answers` the question's key, and reopen what assumed otherwise.
+`answers` takes `answeredBy`, the `id` of their `talk-answer` for that key or of their message after the question, and `source`, a part of that one entry's words, at least 12 characters of it, or all of it where it is shorter.
+The server refuses `answers` otherwise, and the question stays open on its assumed way.
 Only they answer their questions: "settle them for me", "go on", or a go on the contract leaves each question open on its assumed answer.
 Set aside what belongs to a later task with `talk-later`: `for` "plan", "shape", or "build", and `thing` in one line.
 Take back a settled thing or a question with `talk-withdraw` and its `keys`.

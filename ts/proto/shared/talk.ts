@@ -1,9 +1,10 @@
 // The talk before one task of a plan, as the chat's list gives it: its areas, what it settled,
 // what it asks the author, what it set aside, and the exchanges between the framing session and
 // the seat. The server and the page both read it from here.
+import { askedBook, type Reply } from "./askedBook.ts";
 import { isCall, type Listed } from "./planCalls.ts";
 import { visible } from "./takeback.ts";
-import type { LaterTask, TalkArea, TalkTask } from "./talkCalls.ts";
+import type { LaterTask, TalkArea, TalkTask, TalkWay } from "./talkCalls.ts";
 
 const TALK_TOOLS = [
   "talk-areas",
@@ -36,9 +37,16 @@ export interface Asked {
   readonly area: string;
   readonly text: string;
   readonly would: string;
+  readonly ways?: readonly TalkWay[];
+  // The index of the way that holds until she answers.
+  readonly assumed?: number;
+  // What she answered; null until she does.
+  reply: Reply | null;
   // Whether a settled thing says her answer settled it.
-  readonly answered: boolean;
+  answered: boolean;
+  withdrawn: boolean;
 }
+export type { Reply };
 export interface Later {
   readonly id: string;
   readonly for: LaterTask;
@@ -91,8 +99,7 @@ export function seatOf(events: readonly Listed[], of: string): "agent" | "author
 export function talkOf(events: readonly Listed[], of: string, task: TalkTask): Talk {
   let areas: readonly TalkArea[] = [];
   const settled = new Map<string, Settled>();
-  const asked = new Map<string, Omit<Asked, "answered">>();
-  const answered = new Set<string>();
+  const asked = askedBook<Asked>();
   const later: Later[] = [];
   const exchanges: Exchange[] = [];
   let done = false;
@@ -118,7 +125,6 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
       areas = [];
       settled.clear();
       asked.clear();
-      answered.clear();
       later.length = 0;
       exchanges.length = 0;
       missed.length = 0;
@@ -146,21 +152,26 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
         insteadOf: event.insteadOf ?? "",
         assumes: event.assumes ?? null,
       });
-      if (event.answers !== undefined) answered.add(event.answers);
-    } else if (isCall(event, "talk-ask"))
-      asked.set(event.key, {
+      if (event.answers !== undefined) asked.settle(event.answers);
+    } else if (isCall(event, "talk-ask")) {
+      asked.ask({
         id: event.id,
         key: event.key,
         area: event.area,
         text: event.text,
         would: event.would,
+        ...(event.ways === undefined ? {} : { ways: event.ways }),
+        ...(event.assumed === undefined ? {} : { assumed: event.assumed }),
+        reply: null,
+        answered: false,
+        withdrawn: false,
       });
-    else if (isCall(event, "talk-later"))
+    } else if (isCall(event, "talk-later"))
       later.push({ id: event.id, for: event.for, thing: event.thing });
     else if (isCall(event, "talk-withdraw"))
       for (const key of event.keys) {
         settled.delete(key);
-        asked.delete(key);
+        asked.withdraw(key);
         before.delete(key);
       }
     else if (isCall(event, "talk-say")) {
@@ -175,8 +186,14 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
         by: null,
         findings: [],
       });
-    } else if (isCall(event, "talk-answer")) answer(event.text, "seat");
-    else if (isCall(event, "talk-check")) {
+    } else if (isCall(event, "talk-answer")) {
+      if (event.by === "person" && event.key !== undefined)
+        asked.reply(event.key, {
+          text: event.text,
+          ...(event.way === undefined ? {} : { way: event.way }),
+        });
+      else answer(event.text, "seat");
+    } else if (isCall(event, "talk-check")) {
       const open = last();
       if (open) exchanges[exchanges.length - 1] = { ...open, findings: event.findings };
     } else if (isCall(event, "talk-missed")) missed.push(event.findings);
@@ -196,12 +213,10 @@ export function talkOf(events: readonly Listed[], of: string, task: TalkTask): T
     settled: [...settled.values()].map((each) => ({
       ...each,
       assumes:
-        each.assumes !== null && asked.has(each.assumes) && !answered.has(each.assumes)
-          ? each.assumes
-          : null,
+        each.assumes !== null && asked.get(each.assumes)?.answered === false ? each.assumes : null,
     })),
     before: [...before.values()],
-    asked: [...asked.values()].map((each) => ({ ...each, answered: answered.has(each.key) })),
+    asked: asked.list().map((each) => ({ ...each })),
     later,
     exchanges,
     missed,

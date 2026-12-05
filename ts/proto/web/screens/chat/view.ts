@@ -324,6 +324,7 @@ export function viewOf(
         event.tool === "overturn" ||
         event.tool === "questions-confirm" ||
         event.tool === "questions-drop" ||
+        event.tool === "talk-answer" ||
         event.tool === "answer")
     )
       lastOwn = items.length;

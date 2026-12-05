@@ -15,7 +15,9 @@ import {
 import type { ChatLog } from "../chats/log.ts";
 import { planOf } from "../chats/planning.ts";
 import type { Fresh } from "../chats/types.ts";
+import { herWords, quotesHer, takeAnswer } from "./answers.ts";
 import { talkNow } from "./current.ts";
+import { waysIn } from "./ways.ts";
 
 type Body = Readonly<Record<string, unknown>>;
 const session = { kind: "call", by: "session" } as const;
@@ -124,6 +126,14 @@ export function talkCall(log: ChatLog, body: Body): unknown {
           throw new Error(
             `no question ${key} for the author in this talk: ask it with talk-ask first`,
           );
+      if (answers !== undefined) {
+        const by = optional(body, "answeredBy") ?? "";
+        const words = herWords(log.events, talk.of, talk.task, answers, by);
+        if (words === null || !quotesHer(words, textIn(body, "source")))
+          throw new Error(
+            `question ${answers} is the author's: settle it with "answers" only with "answeredBy", the ID of their answer to it or of a message of theirs after it, and "source" quoting that entry's words (at least 12 characters, or all of it where shorter); until then it stays open on its assumed answer`,
+          );
+      }
       const insteadOf = optional(body, "insteadOf");
       const made = log.put({
         ...own,
@@ -136,18 +146,20 @@ export function talkCall(log: ChatLog, body: Body): unknown {
         ...(body["assumption"] === true ? { assumption: true } : {}),
         ...(insteadOf === undefined ? {} : { insteadOf }),
         ...(assumes === undefined ? {} : { assumes }),
-        ...(answers === undefined ? {} : { answers }),
+        ...(answers === undefined ? {} : { answers, answeredBy: textIn(body, "answeredBy") }),
       });
       return { id: made.id };
     }
     case "talk-ask": {
+      const given = waysIn(body);
       const made = log.put({
         ...own,
         tool,
         key: textIn(body, "key"),
         area: textIn(body, "area"),
         text: textIn(body, "text"),
-        would: textIn(body, "would"),
+        would: given?.would ?? textIn(body, "would"),
+        ...(given === null ? {} : { ways: given.ways, assumed: given.assumed }),
       });
       return { id: made.id };
     }
@@ -204,6 +216,7 @@ export function talkAct(
   body: Body,
   hears: (log: ChatLog, event: Fresh, text: string) => Promise<unknown>,
 ): Promise<unknown> | undefined {
+  if (operation === "chat-talk-answer") return takeAnswer(at, body, hears);
   if (operation !== "chat-talk-seat" && operation !== "chat-questions-drop") return undefined;
   if (at.thread === null)
     throw new Error("Talks happen only in a plan's own chat. Open the plan's chat and try again.");

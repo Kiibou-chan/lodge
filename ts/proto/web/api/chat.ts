@@ -373,6 +373,13 @@ export const dropQuestions = (project: string, thread: string) =>
 // Chooses who answers in the talks of a plan: a session in the author's seat, or herself.
 export const setTalkSeat = (project: string, thread: string, to: "agent" | "author") =>
   call("chat-talk-seat", { project, thread, to });
+// Answers a question of a plan's talk with one of its ways, by its index, or in her own words.
+export const answerTalk = (
+  project: string,
+  thread: string,
+  key: string,
+  answer: { readonly way: number } | { readonly text: string },
+) => call("chat-talk-answer", { project, thread, key, ...answer });
 // Keeps the author's answer to a detail question as a rule for code of the project.
 export const keepAnswerAsRule = (project: string, question: string) =>
   call("question-rule", { project, question });

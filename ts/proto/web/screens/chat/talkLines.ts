@@ -1,8 +1,10 @@
 // The lines a plan's chat shows for the talk before a task: what the planning session laid out,
 // what was answered, and what the talk settled, asked, set aside, and took back, each as it
 // happened. Things of one kind that follow each other stand in one line.
+
+import { askedBook, type Standing } from "../../../shared/askedBook.ts";
 import { ranWords } from "../../../shared/sessions.ts";
-import type { LaterTask, TalkArea, TalkTask } from "../../../shared/talkCalls.ts";
+import type { LaterTask, TalkArea, TalkTask, TalkWay } from "../../../shared/talkCalls.ts";
 import type { ChatEvent } from "../../api/chat.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
@@ -16,13 +18,15 @@ export interface SettledThing {
   // Whether it stands in place of a thing of the same key from earlier in the talk.
   readonly again: boolean;
 }
-export interface AskedThing {
+// A question as the chat reads it; its standing is filled in as the chat is read.
+export interface AskedThing extends Standing {
   // The call that asked it.
   readonly id: string;
-  readonly key: string;
   readonly text: string;
   readonly would: string;
   readonly again: boolean;
+  readonly ways?: readonly TalkWay[];
+  readonly assumed?: number;
 }
 export interface LaterThing {
   readonly id: string;
@@ -38,7 +42,15 @@ type TalkWhat =
   | { readonly what: "say"; readonly text: string; ran: string | null }
   | { readonly what: "answer"; readonly text: string }
   | { readonly what: "settled"; readonly things: SettledThing[] }
-  | { readonly what: "asked"; readonly questions: AskedThing[] }
+  | {
+      readonly what: "asked";
+      readonly of: string;
+      readonly questions: AskedThing[];
+      // The questions of the whole talk, as the chat is read to its end.
+      readonly talkQuestions: () => readonly AskedThing[];
+      // Whether the cards of the talk stand in this line, the last one of the talk.
+      deck: boolean;
+    }
   | { readonly what: "later"; readonly things: LaterThing[] }
   | { readonly what: "withdrawn"; readonly things: string[] }
   | { readonly what: "check"; readonly findings: readonly string[] }
@@ -78,6 +90,14 @@ export function talkLines() {
   let last: TalkLine | null = null;
   // What the planning session laid out in the turn that runs.
   let said: Extract<TalkLine, { what: "say" }> | null = null;
+  // The questions of each talk, by its plan and task, and the line that holds its cards.
+  const books = new Map<string, ReturnType<typeof askedBook<AskedThing>>>();
+  const deckLines = new Map<string, Extract<TalkLine, { what: "asked" }>>();
+  const bookOf = (talk: string) => {
+    const kept = books.get(talk) ?? askedBook<AskedThing>();
+    books.set(talk, kept);
+    return kept;
+  };
   // A key in quotation marks, as a check names a settled thing or a question.
   const plain = (text: string) =>
     text.replace(/([“‘'"`])([a-z0-9-]+)([”’'"`])/gu, (all, _open, key: string) => {
@@ -102,6 +122,23 @@ export function talkLines() {
       said.ran = ranWords(event);
       said = null;
       return [];
+    }
+    if (event.kind === "call" && event.tool === "part-again") {
+      for (const [talk, book] of books)
+        if (talk.startsWith(`${event.part}:`)) {
+          book.clear();
+          books.delete(talk);
+          deckLines.delete(talk);
+        }
+    }
+    if (event.kind === "call" && event.tool === "talk-answer" && event.by === "person") {
+      if (event.key !== undefined)
+        bookOf(`${event.of}:${event.task}`).reply(event.key, {
+          text: event.text,
+          ...(event.way === undefined ? {} : { way: event.way }),
+        });
+      last = null;
+      return null;
     }
     if (event.kind !== "call" || !TOOLS.includes(event.tool)) {
       last = null;
@@ -153,6 +190,7 @@ export function talkLines() {
           again: again(event.key) || named.has(event.key),
         };
         named.set(event.key, event.thing);
+        if (event.answers !== undefined) bookOf(talk).settle(event.answers);
         if (last?.what === "settled") last.things.push(thing);
         else push({ what: "settled", things: [thing] });
         break;
@@ -164,10 +202,29 @@ export function talkLines() {
           text: event.text,
           would: event.would,
           again: again(event.key) || named.has(event.key),
+          ...(event.ways === undefined ? {} : { ways: event.ways }),
+          ...(event.assumed === undefined ? {} : { assumed: event.assumed }),
+          withdrawn: false,
+          reply: null,
+          answered: false,
         };
+        const book = bookOf(talk);
+        book.ask(question);
         named.set(event.key, event.text);
         if (last?.what === "asked") last.questions.push(question);
-        else push({ what: "asked", questions: [question] });
+        else {
+          push({
+            what: "asked",
+            of: own.of,
+            questions: [question],
+            talkQuestions: () => book.list(),
+            deck: true,
+          });
+          const before = deckLines.get(talk);
+          if (before) before.deck = false;
+          const made = lines.at(-1);
+          if (made?.what === "asked") deckLines.set(talk, made);
+        }
         break;
       }
       case "talk-later": {
@@ -177,6 +234,7 @@ export function talkLines() {
         break;
       }
       case "talk-withdraw": {
+        for (const key of event.keys) bookOf(talk).withdraw(key);
         push({ what: "withdrawn", things: event.keys.flatMap((key) => named.get(key) ?? []) });
         if (last?.what === "withdrawn") for (const key of event.keys) taken.set(key, last);
         break;

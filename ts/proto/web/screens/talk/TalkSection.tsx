@@ -88,7 +88,7 @@ export function TalkSection({ project, planning, of, events, working, onChanged 
         </span>
       </div>
       <Failure of={action} />
-      <TalkYours talk={talk} />
+      <TalkYours talk={talk} project={project} of={of} onChanged={onChanged} />
       <TalkBefore talks={talks} />
       <TalkAreas talk={talk} />
       {later.length > 0 && (

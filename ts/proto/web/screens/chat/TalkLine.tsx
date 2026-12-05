@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { TALK_NAMES } from "../../../shared/talkCalls.ts";
 import { count } from "../../parts/count.ts";
-import { Refs, withPartNames } from "../../parts/Refs.tsx";
+import { Refs } from "../../parts/Refs.tsx";
 import { stamp } from "../../parts/stamp.ts";
 import { TalkAsked } from "./TalkAsked.tsx";
 import { TalkGroup } from "./TalkGroup.tsx";
@@ -44,10 +44,11 @@ interface Props {
   readonly line: Line;
   // The names of the project's parts, by their IDs.
   readonly parts: Parts;
+  readonly onChanged: () => void;
 }
 // One line of a talk in the chat of its plan: a label that says who spoke or what happened, and
 // with it what was said, settled, or asked.
-export function TalkLine({ project, line, parts }: Props) {
+export function TalkLine({ project, line, parts, onChanged }: Props) {
   const say = (text: string): ComponentChildren => (
     <Refs project={project} text={text} parts={parts} />
   );
@@ -62,12 +63,7 @@ export function TalkLine({ project, line, parts }: Props) {
       return <TalkGroup line={line} label={label} say={say} />;
     case "asked":
       return (
-        <TalkAsked
-          line={line}
-          label={label}
-          say={say}
-          plain={(text) => withPartNames(text, parts)}
-        />
+        <TalkAsked project={project} line={line} label={label} say={say} onChanged={onChanged} />
       );
   }
   // A check and a review are their label, which opens to what they found.
