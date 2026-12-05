@@ -51,6 +51,27 @@ const WORDS: Readonly<Record<string, Words>> = {
   "to-ask": does("Noting what is still to ask", "Noted what is still to ask"),
   heading: makes("Setting", "Set", "a heading", "headings"),
   reply: does("Replying in a thread", "Replied in a thread"),
+  "chat-parts": does("Reading the parts", "Read the parts"),
+  "chat-checks": does("Reading the checks", "Read the checks"),
+  merge: does("Merging records", "Merged records"),
+  share: makes("Sharing", "Shared", "a record with a further part", "records with further parts"),
+  "roadmap-new": makes("Naming", "Named", "a rework", "reworks"),
+  "part-again": makes("Taking up", "Took up", "a part again", "parts again"),
+  "talk-areas": does("Naming the areas of the talk", "Named the areas of the talk"),
+  "talk-say": does("Writing in the talk", "Wrote in the talk"),
+  "talk-settle": makes("Settling", "Settled", "a thing in the talk", "things in the talk"),
+  "talk-ask": {
+    doing: "Asking you a question",
+    did: (count) => (count === 1 ? "Asked you a question" : `Asked you ${count} questions`),
+  },
+  "talk-later": makes("Setting aside", "Set aside", "a thing for later", "things for later"),
+  "talk-withdraw": does("Taking back what the talk settled", "Took back what the talk settled"),
+  "talk-done": does("Ending the talk", "Ended the talk"),
+  "pass-on": does(
+    "Passing a matter to the project’s chat",
+    "Passed a matter to the project’s chat",
+  ),
+  "pass-back": does("Passing an answer back", "Passed an answer back"),
 };
 const OTHER = makes("Taking", "Took", "a step", "steps");
 // A call that was refused: the reply, which a check sends back, or any other.
