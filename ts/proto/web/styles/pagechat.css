@@ -67,6 +67,8 @@
   overflow: hidden;
 }
 .page-chat-strip button,
+.page-strip button,
+.page-chat-central,
 .page-chat-fold {
   display: grid;
   place-items: center;
@@ -78,6 +80,8 @@
   cursor: pointer;
 }
 .page-chat-strip button:hover,
+.page-strip button:hover,
+.page-chat-central:hover,
 .page-chat-fold:hover {
   color: var(--ink);
   background: var(--raised);
@@ -110,8 +114,41 @@
 .page-chat-head a {
   font-size: var(--text-small);
 }
-.page-chat-fold {
+.page-chat-central {
   margin-left: auto;
+}
+/* The chat in the middle, as wide as a chat of its own, with the page folded to a strip. */
+.page-strip {
+  display: none;
+}
+.page-with-chat[data-central] {
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+}
+.page-with-chat[data-central] .page-with-chat-page {
+  display: none;
+}
+.page-with-chat[data-central] .page-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-right: 1px solid var(--line);
+}
+.page-with-chat[data-central] .page-chat {
+  --chat-col: 44rem;
+  border-left: 0;
+}
+.page-with-chat[data-central] .page-chat-head {
+  /* The frame's switch of looks stands at the top right. */
+  padding-right: 3rem;
+}
+.page-with-chat[data-central] .chat-column > :where(.chat-in-box, .turn-pinned, .chat-row),
+.page-with-chat[data-central] .chat-flow > .run-card {
+  width: 100%;
+  max-width: var(--chat-col);
+  margin-inline: auto;
+  border-top: 0;
 }
 .chat-column {
   display: grid;

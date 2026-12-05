@@ -1,4 +1,12 @@
-import { ChevronDown, ChevronUp, PanelRightClose, PanelRightOpen } from "lucide-preact";
+import {
+  ChevronDown,
+  ChevronUp,
+  Maximize2,
+  Minimize2,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+} from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useSearch } from "wouter-preact";
@@ -7,6 +15,8 @@ import { ChatRefsHolder, useChatRefs } from "./chat/chatRefs.tsx";
 
 // Whether the chat column is folded to a strip, on every page that has one.
 const FOLDED = "page-chat/folded";
+// Whether the chat stands in the middle with the page folded to a strip, on a wide screen.
+const CENTRAL = "page-chat/central";
 // The word in a page's address that asks for its chat to be open.
 const CHAT_OPEN = "chat";
 // Below this width the chat is a drawer at the lower edge; `pagechat.css` has the same width.
@@ -35,16 +45,21 @@ interface Props {
   readonly children: ComponentChildren;
 }
 // A page with its chat as a column at the right that folds to a strip; on a narrow screen the
-// chat is a drawer at the lower edge, over the page. Anything on the page can put a reference
+// chat is a drawer at the lower edge, over the page. On a wide screen the chat can take the
+// middle instead, as a column of the width a chat of its own has, with the page folded to a strip. Anything on the page can put a reference
 // into the chat's box, and an address with `?chat` opens the chat.
 export function PageWithChat(props: Props) {
   const narrow = useNarrow();
   const asked = new URLSearchParams(useSearch()).has(CHAT_OPEN);
   const [drawn, setDrawn] = useState(asked);
   const folded = recall(FOLDED, false);
+  const central = !narrow && recall(CENTRAL, false);
   const open = (value: boolean) => {
     if (narrow) setDrawn(value);
-    else remember(FOLDED, !value);
+    else {
+      remember(FOLDED, !value);
+      if (!value) remember(CENTRAL, false);
+    }
   };
   useEffect(() => {
     if (!asked) return;
@@ -58,7 +73,7 @@ export function PageWithChat(props: Props) {
         document.getElementById(entry)?.scrollIntoView({ block: "nearest" }),
       );
   }, [asked]);
-  const shown = narrow ? drawn : !folded;
+  const shown = narrow ? drawn : central || !folded;
   const [seen, setSeen] = useState(props.holds);
   useEffect(() => {
     if (shown) setSeen(props.holds);
@@ -73,7 +88,14 @@ export function PageWithChat(props: Props) {
   }, [narrow, drawn]);
   return (
     <ChatRefsHolder onPut={() => open(true)}>
-      <Layout {...props} shown={shown} onOpen={open} news={!shown && props.holds > seen} />
+      <Layout
+        {...props}
+        shown={shown}
+        onOpen={open}
+        news={!shown && props.holds > seen}
+        central={central}
+        onCentral={(value) => remember(CENTRAL, value)}
+      />
     </ChatRefsHolder>
   );
 }
@@ -83,8 +105,12 @@ interface LayoutProps extends Props {
   readonly onOpen: (open: boolean) => void;
   // Whether the chat got more since it was last in sight.
   readonly news: boolean;
+  // Whether the chat stands in the middle, with the page folded to a strip.
+  readonly central: boolean;
+  readonly onCentral: (central: boolean) => void;
 }
-function Layout({ title, state, chat, children, shown, onOpen, news }: LayoutProps) {
+function Layout(props: LayoutProps) {
+  const { title, state, chat, children, shown, onOpen, news, central, onCentral } = props;
   const held = useChatRefs()?.refs.length ?? 0;
   const lower = title.toLowerCase();
   const mark = news && (
@@ -96,7 +122,23 @@ function Layout({ title, state, chat, children, shown, onOpen, news }: LayoutPro
     />
   );
   return (
-    <div class="page-with-chat" data-shown={shown ? "" : undefined}>
+    <div
+      class="page-with-chat"
+      data-shown={shown ? "" : undefined}
+      data-central={central ? "" : undefined}
+    >
+      {/* The strip of the page shows only while the chat stands in the middle. */}
+      <aside class="page-strip" aria-label="Page, folded">
+        <button
+          type="button"
+          title="Show the page beside the chat"
+          aria-label="Show the page beside the chat"
+          onClick={() => onCentral(false)}
+        >
+          <PanelLeftOpen size={16} aria-hidden="true" />
+        </button>
+        <span class="page-chat-strip-title">Page</span>
+      </aside>
       <div class="page-with-chat-page">{children}</div>
       {/* The strip shows only while the column is folded on a wide screen. */}
       <aside class="page-chat-strip" aria-label={`${title}, folded`}>
@@ -133,6 +175,22 @@ function Layout({ title, state, chat, children, shown, onOpen, news }: LayoutPro
         <header class="page-chat-head">
           <h2>{title}</h2>
           {state}
+          <button
+            type="button"
+            class="page-chat-central when-wide"
+            title={central ? "Show the page beside the chat" : `Put the ${lower} in the middle`}
+            aria-label={
+              central ? "Show the page beside the chat" : `Put the ${lower} in the middle`
+            }
+            aria-pressed={central}
+            onClick={() => onCentral(!central)}
+          >
+            {central ? (
+              <Minimize2 size={16} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={16} aria-hidden="true" />
+            )}
+          </button>
           <button
             type="button"
             class="page-chat-fold"
