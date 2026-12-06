@@ -43,7 +43,11 @@ function chat() {
   const built = (step: string) =>
     add({ tool: "built", step, outcome: "built", text: "Seeds listed.", files: [] });
   const planning = () => planningOf(events);
-  const plan = (of = part) => planOn(planning().plans, of)!;
+  const plan = (of = part) => {
+    const found = planOn(planning().plans, of);
+    if (found === undefined) throw new Error(`no plan on ${of}`);
+    return found;
+  };
   add({ tool: "part", name: "Seed shelf", text: "Keep a list of seeds." }, part);
   add({ tool: "part-plan", part, task: "shelf-task" });
   contract();

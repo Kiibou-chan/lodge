@@ -28,7 +28,7 @@ export function currentStep(planning: Planning, of: string): PlanStep {
   return stepOf(planOn(planning.plans, of));
 }
 const stepOf = (plan: Plan | undefined): PlanStep => {
-  if (!plan || plan.contract.state !== "accepted") return "contract";
+  if (plan?.contract.state !== "accepted") return "contract";
   return plan.state === "planning" || plan.state === "proposed" ? "plan" : "shape";
 };
 

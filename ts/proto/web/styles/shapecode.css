@@ -58,6 +58,16 @@
 .code-key:first-child {
   margin-left: 0;
 }
+.code-pick {
+  width: 3px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  background: color-mix(in srgb, var(--ink-soft) 25%, transparent);
+  border: 0;
+  border-radius: 1px;
+  cursor: pointer;
+}
 .code-key[data-mark="new"],
 .code-name[data-mark^="new"] .code-pick {
   background: var(--tone-confirm);
@@ -135,16 +145,6 @@
 .code-gutter {
   align-self: stretch;
   display: flex;
-}
-.code-pick {
-  width: 3px;
-  min-height: 100%;
-  margin: 0 auto;
-  padding: 0;
-  background: color-mix(in srgb, var(--ink-soft) 25%, transparent);
-  border: 0;
-  border-radius: 1px;
-  cursor: pointer;
 }
 .code-pick:hover,
 .code-pick[aria-pressed="true"] {

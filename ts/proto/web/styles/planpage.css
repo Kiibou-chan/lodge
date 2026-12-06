@@ -94,6 +94,11 @@
 .plan-lines > li[data-source="session"] {
   border-left-color: var(--tone-held);
 }
+.plan-mark {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
 .plan-lines > li > .plan-mark {
   align-self: start;
   padding: 0.1rem 0;
@@ -234,11 +239,6 @@
   border: 1px solid var(--line);
   border-left: 3px solid var(--tone-question);
   border-radius: var(--radius);
-}
-.plan-mark {
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  color: var(--ink-soft);
 }
 .plan-line-body,
 .plan-row,

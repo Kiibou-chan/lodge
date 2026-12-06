@@ -30,6 +30,10 @@
   gap: 0.15rem;
   min-width: 0;
 }
+.stage-card p,
+.tally-card p {
+  margin: 0;
+}
 .plan-banner .plan-wait-text p {
   margin: 0;
 }
@@ -60,10 +64,6 @@
 .tally-card h2 {
   margin: 0;
   font-size: 1.05em;
-}
-.stage-card p,
-.tally-card p {
-  margin: 0;
 }
 .stage-card[data-state="waits"] {
   border-color: var(--accent);

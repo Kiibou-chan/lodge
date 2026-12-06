@@ -44,7 +44,6 @@ export function Refs({ project, text, parts }: Props) {
           piece
         ) : (
           <Link
-            // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one text keep their order
             key={at}
             href={piece.startsWith("k") ? taskPath(project, piece) : recordPath(project, piece)}
             class="record-link"

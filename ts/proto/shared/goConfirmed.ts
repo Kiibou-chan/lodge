@@ -49,7 +49,7 @@ export function sessionGo(
       return event.accept && proposal?.operation === level && proposal.value === of;
     })
     .at(-1);
-  if (!answer || answer.by !== "session") return null;
+  if (answer?.by !== "session") return null;
   const confirmed = standing.some(
     (event) =>
       called(event, "go-confirm") &&

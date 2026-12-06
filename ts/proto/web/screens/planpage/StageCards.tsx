@@ -25,7 +25,6 @@ export function StageCards({ project, of, cards }: Props) {
           {card.marks.length > 0 && (
             <p class="stage-card-marks" role="img" aria-label={card.figure}>
               {card.marks.map((mark, at) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: the marks are positions of steps
                 <span key={at} data-mark={mark} />
               ))}
             </p>

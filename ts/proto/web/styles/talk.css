@@ -188,6 +188,9 @@
 .talk-line > .label {
   margin: 0;
 }
+.talk-group > .label {
+  white-space: nowrap;
+}
 .talk-line[data-what="start"] > .label,
 .talk-line[data-what="done"] > .label {
   display: flex;
@@ -251,6 +254,10 @@
 .talk-line-areas .meta {
   margin-left: 0.4em;
 }
+.talk-check ul {
+  margin: 0;
+  list-style: disc;
+}
 .talk-line details ul {
   display: grid;
   gap: 0.3rem;
@@ -261,10 +268,6 @@
   font-size: var(--text-small);
   color: var(--ink-soft);
   cursor: pointer;
-}
-.talk-check ul {
-  margin: 0;
-  list-style: disc;
 }
 .talk-check li .markdown {
   padding: 0;
@@ -280,9 +283,6 @@
 /* Things a talk settled, set aside, or took back, grouped as the chat groups records. */
 .talk-group {
   grid-template-columns: 6.5rem minmax(0, 1fr);
-}
-.talk-group > .label {
-  white-space: nowrap;
 }
 .talk-thing > summary {
   list-style: none;

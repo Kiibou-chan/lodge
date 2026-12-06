@@ -36,7 +36,7 @@ export function herWords(
       isCall(event, "talk-ask") && event.of === of && event.task === task && event.key === key,
   );
   const entry = own.slice(asked + 1).find((event) => event.id === id);
-  if (!entry || entry.by !== "person") return null;
+  if (entry?.by !== "person") return null;
   if (isCall(entry, "talk-answer"))
     return entry.of === of && entry.task === task && entry.key === key ? entry.text : null;
   const message = entry as Listed & { readonly text?: string };

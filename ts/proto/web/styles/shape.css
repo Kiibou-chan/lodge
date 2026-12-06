@@ -355,6 +355,12 @@ button.map-head:hover {
 .folder-card .map-head {
   overflow: visible;
 }
+.folder-aside {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 0.5rem;
+}
 .map-card[data-open] .folder-aside {
   position: absolute;
   right: 0;
@@ -366,12 +372,6 @@ button.map-head:hover {
 }
 .map-card[data-aside] {
   border-style: dashed;
-}
-.folder-aside {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: 0 0.5rem;
 }
 .folder-name {
   cursor: default;

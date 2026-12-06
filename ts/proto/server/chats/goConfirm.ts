@@ -26,7 +26,7 @@ function confirm(log: ChatLog, body: Readonly<Record<string, unknown>>): object 
   const proposal = log.events.find(
     (event) => event.id === id && event.kind === "call" && event.tool === "propose",
   );
-  if (!proposal || proposal.kind !== "call" || proposal.tool !== "propose")
+  if (proposal?.kind !== "call" || proposal.tool !== "propose")
     throw new Error(
       "This proposal is not in the chat. Reload the page and confirm the current version.",
     );
