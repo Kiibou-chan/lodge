@@ -39,7 +39,7 @@ Plan → plan review (two angles) → one fix round → rechecks until 0 Blockin
 Tasks run in order on one build branch in its own worktree; each task: brief, the build loop, report, ledger line.
 The build loop, per task:
 - A Codex builder works from the brief and stays open for the whole task.
-- A Codex code judge and a Codex documentation judge stay open beside it, with the code and documentation rulebooks in their instructions, and judge each new commit range as it lands.
+- A Codex code judge and a Codex documentation judge stay open beside it, with the rulebooks of `docs/rulebooks/` in their instructions (the code rules with the supplement of the task's language, and the documentation rules), and judge each new commit range as it lands.
 - A commit that only fixes findings names them in a trailer, such as `Fixes: C101-2 D101-1`; the judges only recheck those fixes.
 - When the builder ends its turn, a Codex plan judge reads the whole task against its brief, and a Claude Sonnet review reads it against the code rulebook.
 - Findings reach the builder as they arrive; it answers each once, fixed or stands, in the task's answers file.
