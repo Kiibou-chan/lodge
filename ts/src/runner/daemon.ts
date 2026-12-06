@@ -101,8 +101,15 @@ export function daemon(deps: DaemonDeps): Daemon {
     else if (!sendOn(conn, { type: "started", session, mode: "", cloud: outcome.cloud }))
       log(`cloud session ${session} started, server not told`);
   };
-  const start = async (conn: Connection, message: Start): Promise<void> => {
-    const answer = await launch(deps, sessions, message, () => ready(conn) && !stopping);
+  // An async function keeps its locals while it runs and the runtime may keep its frame after, so
+  // the start frame reaches `launch` through `held`, emptied once launched, and the rest of the
+  // start reads a copy without the token.
+  const start = async (conn: Connection, held: { message: Start | null }): Promise<void> => {
+    const message: Start = { ...(held.message as Start), token: null };
+    const launching = launch(deps, sessions, held.message as Start, () => ready(conn) && !stopping);
+    const answer = await launching.finally(() => {
+      held.message = null;
+    });
     if (answer === null) {
       if (stopping) refuse(conn, message.session, "limit", message);
       else log(`start ${message.session} dropped: the link closed while it was checked`);
@@ -126,8 +133,10 @@ export function daemon(deps: DaemonDeps): Daemon {
     }
     junk.good();
     pending++;
+    // The chain keeps this callback after it ran, so it reaches the start frame through `held`.
+    const held: { message: Start | null } = { message };
     starts = starts
-      .then(() => start(conn, message))
+      .then(() => start(conn, held))
       .catch((error: unknown) => log(`start failed: ${errorName(error)}`))
       .finally(() => {
         pending--;

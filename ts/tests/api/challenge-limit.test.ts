@@ -14,7 +14,8 @@ test("1001 sign-in options retain exactly the newest 1000 challenges", async () 
   } finally {
     await w.database.close();
   }
-});
+  // 1001 sign-in options and 1001 sign-ins take about 6 seconds, past the default of 5.
+}, 30000);
 
 test("retained sign-in challenge still expires", async () => {
   const w = await ceremony();
