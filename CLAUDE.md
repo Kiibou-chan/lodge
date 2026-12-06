@@ -36,11 +36,20 @@ In `core` and `app`, take the time and randomness through the ports; never read 
 ## Build process (adapted from an existing project)
 
 Plan → plan review (two angles) → one fix round → rechecks until 0 Blocking, 0 Important → preflight scan in the ledger (each task's Produces against the next tasks' Consumes) → build.
-Agents in `.claude/agents/`: `builder` (Sonnet, one task from its brief), `reviewer` (Sonnet, first reviews), `rechecker` (fix diffs), `integrator` (merges, rulings), `planner` (plans, fix rounds).
-Tasks run in order on one build branch in its own worktree; each task: brief, build, report, review (correctness, then practice, then design), fix round if needed, ledger line.
-Minors are parked in the ledger and taken by the next round touching those files.
-Final whole-branch review, fix wave, recheck.
-Models: task subagents run Sonnet or cheaper, reviews and the final review too; no Opus, no Fable (author, 2026-11-14), except that the final check may run on Opus.
+Tasks run in order on one build branch in its own worktree; each task: brief, the build loop, report, ledger line.
+The build loop, per task:
+- A Codex builder works from the brief and stays open for the whole task.
+- A Codex code judge and a Codex documentation judge stay open beside it, with the code and documentation rulebooks in their instructions, and judge each new commit range as it lands.
+- A commit that only fixes findings names them in a trailer, such as `Fixes: C101-2 D101-1`; the judges only recheck those fixes.
+- When the builder ends its turn, a Codex plan judge reads the whole task against its brief, and a Claude Sonnet review reads it against the code rulebook.
+- Findings reach the builder as they arrive; it answers each once, fixed or stands, in the task's answers file.
+- Then answer rounds: one if any finding is open, a second only if an Important one still is; an Important finding still open after the second round goes to the author or the build session, with its handle and cost.
+
+One runner for the loop is `build-loop/build_loop.py` in the author's devflow repository; any runner that keeps these rules will do.
+Minors left open are parked in the ledger and taken by the next round touching those files.
+Final whole-branch review (`reviewer`), fix wave through the loop, recheck (`rechecker`).
+Agents in `.claude/agents/`: `reviewer` (Sonnet, plan reviews and the final review), `rechecker` (fix diffs), `integrator` (merges, rulings), `planner` (plans, fix rounds), `builder` (Sonnet, a task outside the loop).
+Models: the Codex builder and judges at medium effort; Claude subagents run Sonnet or cheaper; no Opus, no Fable (author, 2026-11-14), except that the final check may run on Opus.
 Every Agent dispatch passes `model`: `reviewer`'s own definition says Opus.
 Escalate, never self-raise: fix round 3, or two rechecks finding new kinds of problems, → ask the author or the build session, with findings, handle, and cost.
 A finding that conflicts with the plan is recorded with `lodge add` (scope `process`, `work_item` the plan), with a handle per argument and the cost if wrong in its reasoning.
