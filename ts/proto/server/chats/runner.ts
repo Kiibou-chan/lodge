@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isBuildThread } from "../../shared/building.ts";
+import type { PlanStep } from "../../shared/planSteps.ts";
 import type { Ran } from "../../shared/sessions.ts";
 import { talkRules } from "../talk/rules.ts";
 import { readStream, type Said, STREAM_ARGUMENTS } from "./stream.ts";
@@ -81,13 +82,18 @@ export interface Turn {
 export async function runTurn(
   project: string,
   input: readonly ChatEvent[],
-  from: { readonly conversation: string; readonly rules?: string } | null,
+  from: {
+    readonly conversation: string;
+    readonly rules?: string;
+    readonly step?: PlanStep;
+  } | null,
   {
     more,
     files,
     list,
     note = "",
     thread = null,
+    step,
     ran = { model: CHAT_MODEL, effort: null },
   }: {
     readonly ran?: Ran;
@@ -98,13 +104,16 @@ export async function runTurn(
     // The plan whose own chat the turn is in: its session reads the planning instructions as
     // well, has the planning tools, and does not read the project's chat.
     readonly thread?: string | null;
+    // The step of the plan the turn is in: it continues the conversation of the turn before only
+    // where that ran in the same step.
+    readonly step?: PlanStep | undefined;
   },
   heard: (said: Said) => void = () => undefined,
 ): Promise<Turn> {
   const conversation = crypto.randomUUID();
   const text = (await instructionsFor(thread)) + more;
   const rules = Bun.hash(text).toString(36);
-  const resumed = from !== null && from.rules === rules;
+  const resumed = from !== null && from.rules === rules && from.step === step;
   const anew =
     from === null || resumed
       ? ""

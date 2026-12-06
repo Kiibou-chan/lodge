@@ -1,5 +1,6 @@
 // The call in which a plan's session says what it read to work the plan out.
-import { planningOf } from "../../shared/plans.ts";
+import { planFindings } from "../../shared/planCheck.ts";
+import { planningOf, plansOf } from "../../shared/plans.ts";
 import type { ChatLog } from "./log.ts";
 import { planOf } from "./planning.ts";
 
@@ -37,4 +38,16 @@ export function planReadCall(log: ChatLog, body: Body): unknown {
     files: textsIn(body, "files"),
   });
   return { id: made.id };
+}
+
+// What `plan-shape` gives: each file of the plan's current shape with its things, and the
+// findings of the plan check for the plan, the same the page shows. Answers undefined for any
+// other tool.
+export function planShapeCall(log: ChatLog, body: Body): unknown {
+  if (body["tool"] !== "plan-shape") return undefined;
+  const plan = planOf(log, body["of"]);
+  return {
+    files: plan.shape.files,
+    findings: planFindings(plan, plansOf(log.events)),
+  };
 }

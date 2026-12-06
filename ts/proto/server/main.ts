@@ -120,7 +120,7 @@ const chats = chatDesk(
     ...(live
       ? {
           seat: seatClaude(),
-          runTurn: (project, input, from, heard, note, thread) => {
+          runTurn: (project, input, from, heard, note, thread, step) => {
             const files = folders.has(project);
             // The list of what is still to ask is the project chat's.
             const list = thread === null && options.on("askList");
@@ -144,7 +144,7 @@ const chats = chatDesk(
                 project,
                 input,
                 from,
-                { more, files, list, note: told, thread, ran },
+                { more, files, list, note: told, thread, step, ran },
                 counted,
               ),
             );

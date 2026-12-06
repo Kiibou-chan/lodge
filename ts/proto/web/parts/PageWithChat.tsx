@@ -1,7 +1,9 @@
 import {
   ChevronDown,
   ChevronUp,
+  Maximize,
   Maximize2,
+  Minimize,
   Minimize2,
   PanelLeftOpen,
   PanelRightClose,
@@ -12,6 +14,7 @@ import { useEffect, useState } from "preact/hooks";
 import { useSearch } from "wouter-preact";
 import { recall, remember } from "../state/remembered.ts";
 import { ChatRefsHolder, useChatRefs } from "./chat/chatRefs.tsx";
+import { type Drawer, type DrawerEvent, drawerAfter } from "./chatDrawer.ts";
 
 // Whether the chat column is folded to a strip, on every page that has one.
 const FOLDED = "page-chat/folded";
@@ -39,6 +42,8 @@ interface Props {
   readonly state: ComponentChildren;
   // How much the chat holds; more of it while the chat is out of sight marks the chat as new.
   readonly holds: number;
+  // Links in the column's head, to the other chats of the same plan.
+  readonly links?: ComponentChildren;
   // The chat itself: its entries and its box.
   readonly chat: ComponentChildren;
   // What stands at the left and at the right of the chat while it is in the middle.
@@ -53,11 +58,13 @@ interface Props {
 export function PageWithChat(props: Props) {
   const narrow = useNarrow();
   const asked = new URLSearchParams(useSearch()).has(CHAT_OPEN);
-  const [drawn, setDrawn] = useState(asked);
+  const [drawer, setDrawer] = useState<Drawer>(asked ? "drawer" : "closed");
+  const drawn = drawer !== "closed";
+  const move = (event: DrawerEvent) => setDrawer((now) => drawerAfter(now, event));
   const folded = recall(FOLDED, false);
   const central = !narrow && recall(CENTRAL, false);
   const open = (value: boolean) => {
-    if (narrow) setDrawn(value);
+    if (narrow) move(value ? "open" : "close");
     else {
       remember(FOLDED, !value);
       if (!value) remember(CENTRAL, false);
@@ -65,7 +72,7 @@ export function PageWithChat(props: Props) {
   };
   useEffect(() => {
     if (!asked) return;
-    setDrawn(true);
+    move("open");
     remember(FOLDED, false);
     // The word leaves the address, so that the same link opens a closed chat again.
     history.replaceState(history.state, "", location.pathname + location.hash);
@@ -83,7 +90,7 @@ export function PageWithChat(props: Props) {
   useEffect(() => {
     if (!narrow || !drawn) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawn(false);
+      if (event.key === "Escape") move("escape");
     };
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
@@ -97,6 +104,8 @@ export function PageWithChat(props: Props) {
         news={!shown && props.holds > seen}
         central={central}
         onCentral={(value) => remember(CENTRAL, value)}
+        maximised={narrow && drawer === "maximised"}
+        onMove={move}
       />
     </ChatRefsHolder>
   );
@@ -110,9 +119,26 @@ interface LayoutProps extends Props {
   // Whether the chat stands in the middle, with the page folded to a strip.
   readonly central: boolean;
   readonly onCentral: (central: boolean) => void;
+  // Whether the drawer fills the screen above the rail, on a narrow screen.
+  readonly maximised: boolean;
+  readonly onMove: (event: DrawerEvent) => void;
 }
 function Layout(props: LayoutProps) {
-  const { title, state, chat, sides, children, shown, onOpen, news, central, onCentral } = props;
+  const {
+    title,
+    state,
+    links,
+    chat,
+    sides,
+    children,
+    shown,
+    onOpen,
+    news,
+    central,
+    onCentral,
+    maximised,
+    onMove,
+  } = props;
   const held = useChatRefs()?.refs.length ?? 0;
   const lower = title.toLowerCase();
   const mark = news && (
@@ -128,6 +154,7 @@ function Layout(props: LayoutProps) {
       class="page-with-chat"
       data-shown={shown ? "" : undefined}
       data-central={central ? "" : undefined}
+      data-maximised={maximised ? "" : undefined}
       data-sides={central && sides ? "" : undefined}
     >
       {/* The strip of the page shows only while the chat stands in the middle. */}
@@ -178,6 +205,7 @@ function Layout(props: LayoutProps) {
         <header class="page-chat-head">
           <h2>{title}</h2>
           {state}
+          {links}
           <button
             type="button"
             class="page-chat-central when-wide"
@@ -193,6 +221,19 @@ function Layout(props: LayoutProps) {
             ) : (
               <Maximize2 size={16} aria-hidden="true" />
             )}
+          </button>
+          <button
+            type="button"
+            class="page-chat-maximise when-narrow"
+            title={maximised ? `Restore the ${lower}` : `Maximise the ${lower}`}
+            onClick={() => onMove(maximised ? "restore" : "maximise")}
+          >
+            {maximised ? (
+              <Minimize size={16} aria-hidden="true" />
+            ) : (
+              <Maximize size={16} aria-hidden="true" />
+            )}
+            {maximised ? "Restore" : "Maximise"}
           </button>
           <button
             type="button"

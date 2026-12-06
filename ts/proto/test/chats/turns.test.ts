@@ -44,6 +44,94 @@ describe("real chat turns", () => {
     expect(bed.turns.at(-1)?.upTo).toBe(bed.events.indexOf(latest) + 1);
   });
 
+  test("a turn is started in the step the plan is in and keeps it in its mark", async () => {
+    const { bed } = garden();
+    const steps: (string | undefined)[] = [];
+    const run = async () => {
+      const over = Promise.withResolvers<void>();
+      const turns = chatTurns({
+        seeders: new Map([[bed.project, seeder()]]),
+        runTurn: async (_project, _input, _from, _heard, _note, _thread, step) => {
+          steps.push(step);
+          return turn(Promise.resolve(null));
+        },
+        over: () => over.resolve(),
+      });
+      turns.start(bed, "");
+      await over.promise;
+    };
+    bed.put({ kind: "message", by: "person", text: "Begin" });
+    await run();
+    const proposal = bed.put({
+      kind: "call",
+      by: "session",
+      tool: "propose",
+      operation: "contract",
+      value: bed.thread,
+      title: "Contract",
+      text: "",
+    });
+    bed.put({
+      kind: "call",
+      by: "person",
+      tool: "answer",
+      proposal: proposal.id,
+      accept: true,
+      made: null,
+    });
+    bed.put({ kind: "message", by: "person", text: "Go on" });
+    await run();
+    bed.put({ kind: "message", by: "person", step: "contract", text: "One more thing" });
+    await run();
+    expect(steps).toEqual(["contract", "plan", "contract"]);
+    expect(bed.turns.map((mark) => mark.step)).toEqual(["contract", "plan", "contract"]);
+  });
+
+  test("a turn continues the last turn of its own step, not the last turn of another", async () => {
+    const { bed } = garden();
+    const froms: (string | null)[] = [];
+    let count = 0;
+    const run = async () => {
+      const over = Promise.withResolvers<void>();
+      const turns = chatTurns({
+        seeders: new Map([[bed.project, seeder()]]),
+        runTurn: async (_project, _input, from) => {
+          froms.push(from?.conversation ?? null);
+          return { ...turn(Promise.resolve(null)), conversation: `turn-${++count}` };
+        },
+        over: () => over.resolve(),
+      });
+      turns.start(bed, "");
+      await over.promise;
+    };
+    bed.put({ kind: "message", by: "person", text: "Begin" });
+    await run();
+    const proposal = bed.put({
+      kind: "call",
+      by: "session",
+      tool: "propose",
+      operation: "contract",
+      value: bed.thread,
+      title: "Contract",
+      text: "",
+    });
+    bed.put({
+      kind: "call",
+      by: "person",
+      tool: "answer",
+      proposal: proposal.id,
+      accept: true,
+      made: null,
+    });
+    bed.put({ kind: "message", by: "person", text: "Go on" });
+    await run();
+    bed.put({ kind: "message", by: "person", step: "contract", text: "One more thing" });
+    await run();
+    bed.put({ kind: "message", by: "person", text: "Back to the steps" });
+    await run();
+    expect(froms).toEqual([null, "turn-1", "turn-1", "turn-2"]);
+  });
+
   test("a spawn rejection clears Working, reports the failure, and finishes the turn", async () => {
     const { bed } = garden();
     let finished = false;

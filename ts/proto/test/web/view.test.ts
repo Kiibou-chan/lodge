@@ -144,4 +144,35 @@ describe("viewOf", () => {
       "You approved a term's meaning.",
     ]);
   });
+
+  test("a proposal that a later one of the same operation and value replaced reads as withdrawn", () => {
+    const propose = (id: string, operation: string, value: string, thread = "shelf") =>
+      ({
+        kind: "call",
+        by: "session",
+        tool: "propose",
+        at,
+        id,
+        thread,
+        operation,
+        value,
+        title: "Shape",
+        text: "",
+      }) as unknown as ChatEvent;
+    const view = viewOf(
+      chat([
+        propose("old", "shape", "shelf"),
+        propose("other-value", "shape", "bed"),
+        propose("contract", "contract", "shelf"),
+        propose("new", "shape", "shelf"),
+      ]),
+      "shelf",
+    );
+    const state = (id: string) =>
+      (view.items.find((item) => item.id === id) as { state?: string } | undefined)?.state;
+    expect(state("old")).toBe("withdrawn");
+    expect(state("new")).toBe("asks");
+    expect(state("other-value")).toBe("asks");
+    expect(state("contract")).toBe("asks");
+  });
 });

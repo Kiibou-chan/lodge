@@ -17,12 +17,18 @@ interface Props {
   readonly held: boolean;
   // The plan's chat, where she can talk about it.
   readonly chatHref: string;
+  // Where the banner shows it: the proposal's one line, and the page of its stage.
+  readonly banner?: {
+    readonly text: string;
+    readonly openHref: string;
+    readonly openWords: string;
+  };
   readonly onChanged: () => void;
 }
 // The head of the box at the top of a plan's page where a proposal waits: what waits, her go and,
 // where the proposal's card offers one, the decline, or why she cannot answer yet. It stays in
 // view while the page scrolls, so that the answer is at hand while she reads the proposal.
-export function WaitGo({ project, proposal, level, held, chatHref, onChanged }: Props) {
+export function WaitGo({ project, proposal, level, held, chatHref, banner, onChanged }: Props) {
   const action = useAction("Your answer was not saved");
   const answer = (yes: boolean) =>
     action.run(async () => {
@@ -37,7 +43,10 @@ export function WaitGo({ project, proposal, level, held, chatHref, onChanged }: 
       : null;
   return (
     <div class="plan-wait plan-wait-head" id={WAIT_HEAD} data-tone="question">
-      <h2 class="plan-wait-title">{waitHeading(level)}</h2>
+      <div class="plan-wait-text">
+        <h2 class="plan-wait-title">{waitHeading(level)}</h2>
+        {banner && <p>{banner.text}</p>}
+      </div>
       <span class="button-row">
         {blocked === null && (
           <Button variant="primary" disabled={action.pending} onClick={() => void answer(true)}>
@@ -48,6 +57,11 @@ export function WaitGo({ project, proposal, level, held, chatHref, onChanged }: 
           <Button disabled={action.pending} onClick={() => void answer(false)}>
             {decline}
           </Button>
+        )}
+        {banner && (
+          <Link class="btn btn-plain" href={banner.openHref}>
+            {banner.openWords}
+          </Link>
         )}
         <Link class="btn btn-plain" href={`${chatHref}#${proposal.id}`}>
           Talk about it in the chat

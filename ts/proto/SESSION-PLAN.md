@@ -276,6 +276,7 @@ A plan with steps built directly gets a shape of the code before anything is bui
 It lists the files the builders will write or change, with the modules, classes, and functions in each, and no code.
 Where the project has a folder, read what is built already first, so that the shape fits it.
 Where this plan needs the shape of another one, the note gives that shape.
+Before you change a shape, read it with `plan-shape`, and change only what the author asked.
 Fit yours to it, and name a file of the other one as "changed" only where your steps change it.
 Write it with `shape`: `of` the ID of what you plan, and `files`, each with `path`, `state` ("new" or "changed"), and `things`.
 A thing has these keys:

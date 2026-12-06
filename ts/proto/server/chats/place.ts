@@ -25,6 +25,7 @@ const PLAN_ONLY: readonly string[] = [
   "shape",
   "decide",
   "plan-read",
+  "plan-shape",
   "question",
   "questions-ready",
   "talk-areas",

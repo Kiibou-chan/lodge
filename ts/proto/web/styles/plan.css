@@ -201,10 +201,6 @@ a.step-name:hover {
 .gate-line .action-text {
   gap: 0.4rem;
 }
-.gate-in-box {
-  justify-self: start;
-  font-size: var(--text-small);
-}
 .gate-must {
   color: var(--tone-question);
 }

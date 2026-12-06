@@ -338,6 +338,8 @@ export function lines(events: readonly ChatEvent[]) {
         return { action: "confirm", verb: "Accepted the step", about: step(call.step) };
       case "confirm":
         return { action: "confirm", verb: "Confirmed", about: record(call.record) };
+      case "go-confirm":
+        return { action: "confirm", verb: "Confirmed the session's go" };
       case "ask":
         return { action: "thread", verb: "Opened a thread on", about: record(call.ref) };
       case "reply":

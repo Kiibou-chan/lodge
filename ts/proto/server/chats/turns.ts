@@ -1,4 +1,6 @@
-import { takenBackIn } from "../../shared/takeback.ts";
+import { isBuildThread } from "../../shared/building.ts";
+import { type PlanStep, stepsOfEvents } from "../../shared/planSteps.ts";
+import { takenBackIn, visible } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Seeder } from "../seed/agent.ts";
 import { wakesTurn } from "./buildNotes.ts";
@@ -36,6 +38,8 @@ export type RunTurn = (
   note: string,
   // The plan whose own chat the turn is in; null in the project's chat.
   thread: string | null,
+  // The step of the plan the turn is in; undefined in the project's chat and in a build's.
+  step: PlanStep | undefined,
 ) => Promise<Turn>;
 interface Deps {
   readonly seeders: ReadonlyMap<string, Seeder>;
@@ -105,7 +109,16 @@ export function chatTurns(deps: Deps) {
     const credential = turnCredential(log.project, log.thread);
     authorised.set(log.key, credential);
     const current = () => authorised.get(log.key) === credential;
-    const from = log.turns.at(-1) ?? null;
+    const step =
+      log.thread === null || isBuildThread(log.thread)
+        ? undefined
+        : stepsOfEvents(visible(log.events), log.thread).turn;
+    // The conversation to continue is the last turn of the same step; where there is none, the
+    // last turn, which the runner does not continue, and whose cursor says what the new one reads.
+    const from =
+      log.turns.findLast((mark) => step !== undefined && mark.step === step) ??
+      log.turns.at(-1) ??
+      null;
     const visibleSince = (index: number) => {
       const { hidden } = takenBackIn(log.events);
       return log.events.slice(index).filter((event) => !hidden.has(event.id));
@@ -138,6 +151,7 @@ export function chatTurns(deps: Deps) {
             ? waitingNote(log.events) + waitingPartsNote(log.events) + roadmapsNote(log)
             : threadNote(log, log.thread),
           log.thread,
+          step,
         ),
       );
       if (!current()) {
@@ -146,7 +160,12 @@ export function chatTurns(deps: Deps) {
       }
       const { instructions, prompt, resumed, rules } = turn;
       deps.traced?.(log.project, { kind: "turn", prompt, rules, resumed, instructions });
-      log.turns.push({ upTo, conversation: turn.conversation, rules });
+      log.turns.push({
+        upTo,
+        conversation: turn.conversation,
+        rules,
+        ...(step === undefined ? {} : { step }),
+      });
       real.set(log.key, turn);
       failed = await turn.ended;
       if (!current()) return;

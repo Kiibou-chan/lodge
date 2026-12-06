@@ -1,10 +1,12 @@
 import type { ComponentChildren } from "preact";
+import { Link } from "wouter-preact";
 import type { Plan } from "../../../shared/plans.ts";
 import { stopTurn } from "../../api/chat.ts";
 import { Button } from "../../parts/Button.tsx";
 import { Working } from "../../parts/chat/Entry.tsx";
 import { count } from "../../parts/count.ts";
 import { Failure } from "../../parts/Failure.tsx";
+import { stepPagePath } from "../../parts/taskPaths.ts";
 import { useAction } from "../../parts/useAction.ts";
 import { useNow } from "../../parts/useNow.ts";
 import { PointsForm } from "../chat/PointsForm.tsx";
@@ -66,7 +68,7 @@ export function WaitBox({ chat, plan, onChanged, detail = null }: Props) {
       {yours.length > 0 && (
         <p class="plan-wait-item">
           {count(yours.length, "step")} {yours.length === 1 ? "waits" : "wait"} for your look or
-          answer. <a href="#plan-rows">Show the steps</a>
+          answer. <Link href={stepPagePath(project, plan.of, "plan")}>Show the steps</Link>
         </p>
       )}
     </div>

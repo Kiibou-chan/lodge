@@ -6,6 +6,7 @@ import type {
   Need,
   ShapeNote,
 } from "../../shared/planCalls.ts";
+import type { PlanStep } from "../../shared/planSteps.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import type { TermCall } from "../../shared/terms.ts";
 import type { Followed } from "../preferences/types.ts";
@@ -258,13 +259,20 @@ type Call =
   | { readonly tool: "rename"; readonly name: string; readonly before: string }
   // What was done to a record of this chat or in a thread on one, beside the chat.
   | { readonly tool: "confirm"; readonly record: string }
+  // The person confirms the go the session gave a stage of a plan, named by its proposal.
+  | { readonly tool: "go-confirm"; readonly proposal: string }
   | { readonly tool: "ask"; readonly ref: string; readonly thread: string; readonly text: string }
   | { readonly tool: "reply"; readonly ref: string; readonly thread: string; readonly text: string }
   | { readonly tool: "close"; readonly ref: string; readonly thread: string };
 
 export type ChatEvent = Placed &
   (
-    | ({ readonly kind: "message"; readonly text: string } & Following)
+    | ({
+        readonly kind: "message";
+        readonly text: string;
+        // The step of the plan whose chat the person wrote it in, where that is a step's own.
+        readonly step?: PlanStep;
+      } & Following)
     | ({ readonly kind: "call" } & Call)
   );
 // An event before the log gives it an ID and a time.

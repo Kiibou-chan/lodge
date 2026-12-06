@@ -288,8 +288,24 @@ function stateOf(step: KeptStep, held: () => boolean, looks: boolean): StepState
   }
 }
 
+// A fold of a chat's list into its planning, one event at a time: `add` takes the next event of
+// the list, `plans` gives the plans as they stand then, and `planning` everything the list says
+// about planning then. `events` is the list that roadmaps and questions are read from.
+export interface PlanningFold {
+  readonly add: (event: Listed) => void;
+  readonly plans: () => Plan[];
+  readonly planning: () => Planning;
+}
+
 // Everything the chat's list says about planning: plans, decisions, and what the author chose.
 export function planningOf(events: readonly Listed[]): Planning {
+  const fold = planningFold(events);
+  for (const event of visible(events)) fold.add(event);
+  return fold.planning();
+}
+
+// The fold behind `planningOf`, for a reader that needs the plans after each event.
+export function planningFold(events: readonly Listed[]): PlanningFold {
   const parts = new Map<string, { name: string; text: string; needs: readonly Need[] }>();
   const roots = new Map<string, string>();
   const steps = new Map<string, KeptStep>();
@@ -393,7 +409,7 @@ export function planningOf(events: readonly Listed[]): Planning {
     if (!keep) change(id, (each) => ({ ...each, approvedContract: null, by: null }));
     if (step.sub) for (const inner of under(id)) reopen(inner.id, at, keep);
   };
-  for (const event of visible(events)) {
+  const add = (event: Listed) => {
     const { id, at } = event;
     if (isCall(event, "part"))
       parts.set(id, { name: event.name, text: event.text, needs: event.needs ?? [] });
@@ -479,7 +495,7 @@ export function planningOf(events: readonly Listed[]): Planning {
       touches.set(id, event.touches);
     } else if (isCall(event, "overturn")) {
       const decision = decided.get(event.decision);
-      if (!decision || decision.overturned) continue;
+      if (!decision || decision.overturned) return;
       decided.set(decision.id, { ...decision, overturned: true });
       hers.add(`${decision.level}:${decision.of}`);
       const rows = touches.get(decision.id) ?? under(decision.of).map((step) => step.id);
@@ -521,8 +537,8 @@ export function planningOf(events: readonly Listed[]): Planning {
     else if (isCall(event, "run-resume")) paused.delete(event.part);
     else if (isCall(event, "propose")) {
       if (event.operation === "roadmap") roadmaps.add(id);
-      if (!GATED.includes(event.operation)) continue;
-      if (event.operation !== "contract" && !contractApproved(event.value)) continue;
+      if (!GATED.includes(event.operation)) return;
+      if (event.operation !== "contract" && !contractApproved(event.value)) return;
       for (const [earlier, asked] of open)
         if (asked.of === event.value && asked.operation === event.operation) open.delete(earlier);
       open.set(id, {
@@ -547,10 +563,10 @@ export function planningOf(events: readonly Listed[]): Planning {
       if (roadmaps.delete(event.proposal) && event.accept)
         for (const part of parts.keys()) based(part, "roadmap");
       const asked = open.get(event.proposal);
-      if (!asked) continue;
+      if (!asked) return;
       const current = currentProposal(event.proposal);
       open.delete(event.proposal);
-      if (!event.accept || !current) continue;
+      if (!event.accept || !current) return;
       const mine = event.by === "person";
       if (mine) hers.delete(`${asked.operation}:${asked.of}`);
       if (asked.operation === "contract") {
@@ -597,7 +613,7 @@ export function planningOf(events: readonly Listed[]): Planning {
         by: event.by,
         ...(event.why ? { why: event.why } : {}),
       });
-  }
+  };
 
   const waits = (part: string) => waiting.get(part) ?? waiting.get("") ?? DEFAULT_WAITS;
   const waitingFor = (operation: string, of: string) =>
@@ -780,42 +796,53 @@ export function planningOf(events: readonly Listed[]): Planning {
         .flatMap((step) => planFor(step.id, part, of, depth + 1)),
     ];
   };
-  const plans = [...roots.keys()].flatMap((part) => planFor(part, part, null, 0));
-  const partOf = (of: string) => steps.get(of)?.part ?? of;
-  const maps = roadmapsOf(events);
-  const done = (part: string) => planOn(plans, part)?.state === "built";
-  const holding = reworkGoing(maps, done);
+  const plansNow = (): Plan[] => {
+    states.clear();
+    return [...roots.keys()].flatMap((part) => planFor(part, part, null, 0));
+  };
+  const planning = (): Planning => {
+    const plans = plansNow();
+    const partOf = (of: string) => steps.get(of)?.part ?? of;
+    const maps = roadmapsOf(events);
+    const done = (part: string) => planOn(plans, part)?.state === "built";
+    const holding = reworkGoing(maps, done);
+    return {
+      plans,
+      decisions: [...decided.values()].map((decision) => ({
+        ...decision,
+        part: partOf(decision.of),
+        depends: (
+          touches.get(decision.id) ??
+          under(decision.of)
+            .filter((step) => decision.level !== "shape" || !step.sub)
+            .map((step) => step.id)
+        ).filter((row) => steps.has(row)),
+      })),
+      waits,
+      paused,
+      names: new Map([
+        ...[...parts].map(([id, part]) => [id, part.name] as const),
+        ...[...steps].map(([id, step]) => [id, step.name] as const),
+      ]),
+      needs: needsOf,
+      proposalRevision: revisionOf,
+      currentProposal,
+      completionRows: (of) => currentRows(of).map((row) => row.id),
+      holds: holdsOf,
+      contracts: new Map(
+        [...new Set([...parts.keys(), ...contracts.keys()])].map((of) => [of, contract(of)]),
+      ),
+      questions: (of, owner) => questionsOf(events, of, owner),
+      roadmaps: maps,
+      holding,
+      heldBy: (part) => (maps.of(part) === FEATURES ? holding : null),
+      roadmapState: (roadmap) => roadmapState(maps, done, roadmap),
+    };
+  };
   return {
-    plans,
-    decisions: [...decided.values()].map((decision) => ({
-      ...decision,
-      part: partOf(decision.of),
-      depends: (
-        touches.get(decision.id) ??
-        under(decision.of)
-          .filter((step) => decision.level !== "shape" || !step.sub)
-          .map((step) => step.id)
-      ).filter((row) => steps.has(row)),
-    })),
-    waits,
-    paused,
-    names: new Map([
-      ...[...parts].map(([id, part]) => [id, part.name] as const),
-      ...[...steps].map(([id, step]) => [id, step.name] as const),
-    ]),
-    needs: needsOf,
-    proposalRevision: revisionOf,
-    currentProposal,
-    completionRows: (of) => currentRows(of).map((row) => row.id),
-    holds: holdsOf,
-    contracts: new Map(
-      [...new Set([...parts.keys(), ...contracts.keys()])].map((of) => [of, contract(of)]),
-    ),
-    questions: (of, owner) => questionsOf(events, of, owner),
-    roadmaps: maps,
-    holding,
-    heldBy: (part) => (maps.of(part) === FEATURES ? holding : null),
-    roadmapState: (roadmap) => roadmapState(maps, done, roadmap),
+    add,
+    plans: plansNow,
+    planning,
   };
 }
 

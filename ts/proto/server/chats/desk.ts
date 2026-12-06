@@ -2,8 +2,10 @@
 // made up unless a real one is started; what its calls write and what its proposals make are
 // real records and tasks.
 
+import { isPlanStep } from "../../shared/planSteps.ts";
 import { planningOf } from "../../shared/plans.ts";
 import { runOf } from "../../shared/run.ts";
+import { supersededProposals } from "../../shared/superseded.ts";
 import { visible } from "../../shared/takeback.ts";
 import type { Noted } from "../debug/types.ts";
 import type { Followed } from "../preferences/types.ts";
@@ -21,6 +23,7 @@ import { sessionCalls } from "./calls.ts";
 import type { Checkers } from "./checkers.ts";
 import { turnChecks } from "./checks.ts";
 import { calls, slug, today, unanswered } from "./deskParts.ts";
+import { goConfirmAct } from "./goConfirm.ts";
 import { notYet } from "./guard.ts";
 import { waitingRecords } from "./held.ts";
 import { waitingParts } from "./heldParts.ts";
@@ -368,6 +371,8 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
   ) => {
     const proposal = unanswered(log).find((each) => each.id === id);
     if (!proposal) return {};
+    if (supersededProposals(log.events).has(id))
+      throw new Error("A newer proposal replaced this one. Answer the newer proposal.");
     if (accept) checkRevision(log, proposal);
     if (proposal.operation === "plan") {
       const other = calls(log, "propose").some(
@@ -548,7 +553,12 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
       case "chat-say":
         return hears(
           at,
-          { kind: "message", by: "person", text: body["text"] as string },
+          {
+            kind: "message",
+            by: "person",
+            text: body["text"] as string,
+            ...(isPlanStep(body["step"]) && at.thread !== null ? { step: body["step"] } : {}),
+          },
           body["text"] as string,
         );
       case "chat-respond":
@@ -675,6 +685,7 @@ export function chatDesk(deps: Deps, initial: readonly ChatLog[]) {
           needKindAct(at, operation, body) ??
           offerAct(log, operation, body, deps.preferences?.add) ??
           termAct(log, operation, body) ??
+          goConfirmAct(log, operation, body) ??
           roadmapAct(log, deps.seeders.get(log.project), operation, body)
         );
     }

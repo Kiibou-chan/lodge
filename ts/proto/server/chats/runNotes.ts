@@ -2,8 +2,11 @@
 // after each contract, plan, or shape of the code it proposes.
 import { isBuildThread } from "../../shared/building.ts";
 import type { Level, Need } from "../../shared/planCalls.ts";
-import { type Hold, type Planning, planningOf, planOn } from "../../shared/plans.ts";
+import { planFindings } from "../../shared/planCheck.ts";
+import { stepsOfEvents } from "../../shared/planSteps.ts";
+import { type Hold, type Plan, type Planning, planningOf, planOn } from "../../shared/plans.ts";
 import { type RunTask, runOf } from "../../shared/run.ts";
+import { visible } from "../../shared/takeback.ts";
 import { talkOf } from "../../shared/talk.ts";
 import { questionsNext } from "../questions/notes.ts";
 import { taskInTalk } from "../talk/current.ts";
@@ -155,6 +158,20 @@ function needWords(planning: Planning, { on, of }: Need): readonly string[] {
   ];
 }
 
+// On the shape step, where a shape exists: how big it is, how many findings the plan check has,
+// and the tool that reads both.
+function shapeStands(log: ChatLog, plan: Plan, plans: readonly Plan[]): string[] {
+  if (plan.shape.files.length === 0) return [];
+  if (stepsOfEvents(visible(log.events), plan.of).turn !== "shape") return [];
+  const names = plan.shape.files.reduce((sum, file) => sum + file.things.length, 0);
+  const found = planFindings(plan, plans).length;
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return [
+    `Its shape of the code has ${count(plan.shape.files.length, "file", "files")} and ${count(names, "name", "names")}.`,
+    `The plan check has ${count(found, "finding", "findings")} on it. Read the shape and the findings with plan-shape before you change it.`,
+  ];
+}
+
 // What a turn in a plan's own chat is told at its start: what the plan is of, how its tasks
 // stand, what it may build, and what it needs of others with their contracts and shapes.
 export function threadNote(log: ChatLog, of: string): string {
@@ -190,6 +207,7 @@ export function threadNote(log: ChatLog, of: string): string {
     plan.steps.length > 0
       ? `Its steps: ${plan.steps.map((step) => `${step.id} “${step.name}” (${step.sub ? "subpart, " : ""}${step.state})`).join(", ")}.`
       : "It has no steps yet.",
+    ...shapeStands(log, plan, planning.plans),
     ...talksSoFar(log.events, of, "shape"),
     ...(needs.length > 0 ? ["What it needs of others:"] : []),
     ...needs.flatMap((need) => needWords(planning, need)),

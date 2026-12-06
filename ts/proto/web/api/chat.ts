@@ -1,4 +1,5 @@
 import type { Level, MustWait, NeedOf } from "../../shared/planCalls.ts";
+import type { PlanStep } from "../../shared/planSteps.ts";
 import type { PlanCall, StepNote } from "../../shared/plans.ts";
 import type { TermCall } from "../../shared/terms.ts";
 import { call } from "./client.ts";
@@ -264,8 +265,13 @@ export const readChat = (project: string) => call<Chat>("chat-read", { project }
 // `thread` names the plan whose own chat is meant; null is the project's chat.
 const place = (project: string, thread: string | null) =>
   thread === null ? { project } : { project, thread };
-export const sayInChat = (project: string, text: string, thread: string | null = null) =>
-  call("chat-say", { ...place(project, thread), text });
+// `step` names the step of the plan whose chat she writes in, where it is a step's own.
+export const sayInChat = (
+  project: string,
+  text: string,
+  thread: string | null = null,
+  step?: PlanStep,
+) => call("chat-say", { ...place(project, thread), text, ...(step ? { step } : {}) });
 export const respondInChat = (project: string, answers: readonly Answer[]) =>
   call("chat-respond", { project, answers });
 // Takes the chat back to just before one of the person's messages or sets of answers, and
@@ -282,6 +288,10 @@ export const stopTurn = (project: string, thread: string | null = null) =>
   call("chat-stop", place(project, thread));
 export const answerProposal = (project: string, item: string, accept: boolean) =>
   call("chat-act", { project, item, accept });
+// Confirms a go the session gave a stage of a plan, by the proposal it accepted. It records her
+// confirmation only.
+export const confirmGo = (project: string, proposal: string) =>
+  call("chat-go-confirm", { project, proposal });
 // Runs the check of a record or of a waiting roadmap proposal once more.
 export const checkAgain = (project: string, of: "record" | "roadmap", about: string) =>
   call("chat-recheck", { project, of, about });
