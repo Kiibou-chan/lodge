@@ -10,18 +10,18 @@ const FOLD_NAMES = 40;
 export const HEAD = 28;
 export const ROW = 22;
 // The head of a folded file or of a name at the edge has a second line.
-export const TALL_HEAD = 42;
+const TALL_HEAD = 42;
 const CHAR = 7.2;
 
 export const fileBox = (path: string) => `file:${path}`;
-export const edgeBox = (key: string) => `edge:${key}`;
+const edgeBox = (key: string) => `edge:${key}`;
 
 export interface MapLink extends Link {
   // The lines it stands for: one, or every line between two folded files.
   readonly lines: readonly Line[];
 }
 
-export const folds = (graph: ShapeGraph) =>
+const folds = (graph: ShapeGraph) =>
   graph.files.length > FOLD_FILES ||
   graph.files.reduce((sum, file) => sum + file.names.length, 0) > FOLD_NAMES;
 
@@ -35,14 +35,9 @@ const widthFor = (texts: readonly string[], path = "") =>
     ),
   );
 
-// A line to a hub is drawn only while the hub or the name it comes from is picked. It is laid out
-// all the same, so that picking moves nothing.
-export const hidden = (graph: ShapeGraph, line: Line, picked: string | null) =>
-  graph.hubs.has(line.to) && picked !== line.to && picked !== line.from;
-
 // The names at the edge that a line of the map reaches; one that only a field's type names is left
 // to the data view.
-export const edgeNames = (graph: ShapeGraph) =>
+const edgeNames = (graph: ShapeGraph) =>
   graph.edge.filter((key) => graph.lines.some((line) => line.to === key || line.from === key));
 
 export function mapBoxes(

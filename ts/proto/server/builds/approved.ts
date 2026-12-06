@@ -101,7 +101,7 @@ export const trustedRepository = (project: string, text: string) =>
   policy?.all(project) || policy?.approved(project, { kind: "repository", text }) || false;
 
 const BUN_TEST = /^bun\s+test(?:\s+[\w./=:-]+)*$/u;
-export function commandArgv(command: string) {
+function commandArgv(command: string) {
   const text = command.trim();
   return BUN_TEST.test(text) ? text.split(/\s+/u) : ["/bin/sh", "-c", text];
 }

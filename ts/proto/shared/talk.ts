@@ -19,7 +19,7 @@ const TALK_TOOLS = [
   "talk-done",
 ] as const;
 
-export interface Settled {
+interface Settled {
   readonly id: string;
   readonly key: string;
   readonly area: string;
@@ -46,14 +46,13 @@ export interface Asked {
   answered: boolean;
   withdrawn: boolean;
 }
-export type { Reply };
-export interface Later {
+interface Later {
   readonly id: string;
   readonly for: LaterTask;
   readonly thing: string;
 }
 // One thing the framing session laid out and asked, with the answer and who gave it.
-export interface Exchange {
+interface Exchange {
   readonly id: string;
   readonly at: string;
   readonly say: string;

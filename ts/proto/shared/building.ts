@@ -20,7 +20,7 @@ export const buildOf = (thread: string | null): string | null =>
 export type BuildStage = "unbuilt" | "building" | "built";
 // Who a step that needs an answer waits for: the coordinator while it has the question, the author
 // where it passed it on.
-export type Holder = "coordinator" | "you";
+type Holder = "coordinator" | "you";
 export interface BuildStep {
   readonly id: string;
   readonly name: string;

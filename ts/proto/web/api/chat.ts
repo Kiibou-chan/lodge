@@ -382,9 +382,6 @@ export const confirmQuestions = (
 // Sets a plan's unconfirmed list of detail questions aside, so that its session talks them through.
 export const dropQuestions = (project: string, thread: string) =>
   call("chat-questions-drop", { project, thread });
-// Chooses who answers in the talks of a plan: a session in the author's seat, or herself.
-export const setTalkSeat = (project: string, thread: string, to: "agent" | "author") =>
-  call("chat-talk-seat", { project, thread, to });
 // Answers a question of a plan's talk with one of its ways, by its index, or in her own words.
 export const answerTalk = (
   project: string,

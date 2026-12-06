@@ -53,7 +53,7 @@ export interface Line {
   readonly how: "uses" | "takes" | "returns";
   readonly back: boolean;
 }
-export interface FileBox {
+interface FileBox {
   readonly path: string;
   readonly state: "new" | "changed";
   readonly names: readonly string[];

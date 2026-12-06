@@ -10,7 +10,7 @@ import { firstSentence } from "./exchangeAbout.ts";
 
 type Call = Extract<ChatEvent, { kind: "call" }>;
 
-export interface SettledThing {
+interface SettledThing {
   readonly key: string;
   readonly thing: string;
   readonly text: string;
@@ -29,7 +29,7 @@ export interface AskedThing extends Standing {
   readonly ways?: readonly TalkWay[];
   readonly assumed?: number;
 }
-export interface LaterThing {
+interface LaterThing {
   readonly id: string;
   readonly for: LaterTask;
   readonly thing: string;

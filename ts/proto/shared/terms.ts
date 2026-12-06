@@ -30,7 +30,7 @@ export interface Settled {
   readonly at: string;
 }
 // A meaning a term had before it was replaced.
-export interface Earlier {
+interface Earlier {
   readonly id: string;
   readonly means: string;
   readonly settled: Settled;

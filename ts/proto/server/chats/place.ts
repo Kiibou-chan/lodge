@@ -39,7 +39,7 @@ const PLAN_ONLY: readonly string[] = [
 ];
 const GATED: readonly string[] = ["contract", "plan", "shape"];
 // The coordinator's tools, which only the chat of a plan's build has.
-export const BUILD_ONLY: readonly string[] = [
+const BUILD_ONLY: readonly string[] = [
   "build-steps",
   "build-step",
   "build-answer",

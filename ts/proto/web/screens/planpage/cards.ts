@@ -8,8 +8,8 @@ import { builtSteps } from "../plan/words.ts";
 
 // not started; being talked about; waits for her answer; approved by her; approved by the
 // session and not yet confirmed; approved by the session and confirmed by her.
-export type CardState = "todo" | "talk" | "waits" | "you" | "session" | "confirmed";
-export const CARD_WORDS: Readonly<Record<CardState, string>> = {
+type CardState = "todo" | "talk" | "waits" | "you" | "session" | "confirmed";
+const CARD_WORDS: Readonly<Record<CardState, string>> = {
   todo: "Not started",
   talk: "Being talked about",
   waits: "Waits for your answer",

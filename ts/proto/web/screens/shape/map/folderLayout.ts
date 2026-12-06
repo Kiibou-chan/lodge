@@ -5,14 +5,14 @@
 import type { FolderCard, FolderMap } from "../../../../shared/shapeFolders.ts";
 import { type Band, type Frame, MARGIN, type Rect, type Stroke, strokesOf } from "./folderRoute.ts";
 
-export type { Point, Rect, Stroke } from "./folderRoute.ts";
+export type { Rect, Stroke } from "./folderRoute.ts";
 
 export const HEAD = 42;
 export const FILE_HEAD = 26;
 export const ROW = 22;
 // The height of a row where hover is not available and on a narrow screen.
 export const TOUCH_ROW = 40;
-export const BORDER = 1;
+const BORDER = 1;
 const LINE = 16;
 const ROW_PAD = 6;
 const SIDES = 16;

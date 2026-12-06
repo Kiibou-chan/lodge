@@ -3,7 +3,7 @@
 import { type Ask, findingsIn, JSON_ONLY, sentence } from "../chats/asking.ts";
 
 // One turn of the framing session as the check reads it.
-export interface TalkTurn {
+interface TalkTurn {
   readonly settled: readonly string[];
   readonly asked: readonly string[];
   readonly said: string;

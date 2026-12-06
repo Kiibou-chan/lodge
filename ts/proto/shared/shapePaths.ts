@@ -5,7 +5,7 @@ import { unusedData } from "./shapeData.ts";
 import type { Line, ShapeGraph } from "./shapeMap.ts";
 import type { ShapeEntry } from "./shapeTypes.ts";
 
-export interface PathNode {
+interface PathNode {
   readonly key: string;
   readonly how: Line["how"] | "starts";
   readonly children: readonly PathNode[];

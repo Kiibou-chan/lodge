@@ -14,7 +14,7 @@ export const isData = (name: {
 
 // The data structures to draw: this shape's, in the order of its files, then the ones of other
 // plans that this shape names.
-export function dataNames(graph: ShapeGraph): readonly Name[] {
+function dataNames(graph: ShapeGraph): readonly Name[] {
   const own = graph.files.flatMap((file) =>
     file.names.flatMap((key) => graph.names.get(key) ?? []),
   );

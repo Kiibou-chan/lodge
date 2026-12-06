@@ -1,11 +1,11 @@
 // The files of a shape of the code as a tree of folders, for the list at the left of the code.
-export interface TreeFile {
+interface TreeFile {
   readonly kind: "file";
   readonly name: string;
   readonly path: string;
   readonly state: "new" | "changed";
 }
-export interface TreeFolder {
+interface TreeFolder {
   readonly kind: "folder";
   readonly name: string;
   readonly path: string;

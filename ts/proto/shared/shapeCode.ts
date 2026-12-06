@@ -69,7 +69,7 @@ export const linesText = (lines: readonly CodeLine[]): string[] =>
     line.pieces.map((piece) => (typeof piece === "string" ? piece : piece.text)).join(""),
   );
 
-export const bareOf = (name: string) => name.slice(name.lastIndexOf(":") + 1);
+const bareOf = (name: string) => name.slice(name.lastIndexOf(":") + 1);
 const named = (name: string): Piece => ({ link: name, text: bareOf(name) });
 
 const WORDS: Readonly<

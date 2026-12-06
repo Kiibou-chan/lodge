@@ -101,7 +101,7 @@ const CALL_BACK: Words = {
   did: (count) => (count === 1 ? "Step sent back" : `${count} steps sent back`),
 };
 export const REPLY = "say";
-export const wordsOf = (group: string) =>
+const wordsOf = (group: string) =>
   group === "back say" ? REPLY_BACK : group === "back" ? CALL_BACK : (WORDS[group] ?? OTHER);
 // How one call of a kind reads once it is done, such as "Added a record".
 export const callDone = (kind: string) => wordsOf(kind).did(1);

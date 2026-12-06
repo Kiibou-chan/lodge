@@ -8,11 +8,10 @@ const SECTIONS = [
   { id: "plan-questions", title: "Questions and decisions" },
   { id: "plan-read", title: "What the session read" },
 ] as const;
-export type SectionId = (typeof SECTIONS)[number]["id"];
+type SectionId = (typeof SECTIONS)[number]["id"];
 
 // The section that waits for the author, which stands first on the page.
 const Yours = createContext<SectionId | null>(null);
-export const YoursHere = Yours.Provider;
 
 interface Props {
   readonly id: SectionId;

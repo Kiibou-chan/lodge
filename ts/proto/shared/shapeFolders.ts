@@ -3,7 +3,7 @@
 // files in rows from user to used with the lines between them.
 import { columnsOf, type Line, type ShapeGraph } from "./shapeMap.ts";
 
-export interface FolderFile {
+interface FolderFile {
   readonly path: string;
   readonly names: readonly string[];
   // Its row inside an open folder, counted from the top; 0 while the folder is closed.

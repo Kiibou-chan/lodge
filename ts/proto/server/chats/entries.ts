@@ -5,7 +5,7 @@ export { type Held, heldOf };
 
 type Added = Extract<ChatEvent, { tool: "add" }>;
 // The adds of a chat.
-export const addsOf = (events: readonly ChatEvent[]): readonly Added[] =>
+const addsOf = (events: readonly ChatEvent[]): readonly Added[] =>
   events.filter((event): event is Added => event.kind === "call" && event.tool === "add");
 // The records of a chat that stand: no later record replaced them.
 export const standingRecords = (events: readonly ChatEvent[]): readonly Added[] =>

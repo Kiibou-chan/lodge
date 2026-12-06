@@ -1,13 +1,13 @@
 import type { NeedOf } from "../../../shared/planCalls.ts";
 import type { Plan, Planning, Step } from "../../../shared/plans.ts";
 
-export interface LaneCard {
+interface LaneCard {
   readonly step: Step;
   // Its number in the plan's steps.
   readonly number: number;
 }
 // Something of another part or plan that a plan needs, with whether it is there.
-export interface Outside {
+interface Outside {
   readonly key: string;
   readonly name: string;
   readonly of: NeedOf;

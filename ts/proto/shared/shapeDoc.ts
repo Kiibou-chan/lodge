@@ -67,7 +67,7 @@ export function docTags(
 
 // A field's type: pieces where it is a type, the words where the session wrote something that is
 // not yet one.
-export type FieldType =
+type FieldType =
   | { readonly is: "pieces"; readonly pieces: readonly Piece[] }
   | { readonly is: "words"; readonly words: string };
 

@@ -2,7 +2,7 @@ import { constants, lstatSync, realpathSync } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
-export const FILE_BYTES = 256 * 1024;
+const FILE_BYTES = 256 * 1024;
 
 export const isOutside = (path: string) =>
   isAbsolute(path) || path === ".." || path.startsWith(`..${sep}`);

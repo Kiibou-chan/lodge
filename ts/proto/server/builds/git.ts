@@ -141,39 +141,6 @@ export async function commitAll(path: string, message: string): Promise<string |
   return git(path, "rev-parse", "HEAD");
 }
 
-// Sets a part's branch back to an earlier commit. Where it is kept, what was there, unfinished
-// work included, stays reachable under `keep`. Answers with the commit it was set back from.
-export const setBack = (folder: string, branch: string, to: string, keep: string | null) =>
-  serialRepository(folder, () => setBackNow(folder, branch, to, keep));
-async function setBackNow(folder: string, branch: string, to: string, keep: string | null) {
-  const path = await copyOf(folder, branch);
-  if (path !== null && keep !== null)
-    await commitAll(path, "Unfinished work, kept when taken back");
-  const from = await git(folder, "rev-parse", `refs/heads/${branch}`);
-  if (keep !== null) await git(folder, "update-ref", keep, from);
-  if (path === null) await git(folder, "branch", "-f", branch, to);
-  else {
-    await git(path, "reset", "--hard", to);
-    await git(path, "clean", "-fd");
-  }
-  return from;
-}
-
-// Puts a kept run's commits back on its branch, where nothing was committed there since it was
-// set back. Answers why not, or null.
-export const bringBack = (folder: string, branch: string, to: string, ref: string) =>
-  serialRepository(folder, () => bringBackNow(folder, branch, to, ref));
-async function bringBackNow(folder: string, branch: string, to: string, ref: string) {
-  const now = await git(folder, "rev-parse", `refs/heads/${branch}`);
-  if (now !== to) return "Something was built on this part since. Take that back first.";
-  const path = await copyOf(folder, branch);
-  if (path === null) await git(folder, "branch", "-f", branch, ref);
-  else await git(path, "reset", "--hard", ref);
-  await git(folder, "update-ref", "-d", ref);
-  return null;
-}
-export const dropKept = (folder: string, ref: string) => git(folder, "update-ref", "-d", ref);
-
 // The commit before a commit.
 export const parentOf = (folder: string, commit: string) => git(folder, "rev-parse", `${commit}^`);
 

@@ -112,4 +112,3 @@ export function talkDesk(deps: Deps) {
     },
   };
 }
-export type TalkDesk = ReturnType<typeof talkDesk>;
