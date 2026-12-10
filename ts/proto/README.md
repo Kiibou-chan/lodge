@@ -1619,6 +1619,22 @@ Built from her reactions of 2026-12-05 17:38 to 17:44 (CHAT-1, MAP-1, SIG-1, and
 - **Checked**: on a scratch copy of her sudoku-lab chat at 1500 px before the fix round (map 918 px tall for 9 steps, the chat's headings, the grouped check, the shape's prose); 557 tests.
 - **Not checked**: the page after the fix round, and a real session giving `about`, which needs a restart of 4600.
 
+## A mock stage between the contract and the plan: proposed, not built
+
+The author, 2026-12-10: "I guess what lodge currently lacks is mocking..", and on writing it up as a part of the roadmap: "yes".
+Today a part goes from its contract to its plan, and nothing in the loop draws a look for her to react to; the looks of this prototype were each settled outside lodge, in the chat (the table above: "awaiting the author's look").
+
+What the stage would hold, from the mock rounds of another project of hers, where she ruled each point:
+
+- **It applies to a part that changes what a person sees**, and is skipped for one that does not; the part's contract says which.
+- **A mock is drawn on the real screens**: the running app with the change put into its page, never a picture drawn apart from it, so she judges it where it will live.
+- **Rounds**: a session shows the shots, light and dark, takes her reaction, and revises until she is happy; each round is committed and pushed as it goes, so no round is lost.
+- **A question with options comes only once the look is settled**; before that the rounds are talk, not a form.
+- **Her "looks good" settles the look**: the shots and her reactions are kept with the part, the plan waits for it, and later work stays inside the settled look.
+- **A self review before she sees a round**: the session looks at its own shots against the part's contract and her last reactions, and fixes what it finds first.
+
+Open: where the stage stands on the roadmap and in Waiting, how a session puts a change into a running page for a project lodge does not know, and whether a part can be planned while its look is still in rounds.
+
 ## Not there yet
 
 Live updates by server-sent events (s-w46592), reading an artefact's older versions, assigning a task, marking it done or reopening it, closing a thread, raising a doubt or a concern from the page, attachments, the timeline beyond 100 records, passkeys, tokens, and machines under Settings, and installing as an app (s-wrksm5).
